@@ -403,7 +403,7 @@ const MOTOR_IMPL = motorImplantacao();
 const { GEOM, poligonoBloco, posicionarBlocos, conferirBlocos, completarEstudo, gerarProposta } = MOTOR_IMPL;
 
 /* =========================================================
-   CENÁRIO: o terreno no plano do estudo (na página: usa recuarAnel e areaPoligono de recuos.js)
+   CENÁRIO: o terreno no plano do estudo (na página: usa recuarAnel e giroDaFrente de recuos.js)
    ========================================================= */
 /* aneis: anéis do terreno em metros (recuos.js: aneisDoTerreno); r = { frente, lateral }: recuos da zona (m).
    O anel com a maior FRENTE é o terreno do estudo; sem frente marcada, o maior lado faz o papel de frente.
@@ -412,8 +412,7 @@ function cenarioDeAneis(aneis, r, p) {
     const todos = aneis.flatMap(anel => anel.map(l => ({ anel, l })));
     const frentes = todos.filter(x => x.l.frente);
     const { anel, l: f } = (frentes.length ? frentes : todos).reduce((m, x) => (x.l.comp > m.l.comp ? x : m));
-    const sentido = areaPoligono(anel.map(l => l.a)) > 0 ? 1 : -1;
-    const rot = -Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) + (sentido < 0 ? Math.PI : 0);     // interior acima da frente
+    const rot = giroDaFrente(anel, f);                                                             // interior acima da frente
     const co = Math.cos(rot), si = Math.sin(rot), R = ([x, y]) => [x * co - y * si, x * si + y * co];
     const fa = R(f.a), fb = R(f.b), ox = Math.min(fa[0], fb[0]), oy = fa[1];
     const T = pt => { const [x, y] = R(pt); return [x - ox, y - oy]; };

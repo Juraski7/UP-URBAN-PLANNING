@@ -91,7 +91,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 /* lados do terreno: frente x lateral/fundos */
 .medida-frente > span { border-color: #EA580C; color: #9A3412; background: #FFF7ED; font-weight: 800; }
 .lado-alvo { cursor: pointer; }
-/* uma ferramenta por vez: com uma ferramenta de desenho ativa (ex.: largura da via), os lados e as medidas
+/* uma ferramenta por vez: com uma ferramenta de desenho ativa (ex.: largura do viário), os lados e as medidas
    não recebem clique; o clique vai para o mapa e vira ponto do desenho */
 .desenhando .leaflet-ladosTerreno-pane path, .desenhando .medida-editavel > span, .desenhando .medida-terreno > span,
 .desenhando .leaflet-overlay-pane path.leaflet-interactive { pointer-events: none !important; }   /* medições e terrenos: o clique vai para o mapa (o snap continua) */

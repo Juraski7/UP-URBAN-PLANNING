@@ -36,7 +36,7 @@ const REGRAS = {
     /* ---------------- aba IMÓVEL / EMPREENDIMENTO */
     UHS_VIA: {
         fonte: 'LOUOS, Anexo V - Compatibilidade locacional (notas 4 e 5)',
-        // largura da via (muro a muro) a partir da qual vale cada limite de UHs; nota = observação da tabela
+        // largura do viário (muro a muro) a partir da qual vale cada limite de UHs; nota = observação da tabela
         faixas: [
             { viaMin: 0,  maxUH: 6,   nota: 5 },     // até 6 UHs: dispensada a exigência de largura (nota 5)
             { viaMin: 12, maxUH: 25 },

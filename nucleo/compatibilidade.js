@@ -1,5 +1,5 @@
 /* UP! Urban Planning — compatibilidade locacional (LC 341/2018)
-   - limite de UHs pela largura da via (muro a muro)
+   - limite de UHs pela largura do viário (muro a muro)
    - via mínima e infraestrutura exigidas por categoria de uso (COMP_LOCACIONAL_DB, LOUOS_AV_COMP_LOCACIONAL)
    - permissão da categoria na zona (CATEGORIA_USO_DB) */
 'use strict';

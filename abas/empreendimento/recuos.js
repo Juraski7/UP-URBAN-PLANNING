@@ -96,6 +96,8 @@ function aneisDoTerreno() {
     return [...grupos.values()];
 }
 const areaPoligono = pts => pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+/* Giro (rad) que deixa o lado f do anel na horizontal, com o interior do terreno acima dele */
+const giroDaFrente = (anel, f) => -Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) + (areaPoligono(anel.map(l => l.a)) > 0 ? 0 : Math.PI);
 
 /* Recua cada lado para dentro pela sua distância e cruza as linhas vizinhas: polígono da área edificável */
 function recuarAnel(lados, distancia) {
@@ -129,9 +131,7 @@ function desenharImplantacao(aneisM, cfg) {
     const frentes = aneisM.flatMap(a => a.filter(l => l.frente));
     if (cfg.frenteEmbaixo && frentes.length) {
         const f = frentes.reduce((m, l) => (l.comp > m.comp ? l : m));
-        const anel = aneisM.find(a => a.includes(f));
-        const sentido = areaPoligono(anel.map(l => l.a)) > 0 ? 1 : -1;
-        rot = -Math.atan2(f.b[1] - f.a[1], f.b[0] - f.a[0]) + (sentido < 0 ? Math.PI : 0);
+        rot = giroDaFrente(aneisM.find(a => a.includes(f)), f);
     }
     const [c, s] = [Math.cos(rot), Math.sin(rot)], R = ([x, y]) => [x * c - y * s, x * s + y * c];
     const aneis = aneisM.map(a => a.map(l => ({ ...l, a: R(l.a), b: R(l.b) })));

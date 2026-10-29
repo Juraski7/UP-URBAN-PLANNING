@@ -78,13 +78,14 @@ function fatorEscala(u, fuso) {
     return 100 / distancia(a, b);
 }
 
-/* "E N" por linha -> [{ e, n }] (separador espaço, tab, ; ou vírgula) */
+/* "E N", "E;N", tab ou "736123.45,7734567.89" -> pedaços */
+function partesCoordenada(linha) {
+    const t = linha.trim(), p = t.split(/[\s;]+/).filter(Boolean);
+    return p.length === 1 && t.split(',').length === 2 ? t.split(',') : p;
+}
+/* "E N" por linha -> { e, n } */
 function lerCoordenadas(linha) {
-    const t = linha.trim();
-    if (!t) return null;
-    let p = t.split(/[\s;]+/).filter(Boolean);
-    if (p.length === 1 && t.split(',').length === 2) p = t.split(',');           // "736123.45,7734567.89"
-    const nums = p.map(numeroBR).filter(Number.isFinite);
+    const nums = partesCoordenada(linha).map(numeroBR).filter(Number.isFinite);
     return nums.length >= 2 ? { e: nums[0], n: nums[1] } : null;
 }
 
@@ -200,8 +201,7 @@ const TABELAS_DD = {
         campos: [['e', '748523,10'], ['n', '7733451,20']],
         // "E N", "E;N", Excel (com ou sem a coluna do ponto: ficam os 2 últimos valores) ou "736123.45,7734567.89"
         dividir(l) {
-            let p = l.split(/[\s;]+/).filter(Boolean);
-            if (p.length === 1 && l.split(',').length === 2) p = l.split(',');
+            const p = partesCoordenada(l);
             return p.length >= 2 ? p.slice(-2) : [l, ''];
         }
     }
@@ -333,7 +333,7 @@ function exportarKml() {
     const kml = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${escHtml(projeto)} - desenhos UP! Urban Planning</name>
 ${estilo('dist', 'ffeb6325', 3)}${estilo('via', 'ff2626dc', 4)}${estilo('area', 'ffeb6325', 3, '1ff6823b')}${estilo('terreno', 'ff4aa316', 3, '265ec522')}
-${estilo('camada', 'ff08b3ea', 3, '3308b3ea')}${estilo('frente', 'ff0c58ea', 6)}${estilo('lateral', 'ff695547', 4)}
+${estilo('camada', 'ff08b3ea', 3, '3308b3ea')}${estilo('frente', 'ff0c58ea', 4)}${estilo('lateral', 'ff2626dc', 4)}
 ${pasta('Medições', itens.medicoes)}${pasta('Terrenos', itens.camada)}${pasta('Lados do terreno (frente x lateral/fundos)', itens.lados)}
 </Document></kml>`;
     const nome = nomeSugerido().replace(/\.jsk$/, '') + '_desenhos.kml';

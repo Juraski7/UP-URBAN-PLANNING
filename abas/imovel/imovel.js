@@ -32,10 +32,14 @@ function preencherCabecalhoImpressao() {
     $('ph-endereco').textContent = val('inp-endereco');
     $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteUniao ? ' • Lote em análise em verde' : '');
 }
+/* Enquadra a camada importada e os terrenos visíveis (inclusive os só desenhados ou por descrição) */
 function ajustarMapaImpressao() {
     if (!map) return;
     map.invalidateSize({ animate: false });
-    if (currentLayer) { const bd = currentLayer.getBounds(); if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA }); }
+    const bd = L.latLngBounds([]);
+    if (currentLayer) bd.extend(currentLayer.getBounds());
+    terrenos.filter(t => t.visivel).forEach(t => bd.extend(t.layer.getBounds()));
+    if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA });
 }
 /* Aguarda todos os tiles do mapa terminarem de carregar (máx. 6 s) */
 function aguardarTiles(timeout = 6000) {

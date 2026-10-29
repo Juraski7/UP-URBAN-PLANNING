@@ -70,7 +70,7 @@ function calcularEmpreendimento(ctx) {
     txt('calc-ac-total', fmt(acTotal) + ' m²');
     txt('calc-ao-total', fmt(aoTotal) + ' m²');
 
-    /* 3. UHs x LARGURA DA VIA (nucleo/compatibilidade.js) */
+    /* 3. UHs x LARGURA DO VIÁRIO (nucleo/compatibilidade.js) */
     txt('tab-uh-max', faixaVia ? textoLimiteUH(faixaVia) : '-');
     const uhs = int('inp-uhs');
     const semUhs = vazio('inp-uhs');

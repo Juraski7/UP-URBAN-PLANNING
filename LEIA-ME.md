@@ -18,6 +18,8 @@ abas/<aba>/                uma pasta por aba
     *.js                     o código da aba
 css/base.css, css/print.css   estilos comuns e de impressão
 ferramentas/gerar_dados.py    planilha → dados/<cidade>/ (rodar só quando a planilha mudar)
+ferramentas/revisao/          revisão do código (revisar_codigo.py) e teste geral no Edge (rodar_teste.py)
+CLAUDE.md                     instruções para o Claude: versionar e revisão de encerramento do dia
 ```
 
 ## Outro cliente
@@ -71,6 +73,14 @@ Cuidados:
   O `.vscode/settings.json` (local) faz o Live Server ignorar `_BKP/`, `.git/`, `*.jsk` e `_apoio/`.
 - `_BKP/`, `*.jsk` e `.vscode/` ficam fora do Git (`.gitignore`). Arquivos com fim de linha LF (`.gitattributes`), exceto `.cmd`.
 - Conferir depois: `git log --oneline -3` e `git tag --sort=-creatordate | head -3`.
+
+## Revisão do código (fim do dia)
+Ao encerrar a sessão, o Claude faz a revisão descrita em `CLAUDE.md`. À mão:
+
+```bash
+python ferramentas/revisao/revisar_codigo.py                       # duplicações, sobras, ids, CSS sem uso
+python ferramentas/revisao/rodar_teste.py C:/Temp/teste_up         # teste geral no Edge (pasta FORA do projeto)
+```
 
 ## Publicar (GitHub Pages)
 Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `abas`, `css` e `img`.

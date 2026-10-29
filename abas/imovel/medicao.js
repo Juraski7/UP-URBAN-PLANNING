@@ -152,17 +152,16 @@ function atualizarMedida(layer, criado = false) {
     if (tipo === 'via') preencherCampo('inp-faixa-dominio', MASKS.metro(total), criado);
 }
 
-function registrarMedida(layer, tipo, salvo = null) {
+function registrarMedida(layer, tipo) {
     if (tipo === 'terreno') return adicionarTerreno(layer, 'desenho');      // terrenos.js
     layer.setStyle(ESTILO_MEDIDA[tipo]);
-    layer.medida = { tipo, rotulos: L.layerGroup().addTo(map), ladosSalvos: salvo };
+    layer.medida = { tipo, rotulos: L.layerGroup().addTo(map) };
     medicoes.addLayer(layer);
     atualizarMedida(layer, true);
     layer.on('pm:markerdrag pm:edit pm:vertexadded pm:vertexremoved', () => atualizarMedida(layer));
     layer.on('click', () => ferramentaAtiva() ? null : modoApagar ? pedirApagar(layer)
         : layer.pm.enabled() ? layer.pm.disable() : layer.pm.enable({ allowSelfIntersection: false }));
     layer.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); pedirApagar(layer); });
-    if (salvo) return;                                         // restaurado de um projeto: sem aviso
     if (tipo === 'via') aviso('LARGURA DO VIÁRIO preenchida: ' + MASKS.metro(comprimento(layer.getLatLngs())));
     else aviso('Medição criada. Clique na medida para digitar o comprimento; clique na linha para editar os pontos.');
 }
@@ -388,7 +387,7 @@ function faixaDoDesenho() {
 /* Medida ao vivo durante o desenho: comprimento dos lados já marcados e do trecho até o cursor */
 function medidaAoVivo({ shape, workingLayer }) {
     const draw = map.pm.Draw[shape], lados = L.layerGroup().addTo(map), vivo = rotulo(map.getCenter(), '', 'medida-viva');
-    const rotularLados = () => {
+    const rotularTrechos = () => {
         lados.clearLayers();
         const pts = workingLayer.getLatLngs();
         pts.slice(1).forEach((q, i) => lados.addLayer(rotulo(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado medida-desenho')));
@@ -400,7 +399,7 @@ function medidaAoVivo({ shape, workingLayer }) {
         vivo.setLatLng(meio(a, cursor)).addTo(map);
         vivo.getElement().firstChild.textContent = fmtM(distancia(a, cursor));
     };
-    workingLayer.on('pm:vertexadded', rotularLados);
+    workingLayer.on('pm:vertexadded', rotularTrechos);
     map.on('mousemove', mover);
     map.once('pm:drawend', () => { map.off('mousemove', mover); map.removeLayer(lados); vivo.remove(); });
 }
@@ -432,7 +431,7 @@ function initMedicao() {
     });
     new Barra().addTo(map);
 
-    // largura da via: termina sozinho no 2º ponto
+    // largura do viário: termina sozinho no 2º ponto
     map.on('pm:drawstart', medidaAoVivo);
     map.on('pm:drawstart', ({ workingLayer }) => {
         workingLayer.on('pm:vertexadded', () => {
@@ -457,6 +456,6 @@ function initMedicao() {
         else if (terrenoEmEdicao()) terminarEdicoes();
         if (modoApagar) alternarModoApagar(false);
     });
-    // na impressão, sem alças de edição
-    window.addEventListener('beforeprint', () => medicoes.eachLayer(l => l.pm.disable()));
+    // na impressão, sem alças de edição (medições e terreno em edição)
+    window.addEventListener('beforeprint', () => { medicoes.eachLayer(l => l.pm.disable()); if (terrenoEmEdicao()) terminarEdicoes(); });
 }
