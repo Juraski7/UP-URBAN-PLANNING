@@ -118,12 +118,20 @@ function criarDialogo() {
             <label class="col-span-5"><span class="cu-rotulo">PONTO INICIAL - N (m)</span><input id="dd-n0" class="cu-input" inputmode="decimal" placeholder="ex.: 7733451,20"></label>
             <button type="button" id="dd-pegar" class="cu-btn col-span-2" title="Clicar no mapa para definir o ponto inicial"><i class="fa-solid fa-location-crosshairs"></i> mapa</button>
           </div>
-          <label class="block"><span class="cu-rotulo">SEGMENTOS (um por linha: rumo ou azimute + distância no terreno)</span>
-            <textarea id="dd-segmentos" rows="7" class="cu-input font-mono text-xs" placeholder="N 45°30'15&quot; E 25,30\n45°30'15&quot; SE 40,00\n225°10'00&quot; 25,30\nS 44°29'45&quot; O 40,00"></textarea></label>
+          <div><span class="cu-rotulo">SEGMENTOS (ângulo: 225°10'20" ou 225-10-20 • distância no terreno • Enter passa para o próximo campo • dá para colar um memorial ou colunas do Excel)</span>
+            <div class="dd-tabela-caixa"><table class="dd-tabela">
+              <colgroup><col style="width: 64px"><col><col style="width: 150px"></colgroup>
+              <thead><tr><th>PONTO</th><th>RUMO / AZIMUTE</th><th>DISTÂNCIA (m)</th></tr></thead>
+              <tbody id="dd-segmentos"></tbody>
+            </table></div></div>
         </div>
         <div data-dd-painel="utm" class="space-y-3 hidden">
-          <label class="block"><span class="cu-rotulo">COORDENADAS UTM (um vértice por linha: E N)</span>
-            <textarea id="dd-coords" rows="9" class="cu-input font-mono text-xs" placeholder="748523,10 7733451,20\n748541,13 7733469,02\n748572,35 7733437,80"></textarea></label>
+          <div><span class="cu-rotulo">COORDENADAS UTM (um vértice por linha • Enter passa para o próximo campo • dá para colar colunas do Excel ou linhas "E N")</span>
+            <div class="dd-tabela-caixa"><table class="dd-tabela">
+              <colgroup><col style="width: 64px"><col><col></colgroup>
+              <thead><tr><th>PONTO</th><th>COORDENADA UTM - E (m)</th><th>COORDENADA UTM - N (m)</th></tr></thead>
+              <tbody id="dd-coords"></tbody>
+            </table></div></div>
         </div>
         <div id="dd-resumo" class="text-[11px] bg-slate-50 border border-slate-200 rounded p-2 text-slate-700 min-h-[2.5em]"></div>
         <div class="flex justify-end gap-2">
@@ -132,6 +140,7 @@ function criarDialogo() {
         </div>
       </form>`;
     document.body.appendChild(dlgDesenho);
+    Object.keys(TABELAS_DD).forEach(ajustarTabela);
     let modo = 'rumos';
     dlgDesenho.addEventListener('click', e => {
         const b = e.target.closest('[data-dd-modo]');
@@ -156,13 +165,77 @@ function criarDialogo() {
         }
         if (e.target.closest('#dd-desenhar')) desenharDescricao(modo);
     });
-    dlgDesenho.addEventListener('input', () => resumirDesenho(modo));
+    const tabelaDe = el => el.dataset.dd && el.closest('tbody').id;
+    dlgDesenho.addEventListener('input', e => { if (tabelaDe(e.target)) ajustarTabela(tabelaDe(e.target)); resumirDesenho(modo); });
     dlgDesenho.addEventListener('change', () => resumirDesenho(modo));
+    dlgDesenho.addEventListener('keydown', e => {                       // Enter: próximo campo (e não fecha a janela)
+        if (e.key !== 'Enter' || !tabelaDe(e.target)) return;
+        e.preventDefault();
+        const campos = [...$(tabelaDe(e.target)).querySelectorAll('input')], prox = campos[campos.indexOf(e.target) + 1];
+        if (prox) prox.focus();
+    });
+    dlgDesenho.addEventListener('paste', e => {
+        if (!tabelaDe(e.target)) return;
+        const texto = e.clipboardData.getData('text');
+        if (!/\n/.test(texto.trim())) return;                              // uma linha só: colagem normal no campo
+        e.preventDefault();
+        colarNaTabela(tabelaDe(e.target), e.target.closest('tr'), texto);
+        resumirDesenho(modo);
+    });
 }
 
-/* Pontos UTM da descrição + linhas não entendidas */
+/* Tabelas da janela: PONTO + 2 campos. dividir: uma linha colada (memorial, Excel) -> [campo 1, campo 2] */
+const TABELAS_DD = {
+    'dd-segmentos': {
+        campos: [['rumo', 'N 45°30\'15" E  ou  225-10-20'], ['dist', '25,30']],
+        // Excel: colunas separadas por tab (a última é a distância, a anterior o rumo); texto: a distância é o último número
+        dividir(l) {
+            const cel = l.split('\t').map(c => c.trim());
+            if (cel.length >= 2) return cel.slice(-2);
+            const m = l.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*m?\.?$/i);
+            return m ? [m[1], m[2]] : [l, ''];
+        }
+    },
+    'dd-coords': {
+        campos: [['e', '748523,10'], ['n', '7733451,20']],
+        // "E N", "E;N", Excel (com ou sem a coluna do ponto: ficam os 2 últimos valores) ou "736123.45,7734567.89"
+        dividir(l) {
+            let p = l.split(/[\s;]+/).filter(Boolean);
+            if (p.length === 1 && l.split(',').length === 2) p = l.split(',');
+            return p.length >= 2 ? p.slice(-2) : [l, ''];
+        }
+    }
+};
+
+/* Sempre uma linha vazia no fim; a coluna PONTO numera a partir de 1 */
+function ajustarTabela(id) {
+    const tb = $(id), { campos } = TABELAS_DD[id], ult = tb.lastElementChild;
+    if (!ult || [...ult.querySelectorAll('input')].some(i => i.value.trim())) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td class="dd-ponto"></td>' + campos.map(([c]) =>
+            `<td><input class="cu-input font-mono text-xs" data-dd="${c}"${c === 'rumo' ? '' : ' inputmode="decimal"'}></td>`).join('');
+        tb.appendChild(tr);
+    }
+    [...tb.rows].forEach((r, i) => {
+        r.cells[0].textContent = i + 1;
+        r.querySelectorAll('input').forEach((inp, k) => inp.placeholder = i ? '' : campos[k][1]);
+    });
+}
+/* Colar várias linhas a partir da linha tr */
+function colarNaTabela(id, tr, texto) {
+    texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(l => {
+        if (!tr) { ajustarTabela(id); tr = $(id).lastElementChild; }
+        const valores = TABELAS_DD[id].dividir(l);
+        tr.querySelectorAll('input').forEach((inp, k) => inp.value = valores[k]);
+        tr = tr.nextElementSibling;
+    });
+    ajustarTabela(id);
+}
+
+/* Pontos UTM da descrição + linhas não entendidas (o número da linha = o PONTO da tabela) */
+const idTabela = modo => modo === 'rumos' ? 'dd-segmentos' : 'dd-coords';
 function pontosDescricao(modo) {
-    const linhas = (modo === 'rumos' ? $('dd-segmentos') : $('dd-coords')).value.split(/\r?\n/);
+    const linhas = [...$(idTabela(modo)).rows].map(r => [...r.querySelectorAll('input')].map(i => i.value.trim()).join(' ').trim());
     const erros = [], pts = [];
     if (modo === 'utm') {
         linhas.forEach((l, i) => { if (!l.trim()) return; const c = lerCoordenadas(l); c ? pts.push(c) : erros.push(i + 1); });
@@ -196,7 +269,8 @@ function resumirDesenho(modo) {
             partes.push(`erro de fechamento: <b class="${erro > 0.5 ? 'text-red-700' : 'text-emerald-700'}">${fmt(erro, 3)} m</b>`);
         }
     }
-    if (erros.length) partes.push(`<b class="text-red-700">linha(s) não entendida(s): ${erros.join(', ')}</b>`);
+    if (erros.length) partes.push(`<b class="text-red-700">ponto(s) não entendido(s): ${erros.join(', ')}</b>`);
+    [...$(idTabela(modo)).rows].forEach((r, i) => r.classList.toggle('dd-erro', erros.includes(i + 1)));
     $('dd-resumo').innerHTML = partes.join(' • ') || 'Digite a descrição.';
 }
 

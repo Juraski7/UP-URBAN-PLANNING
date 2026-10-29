@@ -35,24 +35,19 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .medida-dist > span { border-color: #2563EB; color: #1E3A8A; transform: translate(-50%, -140%); }
 .medida-via  > span { border-color: #DC2626; color: #7F1D1D; transform: translate(-50%, -140%); }
 .medida-area > span { border-color: #2563EB; color: #1E3A8A; font-size: 12px; }
-.medida-terreno > span { border-color: #16A34A; color: #14532D; font-size: 12px; text-align: center; pointer-events: auto; }
-.medida-terreno button { display: block; margin: 3px auto 0; font: 700 9.5px Inter, sans-serif; color: #fff; background: #16A34A;
-    border: 0; border-radius: 3px; padding: 2px 6px; cursor: pointer; }
-.medida-terreno button:hover { background: #15803D; }
-/* barra de ferramentas: grupo MEDIR (azul, só mede) e grupo TERRENO (verde, preenche campos) */
+/* área do terreno: "ÁREA" em cima, valor embaixo; o rótulo inteiro é clicável (vai para ÁREA DO LOTE) */
+.medida-terreno > span { border-color: #16A34A; color: #14532D; font-size: 13px; font-weight: 800; text-align: center; padding: 3px 9px;
+    line-height: 1.25; pointer-events: auto; cursor: pointer; }
+.medida-terreno small { font-size: 9.5px; letter-spacing: .08em; color: #15803D; }
+.medida-terreno > span:hover { background: #DCFCE7; border-color: #15803D; }
+/* comprimento ao vivo do trecho que está sendo desenhado */
+.medida-viva > span { border-color: #CA8A04; background: #FEF9C3; color: #713F12; }
+/* barra de ferramentas: grupo do terreno (verde, preenche campos) e ações; botões no tamanho padrão do Leaflet (30 px, como o zoom) */
 .medir-bar { display: flex; flex-direction: column; gap: 6px; }
 .medir-bar .medir-grupo { margin: 0; }
-.medir-titulo { display: block; font: 800 7.5px/1 Inter, sans-serif; letter-spacing: .04em; text-align: center; padding: 3px 0 2px;
-    color: #fff; border-radius: 2px 2px 0 0; }
-.medir-simples .medir-titulo { background: #2563EB; }
-.medir-terreno .medir-titulo { background: #16A34A; }
-.medir-simples a { color: #1D4ED8; }
 .medir-terreno a { color: #15803D; }
 .medir-acoes a { color: #475569; }
-/* botões na largura do grupo (a dos títulos MEDIR / TERRENO), todos os grupos com a mesma largura */
-.medir-bar { align-items: stretch; }
-.medir-bar a, .medir-bar a:hover { width: auto; min-width: 42px; height: 36px; line-height: 36px; font-size: 16px; }
-#map-container .leaflet-control-zoom a { width: 44px; height: 36px; line-height: 36px; font-size: 20px; }     /* zoom alinhado com a barra */
+.medir-bar a, .medir-bar a:hover { font-size: 14px; }
 /* lados do terreno: frente x lateral/fundos */
 .medida-frente > span { border-color: #EA580C; color: #9A3412; background: #FFF7ED; font-weight: 800; }
 .lado-alvo { cursor: pointer; }
@@ -62,6 +57,15 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 /* janela "desenhar por descrição" (desenho.js) */
 .dlg-desenho { width: min(620px, 94vw); border: 0; border-radius: 12px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
 .dlg-desenho::backdrop { background: rgba(15,23,42,.45); }
+/* tabela de segmentos: PONTO | RUMO / AZIMUTE | DISTÂNCIA (uma linha vazia sempre no fim) */
+.dd-tabela-caixa { max-height: 16rem; overflow-y: auto; border: 1px solid #CBD5E1; border-radius: 6px; }
+.dd-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dd-tabela th { position: sticky; top: 0; z-index: 1; background: #1B2E24; color: #fff; font: 800 10px Inter, sans-serif;
+    letter-spacing: .04em; padding: 6px 4px; text-align: center; }
+.dd-tabela td { padding: 3px 4px; border-top: 1px solid #E2E8F0; }
+.dd-tabela .dd-ponto { text-align: center; font-weight: 800; font-size: 12px; color: #334155; background: #F8FAFC; }
+.dd-tabela .cu-input { padding: 4px 6px; text-align: center; }
+.dd-tabela tr.dd-erro .cu-input { border-color: #EF4444; background: #FEF2F2; }
 /* medidas que podem ser digitadas (clique no rótulo) */
 .medida-editavel > span { pointer-events: auto; cursor: text; }
 .medida-editavel > span:hover { background: #FEF9C3; border-color: #CA8A04; }

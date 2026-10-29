@@ -1,12 +1,9 @@
-/* UP! Urban Planning — aba IMÓVEL: ferramentas de medição no mapa, em 2 grupos:
-   MEDIR (só mede, não mexe no formulário)
-   • Distância ............. linha com 1 ou mais trechos
-   • Área .................. polígono com área e medida dos lados
-   • Desenhar por descrição (rumos/azimutes ou coordenadas UTM) e exportar KML: desenho.js (nesta pasta)
-   TERRENO (atributos do imóvel: preenchem campos)
-   • Largura da via ........ 2 pontos; preenche LARGURA DA VIA (MURO A MURO)
+/* UP! Urban Planning — aba IMÓVEL: ferramentas de medição no mapa (grupo TERRENO: atributos do imóvel, preenchem campos)
    • Dimensões do terreno .. com KML carregado: área e lados dos polígonos do arquivo (já aparecem ao carregar; o botão oculta/mostra);
-                             sem KML: desenha o terreno. A área pode ir para ÁREA DO LOTE (campo continua editável).
+                             sem KML: desenha o terreno. Clique no rótulo da área: vai para ÁREA DO LOTE (campo continua editável).
+   • Desenhar por descrição (rumos/azimutes ou coordenadas UTM) e exportar KML: desenho.js (nesta pasta)
+   • Largura da via ........ 2 pontos; preenche LARGURA DA VIA (MURO A MURO)
+   Durante o desenho, o comprimento de cada lado e do trecho até o cursor aparece ao vivo (medidaAoVivo).
                              Os lados do terreno começam como LATERAL/FUNDOS; clique num lado para marcá-lo como FRENTE.
                              ladosDoTerreno() entrega os lados classificados (base para a futura aba de recuos).
    Uma ferramenta por vez: com uma ferramenta de desenho ativa, clicar num lado não o marca como FRENTE (o clique vira ponto).
@@ -100,9 +97,9 @@ function editarComprimento(layer, iAnel, i) {
     layer.fire('pm:edit');
     if (layer === ladosLayer) { mapaVer++; verificarAlteracao(); }
 }
-// rótulo de área com botão para enviar o valor ao campo ÁREA DO LOTE (o botão não sai na impressão)
-const rotuloTerreno = (latlng, area, titulo) => rotulo(latlng,
-    `${titulo}: ${fmtM2(area)}<button type="button" class="no-print" data-usar-area="${area.toFixed(2)}" title="Preencher o campo ÁREA DO LOTE com este valor">usar como ÁREA DO LOTE</button>`,
+// rótulo de área: um clique nele envia o valor ao campo ÁREA DO LOTE
+const rotuloTerreno = (latlng, area) => rotulo(latlng,
+    `<div data-usar-area="${area.toFixed(2)}" title="Clique para usar como ÁREA DO LOTE"><small>ÁREA</small><br>${fmtM2(area)}</div>`,
     'medida-terreno', true);
 
 /* =========================================================
@@ -122,7 +119,8 @@ function usarArea(area) {
 }
 document.addEventListener('click', e => {
     const b = e.target.closest('[data-usar-area]');
-    if (b) { e.preventDefault(); e.stopPropagation(); usarArea(parseFloat(b.dataset.usarArea)); }
+    // no modo apagar, o clique no rótulo apaga o terreno (e não preenche a área)
+    if (b && !modoApagar) { e.preventDefault(); e.stopPropagation(); usarArea(parseFloat(b.dataset.usarArea)); }
 });
 
 /* =========================================================
@@ -147,7 +145,7 @@ function atualizarMedida(layer, criado = false) {
             montarLados(poligonosDe(ll).map(([ext]) => ext), 'desenho', layer.medida.ladosSalvos || {}, ladosOrigem === 'desenho' ? ladosTerreno : []);
             layer.medida.ladosSalvos = null;
         } else poligonosDe(ll).forEach(([ext], k) => rotularLados(rotulos, ext, i => editarComprimento(layer, k, i), () => pedirApagar(layer)));
-        const rot = tipo === 'terreno' ? rotuloTerreno(layer.getCenter(), area, 'ÁREA')
+        const rot = tipo === 'terreno' ? rotuloTerreno(layer.getCenter(), area)
                                        : rotulo(layer.getCenter(), 'ÁREA: ' + fmtM2(area), 'medida-area');
         if (tipo === 'terreno') {                                  // o rótulo de área fica por cima do polígono: também apaga
             rot.on('click', () => { if (modoApagar) pedirApagar(layer); });
@@ -240,13 +238,13 @@ function temPoligono(layer) {
     if (layer) percorrerPoligonos(layer, () => n++);
     return n > 0;
 }
-/* ÁREA de cada polígono da camada (com o botão "usar como ÁREA DO LOTE"); devolve quantos polígonos rotulou.
+/* ÁREA de cada polígono da camada (um clique no rótulo a usa como ÁREA DO LOTE); devolve quantos polígonos rotulou.
    Roda sozinho ao carregar o KML/KMZ/SHP (como se o usuário ativasse "Dimensões do terreno") */
 function mostrarRotulosKml() {
     if (!rotulosKml || !currentLayer) return 0;
     rotulosKml.clearLayers();
     let n = 0;
-    percorrerPoligonos(currentLayer, pol => { rotulosKml.addLayer(rotuloTerreno(pol.getCenter(), areaDe(pol.getLatLngs()), 'ÁREA')); n++; });
+    percorrerPoligonos(currentLayer, pol => { rotulosKml.addLayer(rotuloTerreno(pol.getCenter(), areaDe(pol.getLatLngs()))); n++; });
     return n;
 }
 /* Botão "Dimensões do terreno" com KML: mostra/oculta a ÁREA */
@@ -361,15 +359,12 @@ function restaurarLados(d) {
    BARRA DE FERRAMENTAS
    ========================================================= */
 const GRUPOS_FERRAMENTAS = [
-    { titulo: 'MEDIR', cls: 'medir-simples', itens: [
-        ['dist', 'fa-ruler', 'Medir distância (clique nos pontos; clique no último ponto para terminar)'],
-        ['area', 'fa-draw-polygon', 'Medir área (clique nos vértices; clique no 1º ponto para fechar)'],
-        ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM']] },
-    { titulo: 'TERRENO', cls: 'medir-terreno', itens: [
-        ['via', 'fa-road', 'Largura da via (muro a muro)'],
+    { cls: 'medir-terreno', itens: [
         ['terreno', 'fa-vector-square', 'Dimensões do terreno (com KML: mostra/oculta a área)'],
+        ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM'],
+        ['via', 'fa-road', 'Largura da via (muro a muro)'],
         ['centralizar', 'fa-crosshairs', 'Centralizar o terreno no mapa']] },
-    { titulo: '', cls: 'medir-acoes', itens: [
+    { cls: 'medir-acoes', itens: [
         ['apagar', 'fa-eraser', 'Apagar feição: clique aqui e depois na feição (Esc sai)'],
         ['limpar', 'fa-trash-can', 'Apagar todas as medições'],
         ['exportar', 'fa-file-export', 'Exportar os desenhos em KML']] }
@@ -409,6 +404,26 @@ function usarFerramenta(f) {
     marcarBotoes();
 }
 
+/* Medida ao vivo durante o desenho: comprimento dos lados já marcados e do trecho até o cursor */
+function medidaAoVivo({ shape, workingLayer }) {
+    const draw = map.pm.Draw[shape], lados = L.layerGroup().addTo(map), vivo = rotulo(map.getCenter(), '', 'medida-viva');
+    const rotularLados = () => {
+        lados.clearLayers();
+        const pts = workingLayer.getLatLngs();
+        pts.slice(1).forEach((q, i) => lados.addLayer(rotulo(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado')));
+    };
+    const mover = e => {
+        const pts = workingLayer.getLatLngs();
+        if (!pts.length) return vivo.remove();
+        const a = pts[pts.length - 1], cursor = draw && draw._hintMarker ? draw._hintMarker.getLatLng() : e.latlng;   // com o "imã" (snap), o ponto real
+        vivo.setLatLng(meio(a, cursor)).addTo(map);
+        vivo.getElement().firstChild.textContent = fmtM(distancia(a, cursor));
+    };
+    workingLayer.on('pm:vertexadded', rotularLados);
+    map.on('mousemove', mover);
+    map.once('pm:drawend', () => { map.off('mousemove', mover); map.removeLayer(lados); vivo.remove(); });
+}
+
 function initMedicao() {
     if (!map || !map.pm) return;                                // Leaflet ou Geoman indisponível (sem internet)
     map.pm.setLang('pt_br');
@@ -423,7 +438,6 @@ function initMedicao() {
         onAdd() {
             const div = L.DomUtil.create('div', 'leaflet-control medir-bar no-print');
             div.innerHTML = GRUPOS_FERRAMENTAS.map(g => `<div class="leaflet-bar medir-grupo ${g.cls}">` +
-                (g.titulo ? `<span class="medir-titulo">${g.titulo}</span>` : '') +
                 g.itens.map(([f, ic, t]) => `<a href="#" role="button" data-ferramenta="${f}" title="${t}" aria-label="${t}"><i class="fa-solid ${ic}"></i></a>`).join('') +
                 '</div>').join('');
             L.DomEvent.disableClickPropagation(div);
@@ -437,6 +451,7 @@ function initMedicao() {
     new Barra().addTo(map);
 
     // largura da via: termina sozinho no 2º ponto
+    map.on('pm:drawstart', medidaAoVivo);
     map.on('pm:drawstart', ({ workingLayer }) => {
         workingLayer.on('pm:vertexadded', () => {
             if (modoMedida === 'via' && workingLayer.getLatLngs().length >= 2) map.pm.Draw.Line._finishShape();
