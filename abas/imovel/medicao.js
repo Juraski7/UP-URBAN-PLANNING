@@ -207,9 +207,10 @@ function percorrerPoligonos(layer, fn, grupo = null) {
    Só do LOTE EM ANÁLISE (terrenos.js; com vários terrenos, os lados da união deles). Todos começam como LATERAL/FUNDOS; um clique no lado o marca como FRENTE
    (outro clique desmarca). Vários lados podem ser frente (lote de esquina). Fica salvo no projeto (.jsk).
    ========================================================= */
+// limite do lote em análise: vermelho contínuo; testada (frente): laranja, mesma espessura
 const ESTILO_LADO = {
-    lateral: { color: '#475569', weight: 5, opacity: 0.9, dashArray: '3 7' },
-    frente:  { color: '#EA580C', weight: 8, opacity: 1, dashArray: null }
+    lateral: { color: '#DC2626', weight: 4, opacity: 1, dashArray: null },
+    frente:  { color: '#EA580C', weight: 4, opacity: 1, dashArray: null }
 };
 let ladosGrupo = null, ladosTerreno = [], ladosLayer = null, ladosTotal = 0;     // ladosLayer: polígono do lote em análise
 

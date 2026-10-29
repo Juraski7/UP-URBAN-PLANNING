@@ -1,7 +1,8 @@
 /* UP! Urban Planning — aba IMÓVEL: TERRENOS do mapa e LOTE EM ANÁLISE
    • Terrenos: cada polígono da camada importada (KML/KMZ/SHP), os desenhados (ferramenta TERRENO) e os da descrição
      (desenho.js). Todos aparecem na tabela TERRENOS, abaixo do mapa: olho, estrela, nome (editável), origem, área,
-     perímetro e ações (editar vértices, mostrar no mapa, apagar).
+     perímetro e ações (editar vértices, mostrar no mapa, apagar). No mapa: lote em análise com limite vermelho e testada
+     laranja; os só visualizados com limite preto tracejado (mesma espessura).
    • Olho: mostra/oculta o terreno no mapa (e no relatório). Oculto não entra na análise.
    • Estrela: entra/sai do LOTE EM ANÁLISE. Pode ser um terreno ou uma composição de vários: o lote é a UNIÃO deles
      (Turf.js) — terrenos vizinhos viram um polígono só (remembramento: a divisa entre eles some); separados viram partes.
@@ -14,9 +15,11 @@
      proj.terrenos; em análise e ocultos em proj.analise / proj.ocultos. */
 'use strict';
 
+// em análise: o limite (vermelho) e a testada (laranja) são os lados do lote (medicao.js); aqui só o preenchimento verde
+// e uma linha fina para a divisa entre terrenos compostos. Só visualizando: limite preto tracejado, mesma espessura
 const ESTILO_TERRENO = {
-    analise: { color: '#16A34A', weight: 3, opacity: 1, dashArray: null, fillColor: '#22C55E', fillOpacity: 0.18 },
-    outro:   { color: '#64748B', weight: 2, opacity: 0.9, dashArray: '6 5', fillColor: '#94A3B8', fillOpacity: 0.12 }
+    analise: { color: '#15803D', weight: 1, opacity: 0.7, dashArray: '4 4', fillColor: '#22C55E', fillOpacity: 0.18 },
+    outro:   { color: '#000000', weight: 4, opacity: 1, dashArray: '10 7', fillColor: '#94A3B8', fillOpacity: 0.12 }
 };
 const ORIGEM_TERRENO = { kml: 'Arquivo', desenho: 'Desenhado', descricao: 'Descrição' };
 let terrenos = [], grupoTerrenos = null, rotulosTerrenos = null, seqTerreno = 0;
