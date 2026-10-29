@@ -51,6 +51,27 @@ Número da versão: `MAIOR.MÉDIA.PEQUENA`
 
 O número também aparece no rodapé (`index.html`) e no rodapé do relatório (`css/print.css`): atualize os dois.
 
+### Como versionar (fazer sempre, sem perguntar, ao terminar e testar cada mudança)
+1. Escolha o número pela tabela acima.
+2. Troque o número no rodapé de `index.html` e no `@bottom-left` de `css/print.css`.
+3. No terminal, na pasta do projeto (troque `3.12.2` e a mensagem):
+
+```bash
+git add -A
+git commit -m "Descrição curta da mudança"
+git tag -a v3.12.2 -m "v3.12.2 — descrição curta"
+git archive --format=zip -o _BKP/URBAN_PLANNING_v3.12.2_$(date +%Y-%m-%d).zip v3.12.2
+```
+
+No Windows (duplo clique ou cmd) o zip também pode ser feito com `ferramentas\backup_versao.cmd` (zipa a última etiqueta)
+ou `ferramentas\backup_versao.cmd v3.12.2`.
+
+Cuidados:
+- Testes no navegador não criam arquivos dentro da pasta do projeto (o Live Server recarrega a página aberta).
+  O `.vscode/settings.json` (local) faz o Live Server ignorar `_BKP/`, `.git/`, `*.jsk` e `_apoio/`.
+- `_BKP/`, `*.jsk` e `.vscode/` ficam fora do Git (`.gitignore`). Arquivos com fim de linha LF (`.gitattributes`), exceto `.cmd`.
+- Conferir depois: `git log --oneline -3` e `git tag --sort=-creatordate | head -3`.
+
 ## Publicar (GitHub Pages)
 Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `abas`, `css` e `img`.
 `_apoio` e `ferramentas` não são usadas pelo site. `VALIDADOR_R08.html` só redireciona para `index.html` (links antigos continuam funcionando).
