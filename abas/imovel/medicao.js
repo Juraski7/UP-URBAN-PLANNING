@@ -3,7 +3,7 @@
    • Distância ............. linha com 1 ou mais trechos
    • Área .................. polígono com área e medida dos lados
    TERRENO (atributos do imóvel: preenchem campos)
-   • Largura da via ........ 2 pontos; preenche LARGURA DA VIA (MURO A MURO)
+   • Largura do viário ..... 2 pontos; preenche LARGURA DO VIÁRIO (MURO A MURO)
    • Desenhar terreno ...... um terreno a mais na tabela TERRENOS (terrenos.js); o LOTE EM ANÁLISE preenche ÁREA DO LOTE
    • Desenhar por descrição (rumos/azimutes ou coordenadas UTM) e exportar KML: desenho.js (nesta pasta)
    Durante o desenho, o comprimento de cada lado e do trecho até o cursor aparece ao vivo (medidaAoVivo).
@@ -163,7 +163,7 @@ function registrarMedida(layer, tipo, salvo = null) {
         : layer.pm.enabled() ? layer.pm.disable() : layer.pm.enable({ allowSelfIntersection: false }));
     layer.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); pedirApagar(layer); });
     if (salvo) return;                                         // restaurado de um projeto: sem aviso
-    if (tipo === 'via') aviso('LARGURA DA VIA preenchida: ' + MASKS.metro(comprimento(layer.getLatLngs())));
+    if (tipo === 'via') aviso('LARGURA DO VIÁRIO preenchida: ' + MASKS.metro(comprimento(layer.getLatLngs())));
     else aviso('Medição criada. Clique na medida para digitar o comprimento; clique na linha para editar os pontos.');
 }
 function removerMedida(layer) {
@@ -177,7 +177,7 @@ function removerMedida(layer) {
 function descreverMedida(layer) {
     const { tipo } = layer.medida;
     if (POLIGONO[tipo]) return `a medição de área (${fmtM2(areaDe(layer.getLatLngs()))})`;
-    return `${tipo === 'via' ? 'a medição da largura da via' : 'a medição de distância'} (${fmtM(comprimento(layer.getLatLngs()))})`;
+    return `${tipo === 'via' ? 'a medição da largura do viário' : 'a medição de distância'} (${fmtM(comprimento(layer.getLatLngs()))})`;
 }
 function pedirApagar(layer) {
     if (confirm(`Apagar ${descreverMedida(layer)}?`)) removerMedida(layer);
@@ -296,7 +296,7 @@ const GRUPOS_FERRAMENTAS = [
         ['dist', 'fa-ruler', 'Medir distância (clique nos pontos; clique no último ponto para terminar)'],
         ['area', 'fa-draw-polygon', 'Medir área (clique nos vértices; clique no 1º ponto para fechar)']] },
     { titulo: 'TERRENO', cls: 'medir-terreno', itens: [
-        ['via', 'fa-road', 'Largura da via (muro a muro)'],
+        ['via', 'fa-road', 'Largura do viário (muro a muro)'],
         ['terreno', 'fa-vector-square', 'Desenhar um terreno (clique nos vértices; clique no 1º ponto para fechar). Ele entra na tabela TERRENOS'],
         ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM'],
         ['centralizar', 'fa-crosshairs', 'Centralizar o lote em análise no mapa']] },
@@ -371,7 +371,7 @@ function tirarRepetidos(layer) {
 
 /* Faixa no topo do mapa: o que está ativo e como terminar (null esconde) */
 const TEXTO_FERRAMENTA = {
-    dist: 'MEDINDO DISTÂNCIA', area: 'MEDINDO ÁREA', terreno: 'DESENHANDO TERRENO', via: 'LARGURA DA VIA'
+    dist: 'MEDINDO DISTÂNCIA', area: 'MEDINDO ÁREA', terreno: 'DESENHANDO TERRENO', via: 'LARGURA DO VIÁRIO'
 };
 function mostrarFaixa(html) {
     const f = $('faixa-desenho');

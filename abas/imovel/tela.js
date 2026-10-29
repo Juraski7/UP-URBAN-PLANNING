@@ -25,6 +25,7 @@ TELA('imovel', `
                         </thead>
                         <tbody class="divide-y divide-slate-200 bg-slate-50/50">
                             <tr><td class="p-1.5 font-bold bg-white">PROJETO</td><td class="p-1"><input type="text" id="inp-projeto" class="input-yellow uppercase"></td></tr>
+                            <tr><td class="p-1.5 font-bold bg-white">PROPRIETÁRIO</td><td class="p-1"><input type="text" id="inp-proprietario" class="input-yellow uppercase"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">INSCRIÇÃO IMOBILIÁRIA</td><td class="p-1"><input type="text" inputmode="numeric" id="inp-inscricao" data-fmt="inscricao" maxlength="15" placeholder="00.00.000.000-0" class="input-yellow"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">MATRÍCULA / CRI</td><td class="p-1"><div class="campo-duplo">
                                 <input type="text" inputmode="numeric" id="inp-matricula" data-fmt="milhar" placeholder="000.000" aria-label="Número da matrícula" class="input-yellow">
@@ -34,14 +35,14 @@ TELA('imovel', `
                                 <label class="campo-prefixo"><span>QUADRA</span><input type="text" id="inp-quadra" class="input-yellow uppercase"></label>
                                 <label class="campo-prefixo"><span>LOTE</span><input type="text" id="inp-lote" class="input-yellow uppercase"></label></div></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">BAIRRO</td><td class="p-1"><input type="text" id="inp-bairro" placeholder="DIGITE PARA BUSCAR O BAIRRO" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-bairro" class="input-yellow uppercase"><ul id="lista-bairro" role="listbox" class="ac-list no-print hidden"></ul></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">PROPRIETÁRIO</td><td class="p-1"><input type="text" id="inp-proprietario" class="input-yellow uppercase"></td></tr>
+                            <tr class="no-print"><td class="p-1.5 font-bold bg-white">REGIÃO URBANA</td><td class="p-1"><div class="campo-em-criacao">EM CRIAÇÃO</div></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">ÁREA DO LOTE</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-area-lote" data-mask="area" class="input-yellow font-bold"></td></tr>
+                            <tr><td class="p-1.5 font-bold bg-white">LARGURA DO VIÁRIO (MURO A MURO)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-faixa-dominio" data-mask="metro" class="input-yellow font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">VALOR DO IMÓVEL (IPTU)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-iptu" data-mask="iptu" class="input-yellow font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">VALOR DO IMÓVEL (VENDA)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-venda" data-mask="moeda" class="input-yellow font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">CONDIÇÕES DO NEGÓCIO</td><td class="p-1"><input type="text" id="inp-condicoes-negocio" class="input-yellow uppercase font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">CATEGORIA DE USO</td><td class="p-1"><input type="text" id="inp-categoria-uso" placeholder="DIGITE PARA BUSCAR (EX.: R3, RESIDENCIAL)" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-categoria" class="input-yellow uppercase"><ul id="lista-categoria" role="listbox" class="ac-list no-print hidden"></ul></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">FACHADA ATIVA?</td><td class="p-1"><div data-select="inp-fachada-ativa"></div></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">LARGURA DA VIA (MURO A MURO)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-faixa-dominio" data-mask="metro" class="input-yellow font-bold"></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -136,7 +137,7 @@ TELA('imovel', `
                             <tr><td class="p-2 zu-item font-semibold">INDUSTRIAL</td><td class="p-2 text-center" id="txt-uso-industrial">-</td></tr>
                             <tr><td class="p-2 zu-item font-semibold">LOTEAMENTO</td><td class="p-2 text-center" id="txt-uso-loteamento">-</td></tr>
                             <tr><td class="p-2 zu-item font-semibold">ESPECIAL</td><td class="p-2 text-center" id="txt-uso-especial">-</td></tr>
-                            <tr id="row-uso-legenda" class="hidden"><td colspan="2" class="p-1.5 text-center text-[10px] font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DA VIA</td></tr>
+                            <tr id="row-uso-legenda" class="hidden"><td colspan="2" class="p-1.5 text-center text-[10px] font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</td></tr>
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-grupo">

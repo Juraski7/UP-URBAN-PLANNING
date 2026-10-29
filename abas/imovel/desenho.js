@@ -311,7 +311,7 @@ const kmlPoligono = (nome, aneis, estilo, desc = '') =>
 
 function exportarKml() {
     const itens = { medicoes: [], lados: [], camada: [] };
-    const nomes = { dist: 'Distância', via: 'Largura da via', area: 'Área' };
+    const nomes = { dist: 'Distância', via: 'Largura do viário', area: 'Área' };
     if (medicoes) medicoes.eachLayer(l => {
         const t = l.medida.tipo;
         if (POLIGONO[t]) poligonosDe(l.getLatLngs()).forEach(p => itens.medicoes.push(kmlPoligono(`${nomes[t]} - ${fmtM2(areaDe([p]))}`, p, t)));
