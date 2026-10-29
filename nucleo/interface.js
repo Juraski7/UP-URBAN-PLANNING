@@ -69,6 +69,9 @@ document.addEventListener('click', e => {
     const pend = t.closest('[data-goto]');
     if (pend) irParaPendencia(pend.dataset.goto, pend.dataset.input);
 
+    // Menu lateral: recolher / expandir
+    if (t.closest('#btn-menu')) alternarMenu();
+
     // Abas
     const tab = t.closest('[data-tab]');
     if (tab) openTab(tab.dataset.tab);
@@ -108,18 +111,28 @@ function irParaPendencia(rowId, inputId) {
    ========================================================= */
 function openTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.toggle('hidden', el.id !== tabId));
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabId;
-        btn.classList.toggle('border-[#2E7D32]', active);
-        btn.classList.toggle('text-[#2E7D32]', active);
-        btn.classList.toggle('font-bold', active);
-        btn.classList.toggle('border-transparent', !active);
-        btn.classList.toggle('text-slate-500', !active);
-        btn.classList.toggle('font-medium', !active);
-    });
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('ativa', btn.dataset.tab === tabId));
     const aba = abaDoId(tabId), acoes = aba && MODULOS[aba.chave];
     if (acoes && acoes.aoAbrir) acoes.aoAbrir();                      // ex.: o mapa se reajusta, a tabela de categorias se atualiza
 }
+
+/* ---------- Menu lateral recolhível (a escolha fica guardada neste navegador) ---------- */
+function alternarMenu(recolher = !$('menu-lateral').classList.contains('recolhido')) {
+    $('menu-lateral').classList.toggle('recolhido', recolher);
+    const btn = $('btn-menu');
+    btn.title = recolher ? 'Expandir o menu' : 'Recolher o menu';
+    btn.querySelector('i').className = 'fa-solid ' + (recolher ? 'fa-angles-right' : 'fa-angles-left');
+    try { localStorage.setItem('up-menu-recolhido', recolher ? '1' : '0'); } catch (e) {}
+}
+(() => {
+    let salvo = null;
+    try { salvo = localStorage.getItem('up-menu-recolhido'); } catch (e) {}
+    alternarMenu(salvo === null ? window.innerWidth < 768 : salvo === '1');   // tela estreita: começa recolhido
+})();
+// a largura da página muda: mapa e desenhos se reajustam como num redimensionamento da janela
+$('menu-lateral').addEventListener('transitionend', e => {
+    if (e.propertyName === 'width') window.dispatchEvent(new Event('resize'));
+});
 
 /* ---------- Navegação por seções ---------- */
 const setHdr = () => document.documentElement.style.setProperty('--hdr', $('app-header').offsetHeight + 'px');

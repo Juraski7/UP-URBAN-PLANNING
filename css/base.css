@@ -13,6 +13,29 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 [id^="row-"] { scroll-margin-top: calc(var(--hdr) + 60px); }
 .print-only { display: none; }
 
+/* Menu lateral das abas: fica parado abaixo do cabeçalho ao rolar a página; recolhido mostra só os ícones */
+#menu-lateral {
+    position: sticky; top: var(--hdr); align-self: flex-start; z-index: 30;
+    height: calc(100vh - var(--hdr)); width: 220px; flex-shrink: 0;
+    display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto;
+    background: #fff; border-right: 1px solid #E2E8F0; transition: width .2s ease;
+}
+#menu-lateral.recolhido { width: 60px; }
+#abas-nav { flex: 1; padding-top: .75rem; }
+.tab-btn, #btn-menu {
+    display: flex; align-items: center; gap: .75rem; width: 100%; padding: .75rem 1.1rem;
+    font-size: .875rem; font-weight: 500; color: #64748B; text-align: left; white-space: nowrap;
+    border-left: 3px solid transparent; transition: background-color .15s, color .15s;
+}
+.tab-btn i, #btn-menu i { width: 1.1rem; text-align: center; flex-shrink: 0; }
+.tab-btn:hover, #btn-menu:hover { background: #F1F5F9; color: #334155; }
+.tab-btn.ativa { background: #E8F3E9; color: #2E7D32; font-weight: 700; border-left-color: #2E7D32; }
+#btn-menu { border-top: 1px solid #E2E8F0; font-size: .75rem; }
+#menu-lateral.recolhido .tab-rotulo { display: none; }
+/* só uma aba aparece por vez: sem a margem entre seções (vinha do cabeçalho de impressão, invisível na tela) */
+@media screen { main > .tab-content { margin-top: 0 !important; } }
+#menu-lateral.recolhido .tab-btn, #menu-lateral.recolhido #btn-menu { justify-content: center; padding-left: 0; padding-right: 0; }
+
 /* Tabelas padrão (borda, fonte e cor ficam aqui, e não repetidas em cada célula) */
 .table-fixed-std { border-collapse: collapse; border: 1px solid #cbd5e1; font-size: .75rem; line-height: 1rem; color: #1e293b; }
 .table-fixed-std td { border: 1px solid #cbd5e1; }

@@ -24,9 +24,9 @@ function TELA(chave, html) {
     botao.type = 'button';
     botao.id = 'btn-' + aba.id;
     botao.dataset.tab = aba.id;
-    botao.className = 'tab-btn whitespace-nowrap py-4 px-1 border-b-2 text-xs sm:text-sm transition-colors '
-        + (primeira ? 'border-[#2E7D32] text-[#2E7D32] font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium');
-    botao.innerHTML = `<i class="fa-solid ${aba.icone} mr-2"></i>${aba.rotulo}`;
+    botao.className = 'tab-btn' + (primeira ? ' ativa' : '');
+    botao.title = aba.rotulo;                               // aparece ao passar o mouse com o menu recolhido
+    botao.innerHTML = `<i class="fa-solid ${aba.icone}"></i><span class="tab-rotulo">${aba.rotulo}</span>`;
     document.getElementById('abas-nav').appendChild(botao);
 }
 

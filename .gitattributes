@@ -10,3 +10,6 @@
 *.dwg binary
 *.rar binary
 *.zip binary
+
+# Scripts do Windows precisam de CRLF
+*.cmd text eol=crlf

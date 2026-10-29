@@ -26,7 +26,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif
 
 <!-- CABEÇALHO -->
 <header id="app-header" class="no-print bg-gradient-to-r from-[#1B2E24] to-[#264A33] text-white shadow-md sticky top-0 z-[1000] border-b border-[#2E7D32]/40">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-0 sm:h-20 flex flex-col sm:flex-row items-center justify-between gap-3">
+    <div class="px-3 sm:px-6 py-3 sm:py-0 sm:h-20 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div class="flex items-center space-x-3 w-full sm:w-auto">
             <span class="logo-up"><img src="img/UP_URBAN.png" alt="UP! Urban Planning"></span>
             <h1 class="sr-only">UP! Urban Planning</h1>
@@ -68,7 +68,17 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif
     </div>
 </header>
 
-<main class="flex-1 max-w-7xl w-full mx-auto px-2 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 sm:space-y-8">
+<div class="flex flex-1">
+
+<!-- MENU LATERAL: os botões vêm das abas do cliente (cliente/cliente.js); fica parado ao rolar a página e pode ser recolhido -->
+<aside id="menu-lateral" class="no-print">
+    <nav id="abas-nav" aria-label="Abas"></nav>
+    <button id="btn-menu" type="button" title="Recolher o menu">
+        <i class="fa-solid fa-angles-left"></i><span class="tab-rotulo">Recolher menu</span>
+    </button>
+</aside>
+
+<main class="flex-1 min-w-0 px-2 sm:px-6 py-4 sm:py-6 space-y-6 sm:space-y-8">
 
     <!-- CABEÇALHO INSTITUCIONAL (somente impressão) -->
     <div id="print-head" class="print-only">
@@ -87,19 +97,17 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif
         </div>
     </div>
 
-    <!-- ABAS: os botões e as seções vêm das abas do cliente (cliente/cliente.js, abas/<aba>/tela.js) -->
-    <div class="no-print border-b border-slate-300 mb-2 sm:mb-6 bg-white rounded-t-xl shadow-sm px-4 overflow-hidden">
-        <nav id="abas-nav" class="-mb-px flex space-x-6 sm:space-x-8 overflow-x-auto" aria-label="Abas"></nav>
-    </div>
+    <!-- ABAS: as seções vêm das abas do cliente (abas/<aba>/tela.js) e entram aqui, antes do aviso -->
 <!-- AVISO (somente impressão) -->
     <div id="print-sign" class="print-only">
         <div class="print-aviso">Este relatório tem apenas a função de orientar com relação às informações básicas para implantação de empreendimentos na cidade de Campo Grande - MS.</div>
     </div>
 </main>
+</div>
 
-<footer class="no-print bg-[#1B2E24] text-slate-300 text-xs py-4 border-t border-slate-800 mt-12">
-    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.8</p>
+<footer class="no-print bg-[#1B2E24] text-slate-300 text-xs py-4 border-t border-slate-800">
+    <div class="px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.9</p>
     </div>
 </footer>
 
