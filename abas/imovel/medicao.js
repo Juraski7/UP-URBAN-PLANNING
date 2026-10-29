@@ -159,7 +159,7 @@ function registrarMedida(layer, tipo, salvo = null) {
     medicoes.addLayer(layer);
     atualizarMedida(layer, true);
     layer.on('pm:markerdrag pm:edit pm:vertexadded pm:vertexremoved', () => atualizarMedida(layer));
-    layer.on('click', () => modoApagar ? pedirApagar(layer)
+    layer.on('click', () => ferramentaAtiva() ? null : modoApagar ? pedirApagar(layer)
         : layer.pm.enabled() ? layer.pm.disable() : layer.pm.enable({ allowSelfIntersection: false }));
     layer.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); pedirApagar(layer); });
     if (salvo) return;                                         // restaurado de um projeto: sem aviso
@@ -329,6 +329,8 @@ function usarFerramenta(f) {
     }
     if (desenhando && modoMedida === f) { modoMedida = null; return marcarBotoes(); }   // clicar de novo cancela
     modoMedida = f;
+    medicoes.eachLayer(l => l.pm.disable());                    // alças de edição pegariam o clique do desenho
+    terrenos.forEach(t => t.layer.pm.disable());
     map.pm.enableDraw(POLIGONO[f] ? 'Polygon' : 'Line', {
         snappable: true, snapDistance: 15, allowSelfIntersection: false,
         templineStyle: ESTILO_MEDIDA[f], hintlineStyle: { ...ESTILO_MEDIDA[f], dashArray: '4 4' }, pathOptions: ESTILO_MEDIDA[f]

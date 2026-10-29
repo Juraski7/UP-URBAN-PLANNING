@@ -93,7 +93,8 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .lado-alvo { cursor: pointer; }
 /* uma ferramenta por vez: com uma ferramenta de desenho ativa (ex.: largura da via), os lados e as medidas
    não recebem clique; o clique vai para o mapa e vira ponto do desenho */
-.desenhando .leaflet-ladosTerreno-pane path, .desenhando .medida-editavel > span, .desenhando .medida-terreno > span { pointer-events: none !important; }
+.desenhando .leaflet-ladosTerreno-pane path, .desenhando .medida-editavel > span, .desenhando .medida-terreno > span,
+.desenhando .leaflet-overlay-pane path.leaflet-interactive { pointer-events: none !important; }   /* medições e terrenos: o clique vai para o mapa (o snap continua) */
 /* janela "desenhar por descrição" (desenho.js) */
 .dlg-desenho { width: min(620px, 94vw); border: 0; border-radius: 12px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
 .dlg-desenho::backdrop { background: rgba(15,23,42,.45); }

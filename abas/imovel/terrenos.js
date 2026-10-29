@@ -15,10 +15,10 @@
      proj.terrenos; em análise e ocultos em proj.analise / proj.ocultos. */
 'use strict';
 
-// em análise: o limite (vermelho) e a testada (laranja) são os lados do lote (medicao.js); aqui só o preenchimento verde
-// e uma linha fina para a divisa entre terrenos compostos. Só visualizando: limite preto tracejado, mesma espessura
+// em análise: o limite (vermelho) e a testada (laranja) são os lados do lote (medicao.js), desenhados por cima; o contorno
+// preto de cada terreno só aparece onde não há lado do lote: a divisa entre terrenos compostos. Só visualizando: preto tracejado
 const ESTILO_TERRENO = {
-    analise: { color: '#15803D', weight: 1, opacity: 0.7, dashArray: '4 4', fillColor: '#22C55E', fillOpacity: 0.18 },
+    analise: { color: '#000000', weight: 3, opacity: 1, dashArray: null, fillColor: '#22C55E', fillOpacity: 0.18 },
     outro:   { color: '#000000', weight: 4, opacity: 1, dashArray: '10 7', fillColor: '#94A3B8', fillOpacity: 0.12 }
 };
 const ORIGEM_TERRENO = { kml: 'Arquivo', desenho: 'Desenhado', descricao: 'Descrição' };
