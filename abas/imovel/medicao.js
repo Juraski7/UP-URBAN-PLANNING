@@ -2,10 +2,10 @@
    MEDIR (só mede, não mexe no formulário)
    • Distância ............. linha com 1 ou mais trechos
    • Área .................. polígono com área e medida dos lados
-   • Desenhar por descrição (rumos/azimutes ou coordenadas UTM) e exportar KML: desenho.js (nesta pasta)
    TERRENO (atributos do imóvel: preenchem campos)
    • Largura da via ........ 2 pontos; preenche LARGURA DA VIA (MURO A MURO)
    • Desenhar terreno ...... um terreno a mais na tabela TERRENOS (terrenos.js); o LOTE EM ANÁLISE preenche ÁREA DO LOTE
+   • Desenhar por descrição (rumos/azimutes ou coordenadas UTM) e exportar KML: desenho.js (nesta pasta)
    Durante o desenho, o comprimento de cada lado e do trecho até o cursor aparece ao vivo (medidaAoVivo).
    Lados do LOTE EM ANÁLISE: começam como LATERAL/FUNDOS; clique num lado para marcá-lo como FRENTE.
    ladosDoTerreno() entrega os lados classificados (base dos recuos).
@@ -293,11 +293,11 @@ function ladosParaSalvar() {
 const GRUPOS_FERRAMENTAS = [
     { titulo: 'MEDIR', cls: 'medir-simples', itens: [
         ['dist', 'fa-ruler', 'Medir distância (clique nos pontos; clique no último ponto para terminar)'],
-        ['area', 'fa-draw-polygon', 'Medir área (clique nos vértices; clique no 1º ponto para fechar)'],
-        ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM']] },
+        ['area', 'fa-draw-polygon', 'Medir área (clique nos vértices; clique no 1º ponto para fechar)']] },
     { titulo: 'TERRENO', cls: 'medir-terreno', itens: [
         ['via', 'fa-road', 'Largura da via (muro a muro)'],
         ['terreno', 'fa-vector-square', 'Desenhar um terreno (clique nos vértices; clique no 1º ponto para fechar). Ele entra na tabela TERRENOS'],
+        ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM'],
         ['centralizar', 'fa-crosshairs', 'Centralizar o lote em análise no mapa']] },
     { titulo: '', cls: 'medir-acoes', itens: [
         ['apagar', 'fa-eraser', 'Apagar feição: clique aqui e depois na feição (Esc sai)'],
