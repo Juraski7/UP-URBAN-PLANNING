@@ -36,6 +36,20 @@ A aba `implantacao` (estudo de massa automático) usa o quadro de áreas e os re
 2. Cadastre a planilha da cidade em `CIDADES`, no início de `ferramentas/gerar_dados.py`, e rode `python ferramentas/gerar_dados.py <cidade>`.
 3. Em `cliente/cliente.js`, defina `cidade: '<cidade>'`.
 
+## Versões e backups
+O histórico fica no Git. Cada versão concluída e testada recebe um commit, uma etiqueta (tag) com o número da versão
+e uma cópia `.zip` em `_BKP/URBAN_PLANNING_v<versão>_<AAAA-MM-DD>.zip` (gerada por `ferramentas/backup_versao.cmd`).
+
+Número da versão: `MAIOR.MÉDIA.PEQUENA`
+
+| Mudança | Exemplo | Quando |
+|---|---|---|
+| Pequena | 3.9.1 → 3.9.2 | ajuste numa tela que já existe (texto, alinhamento, correção, melhoria de uma ferramenta) |
+| Média | 3.9.2 → 3.10 | recurso ou tela nova |
+| Grande | 3.10 → 4.0 | reestruturação do sistema |
+
+O número também aparece no rodapé (`index.html`) e no rodapé do relatório (`css/print.css`): atualize os dois.
+
 ## Publicar (GitHub Pages)
 Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `abas`, `css` e `img`.
 `_apoio` e `ferramentas` não são usadas pelo site. `VALIDADOR_R08.html` só redireciona para `index.html` (links antigos continuam funcionando).

@@ -6,6 +6,6 @@
 
 ABA({
     chave: 'imovel', id: 'tab-basico', rotulo: 'Imóvel', icone: 'fa-map-location-dot', ordemCalculo: 10,
-    arquivos: ['zoneamento.js', 'mapa.js', 'medicao.js', 'desenho.js', 'imovel.js'],
+    arquivos: ['zoneamento.js', 'mapa.js', 'medicao.js', 'terrenos.js', 'desenho.js', 'imovel.js'],
     estilos: ['estilo.css']
 });

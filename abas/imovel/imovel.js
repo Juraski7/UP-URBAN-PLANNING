@@ -30,7 +30,7 @@ function preencherCabecalhoImpressao() {
     $('ph-projeto').textContent = val('inp-projeto');
     $('ph-inscricao').textContent = ($('inp-inscricao').value || '').trim() || '-';
     $('ph-endereco').textContent = val('inp-endereco');
-    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (currentLayer ? ' • Camada importada em amarelo' : '');
+    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteAtual ? ' • Lote em análise em verde' : '');
 }
 function ajustarMapaImpressao() {
     if (!map) return;
@@ -84,19 +84,20 @@ function migrarCamposImovel(c) {
         $('inp-lote').value = m ? m[2].trim() : '';
     }
 }
-/* Mapa do projeto aberto: camada importada (KML/KMZ/SHP), terreno desenhado e lados de frente */
+/* Mapa do projeto aberto: camada importada (KML/KMZ/SHP), terrenos desenhados, lote em análise e lados de frente */
 async function carregarMapaDoProjeto(p) {
     if (map) {
         await new Promise(r => setTimeout(r, 150));
         map.invalidateSize();
-        limparMedicoes();                                  // medições eram do projeto anterior (medicao.js)
-        limparLados();
-        if (currentLayer) { map.removeLayer(currentLayer); currentLayer = null; }
-        const ladosKml = p.lados && p.lados.origem === 'kml' ? p.lados : {};
-        if (p.mapa && p.mapa.geojson) {
-            try { showLayer(L.geoJSON(p.mapa.geojson, { style: ESTILO_MAPA }), ladosKml); } catch (e) { aviso('Não foi possível reconstruir o mapa do projeto.'); }
+        if (grupoTerrenos) {                               // terrenos e medições eram do projeto anterior (terrenos.js, medicao.js)
+            limparMedicoes();
+            limparTerrenos();
         }
-        restaurarLados(p.lados);                           // terreno desenhado (o do KML já voltou em showLayer)
+        if (currentLayer) { map.removeLayer(currentLayer); currentLayer = null; }
+        if (p.mapa && p.mapa.geojson) {
+            try { showLayer(L.geoJSON(p.mapa.geojson, { style: ESTILO_MAPA }), true); } catch (e) { aviso('Não foi possível reconstruir o mapa do projeto.'); }
+        }
+        if (grupoTerrenos) restaurarTerrenos(p);
     }
     mapaNome = (p.mapa && p.mapa.nome) || '';
     mapaVer++;
@@ -109,7 +110,11 @@ MODULO('imovel', {
     carregarProjeto: carregarMapaDoProjeto,
     salvarProjeto(proj) {
         proj.mapa = currentLayer ? { nome: mapaNome, geojson: currentLayer.toGeoJSON(false) } : null;     // false = sem arredondar (padrão: 6 casas ≈ 10 cm)
-        proj.lados = ladosParaSalvar();                    // frente x lateral/fundos do terreno (medicao.js)
+        proj.lados = ladosParaSalvar();                    // frente x lateral/fundos do lote em análise (medicao.js)
+        if (grupoTerrenos) {
+            proj.terrenos = terrenosParaSalvar();          // desenhados e por descrição (os do arquivo vão em proj.mapa)
+            proj.lote = loteParaSalvar();                  // qual terreno é o lote em análise (terrenos.js)
+        }
     },
     assinatura: () => mapaNome + '#' + mapaVer,
     preencherImpressao: preencherCabecalhoImpressao,

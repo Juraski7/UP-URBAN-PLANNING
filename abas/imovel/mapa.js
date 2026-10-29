@@ -26,26 +26,46 @@ function initMap() {
     L.control.layers(bases).addTo(map);
     map.on('baselayerchange', e => { baseMapa = legenda[e.name] || e.name; preencherImpressao(); });
     L.control.scale({ imperial: false }).addTo(map);
+    arrastarComBotaoDoMeio();
     setTimeout(() => map.invalidateSize(), 300);
 }
 
-function showLayer(layer, salvo = null) {
+/* Botão do meio (roda) pressionado arrasta só o mapa: sem isso o navegador liga a rolagem automática da página */
+function arrastarComBotaoDoMeio() {
+    const el = map.getContainer();
+    el.addEventListener('mousedown', e => {
+        if (e.button !== 1) return;
+        e.preventDefault();
+        let x = e.clientX, y = e.clientY;
+        const mover = ev => { map.panBy([x - ev.clientX, y - ev.clientY], { animate: false }); x = ev.clientX; y = ev.clientY; };
+        const soltar = () => {
+            document.removeEventListener('mousemove', mover);
+            document.removeEventListener('mouseup', soltar);
+            el.classList.remove('arrastando');
+        };
+        el.classList.add('arrastando');
+        document.addEventListener('mousemove', mover);
+        document.addEventListener('mouseup', soltar);
+    });
+}
+
+/* Camada importada: substitui a anterior; cada polígono vira um terreno (terrenos.js). silencioso: ao abrir um projeto */
+function showLayer(layer, silencioso = false) {
+    if (grupoTerrenos) removerTerrenosDoArquivo();          // os desenhados continuam
     if (currentLayer) map.removeLayer(currentLayer);
-    limparRotulosKml();                                    // rótulos e lados eram da camada anterior (medicao.js)
-    limparLados();
     currentLayer = layer.addTo(map);
     const bounds = currentLayer.getBounds();
     if (bounds.isValid()) map.fitBounds(bounds, { padding: PADDING_MAPA });
-    prepararLadosKml(salvo);                               // lados do polígono: todos LATERAL/FUNDOS até marcar a frente
-    mostrarRotulosKml();                                   // dimensões do terreno já aparecem: lados e ÁREA (medicao.js)
+    if (grupoTerrenos) carregarTerrenosDoArquivo(silencioso);
 }
 
 const ESTILO_MAPA = { color: '#EAB308', weight: 3, fillOpacity: 0.2 };
 const PADDING_MAPA = [30, 30];                             // folga em px entre o terreno e a borda do mapa
 
-/* Enquadra o terreno: camada KML/SHP; senão o terreno desenhado; senão as medições */
+/* Enquadra o lote em análise; senão todos os terrenos; senão a camada importada; senão as medições */
 function centralizarTerreno() {
-    const alvo = currentLayer || ladosLayer || (medicoes && medicoes.getLayers().length && medicoes);
+    const alvo = (loteAtual && loteAtual.layer) || (terrenos.length && L.featureGroup(terrenos.map(t => t.layer)))
+        || currentLayer || (medicoes && medicoes.getLayers().length && medicoes);
     const b = alvo && alvo.getBounds();
     if (!b || !b.isValid()) return aviso('Nada para centralizar: carregue um KML / KMZ / SHP ou desenhe o terreno.');
     map.fitBounds(b, { padding: PADDING_MAPA });

@@ -1,8 +1,8 @@
 /* UP! Urban Planning — aba IMÓVEL: desenho por descrição perimétrica e exportação KML
    • Rumos/azimutes + distâncias a partir de um ponto (UTM digitado ou clicado no mapa)
    • Pares de coordenadas UTM (E N)
-   • Resultado: TERRENO (polígono com frente x lateral/fundos) ou LINHA (medição de distância)
-   • Exportar KML: medições, terreno, camada importada e lados classificados
+   • Resultado: TERRENO (entra na tabela TERRENOS, terrenos.js) ou LINHA (medição de distância)
+   • Exportar KML: medições, terrenos (o lote em análise destacado) e lados classificados
    UTM: SIRGAS 2000 (elipsoide GRS80), fórmulas de Krüger (precisão sub-milimétrica no fuso).
    Caminhamento: azimutes/rumos referidos ao norte da quadrícula (UTM); distâncias digitadas = medidas no TERRENO,
    convertidas para o plano UTM pelo fator de escala local (assim o lado desenhado mede no mapa o valor digitado). */
@@ -282,7 +282,7 @@ function desenharDescricao(modo) {
     if (tipo === 'terreno') {
         if (ll.length > 3 && mesmoPonto(ll[0], ll[ll.length - 1])) ll = ll.slice(0, -1);   // último = primeiro: fecha sozinho
         if (ll.length < 3) return aviso('O terreno precisa de pelo menos 3 vértices.');
-        registrarMedida(L.polygon(ll), 'terreno');
+        adicionarTerreno(L.polygon(ll), 'descricao');                                      // terrenos.js
     } else {
         if (ll.length < 2) return aviso('A linha precisa de pelo menos 2 pontos.');
         registrarMedida(L.polyline(ll), 'dist');
@@ -311,14 +311,14 @@ const kmlPoligono = (nome, aneis, estilo, desc = '') =>
 
 function exportarKml() {
     const itens = { medicoes: [], lados: [], camada: [] };
-    const nomes = { dist: 'Distância', via: 'Largura da via', area: 'Área', terreno: 'Terreno (desenhado)' };
+    const nomes = { dist: 'Distância', via: 'Largura da via', area: 'Área' };
     if (medicoes) medicoes.eachLayer(l => {
         const t = l.medida.tipo;
         if (POLIGONO[t]) poligonosDe(l.getLatLngs()).forEach(p => itens.medicoes.push(kmlPoligono(`${nomes[t]} - ${fmtM2(areaDe([p]))}`, p, t)));
         else itens.medicoes.push(kmlLinha(`${nomes[t]} - ${fmtM(comprimento(l.getLatLngs()))}`, l.getLatLngs(), t));
     });
-    if (currentLayer) percorrerPoligonos(currentLayer, pol => poligonosDe(pol.getLatLngs()).forEach(p =>
-        itens.camada.push(kmlPoligono(`${mapaNome || 'Camada importada'} - ${fmtM2(areaDe([p]))}`, p, 'camada'))));
+    terrenos.forEach(t => poligonosDe(t.layer.getLatLngs()).forEach(p => itens.camada.push(kmlPoligono(
+        `${t.nome}${t === loteAtual ? ' (LOTE EM ANÁLISE)' : ''} - ${fmtM2(areaDe([p]))}`, p, t === loteAtual ? 'terreno' : 'camada'))));
     ladosTerreno.forEach((l, i) => itens.lados.push(kmlLinha(`${l.frente ? 'FRENTE' : 'LATERAL/FUNDOS'} - ${fmtM(l.comp)}`, [l.a, l.b],
         l.frente ? 'frente' : 'lateral', `Lado ${i + 1} • ${l.frente ? 'frente' : 'lateral_fundos'} • ${fmt(l.comp, 3)} m`)));
     if (!itens.medicoes.length && !itens.camada.length && !itens.lados.length) return aviso('Não há desenhos no mapa para exportar.');
@@ -332,7 +332,7 @@ function exportarKml() {
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${escHtml(projeto)} - desenhos UP! Urban Planning</name>
 ${estilo('dist', 'ffeb6325', 3)}${estilo('via', 'ff2626dc', 4)}${estilo('area', 'ffeb6325', 3, '1ff6823b')}${estilo('terreno', 'ff4aa316', 3, '265ec522')}
 ${estilo('camada', 'ff08b3ea', 3, '3308b3ea')}${estilo('frente', 'ff0c58ea', 6)}${estilo('lateral', 'ff695547', 4)}
-${pasta('Medições', itens.medicoes)}${pasta('Camada importada', itens.camada)}${pasta('Lados do terreno (frente x lateral/fundos)', itens.lados)}
+${pasta('Medições', itens.medicoes)}${pasta('Terrenos', itens.camada)}${pasta('Lados do terreno (frente x lateral/fundos)', itens.lados)}
 </Document></kml>`;
     const nome = nomeSugerido().replace(/\.jsk$/, '') + '_desenhos.kml';
     baixarArquivo(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }), nome);

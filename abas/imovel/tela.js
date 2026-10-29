@@ -65,6 +65,29 @@ TELA('imovel', `
                     </div>
                     <div id="map-container" class="w-full relative bg-slate-100 z-10"></div>
                     <div id="map-caption" class="print-only"></div>
+                    <!-- TERRENOS do mapa e LOTE EM ANÁLISE (terrenos.js) -->
+                    <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
+                        <div class="terrenos-titulo">
+                            <span><i class="fa-solid fa-vector-square"></i> TERRENOS <span id="terrenos-qtd"></span></span>
+                            <span class="terrenos-dica"><i class="fa-solid fa-star"></i> LOTE EM ANÁLISE: preenche ÁREA DO LOTE e define os lados de FRENTE (recuos)</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="table-fixed-std terrenos-tabela">
+                                <colgroup><col style="width: 120px"><col><col style="width: 110px"><col style="width: 140px"><col style="width: 120px"><col style="width: 130px"></colgroup>
+                                <thead>
+                                    <tr class="bg-[#2E7D32] text-white font-bold uppercase">
+                                        <th class="p-1.5 text-center">LOTE</th>
+                                        <th class="p-1.5 text-center">TERRENO</th>
+                                        <th class="p-1.5 text-center">ORIGEM</th>
+                                        <th class="p-1.5 text-center">ÁREA</th>
+                                        <th class="p-1.5 text-center">PERÍMETRO</th>
+                                        <th class="p-1.5 text-center">AÇÕES</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lista-terrenos" class="divide-y divide-slate-200"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
