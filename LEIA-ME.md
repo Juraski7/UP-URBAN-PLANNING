@@ -22,7 +22,8 @@ ferramentas/gerar_dados.py    planilha → dados/<cidade>/ (rodar só quando a p
 
 ## Outro cliente
 Edite `cliente/cliente.js`: `abas` lista as abas que ele recebe, na ordem da tela
-(`imovel`, `compartimentos`, `empreendimento`, `implantacao`, `categoria`, `vagas`). A aba Imóvel é obrigatória e fica sempre em primeiro lugar.
+(`visualizador`, `imovel`, `compartimentos`, `empreendimento`, `implantacao`, `categoria`, `vagas`). A aba Imóvel é obrigatória: é carregada primeiro e o sistema abre nela, em qualquer posição do menu.
+A aba `visualizador` mostra o mapa do Imóvel em tela grande: é o mesmo mapa (ele muda de aba), então o que se faz numa aparece na outra.
 A aba `implantacao` (estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
 
 ## A lei ou a planilha mudou

@@ -10,8 +10,8 @@ const ABAS_CADASTRO = [];
 function ABA(def) { ABAS_CADASTRO.push(def); }
 let DADOS_INDICE = [];                                  // arquivos de dados/<cidade>/ (definido em dados/<cidade>/indice.js)
 
-/* Tela da aba (abas/<aba>/tela.js): botão na barra de abas e seção no corpo da página, na ordem do cliente.
-   A primeira aba começa aberta. */
+/* Tela da aba (abas/<aba>/tela.js): botão no menu de abas e seção no corpo da página.
+   O botão fica na ordem do cliente (CLIENTE.abas); a primeira carregada (o Imóvel) começa aberta. */
 function TELA(chave, html) {
     const aba = ABAS_CADASTRO.find(a => a.chave === chave);
     const primeira = ABAS_CADASTRO[0] === aba;
@@ -27,7 +27,10 @@ function TELA(chave, html) {
     botao.className = 'tab-btn' + (primeira ? ' ativa' : '');
     botao.title = aba.rotulo;                               // aparece ao passar o mouse com o menu recolhido
     botao.innerHTML = `<i class="fa-solid ${aba.icone}"></i><span class="tab-rotulo">${aba.rotulo}</span>`;
-    document.getElementById('abas-nav').appendChild(botao);
+    const posicao = chave => CLIENTE.abas.indexOf(chave);
+    const depois = [...document.getElementById('abas-nav').children]
+        .find(b => posicao(ABAS_CADASTRO.find(x => 'btn-' + x.id === b.id).chave) > posicao(chave));
+    document.getElementById('abas-nav').insertBefore(botao, depois || null);
 }
 
 /* Ordem de cálculo (dependências): o Imóvel calcula antes, porque as outras abas usam o terreno e o zoneamento */
@@ -67,7 +70,7 @@ const NUCLEO_FIM = ['projeto.js', 'impressao.js', 'iniciar.js'];
     };
 
     const cidade = CLIENTE.cidade;
-    const abas = ['imovel', ...CLIENTE.abas.filter(a => a !== 'imovel')];          // Imóvel: obrigatória e primeira
+    const abas = ['imovel', ...CLIENTE.abas.filter(a => a !== 'imovel')];          // Imóvel: obrigatória e carregada primeiro
     carregar([...abas.map(a => `abas/${a}/aba.js`), `dados/${cidade}/indice.js`])
         .then(() => {
             ABAS_CADASTRO.forEach(a => (a.estilos || []).forEach(css => estilo(`abas/${a.chave}/${css}`)));

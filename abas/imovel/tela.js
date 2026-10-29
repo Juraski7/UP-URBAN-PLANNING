@@ -46,8 +46,9 @@ TELA('imovel', `
                     </table>
                 </div>
 
-                <!-- VISUALIZADOR -->
-                <div class="border border-emerald-800 rounded-xl overflow-hidden shadow-sm flex flex-col map-block">
+                <!-- VISUALIZADOR: o mesmo bloco vai para a aba Visualizador quando ela é aberta (levarMapaPara, imovel.js) -->
+                <div id="lugar-mapa-imovel">
+                <div id="bloco-mapa" class="border border-emerald-800 rounded-xl overflow-hidden shadow-sm flex flex-col map-block">
                     <div class="bg-[#1B2E24] text-white px-4 sm:px-5 py-3 flex items-center justify-between border-b border-emerald-800">
                         <h2 class="font-bold text-sm sm:text-base tracking-wide flex items-center gap-2">
                             <i class="fa-solid fa-layer-group text-[#2E7D32]"></i>VISUALIZADOR
@@ -94,6 +95,7 @@ TELA('imovel', `
                             </table>
                         </div>
                     </div>
+                </div>
                 </div>
             </div>
 

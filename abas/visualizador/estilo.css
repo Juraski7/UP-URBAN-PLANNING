@@ -1,0 +1,3 @@
+/* UP! Urban Planning — estilos da aba VISUALIZADOR: o mapa ocupa a altura da tela (abaixo do cabeçalho);
+   a tabela TERRENOS fica logo abaixo (rolando a página) */
+#tab-visualizador #map-container { height: calc(100vh - var(--hdr) - 110px); min-height: 420px; }
