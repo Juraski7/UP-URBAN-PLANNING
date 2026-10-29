@@ -99,9 +99,9 @@ function editarComprimento(layer, iAnel, i) {
     layer.setLatLngs(ll);
     layer.fire('pm:edit');                                     // terrenos.js atualiza área, lados e tabela
 }
-// rótulo de área de um terreno ("ÁREA" em cima, valor embaixo); o clique é tratado em terrenos.js
-const rotuloTerreno = (latlng, area, lote) => rotulo(latlng, `<small>${lote ? 'LOTE EM ANÁLISE' : 'ÁREA'}</small><br>${fmtM2(area)}`,
-    'medida-terreno' + (lote ? ' medida-lote' : ''), true);
+// rótulo de área de um terreno (título em cima, valor embaixo); cls: medida-lote | medida-outro | medida-uniao. Clique: terrenos.js
+const rotuloTerreno = (latlng, area, titulo = 'ÁREA', cls = '') => rotulo(latlng, `<small>${titulo}</small><br>${fmtM2(area)}`,
+    'medida-terreno ' + cls, true);
 
 /* =========================================================
    CAMPOS DO FORMULÁRIO
@@ -204,7 +204,7 @@ function percorrerPoligonos(layer, fn, grupo = null) {
 
 /* =========================================================
    LADOS DO TERRENO: FRENTE x LATERAL/FUNDOS
-   Só do LOTE EM ANÁLISE (terrenos.js). Todos começam como LATERAL/FUNDOS; um clique no lado o marca como FRENTE
+   Só do LOTE EM ANÁLISE (terrenos.js; com vários terrenos, os lados da união deles). Todos começam como LATERAL/FUNDOS; um clique no lado o marca como FRENTE
    (outro clique desmarca). Vários lados podem ser frente (lote de esquina). Fica salvo no projeto (.jsk).
    ========================================================= */
 const ESTILO_LADO = {
@@ -221,10 +221,11 @@ function limparLados() {
     ladosTerreno = []; ladosLayer = null; ladosTotal = 0;
 }
 
-/* layer: polígono do lote (os lados vêm dos anéis externos dele); salvo: { frentes, posicoes, total } do projeto (ladosParaSalvar);
+/* layer: polígono do lote em análise (os lados vêm dos anéis externos dele; com vários terrenos, a união deles);
+   editavel: polígono cujo lado pode ser digitado (null na união); salvo: { frentes, posicoes, total } (ladosParaSalvar);
    anteriores: lados antes de uma edição. A frente é recuperada pela posição do lado quando a quantidade
    de lados não mudou; senão (ou em projetos antigos, sem posições) pela geometria do lado. */
-function montarLados(layer, salvo = {}, anteriores = []) {
+function montarLados(layer, salvo = {}, anteriores = [], editavel = layer) {
     const aneis = poligonosDe(layer.getLatLngs()).map(([ext]) => ext);
     const total = aneis.reduce((s, a) => s + a.length, 0);
     const posicoes = anteriores.length && ladosTotal === total ? new Set(anteriores.filter(l => l.frente).map(l => l.pos))
@@ -248,7 +249,9 @@ function montarLados(layer, salvo = {}, anteriores = []) {
         lado.alvo = L.polyline([a, b], { pane: 'ladosTerreno', color: '#000', opacity: 0.001, weight: 16, pmIgnore: true, bubblingMouseEvents: false, className: 'lado-alvo' }).addTo(ladosGrupo);
         lado.alvo.on('click', () => { if (modoApagar) apagarTerreno(); else if (!ferramentaAtiva()) alternarFrente(lado); });
         const iAnel = aneis.indexOf(anel);
-        lado.rotulo = rotuloEditavel(meio(a, b), '', 'medida-lado', () => editarComprimento(layer, iAnel, i), apagarTerreno).addTo(ladosGrupo);
+        lado.rotulo = (editavel ? rotuloEditavel(meio(a, b), '', 'medida-lado', () => editarComprimento(editavel, iAnel, i), apagarTerreno)
+                                : rotulo(meio(a, b), '', 'medida-lado')).addTo(ladosGrupo);
+        lado.editavel = !!editavel;
         ladosTerreno.push(lado);
         pintarLado(lado);
     }));
@@ -256,10 +259,14 @@ function montarLados(layer, salvo = {}, anteriores = []) {
 function pintarLado(l) {
     l.linha.setStyle(l.frente ? ESTILO_LADO.frente : ESTILO_LADO.lateral);
     l.alvo.unbindTooltip().bindTooltip(l.frente ? 'FRENTE (clique para voltar a LATERAL/FUNDOS)' : 'LATERAL/FUNDOS (clique para marcar como FRENTE)', { sticky: true });
-    l.rotulo.setIcon(L.divIcon({ className: 'medida ' + (l.frente ? 'medida-frente' : 'medida-lado') + ' medida-editavel',
+    l.rotulo.setIcon(L.divIcon({ className: 'medida ' + (l.frente ? 'medida-frente' : 'medida-lado') + (l.editavel ? ' medida-editavel' : ''),
         html: `<span>${l.frente ? 'FRENTE: ' : ''}${fmtM(l.comp)}</span>`, iconSize: null }));
 }
-const apagarTerreno = () => { if (loteAtual) pedirApagarTerreno(loteAtual); };
+const apagarTerreno = () => {                                  // modo apagar num lado do lote em análise
+    const sel = emAnalise();
+    if (sel.length === 1) pedirApagarTerreno(sel[0]);
+    else if (sel.length) aviso('O lote em análise é a união de vários terrenos: apague o terreno clicando nele ou pela tabela TERRENOS.');
+};
 function alternarFrente(l) {
     l.frente = !l.frente;
     pintarLado(l);

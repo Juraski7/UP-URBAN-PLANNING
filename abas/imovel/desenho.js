@@ -317,8 +317,10 @@ function exportarKml() {
         if (POLIGONO[t]) poligonosDe(l.getLatLngs()).forEach(p => itens.medicoes.push(kmlPoligono(`${nomes[t]} - ${fmtM2(areaDe([p]))}`, p, t)));
         else itens.medicoes.push(kmlLinha(`${nomes[t]} - ${fmtM(comprimento(l.getLatLngs()))}`, l.getLatLngs(), t));
     });
-    terrenos.forEach(t => poligonosDe(t.layer.getLatLngs()).forEach(p => itens.camada.push(kmlPoligono(
-        `${t.nome}${t === loteAtual ? ' (LOTE EM ANÁLISE)' : ''} - ${fmtM2(areaDe([p]))}`, p, t === loteAtual ? 'terreno' : 'camada'))));
+    terrenos.filter(t => t.visivel).forEach(t => poligonosDe(t.layer.getLatLngs()).forEach(p => itens.camada.push(kmlPoligono(
+        `${t.nome}${t.analise ? ' (EM ANÁLISE)' : ''} - ${fmtM2(areaDe([p]))}`, p, t.analise ? 'terreno' : 'camada'))));
+    if (emAnalise().length > 1 && loteUniao) poligonosDe(loteUniao.layer.getLatLngs()).forEach(p => itens.camada.push(kmlPoligono(
+        `LOTE EM ANÁLISE (união) - ${fmtM2(areaDe([p]))}`, p, 'terreno')));
     ladosTerreno.forEach((l, i) => itens.lados.push(kmlLinha(`${l.frente ? 'FRENTE' : 'LATERAL/FUNDOS'} - ${fmtM(l.comp)}`, [l.a, l.b],
         l.frente ? 'frente' : 'lateral', `Lado ${i + 1} • ${l.frente ? 'frente' : 'lateral_fundos'} • ${fmt(l.comp, 3)} m`)));
     if (!itens.medicoes.length && !itens.camada.length && !itens.lados.length) return aviso('Não há desenhos no mapa para exportar.');

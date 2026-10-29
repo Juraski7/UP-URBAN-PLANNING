@@ -30,7 +30,7 @@ function preencherCabecalhoImpressao() {
     $('ph-projeto').textContent = val('inp-projeto');
     $('ph-inscricao').textContent = ($('inp-inscricao').value || '').trim() || '-';
     $('ph-endereco').textContent = val('inp-endereco');
-    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteAtual ? ' • Lote em análise em verde' : '');
+    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteUniao ? ' • Lote em análise em verde' : '');
 }
 function ajustarMapaImpressao() {
     if (!map) return;
@@ -113,7 +113,8 @@ MODULO('imovel', {
         proj.lados = ladosParaSalvar();                    // frente x lateral/fundos do lote em análise (medicao.js)
         if (grupoTerrenos) {
             proj.terrenos = terrenosParaSalvar();          // desenhados e por descrição (os do arquivo vão em proj.mapa)
-            proj.lote = loteParaSalvar();                  // qual terreno é o lote em análise (terrenos.js)
+            proj.analise = analiseParaSalvar();            // terrenos que formam o lote em análise (terrenos.js)
+            proj.ocultos = ocultosParaSalvar();            // terrenos ocultos no mapa
         }
     },
     assinatura: () => mapaNome + '#' + mapaVer,

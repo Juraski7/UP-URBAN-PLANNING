@@ -69,14 +69,19 @@ TELA('imovel', `
                     <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
                         <div class="terrenos-titulo">
                             <span><i class="fa-solid fa-vector-square"></i> TERRENOS <span id="terrenos-qtd"></span></span>
-                            <span class="terrenos-dica"><i class="fa-solid fa-star"></i> LOTE EM ANÁLISE: preenche ÁREA DO LOTE e define os lados de FRENTE (recuos)</span>
+                            <span class="terrenos-dica"><i class="fa-solid fa-eye"></i> ver no mapa • <i class="fa-solid fa-star"></i> entra no LOTE EM ANÁLISE (vários = união; a área vai para ÁREA DO LOTE) • no mapa: Ctrl+clique soma</span>
+                            <span class="flex gap-1">
+                                <button type="button" data-acao="todos" class="cu-chip" title="Mostrar todos os terrenos no mapa"><i class="fa-solid fa-eye"></i> Mostrar todos</button>
+                                <button type="button" data-acao="so-analise" class="cu-chip" title="Ocultar os terrenos fora da análise"><i class="fa-solid fa-star"></i> Só a análise</button>
+                            </span>
                         </div>
                         <div class="overflow-x-auto">
                             <table class="table-fixed-std terrenos-tabela">
-                                <colgroup><col style="width: 120px"><col><col style="width: 110px"><col style="width: 140px"><col style="width: 120px"><col style="width: 130px"></colgroup>
+                                <colgroup><col style="width: 56px"><col style="width: 64px"><col><col style="width: 110px"><col style="width: 140px"><col style="width: 120px"><col style="width: 130px"></colgroup>
                                 <thead>
                                     <tr class="bg-[#2E7D32] text-white font-bold uppercase">
-                                        <th class="p-1.5 text-center">LOTE</th>
+                                        <th class="p-1.5 text-center" title="Visível no mapa">VER</th>
+                                        <th class="p-1.5 text-center" title="No lote em análise">LOTE</th>
                                         <th class="p-1.5 text-center">TERRENO</th>
                                         <th class="p-1.5 text-center">ORIGEM</th>
                                         <th class="p-1.5 text-center">ÁREA</th>
@@ -85,6 +90,7 @@ TELA('imovel', `
                                     </tr>
                                 </thead>
                                 <tbody id="lista-terrenos" class="divide-y divide-slate-200"></tbody>
+                                <tfoot id="lista-terrenos-total"></tfoot>
                             </table>
                         </div>
                     </div>

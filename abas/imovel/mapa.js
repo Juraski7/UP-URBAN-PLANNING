@@ -30,19 +30,36 @@ function initMap() {
     setTimeout(() => map.invalidateSize(), 300);
 }
 
-/* Botão do meio (roda) pressionado arrasta só o mapa: sem isso o navegador liga a rolagem automática da página */
+/* Botão do meio (roda) pressionado arrasta só o mapa: sem isso o navegador liga a rolagem automática da página.
+   Como no arraste do Leaflet: o deslocamento é aplicado uma vez por quadro de tela (requestAnimationFrame) e o
+   "fim do movimento" (que recarrega as imagens e os rótulos) só ao soltar o botão — por isso fica fluido. */
 function arrastarComBotaoDoMeio() {
     const el = map.getContainer();
     el.addEventListener('mousedown', e => {
         if (e.button !== 1) return;
         e.preventDefault();
-        let x = e.clientX, y = e.clientY;
-        const mover = ev => { map.panBy([x - ev.clientX, y - ev.clientY], { animate: false }); x = ev.clientX; y = ev.clientY; };
+        let x = e.clientX, y = e.clientY, dx = 0, dy = 0, quadro = 0;
+        const aplicar = () => {
+            quadro = 0;
+            if (!dx && !dy) return;
+            map._rawPanBy([dx, dy]);
+            dx = dy = 0;
+            map.fire('move');
+        };
+        const mover = ev => {
+            dx += x - ev.clientX; dy += y - ev.clientY; x = ev.clientX; y = ev.clientY;
+            if (!quadro) quadro = requestAnimationFrame(aplicar);
+        };
         const soltar = () => {
             document.removeEventListener('mousemove', mover);
             document.removeEventListener('mouseup', soltar);
+            if (quadro) cancelAnimationFrame(quadro);
+            aplicar();
+            map.fire('moveend');
             el.classList.remove('arrastando');
         };
+        map.stop();
+        map.fire('movestart');
         el.classList.add('arrastando');
         document.addEventListener('mousemove', mover);
         document.addEventListener('mouseup', soltar);
@@ -62,9 +79,10 @@ function showLayer(layer, silencioso = false) {
 const ESTILO_MAPA = { color: '#EAB308', weight: 3, fillOpacity: 0.2 };
 const PADDING_MAPA = [30, 30];                             // folga em px entre o terreno e a borda do mapa
 
-/* Enquadra o lote em análise; senão todos os terrenos; senão a camada importada; senão as medições */
+/* Enquadra o lote em análise; senão os terrenos visíveis; senão a camada importada; senão as medições */
 function centralizarTerreno() {
-    const alvo = (loteAtual && loteAtual.layer) || (terrenos.length && L.featureGroup(terrenos.map(t => t.layer)))
+    const visiveis = terrenos.filter(t => t.visivel);
+    const alvo = (loteUniao && loteUniao.layer) || (visiveis.length && L.featureGroup(visiveis.map(t => t.layer)))
         || currentLayer || (medicoes && medicoes.getLayers().length && medicoes);
     const b = alvo && alvo.getBounds();
     if (!b || !b.isValid()) return aviso('Nada para centralizar: carregue um KML / KMZ / SHP ou desenhe o terreno.');
