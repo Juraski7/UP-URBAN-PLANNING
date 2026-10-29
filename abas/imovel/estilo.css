@@ -113,7 +113,13 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 /* modo apagar: cursor de borracha sobre as feições */
 .modo-apagar, .modo-apagar .leaflet-interactive, .modo-apagar .medida-editavel > span { cursor: not-allowed !important; }
 .modo-apagar .leaflet-interactive:hover { stroke: #DC2626 !important; }
-.medir-bar a.ativo { background: #FEF08A; color: #92400E; }
+.medir-bar a.ativo, .medir-bar a.ativo:hover { background: #EA580C; color: #fff; animation: ferramenta-ativa 1.4s ease-in-out infinite; position: relative; z-index: 1; }
+@keyframes ferramenta-ativa { 0%, 100% { box-shadow: 0 0 0 2px #FDBA74; } 50% { box-shadow: 0 0 0 5px rgba(234,88,12,.35); } }
+/* faixa no topo do mapa: ferramenta ativa e como terminar */
+.faixa-desenho { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 140px);
+    background: #EA580C; color: #fff; font: 600 12px/1.35 Inter, sans-serif; padding: 7px 14px; border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.3); text-align: center; pointer-events: auto; }
+.faixa-desenho b { font-weight: 800; }
 
 /* campo com duas partes (MATRÍCULA nº + CRI; QUADRA + LOTE) */
 .campo-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }

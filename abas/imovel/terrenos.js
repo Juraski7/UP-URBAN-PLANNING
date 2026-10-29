@@ -235,14 +235,21 @@ function cliqueTerreno(t, e, noRotulo = false) {
     alternarEdicao(t);
 }
 
+/* Edição dos vértices: um terreno por vez; termina pelo lápis, clique no terreno, duplo clique no mapa ou Esc (medicao.js) */
+const terrenoEmEdicao = () => terrenos.find(t => t.layer.pm.enabled());
 function alternarEdicao(t) {
-    if (t.layer.pm.enabled()) t.layer.pm.disable();
-    else {
-        terrenos.forEach(o => o.layer.pm.disable());
-        mostrarTerreno(t);
-        t.layer.pm.enable({ allowSelfIntersection: false });
-        aviso(`Editando ${t.nome}: arraste os vértices; o ponto no meio de um lado cria um vértice novo. Clique no lápis (ou no terreno) para terminar.`, 5000);
-    }
+    if (t.layer.pm.enabled()) return terminarEdicoes();
+    terrenos.forEach(o => o.layer.pm.disable());
+    mostrarTerreno(t);
+    t.layer.pm.enable({ allowSelfIntersection: false });
+    map.doubleClickZoom.disable();
+    mostrarFaixa(`<i class="fa-solid fa-pen"></i> <b>EDITANDO ${escHtml(t.nome.toUpperCase())}</b> • arraste os vértices; o ponto no meio de um lado cria um vértice • termine com <b>duplo clique</b>, no <b>lápis</b> ou <b>Esc</b>`);
+    renderTerrenos();
+}
+function terminarEdicoes() {
+    terrenos.forEach(o => o.layer.pm.disable());
+    mostrarFaixa(null);
+    if (map) map.doubleClickZoom.enable();
     renderTerrenos();
 }
 
@@ -259,7 +266,7 @@ function mostrarTerreno(t, semRedesenho = false) {
 function alternarVisivel(t) {
     if (!t.visivel) { mostrarTerreno(t); mapaVer++; verificarAlteracao(); return; }
     t.visivel = false;
-    t.layer.pm.disable();
+    if (t.layer.pm.enabled()) terminarEdicoes();
     map.removeLayer(t.layer);
     if (t.analise) { const antes = loteUniao.area; t.analise = false; recompor(); aposMudarAnalise(antes); }
     else { pintarTerreno(t); renderTerrenos(); mapaVer++; verificarAlteracao(); }
@@ -283,7 +290,7 @@ function pedirApagarTerreno(t) {
 }
 function removerTerreno(t, silencioso = false) {
     const antes = loteUniao && loteUniao.area;
-    t.layer.pm.disable();
+    if (t.layer.pm.enabled()) terminarEdicoes();
     if (t.origem === 'kml') (t.grupo || currentLayer).removeLayer(t.layer);
     else grupoTerrenos.removeLayer(t.layer);
     map.removeLayer(t.layer);

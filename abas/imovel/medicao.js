@@ -319,6 +319,7 @@ function usarFerramenta(f) {
     if (f === 'centralizar') return centralizarTerreno();         // ações diretas: não interrompem um desenho em andamento
     if (f === 'exportar') return exportarKml();
     const desenhando = map.pm.globalDrawModeEnabled();
+    if (desenhando && modoMedida === f) return terminarDesenho();       // clicar de novo na ferramenta conclui o desenho
     if (desenhando) map.pm.disableDraw();
     if (f === 'apagar') return alternarModoApagar();
     if (modoApagar) alternarModoApagar(false);
@@ -327,15 +328,46 @@ function usarFerramenta(f) {
         if (medicoes.getLayers().length && confirm('Apagar todas as medições do mapa?\n(Os terrenos continuam: apague-os na tabela TERRENOS.)')) limparMedicoes();
         return;
     }
-    if (desenhando && modoMedida === f) { modoMedida = null; return marcarBotoes(); }   // clicar de novo cancela
     modoMedida = f;
     medicoes.eachLayer(l => l.pm.disable());                    // alças de edição pegariam o clique do desenho
-    terrenos.forEach(t => t.layer.pm.disable());
+    terminarEdicoes();
     map.pm.enableDraw(POLIGONO[f] ? 'Polygon' : 'Line', {
-        snappable: true, snapDistance: 15, allowSelfIntersection: false,
+        snappable: true, snapDistance: 15, allowSelfIntersection: false, finishOn: f === 'via' ? null : 'dblclick',
         templineStyle: ESTILO_MEDIDA[f], hintlineStyle: { ...ESTILO_MEDIDA[f], dashArray: '4 4' }, pathOptions: ESTILO_MEDIDA[f]
     });
     marcarBotoes();
+}
+
+/* Conclui o desenho em andamento (botão da ferramenta clicado de novo); sem pontos suficientes, cancela */
+function terminarDesenho() {
+    const shape = POLIGONO[modoMedida] ? 'Polygon' : 'Line', draw = map.pm.Draw[shape];
+    const n = draw && draw._layer ? draw._layer.getLatLngs().length : 0;
+    if (n >= (shape === 'Polygon' ? 3 : 2)) draw._finishShape();
+    else { map.pm.disableDraw(); aviso('Desenho cancelado: faltaram pontos.'); }
+}
+/* O duplo clique que conclui o desenho também marca o mesmo ponto 2 vezes: tira os vértices repetidos (< 1 cm) */
+function tirarRepetidos(layer) {
+    const poli = layer instanceof L.Polygon;
+    let ll = poli ? layer.getLatLngs()[0] : layer.getLatLngs();
+    ll = ll.filter((q, i) => i === 0 || distancia(q, ll[i - 1]) > 0.01);
+    if (poli && ll.length > 3 && distancia(ll[0], ll[ll.length - 1]) <= 0.01) ll.pop();
+    layer.setLatLngs(poli ? [ll] : ll);
+}
+
+/* Faixa no topo do mapa: o que está ativo e como terminar (null esconde) */
+const TEXTO_FERRAMENTA = {
+    dist: 'MEDINDO DISTÂNCIA', area: 'MEDINDO ÁREA', terreno: 'DESENHANDO TERRENO', via: 'LARGURA DA VIA'
+};
+function mostrarFaixa(html) {
+    const f = $('faixa-desenho');
+    if (!f) return;
+    f.hidden = !html;
+    if (html) f.innerHTML = html;
+}
+function faixaDoDesenho() {
+    const f = modoMedida, fim = f === 'via' ? 'clique nos 2 pontos, de muro a muro'
+        : `termine com <b>duplo clique</b>, clicando no <b>${POLIGONO[f] ? '1º' : 'último'} ponto</b> ou no <b>botão da ferramenta</b>`;
+    mostrarFaixa(`<i class="fa-solid fa-pen-ruler"></i> <b>${TEXTO_FERRAMENTA[f] || 'DESENHANDO'}</b> • ${fim} • <b>Esc</b> cancela`);
 }
 
 /* Medida ao vivo durante o desenho: comprimento dos lados já marcados e do trecho até o cursor */
@@ -392,12 +424,22 @@ function initMedicao() {
             if (modoMedida === 'via' && workingLayer.getLatLngs().length >= 2) map.pm.Draw.Line._finishShape();
         });
     });
-    map.on('pm:create', ({ layer }) => registrarMedida(layer, modoMedida || 'dist'));
-    map.on('pm:drawend', () => { modoMedida = null; marcarBotoes(); });
+    map.on('pm:create', ({ layer }) => { tirarRepetidos(layer); registrarMedida(layer, modoMedida || 'dist'); });
+    map.on('pm:drawstart', () => { map.doubleClickZoom.disable(); faixaDoDesenho(); });
+    map.on('pm:drawend', () => {
+        modoMedida = null; marcarBotoes(); mostrarFaixa(null);
+        setTimeout(() => { if (!terrenoEmEdicao()) map.doubleClickZoom.enable(); }, 300);   // depois do duplo clique que concluiu
+    });
+    map.on('dblclick', () => { if (!ferramentaAtiva() && terrenoEmEdicao()) terminarEdicoes(); });   // duplo clique conclui a edição
+    const faixa = L.DomUtil.create('div', 'faixa-desenho no-print', map.getContainer());
+    faixa.id = 'faixa-desenho';
+    faixa.hidden = true;
+    L.DomEvent.disableClickPropagation(faixa);
     map.on('pm:globaldrawmodetoggled', e => marcarDesenhando(e.enabled));
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (map.pm.globalDrawModeEnabled()) map.pm.disableDraw();
+        else if (terrenoEmEdicao()) terminarEdicoes();
         if (modoApagar) alternarModoApagar(false);
     });
     // na impressão, sem alças de edição
