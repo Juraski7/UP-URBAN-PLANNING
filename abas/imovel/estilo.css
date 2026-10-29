@@ -115,6 +115,10 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .modo-apagar .leaflet-interactive:hover { stroke: #DC2626 !important; }
 .medir-bar a.ativo, .medir-bar a.ativo:hover { background: #EA580C; color: #fff; animation: ferramenta-ativa 1.4s ease-in-out infinite; position: relative; z-index: 1; }
 @keyframes ferramenta-ativa { 0%, 100% { box-shadow: 0 0 0 2px #FDBA74; } 50% { box-shadow: 0 0 0 5px rgba(234,88,12,.35); } }
+/* rótulos ocultos (botão da barra): somem cotas e áreas; a medida ao vivo do desenho continua */
+.sem-rotulos .medida:not(.medida-viva):not(.medida-desenho) { visibility: hidden; }
+.sem-rotulos .medida > span { pointer-events: none !important; }
+.medir-bar a.desligado, .medir-bar a.desligado:hover { background: #E2E8F0; color: #64748B; }
 /* faixa no topo do mapa: ferramenta ativa e como terminar */
 .faixa-desenho { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 140px);
     background: #EA580C; color: #fff; font: 600 12px/1.35 Inter, sans-serif; padding: 7px 14px; border-radius: 8px;

@@ -301,6 +301,7 @@ const GRUPOS_FERRAMENTAS = [
         ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM'],
         ['centralizar', 'fa-crosshairs', 'Centralizar o lote em análise no mapa']] },
     { titulo: '', cls: 'medir-acoes', itens: [
+        ['rotulos', 'fa-tag', 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)'],
         ['apagar', 'fa-eraser', 'Apagar feição: clique aqui e depois na feição (Esc sai)'],
         ['limpar', 'fa-trash-can', 'Apagar todas as medições'],
         ['exportar', 'fa-file-export', 'Exportar os desenhos em KML']] }
@@ -317,6 +318,7 @@ const ferramentaAtiva = () => !!map && (map.pm.globalDrawModeEnabled() || map.ge
 const marcarDesenhando = ligar => map.getContainer().classList.toggle('desenhando', ligar);
 function usarFerramenta(f) {
     if (f === 'centralizar') return centralizarTerreno();         // ações diretas: não interrompem um desenho em andamento
+    if (f === 'rotulos') return alternarRotulos();
     if (f === 'exportar') return exportarKml();
     const desenhando = map.pm.globalDrawModeEnabled();
     if (desenhando && modoMedida === f) return terminarDesenho();       // clicar de novo na ferramenta conclui o desenho
@@ -336,6 +338,19 @@ function usarFerramenta(f) {
         templineStyle: ESTILO_MEDIDA[f], hintlineStyle: { ...ESTILO_MEDIDA[f], dashArray: '4 4' }, pathOptions: ESTILO_MEDIDA[f]
     });
     marcarBotoes();
+}
+
+/* Mostra/oculta os rótulos do mapa (cotas, áreas, lote em análise, frente, via, medições); as linhas continuam.
+   A medida ao vivo de um desenho em andamento continua aparecendo */
+let rotulosOcultos = false;
+function alternarRotulos() {
+    rotulosOcultos = !rotulosOcultos;
+    map.getContainer().classList.toggle('sem-rotulos', rotulosOcultos);
+    const a = document.querySelector('.medir-bar [data-ferramenta=rotulos]');
+    a.classList.toggle('desligado', rotulosOcultos);
+    a.querySelector('i').className = 'fa-solid ' + (rotulosOcultos ? 'fa-eye-slash' : 'fa-tag');
+    a.title = rotulosOcultos ? 'Mostrar as cotas e áreas do mapa' : 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)';
+    aviso(rotulosOcultos ? 'Cotas e áreas ocultas (o botão mostra de novo).' : 'Cotas e áreas visíveis.');
 }
 
 /* Conclui o desenho em andamento (botão da ferramenta clicado de novo); sem pontos suficientes, cancela */
@@ -376,7 +391,7 @@ function medidaAoVivo({ shape, workingLayer }) {
     const rotularLados = () => {
         lados.clearLayers();
         const pts = workingLayer.getLatLngs();
-        pts.slice(1).forEach((q, i) => lados.addLayer(rotulo(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado')));
+        pts.slice(1).forEach((q, i) => lados.addLayer(rotulo(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado medida-desenho')));
     };
     const mover = e => {
         const pts = workingLayer.getLatLngs();
