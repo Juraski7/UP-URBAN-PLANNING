@@ -1,0 +1,85 @@
+/* UP! Urban Planning — CARREGAMENTO: monta o sistema a partir de cliente/cliente.js
+   1. cadastro de cada aba do cliente (abas/<aba>/aba.js) e índice das tabelas da cidade (dados/<cidade>/indice.js)
+   2. telas das abas, tabelas da cidade, núcleo, leis da cidade, código das abas e, por último, o início (nucleo/iniciar.js)
+   Funciona aberto do disco (file://) e no servidor: só carrega arquivos .js comuns, sem instalação.
+   Os arquivos de cada etapa são baixados juntos e executados na ordem da lista. */
+'use strict';
+
+/* Cadastro das abas (abas/<aba>/aba.js chama ABA): { chave, id, rotulo, icone, ordemCalculo, arquivos, estilos } */
+const ABAS_CADASTRO = [];
+function ABA(def) { ABAS_CADASTRO.push(def); }
+let DADOS_INDICE = [];                                  // arquivos de dados/<cidade>/ (definido em dados/<cidade>/indice.js)
+
+/* Tela da aba (abas/<aba>/tela.js): botão na barra de abas e seção no corpo da página, na ordem do cliente.
+   A primeira aba começa aberta. */
+function TELA(chave, html) {
+    const aba = ABAS_CADASTRO.find(a => a.chave === chave);
+    const primeira = ABAS_CADASTRO[0] === aba;
+    const molde = document.createElement('template');
+    molde.innerHTML = html.trim();
+    const secao = molde.content.firstElementChild;
+    secao.classList.toggle('hidden', !primeira);
+    document.getElementById('print-sign').before(secao);
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.id = 'btn-' + aba.id;
+    botao.dataset.tab = aba.id;
+    botao.className = 'tab-btn whitespace-nowrap py-4 px-1 border-b-2 text-xs sm:text-sm transition-colors '
+        + (primeira ? 'border-[#2E7D32] text-[#2E7D32] font-bold' : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300 font-medium');
+    botao.innerHTML = `<i class="fa-solid ${aba.icone} mr-2"></i>${aba.rotulo}`;
+    document.getElementById('abas-nav').appendChild(botao);
+}
+
+/* Ordem de cálculo (dependências): o Imóvel calcula antes, porque as outras abas usam o terreno e o zoneamento */
+const abasPorCalculo = () => [...ABAS_CADASTRO].sort((a, b) => (a.ordemCalculo ?? 99) - (b.ordemCalculo ?? 99));
+
+/* Arquivos do núcleo e das leis, na ordem em que precisam ser carregados */
+const NUCLEO_BASE = ['utilidades.js', 'leitura.js', 'informacoes.js'];
+const LEIS = ['tabelas.js', 'regras.js', 'informacoes.js'];
+const NUCLEO_MEIO = ['consultas.js', 'compatibilidade.js', 'interface.js', 'sistema.js'];
+const NUCLEO_FIM = ['projeto.js', 'impressao.js', 'iniciar.js'];
+
+(() => {
+    const carregar = srcs => new Promise((ok, erro) => {
+        let faltam = srcs.length;
+        if (!faltam) return ok();
+        srcs.forEach(src => {
+            const s = document.createElement('script');
+            s.src = src;
+            s.async = false;                                    // baixa em paralelo, executa na ordem da lista
+            s.onload = () => { if (--faltam === 0) ok(); };
+            s.onerror = () => erro(new Error('arquivo não encontrado: ' + src));
+            document.head.appendChild(s);
+        });
+    });
+    const estilo = href => {
+        const l = document.createElement('link');
+        l.rel = 'stylesheet';
+        l.href = href;
+        document.getElementById('estilo-impressao').before(l);  // antes do print.css: a impressão continua valendo por cima
+    };
+    const falha = msg => {
+        const box = document.createElement('div');
+        box.className = 'bg-red-50 border border-red-300 text-red-800 rounded-xl p-3 text-sm font-bold';
+        box.textContent = 'Não foi possível montar o sistema: ' + msg + '. Confira cliente/cliente.js e as pastas abas/, dados/ e leis/.';
+        document.querySelector('main').prepend(box);
+        console.error(msg);
+    };
+
+    const cidade = CLIENTE.cidade;
+    const abas = ['imovel', ...CLIENTE.abas.filter(a => a !== 'imovel')];          // Imóvel: obrigatória e primeira
+    carregar([...abas.map(a => `abas/${a}/aba.js`), `dados/${cidade}/indice.js`])
+        .then(() => {
+            ABAS_CADASTRO.forEach(a => (a.estilos || []).forEach(css => estilo(`abas/${a.chave}/${css}`)));
+            return carregar([
+                ...ABAS_CADASTRO.map(a => `abas/${a.chave}/tela.js`),
+                ...DADOS_INDICE.map(f => `dados/${cidade}/${f}`),
+                ...NUCLEO_BASE.map(f => `nucleo/${f}`),
+                ...LEIS.map(f => `leis/${cidade}/${f}`),
+                ...NUCLEO_MEIO.map(f => `nucleo/${f}`),
+                ...abasPorCalculo().flatMap(a => a.arquivos.map(f => `abas/${a.chave}/${f}`)),
+                ...NUCLEO_FIM.map(f => `nucleo/${f}`)
+            ]);
+        })
+        .catch(e => falha(e.message));
+})();

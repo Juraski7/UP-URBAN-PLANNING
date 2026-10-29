@@ -1,0 +1,31 @@
+/* UP! Urban Planning — estilos da aba COMPARTIMENTOS: quadros, área ventilada e desenho com aberturas e portas */
+.input-yellow.co-nome { flex: 1; min-width: 0; }
+.co-desenho { margin-top: 8px; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; padding: 6px; }
+.co-desenho svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
+.co-cota { font: 700 12px Inter, sans-serif; fill: #334155; }
+.co-cota-area { font: 600 11px Inter, sans-serif; fill: #475569; }
+.co-vent { display: grid; grid-template-columns: 1fr; align-items: center; gap: 6px; }                     /* em m²: o campo ocupa a célula */
+.co-vent:has(.co-vent-calc:not(:empty)) { grid-template-columns: 1fr 1fr; }                              /* em %: campo e (m²) meio a meio */
+.co-vent .input-yellow { min-width: 0; }
+.co-vent-calc { font-size: 11px; font-weight: 600; color: #475569; white-space: nowrap; text-align: center; }      /* "50%" -> (0,75 m²) ao lado do campo */
+.co-vent-calc:empty { display: none; }
+.co-vent-calc.co-vent-erro { color: #B91C1C; font-weight: 700; }
+/* aberturas no desenho do compartimento */
+.co-des-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #334155; padding: 2px 4px 6px; }
+.co-des-topo span { font-weight: 500; color: #64748B; }
+.co-parede { stroke: transparent; stroke-width: 14; cursor: pointer; }
+.co-parede:hover { stroke: rgba(37, 99, 235, .25); }
+.co-cota-jan { font: 700 10px Inter, sans-serif; }
+.co-jan-rot { font-size: 11px; }
+.co-jans { display: grid; gap: 4px; padding: 6px 4px 2px; }
+.co-jans:empty { display: none; }
+.co-jan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 11px; }
+.co-jan-nome { font-weight: 800; color: #1E3A8A; }
+.cu-chip.co-chip-pt { border-color: #FCD34D; color: #92400E; }
+.cu-chip.co-chip-pt.ativo { background: #B45309; border-color: #B45309; color: #fff; }
+.co-jan-txt { color: #64748B; }
+.co-jan-dist { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #334155; }
+.co-jan-dist .input-yellow { width: 90px; }
+.co-jan-msg { color: #64748B; font-style: italic; }
+.co-jan-msg.co-jan-erro { color: #B91C1C; font-weight: 700; font-style: normal; }
+.co-desenho-vazio { font-size: 11px; color: #64748B; text-align: center; padding: 10px; }

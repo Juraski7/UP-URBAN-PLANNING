@@ -1,0 +1,59 @@
+/* UP! Urban Planning — estilos da aba EMPREENDIMENTO: painel de resumo, navegação por seções, quadro de áreas, implantação com recuos e bacia */
+/* Painel de resumo */
+.banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid; }
+.banner-ic { width: 34px; height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #fff; flex: none; }
+.banner-ok   { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; } .banner-ok .banner-ic   { background: #059669; }
+.banner-warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; } .banner-warn .banner-ic { background: #d97706; }
+.banner-fail { background: #fef2f2; border-color: #fca5a5; color: #991b1b; } .banner-fail .banner-ic { background: #dc2626; }
+.banner-na   { background: #f8fafc; border-color: #cbd5e1; color: #334155; } .banner-na .banner-ic   { background: #64748b; }
+.banner-title { font-weight: 800; font-size: 14px; letter-spacing: .03em; }
+.banner-sub { font-size: 12px; opacity: .9; }
+.banner-sub:empty { display: none; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+@media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+.kpi { border: 1px solid #e2e8f0; border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 12px; background: #fff; }
+.kpi-ok { --c: #059669; } .kpi-warn { --c: #d97706; } .kpi-fail { --c: #dc2626; } .kpi-na { --c: #94a3b8; }
+.kpi-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: .05em; color: #475569; }
+.kpi-ic { color: var(--c); }
+.kpi-val { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.2; margin-top: 2px; }
+.kpi-lim { font-size: 10.5px; color: #64748b; margin-top: 1px; }
+.kpi-bar { height: 5px; border-radius: 99px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+.pend-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.pend-chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-align: center; line-height: 1.2;
+    font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 99px; border: 1px solid; cursor: pointer; transition: filter .15s, transform .15s; }
+.pend-chip:hover { filter: brightness(.95); transform: translateY(-1px); }
+
+/* Navegação por seções */
+#nav-chips { position: sticky; top: var(--hdr); z-index: 40; background: rgba(255,255,255,.96); backdrop-filter: blur(6px);
+    border-bottom: 1px solid #e2e8f0; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; }
+.chip { flex: none; font-size: 11px; font-weight: 700; color: #334155; background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 99px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.chip:hover { background: #e2e8f0; }
+.chip:first-child { margin-left: auto; } .chip:last-child { margin-right: auto; }  /* centraliza sem cortar a rolagem */
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: #10b981; }
+.chip[data-s="warn"]::before { background: #f59e0b; }
+.chip[data-s="fail"]::before { background: #ef4444; }
+.chip[data-s="na"]::before { background: #94a3b8; }
+/* quadro de áreas: linhas livres (quadro_areas.js) */
+.input-yellow.qa-nome { text-align: left; font-weight: 600; text-transform: uppercase; }
+.input-yellow.qa-largo { width: 50%; display: block; margin: 0 auto; }
+/* tipologia: blocos, pavimentos e apartamentos na linha do título */
+.tp-params { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; gap: 6px 12px; }
+.tp-param { display: flex; align-items: center; gap: 6px; }
+.tp-param span { font-size: 10px; font-weight: 700; color: #334155; white-space: nowrap; }
+.input-yellow.tp-num { width: 56px; padding: 1px 4px; }
+/* botão da implantação (tabela RECUOS MÍNIMOS) e a janela com o desenho */
+.dlg-recuos { width: min(1080px, 96vw); max-height: 94vh; border: 0; border-radius: 12px; padding: 16px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.dlg-recuos::backdrop { background: rgba(15,23,42,.55); }
+.rc-controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; }
+.rc-check { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #334155; padding-bottom: 8px; }
+.rc-resumo { display: grid; gap: 4px; font-size: 12px; }
+.rc-resumo > div { display: grid; grid-template-columns: 210px 90px 1fr; gap: 10px; align-items: baseline; padding: 5px 8px; background: #F8FAFC; border-radius: 6px; border: 1px solid #E2E8F0; }
+.rc-resumo b { color: #1B2E24; }
+.rc-valor { font-weight: 800; color: #DC2626; }
+.rc-regra { color: #64748B; font-size: 11px; }
+.rc-desenho { margin-top: 10px; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #fff; }
+.rc-desenho svg { display: block; width: 100%; height: auto; max-height: 64vh; }
+/* bacia de detenção: medida digitada (MANUAL) x calculada (AUTOMÁTICO) */
+.bacia-rotulo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

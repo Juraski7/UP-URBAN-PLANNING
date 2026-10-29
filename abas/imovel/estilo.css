@@ -1,0 +1,76 @@
+/* UP! Urban Planning — estilos da aba IMÓVEL: campos com busca, zoneamento, mapa, medições e desenho por descrição */
+/* Lista de sugestões do bairro (position: fixed — posicionada via JS) */
+.ac-list { position: fixed; z-index: 900; max-height: 15rem; overflow-y: auto; background: #fff; border: 2px solid #f59e0b;
+    border-radius: 6px; box-shadow: 0 10px 25px rgba(0,0,0,.18); font-size: 12px; }
+.ac-item { padding: 6px 10px; text-align: center; font-weight: 700; color: #1e293b; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+.ac-item:hover, .ac-item.ac-ativo { background: #fef9c3; }
+.ac-vazio { padding: 8px 10px; text-align: center; color: #64748b; font-style: italic; }
+/* Categorias de uso x via: riscada = a via não comporta; pontilhada = depende de nota; destaque = categoria do projeto */
+.uso-fail { color: #b91c1c; text-decoration: line-through; cursor: help; }
+.uso-cond { color: #b45309; text-decoration: underline dotted; cursor: help; }
+.uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
+/* Zoneamento urbano: cada grupo (categorias, compatibilidade, índices, lotes, recuos) é uma tabela, com afastamento */
+.zu-grupo { margin-top: .75rem; }
+
+/* Zoneamento urbano: itens recuados sob o título de cada grupo */
+.zu-item { padding-left: 1.5rem !important; }
+
+/* Preparação da impressão: mapa na tela com a mesma largura/altura do papel */
+/* Visualizador: na tela ocupa toda a largura, com a MESMA altura do mapa impresso;
+   no papel a largura é a útil do A4 (185,5 mm). Ao exportar (classe print-prep), a tela assume
+   a largura do papel para o fundo de satélite carregar já no tamanho da impressão. */
+:root { --mapa-l: 185.5mm; --mapa-a: 146mm; }
+#map-container { height: var(--mapa-a); flex: none; }
+body.print-prep .map-block { width: var(--mapa-l); margin-left: auto; margin-right: auto; }
+/* prévia (botão "Layout de impressão"): legenda do PDF visível e botão destacado */
+body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; padding: 4px 12px; border-top: 1px solid #CBD5E1; background: #F8FAFC; }
+#btn-previa-mapa.previa-ativa { background: #FEF08A; color: #92400E; border-color: #FACC15; }
+
+/* Rótulos das medições (medicao.js) */
+.medida { width: 0; height: 0; }
+.medida > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+    font: 700 11px/1.2 Inter, sans-serif; color: #0F172A; background: rgba(255,255,255,.92);
+    border: 1.5px solid #64748B; border-radius: 4px; padding: 1px 5px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.medida-lado > span { font-size: 10px; font-weight: 600; border-width: 1px; padding: 0 4px; }
+.medida-dist > span { border-color: #2563EB; color: #1E3A8A; transform: translate(-50%, -140%); }
+.medida-via  > span { border-color: #DC2626; color: #7F1D1D; transform: translate(-50%, -140%); }
+.medida-area > span { border-color: #2563EB; color: #1E3A8A; font-size: 12px; }
+.medida-terreno > span { border-color: #16A34A; color: #14532D; font-size: 12px; text-align: center; pointer-events: auto; }
+.medida-terreno button { display: block; margin: 3px auto 0; font: 700 9.5px Inter, sans-serif; color: #fff; background: #16A34A;
+    border: 0; border-radius: 3px; padding: 2px 6px; cursor: pointer; }
+.medida-terreno button:hover { background: #15803D; }
+/* barra de ferramentas: grupo MEDIR (azul, só mede) e grupo TERRENO (verde, preenche campos) */
+.medir-bar { display: flex; flex-direction: column; gap: 6px; }
+.medir-bar .medir-grupo { margin: 0; }
+.medir-titulo { display: block; font: 800 7.5px/1 Inter, sans-serif; letter-spacing: .04em; text-align: center; padding: 3px 0 2px;
+    color: #fff; border-radius: 2px 2px 0 0; }
+.medir-simples .medir-titulo { background: #2563EB; }
+.medir-terreno .medir-titulo { background: #16A34A; }
+.medir-simples a { color: #1D4ED8; }
+.medir-terreno a { color: #15803D; }
+.medir-acoes a { color: #475569; }
+/* botões na largura do grupo (a dos títulos MEDIR / TERRENO), todos os grupos com a mesma largura */
+.medir-bar { align-items: stretch; }
+.medir-bar a, .medir-bar a:hover { width: auto; min-width: 42px; height: 36px; line-height: 36px; font-size: 16px; }
+#map-container .leaflet-control-zoom a { width: 44px; height: 36px; line-height: 36px; font-size: 20px; }     /* zoom alinhado com a barra */
+/* lados do terreno: frente x lateral/fundos */
+.medida-frente > span { border-color: #EA580C; color: #9A3412; background: #FFF7ED; font-weight: 800; }
+.lado-alvo { cursor: pointer; }
+/* uma ferramenta por vez: com uma ferramenta de desenho ativa (ex.: largura da via), os lados e as medidas
+   não recebem clique; o clique vai para o mapa e vira ponto do desenho */
+.desenhando .leaflet-ladosTerreno-pane path, .desenhando .medida-editavel > span, .desenhando .medida-terreno > span { pointer-events: none !important; }
+/* janela "desenhar por descrição" (desenho.js) */
+.dlg-desenho { width: min(620px, 94vw); border: 0; border-radius: 12px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.dlg-desenho::backdrop { background: rgba(15,23,42,.45); }
+/* medidas que podem ser digitadas (clique no rótulo) */
+.medida-editavel > span { pointer-events: auto; cursor: text; }
+.medida-editavel > span:hover { background: #FEF9C3; border-color: #CA8A04; }
+/* modo apagar: cursor de borracha sobre as feições */
+.modo-apagar, .modo-apagar .leaflet-interactive, .modo-apagar .medida-editavel > span { cursor: not-allowed !important; }
+.modo-apagar .leaflet-interactive:hover { stroke: #DC2626 !important; }
+.medir-bar a.ativo { background: #FEF08A; color: #92400E; }
+
+/* campo com duas partes (MATRÍCULA nº + CRI; QUADRA + LOTE) */
+.campo-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.campo-prefixo { display: flex; align-items: center; gap: 6px; }
+.campo-prefixo span { font-size: 10px; font-weight: 800; color: #334155; flex: none; }
