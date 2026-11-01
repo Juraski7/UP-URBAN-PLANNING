@@ -96,7 +96,19 @@ const espera = setInterval(async () => {
         PS().rooms.find(r => r.name === 'Quarto 1').name = 'Quarto Casal'; pw.render(); await dorme(1000);
         const qc = daPlanta().find(c => c.nome === 'QUARTO CASAL');
         ok(qc && qc.aberturas[0].vent === '50%', 'renomeado na planta, área ventilada mantida');
-        ok($('co-lista').querySelector('[data-campo="larg"][readonly]') && !$('co-lista').querySelector('[data-acrescentar-ab]:not(.hidden *)'), 'medidas da planta só leitura');
+        // quadro, pintura na planta e bloco CÓDIGO DE OBRAS no painel do cômodo
+        ok($('co-quadro').querySelectorAll('tr[data-co-linha]').length === 6, 'quadro: uma linha por compartimento');
+        const serv = daPlanta().find(c => c.nome === 'ÁREA DE SERVIÇO');
+        ok(serv && pw.eval('corVerificacao')(serv.planta) === '#DC2626' && pw.eval('corVerificacao')(wc.planta) !== '#DC2626', 'planta pintada pela situação');
+        $('co-quadro').querySelector(`tr[data-co-linha="${comodos.indexOf(qc)}"]`).click(); await dorme(200);
+        const coPerm = pw.document.getElementById('coPerm');
+        ok(coPerm && pw.document.querySelector('#side .coTit'), 'linha do quadro seleciona o cômodo; painel com CÓDIGO DE OBRAS');
+        coPerm.value = 'transitoria'; coPerm.dispatchEvent(new Event('change')); await dorme(300);
+        ok(qc.perm === 'transitoria' && qc.classe === '' && !pw.document.getElementById('coClasse').disabled, 'permanência escolhida no painel chega ao UP');
+        const vent = pw.document.querySelector('#side [data-vent="0"]');
+        vent.value = '0,40'; vent.dispatchEvent(new Event('change')); await dorme(300);
+        ok(qc.aberturas[0].vent === '0,40', 'área ventilada digitada no painel');
+        ok(pendenciasComodos().some(p => p.inp === 'co-linha-1'), 'pendência leva à linha do quadro');
         const projPlanta = JSON.stringify(montarProjeto());
         pw.eval('loadProject(emptyProject())'); await dorme(1000);
         ok(!daPlanta().length, 'planta vazia: sem compartimentos da planta');

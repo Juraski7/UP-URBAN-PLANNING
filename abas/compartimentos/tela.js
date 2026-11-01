@@ -11,19 +11,13 @@ TELA('compartimentos', `
             <span class="text-[10px] sm:text-xs bg-white/10 text-slate-200 px-2 py-0.5 rounded font-mono">CÓDIGO DE OBRAS</span>
         </div>
 
-        <div class="p-4 sm:p-6 mt-4 space-y-3">
+        <div class="co-corpo">
             <div class="co-planta no-print">
-                <div class="co-planta-topo"><b><i class="fa-solid fa-compass-drafting"></i> PLANTA</b>
-                    <span>Desenhe os cômodos, portas e janelas: cada cômodo coberto vira um compartimento abaixo, com as medidas da planta
-                    (face interna das paredes). Permanência, classificação e área ventilada são escolhidas na lista.</span></div>
                 <iframe id="co-plantalab" src="abas/compartimentos/plantalab/index.html" title="Editor de planta (PlantaLab)"></iframe>
                 <input type="hidden" id="inp-planta">
             </div>
-            <div id="co-lista" class="space-y-4"></div>
-            <div class="no-print">
-                <button type="button" id="co-acrescentar" class="qa-acrescentar"><i class="fa-solid fa-plus mr-1"></i>ADICIONAR COMPARTIMENTO</button>
-                <input type="hidden" id="inp-comodos">
-            </div>
+            <div id="co-quadro"></div>
+            <input type="hidden" id="inp-comodos">
             <div id="info-permanencia" class="info-pop hidden" role="dialog" aria-label="Classificação dos compartimentos: Código de Obras, Art. 107 a 109"></div>
             <div id="info-geometria" class="info-pop hidden" role="dialog" aria-label="Dimensões do compartimento: Código de Obras, Art. 113 a 115"></div>
             <div id="info-aberturas" class="info-pop hidden" role="dialog" aria-label="Aberturas para iluminação e ventilação: Código de Obras, Art. 124"></div>

@@ -5,7 +5,7 @@ function render(){ S.units||=[]; S.floors||=[]; S.stairs||=[]; S.dims||=[]; S.bl
 const _fillCache=new Map(), _wallCache=new Map();
 function renderRooms(){
   const order=[...S.rooms].sort((a,b)=>area(b.pts)-area(a.pts)); // maiores atrás
-  const T=roomTint(), op_=UHVIEW||sel&&['unit','pav','block'].includes(sel.kind)?.2:.10, sl=tool==='select';
+  const T=roomTint(), op_=UHVIEW||sel&&['unit','pav','block'].includes(sel.kind)?.2:VERIF?.16:.10, sl=tool==='select';
   // piso (+ destaque da seleção/tipologia)
   keyedLayer($('lRooms'),_fillCache,order,r=>ptsKey(r)+'|'+r.floor+'|'+(T[r.id]||'')+op_+sl,(r,g)=>{ const d=polyD(r.pts);
     el('path',{d,fill:(FLOORS[r.floor]||FLOORS.liso).fill,'data-kind':'room','data-id':r.id,style:sl?'cursor:move':''},g);
@@ -29,6 +29,7 @@ function dimText(g,A,B,txt,C,attrs={}){ const mx=(A.x+B.x)/2*PX, my=(A.y+B.y)/2*
 // cor de destaque de cada cômodo: modo 🎨 pinta toda UH pela tipologia; senão UH/pavimento usam a cor da UH
 const uColor=u=>UHVIEW?typoColor(u.typo):unitColor(u);
 function roomTint(){ const m={};
+  if(!UHVIEW) S.rooms.forEach(r=>{ const c=corVerificacao(r.id); if(c) m[r.id]=c; });
   if(UHVIEW) S.units.forEach(u=>u.rooms.forEach(id=>m[id]=typoColor(u.typo)));
   if(!sel) return m;
   if(sel.kind==='unit'){ const u=unit(sel.id); if(u) u.rooms.forEach(id=>m[id]=uColor(u)); }

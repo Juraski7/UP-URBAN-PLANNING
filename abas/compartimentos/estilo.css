@@ -1,40 +1,15 @@
-/* UP! Urban Planning — estilos da aba COMPARTIMENTOS: quadros, área ventilada e desenho com aberturas e portas */
-.input-yellow.co-nome { flex: 1; min-width: 0; }
-.co-desenho { margin-top: 8px; border: 1px solid #E2E8F0; border-radius: 8px; background: #fff; padding: 6px; }
-.co-desenho svg { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto; }
-.co-cota { font: 700 12px Inter, sans-serif; fill: #334155; }
-.co-cota-area { font: 600 11px Inter, sans-serif; fill: #475569; }
-.co-vent { display: grid; grid-template-columns: 1fr; align-items: center; gap: 6px; }                     /* em m²: o campo ocupa a célula */
-.co-vent:has(.co-vent-calc:not(:empty)) { grid-template-columns: 1fr 1fr; }                              /* em %: campo e (m²) meio a meio */
-.co-vent .input-yellow { min-width: 0; }
-.co-vent-calc { font-size: 11px; font-weight: 600; color: #475569; white-space: nowrap; text-align: center; }      /* "50%" -> (0,75 m²) ao lado do campo */
-.co-vent-calc:empty { display: none; }
-.co-vent-calc.co-vent-erro { color: #B91C1C; font-weight: 700; }
-/* aberturas no desenho do compartimento */
-.co-des-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #334155; padding: 2px 4px 6px; }
-.co-des-topo span { font-weight: 500; color: #64748B; }
-.co-parede { stroke: transparent; stroke-width: 14; cursor: pointer; }
-.co-parede:hover { stroke: rgba(37, 99, 235, .25); }
-.co-cota-jan { font: 700 10px Inter, sans-serif; }
-.co-jan-rot { font-size: 11px; }
-.co-jans { display: grid; gap: 4px; padding: 6px 4px 2px; }
-.co-jans:empty { display: none; }
-.co-jan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 11px; }
-.co-jan-nome { font-weight: 800; color: #1E3A8A; }
-.cu-chip.co-chip-pt { border-color: #FCD34D; color: #92400E; }
-.cu-chip.co-chip-pt.ativo { background: #B45309; border-color: #B45309; color: #fff; }
-.co-jan-txt { color: #64748B; }
-.co-jan-dist { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: #334155; }
-.co-jan-dist .input-yellow { width: 90px; }
-.co-jan-msg { color: #64748B; font-style: italic; }
-.co-jan-msg.co-jan-erro { color: #B91C1C; font-weight: 700; font-style: normal; }
-.co-desenho-vazio { font-size: 11px; color: #64748B; text-align: center; padding: 10px; }
-/* planta (PlantaLab, numa moldura): ocupa a altura da tela; os compartimentos ficam abaixo */
+/* UP! Urban Planning — estilos da aba COMPARTIMENTOS: planta (PlantaLab, numa moldura) e quadro dos compartimentos */
+.co-corpo { padding: 6px; display: grid; gap: 8px; }
+/* planta: ocupa a altura da tela abaixo da barra; o quadro fica logo abaixo */
 .co-planta { border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #fff; }
-.co-planta-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; font-size: 11px; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
-.co-planta-topo b { color: #1B2E24; font-size: 12px; }
-#co-plantalab { display: block; width: 100%; height: calc(100vh - var(--hdr) - 150px); min-height: 520px; border: 0; }
-/* compartimento da planta: medidas e nome vêm do desenho (só leitura, verde como os campos automáticos) */
-.co-da-planta { font-size: 10px; font-weight: 700; color: #A7F3D0; white-space: nowrap; }
-.input-yellow[readonly], .input-yellow[readonly]:hover { background-color: #ECFDF5 !important; border-color: #6EE7B7 !important;
-    color: #065F46 !important; cursor: default; }                              /* como .input-auto (base.css): valor automático */
+#co-plantalab { display: block; width: 100%; height: calc(100vh - var(--hdr) - 24px); min-height: 520px; border: 0; }
+/* quadro: uma linha por compartimento */
+.co-quadro-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 4px 2px 6px; font-size: 12px; color: #64748B; }
+.co-quadro-cab > b { color: #1B2E24; font-size: 13px; letter-spacing: .03em; }
+.co-tabela { min-width: 860px; }
+.co-tabela .status-badge-fixed { min-width: 0; width: 100%; font-size: 10px; padding: 2px 4px; }
+.co-tabela tr.co-clicavel { cursor: pointer; }
+.co-tabela tr.co-reprovado > td:first-child { box-shadow: inset 3px 0 0 #DC2626; }
+.co-falta { color: #B45309; font-style: italic; }
+.co-digitado { font-size: 10px; font-weight: 600; color: #64748B; border: 1px dashed #94A3B8; border-radius: 4px; padding: 0 4px; }
+.co-vazio { font-size: 12px; color: #64748B; text-align: center; padding: 14px; border: 1px dashed #CBD5E1; border-radius: 8px; }
