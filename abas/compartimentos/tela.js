@@ -12,6 +12,13 @@ TELA('compartimentos', `
         </div>
 
         <div class="p-4 sm:p-6 mt-4 space-y-3">
+            <div class="co-planta no-print">
+                <div class="co-planta-topo"><b><i class="fa-solid fa-compass-drafting"></i> PLANTA</b>
+                    <span>Desenhe os cômodos, portas e janelas: cada cômodo coberto vira um compartimento abaixo, com as medidas da planta
+                    (face interna das paredes). Permanência, classificação e área ventilada são escolhidas na lista.</span></div>
+                <iframe id="co-plantalab" src="abas/compartimentos/plantalab/index.html" title="Editor de planta (PlantaLab)"></iframe>
+                <input type="hidden" id="inp-planta">
+            </div>
             <div id="co-lista" class="space-y-4"></div>
             <div class="no-print">
                 <button type="button" id="co-acrescentar" class="qa-acrescentar"><i class="fa-solid fa-plus mr-1"></i>ADICIONAR COMPARTIMENTO</button>

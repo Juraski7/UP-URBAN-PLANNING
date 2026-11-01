@@ -29,3 +29,12 @@
 .co-jan-msg { color: #64748B; font-style: italic; }
 .co-jan-msg.co-jan-erro { color: #B91C1C; font-weight: 700; font-style: normal; }
 .co-desenho-vazio { font-size: 11px; color: #64748B; text-align: center; padding: 10px; }
+/* planta (PlantaLab, numa moldura): ocupa a altura da tela; os compartimentos ficam abaixo */
+.co-planta { border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #fff; }
+.co-planta-topo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 6px 10px; font-size: 11px; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+.co-planta-topo b { color: #1B2E24; font-size: 12px; }
+#co-plantalab { display: block; width: 100%; height: calc(100vh - var(--hdr) - 150px); min-height: 520px; border: 0; }
+/* compartimento da planta: medidas e nome vêm do desenho (só leitura, verde como os campos automáticos) */
+.co-da-planta { font-size: 10px; font-weight: 700; color: #A7F3D0; white-space: nowrap; }
+.input-yellow[readonly], .input-yellow[readonly]:hover { background-color: #ECFDF5 !important; border-color: #6EE7B7 !important;
+    color: #065F46 !important; cursor: default; }                              /* como .input-auto (base.css): valor automático */

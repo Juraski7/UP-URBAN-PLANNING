@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PlantaLab</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="top">
+  <span class="logo">📐 PlantaLab</span>
+  <button class="btn" id="bFile" title="Novo, abrir, salvar, exportar">☰ Arquivo ▾</button>
+  <input id="projName" value="Projeto sem título" title="Nome do projeto">
+  <span id="saveSt" class="small" title="O projeto é salvo automaticamente neste navegador"></span>
+  <button class="btn ico" id="bUndo" title="Desfazer (Ctrl+Z)">↶</button>
+  <button class="btn ico" id="bRedo" title="Refazer (Ctrl+Y)">↷</button>
+  <div style="flex:1"></div>
+  <button class="btn" id="bNav" title="Navegador: blocos, pavimentos e UHs (N)">🗂 Projeto</button>
+  <button class="btn" id="bOrg" title="Organizar UHs, pavimentos e blocos (O)">🏢 Organizar</button>
+  <button class="btn" id="bTypo" title="Pintar as UHs pela tipologia (T)">🎨 Tipologias</button>
+  <button class="btn" id="b3d" title="Vista 3D (3)">🧊 3D</button>
+  <button class="btn" id="bHelp" title="Como usar (F1)">❓ Ajuda</button>
+  <input type="file" id="fileIn" accept=".json" hidden>
+</div>
+<div id="ctxMenu" class="ddm" hidden></div>
+<div id="fileMenu" class="ddm" hidden>
+  <button id="bNew">📄 Novo projeto</button>
+  <button id="bImport">📂 Abrir projeto… <kbd>Ctrl+O</kbd></button>
+  <button id="bExport">💾 Salvar projeto (.json) <kbd>Ctrl+S</kbd></button>
+  <hr>
+  <button id="bSvg">🖼 Exportar planta (SVG)</button>
+  <button id="bDemo">🏠 Carregar exemplo</button>
+</div>
+<div id="help" class="modal" hidden><div class="edBox helpBox">
+  <div class="edHead"><b>❓ Como usar o PlantaLab</b><span style="flex:1"></span><button class="btn" id="helpClose" style="border:1px solid var(--line)">✕ Fechar (Esc)</button></div>
+  <div id="helpBody">
+    <section><h4>1 · Desenhar cômodos</h4>
+      <p><kbd>R</kbd> <b>Retângulo</b>: arraste. <kbd>P</kbd> <b>Polígono</b>: clique ponto a ponto (ortogonal; <kbd>Alt</kbd> = ângulo livre), digite um número + <kbd>Enter</kbd> para o comprimento exato, feche no 1º ponto ou com <kbd>Enter</kbd>.</p>
+      <p>O 🧲 <b>ímã</b> (<kbd>G</kbd>) encaixa nas paredes vizinhas (linha rosa). A grade e a espessura de parede ficam na barra de ferramentas.</p></section>
+    <section><h4>2 · Ajustar medidas</h4>
+      <p><b>Clique e arraste uma parede</b> para mudar o tamanho (a parede do vizinho vai junto). <b>Clique no número de uma cota</b> para digitar a medida. Vértices (□) e marcadores (●) aparecem no cômodo selecionado; duplo clique cria/remove vértice.</p>
+      <p>As cotas automáticas (internas, eixo, externas) se escolhem no menu <b>Cotas</b>. A área no centro do cômodo é a <b>área útil</b>.</p></section>
+    <section><h4>3 · Portas, janelas e escada</h4>
+      <p><kbd>D</kbd> porta de abrir · <kbd>I</kbd> pivotante · <kbd>C</kbd> de correr · <kbd>A</kbd> vão · <kbd>J</kbd> janela: clique perto da parede. Selecionada, a porta mostra <b>4 bolinhas</b> (posição de abertura) e os <b>afastamentos</b> azuis até as paredes (clique para digitar).</p>
+      <p><kbd>E</kbd> escada: clique para posicionar; no painel, <b>Recalcular</b> aplica Blondel (2e+p = 64 cm) e confere a NBR 9050.</p></section>
+    <section><h4>4 · Cotas manuais</h4>
+      <p><kbd>M</kbd> arraste: as pontas amarram na face interna, externa ou eixo da parede, e em cantos e vãos (<kbd>Alt</kbd> = livre, <kbd>Shift</kbd> = ortogonal). A cota fica no desenho: arraste para afastá-la, <kbd>Del</kbd> apaga.</p></section>
+    <section><h4>5 · Selecionar e editar</h4>
+      <p><b>Botão direito</b> no desenho abre o menu com as ações do item (criar UH, tipologia, duplicar, espelhar, trocar tipo de porta…).</p>
+      <p>Clique seleciona · <kbd>Shift</kbd>+clique soma · arrastar no vazio faz <b>janela</b> (→ inteiros dentro, ← que tocam; <kbd>Ctrl</kbd>+arrastar começa sobre cômodos).</p>
+      <p><kbd>Ctrl+D</kbd> duplica · <kbd>X</kbd> espelha ↔ · <kbd>Shift+X</kbd> espelha ↕ · setas movem · <kbd>Del</kbd> apaga · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</p></section>
+    <section><h4>6 · Edifício: UH → pavimento → bloco</h4>
+      <p><b>UH</b>: selecione os cômodos do apartamento e clique <b>Criar UH</b>. Em <b>🏢 Organizar</b> (<kbd>O</kbd>) dê a <b>tipologia</b> (Canto, Meio…) e o <b>pavimento</b> de cada UH — marque várias para fazer em lote.</p>
+      <p><b>Pavimento</b>: tipo (Térreo, Tipo…) e repetições. <b>Bloco</b>: empilha pavimentos; a numeração sai sozinha (andar × 100 + posição: 101, 102… 201…).</p>
+      <p><b>Alturas</b>: cada pavimento tem <b>laje</b> (padrão 12 cm) e <b>pé-direito</b>; piso a piso = laje + pé-direito. Use <b>＋ Platibanda</b> no bloco para a mureta da cobertura (padrão 1,10 m). O bloco mostra a <b>altura até a cobertura</b> e a <b>altura total</b>.</p>
+      <p>🗂 <b>Projeto</b> (<kbd>N</kbd>) mostra a árvore e busca por número. 🎨 <b>Tipologias</b> (<kbd>T</kbd>) pinta as UHs no desenho. 🧊 <b>3D</b> (<kbd>3</kbd>) mostra o bloco.</p></section>
+    <section><h4>7 · Local, sol, sombra e mapa</h4>
+      <p><b>🗺 Marcar no mapa</b> (painel <b>Geral</b> → 📍, ou clique na rosa dos ventos no canto da planta): busque o endereço, clique no terreno, arraste o contorno amarelo do prédio e gire pela alça <b>⟳</b> até alinhar com o lote (Shift = de 15 em 15°) — isso define o local e o <b>Norte</b>. Também dá para colar as coordenadas.</p>
+      <p>No 🧊 3D, <b>☀ Sol e mapa</b> (<kbd>S</kbd>): escolha data e hora (ou ▶ anime o dia) para ver as <b>sombras</b>; <b>Mancha de sombra</b> pinta no chão quantas horas cada ponto fica sombreado no dia; o mapa de satélite (Google ou Esri) aparece sob o prédio, girado pelo norte.</p></section>
+    <section><h4>Sair de um comando</h4>
+      <p><kbd>Esc</kbd>, <kbd>Enter</kbd>, <kbd>Espaço</kbd> ou clicar de novo na ferramenta volta para Selecionar. <kbd>Espaço</kbd>+arrastar ou botão do meio move a tela; roda = zoom.</p></section>
+    <section><h4>Arquivos</h4>
+      <p>O projeto é <b>salvo automaticamente</b> neste navegador. Para guardar ou levar a outro computador: <b>☰ Arquivo → Salvar projeto</b> (<kbd>Ctrl+S</kbd>) e <b>Abrir projeto</b> (<kbd>Ctrl+O</kbd>).</p></section>
+  </div>
+</div></div>
+<div id="mapPick" class="modal" hidden><div class="edBox mpBox">
+  <div class="edHead"><b>🗺 Marcar o terreno no mapa</b>
+    <span class="mpSearch"><input id="mpQ" placeholder="Buscar endereço ou colar coordenadas…"><button class="btn" id="mpGo">🔎</button><div id="mpRes" class="ddm" hidden></div></span>
+    <select id="mpLayer" title="Imagem de fundo"><option value="gy">Google híbrido</option><option value="gs">Google satélite</option><option value="esri">Esri satélite</option></select>
+    <span class="sp"></span>
+    <span class="mpRotBtns" title="Girar o prédio (define o Norte)"><button data-rot="-15">⟲15°</button><button data-rot="-1">⟲1°</button><input id="mpNorth" type="number" step="1"><button data-rot="1">⟳1°</button><button data-rot="15">⟳15°</button></span>
+    <button class="btn act on" id="mpOk" style="margin:0;width:auto">✓ Usar este local</button><button class="btn" id="mpCancel" style="border:1px solid var(--line)">✕ (Esc)</button></div>
+  <div id="mpMap"></div>
+  <div id="mpInfo" class="small"></div>
+</div></div>
+<div id="tools"></div>
+<div id="dimMenu" class="ddm" hidden></div>
+<div id="ed" hidden><div class="edBox">
+  <div class="edHead"><b>🏢 Organizar edifício</b>
+    <div class="tabs" id="edTabs"><button data-tab="uh">UHs</button><button data-tab="pav">Pavimentos</button><button data-tab="blk">Blocos / Torres</button></div>
+    <span style="flex:1"></span><button class="btn" id="edClose" style="border:1px solid var(--line)">✕ Fechar (Esc)</button></div>
+  <div id="edBody"></div>
+</div></div>
+<div id="main">
+  <div id="nav" hidden><input id="navQ" placeholder="🔎 Buscar UH, nº, pavimento…"><div id="navT"></div></div>
+  <div id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="g1" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M10 0H0V10" fill="none" stroke="#f1f3f5" stroke-width="1"/></pattern>
+        <pattern id="g5" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="url(#g1)"/><path d="M40 0H0V40" fill="none" stroke="#e1e5ea" stroke-width="1"/></pattern>
+        <pattern id="hatchCer" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#eef6fb"/><path d="M16 0H0V16" fill="none" stroke="#cfe3ef" stroke-width="1"/></pattern>
+        <pattern id="hatchMad" width="40" height="8" patternUnits="userSpaceOnUse"><rect width="40" height="8" fill="#fbf3e8"/><path d="M0 8H40M20 0V8" fill="none" stroke="#ead7bd" stroke-width="1"/></pattern>
+        <pattern id="hatchExt" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#f3f6ef"/><path d="M0 0V10" stroke="#dbe5cf" stroke-width="2"/></pattern>
+      </defs>
+      <g id="world">
+        <rect x="-8000" y="-8000" width="16000" height="16000" fill="url(#g5)"/>
+        <g id="lRooms"></g><g id="lStair"></g><g id="lWalls"></g><g id="lOpen"></g><g id="lText"></g><g id="lDims"></g><g id="lOverlay"></g>
+      </g>
+    </svg>
+    <div id="zoom"><button id="zIn" title="Aproximar">+</button><button id="zOut" title="Afastar">−</button><button id="zFit" title="Enquadrar" style="font-size:13px">⤢</button></div>
+    <div id="status"></div>
+    <div id="typoLeg" hidden></div>
+    <div id="north" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16L6 6 0 2-6 6z" fill="#c0392b"/><text y="-4" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" transform="translate(0 4)">N</text></svg></div>
+    <div id="empty" hidden>
+      <div class="eBox"><b>Comece um projeto</b>
+        <p><kbd>R</kbd> arraste para desenhar um cômodo retangular, ou <kbd>P</kbd> para um contorno livre.</p>
+        <p>Depois: portas e janelas, agrupe os cômodos em UHs, monte pavimentos e veja em 🧊 3D.</p>
+        <div><button class="btn act on" id="eRect">▭ Desenhar cômodo</button> <button class="btn act" id="eDemo">🏠 Ver exemplo</button> <button class="btn act" id="eHelp">❓ Como usar</button></div></div>
+    </div>
+    <div id="v3d" hidden><canvas id="v3dC"></canvas>
+      <div id="v3dBar"><b style="white-space:nowrap">🧊 3D</b><select id="v3dLod" title="Nível de detalhe" style="padding:3px 6px;border:1px solid var(--line);border-radius:6px"></select>
+        <button class="btn" id="bSun" title="Posição do sol, sombras, mancha de sombra e mapa de satélite (S)">☀ Sol e mapa</button>
+        <span id="v3dInfo" class="small" title="arrastar = girar · botão direito/Shift = mover · roda = zoom"></span>
+        <button class="btn" id="v3dClose">✕ Fechar (Esc)</button></div>
+      <div id="v3dSun" hidden>
+        <div class="sRow">
+          <label>📍 <input id="sLoc" placeholder="cole as coordenadas: -20.4697, -54.6201" style="width:200px"></label>
+          <button class="btn" id="sPick" title="Marcar o terreno e o norte num mapa de satélite">🗺 Marcar no mapa</button>
+          <label title="Para onde aponta o Norte no desenho (graus, horário)">Norte <input id="sNorth" type="number" step="1" style="width:58px">°</label>
+          <label>🗺 <select id="sMap"></select></label>
+          <span class="sp"></span>
+          <label>Data <input id="sDate" type="date"></label>
+          <span class="seg"><button data-d="03-21" title="Equinócio">21 mar</button><button data-d="06-21" title="Solstício de junho">21 jun</button><button data-d="09-23" title="Equinócio">23 set</button><button data-d="12-21" title="Solstício de dezembro">21 dez</button></span>
+        </div>
+        <div class="sRow">
+          <label class="grow">Hora <input id="sHour" type="range" min="5" max="19" step="0.25"> <b id="sHourT"></b></label>
+          <button class="btn" id="sPlay" title="Animar o dia, do nascer ao pôr do sol">▶ Dia</button>
+          <label title="Pinta no chão quantas horas cada ponto fica na sombra do prédio nesse dia"><input id="sStudy" type="checkbox"> Mancha de sombra das <input id="sH0" type="number" min="4" max="20" step="0.5" style="width:48px"> às <input id="sH1" type="number" min="5" max="21" step="0.5" style="width:48px"> h</label>
+        </div>
+        <div id="sInfo" class="small"></div>
+      </div></div>
+  </div>
+  <div id="side"></div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/view.js"></script>
+<script src="js/render.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/interaction.js"></script>
+<script src="js/navigator.js"></script>
+<script src="js/view3d.js"></script>
+<script src="js/site.js"></script>
+<script src="js/mappick.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/contextmenu.js"></script>
+<script src="js/ponte.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

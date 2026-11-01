@@ -11,7 +11,9 @@
    • Desenho: retângulo largura x comprimento, em escala, com o círculo mínimo no centro (verde cabe / vermelho não cabe).
      Aberturas (J) e portas (P) são posicionadas clicando na parede; o usuário digita a distância a uma das paredes vizinhas e a outra
      é calculada (parede - largura da abertura - distância digitada). Sem distância digitada, a abertura fica centralizada.
-   • No projeto (.jsk) a lista fica no campo oculto inp-comodos (JSON). */
+   • PLANTA: editor PlantaLab (pasta plantalab/, numa moldura no topo da aba). Cada cômodo coberto desenhado vira um
+     compartimento da lista, com nome e medidas da planta (só leitura); ver a seção PLANTA abaixo.
+   • No projeto (.jsk) a lista fica no campo oculto inp-comodos (JSON) e a planta em inp-planta. */
 'use strict';
 
 /* =========================================================
@@ -21,6 +23,7 @@
 const ehBanheiro = c => /BANHEIRO|LAVABO|SANITARI/.test(chave(c.classe));
 const pendente = 'TABELA PENDENTE';
 const areaDe2 = (a, b) => { const x = parseBR(a), y = parseBR(b); return x > 0 && y > 0 ? x * y : 0; };
+const areaComodo = c => c.areaPlanta > 0 ? c.areaPlanta : areaDe2(c.larg, c.comp);      // da planta: área útil do polígono
 const nomePerm = perm => CO_COMPARTIMENTOS[perm].titulo.toLowerCase();
 const especial = (artigo, texto) => ({ s: 'na', label: 'VER CÓDIGO', exig: ['FIXADO NO CÓDIGO'], obs: { s: 'warn', texto: `OBS.: ${texto} (${artigo}).` } });
 
@@ -54,7 +57,7 @@ function avaliarBanheiro(c, area) {
 
 /* Art. 113: menor dimensão x diâmetro mínimo (banheiros: Art. 115). Devolve também { area, regra } */
 function avaliarGeometria(c) {
-    const area = areaDe2(c.larg, c.comp);
+    const area = areaComodo(c);
     if (ehBanheiro(c)) return avaliarBanheiro(c, area);
     if (!area) return { s: 'na', area, exig: ['-'] };
     const regra = regraGeometria(area), menor = Math.min(parseBR(c.larg), parseBR(c.comp));
@@ -91,7 +94,7 @@ function avaliarAberturas(c) {
         const txt = R.semRegra[c.perm] || 'VER CÓDIGO';
         return { ...base, s: 'na', label: txt, exig: [txt], obs: { s: 'warn', texto: `OBS.: Aberturas de ${nomePerm(c.perm)}: ${txt.toLowerCase()} (sem regra numérica na tabela; ${R.fonte}).` } };
     }
-    const fr = R.fracao[c.perm], frTxt = R.fracaoTexto[c.perm], minAbs = R.minimo[c.perm], vt = R.ventilacao[c.perm], areaC = areaDe2(c.larg, c.comp);
+    const fr = R.fracao[c.perm], frTxt = R.fracaoTexto[c.perm], minAbs = R.minimo[c.perm], vt = R.ventilacao[c.perm], areaC = areaComodo(c);
     if (!areaC) return { ...base, s: 'na', exig: [`${frTxt} da área do compartimento`, `Mín. ${fmt(minAbs)} m²`] };
     const exigida = Math.max(areaC * fr, minAbs), ventExig = vt ? exigida * vt : 0;
     // exigido = fração da área do COMPARTIMENTO (Art. 124, item 1); o projeto é a soma das aberturas
@@ -141,18 +144,20 @@ const opcoesClasse = c => c.perm ? opcoes(CO_COMPARTIMENTOS[c.perm].itens.map(t 
 /* =========================================================
    TABELA (um quadro por compartimento; colunas PROJETO | EXIGIDO | SITUAÇÃO)
    ========================================================= */
+const CAMPOS_DA_PLANTA = ['nome', 'larg', 'comp', 'pe', 'alt'];
+const travado = (i, campo) => comodos[i].planta && CAMPOS_DA_PLANTA.includes(campo) ? ' readonly title="Vem da planta: altere no desenho acima"' : '';
 function renderComodos() {
     const sel = (i, campo, html) => `<select class="input-yellow co-select" data-co="${i}" data-campo="${campo}">${html}</select>`;
     const med = (i, campo, rot, a = null) => `<input ${CAMPO_M} class="input-yellow" data-co="${i}" data-campo="${campo}"${a != null ? ` data-ab="${a}"` : ''}
-        value="${escHtml(a != null ? comodos[i].aberturas[a][campo] : comodos[i][campo])}" aria-label="${rot}"${a == null ? ` id="${idCo(i, campo)}"` : ''}>`;
+        value="${escHtml(a != null ? comodos[i].aberturas[a][campo] : comodos[i][campo])}" aria-label="${rot}"${a == null ? ` id="${idCo(i, campo)}"` : ''}${travado(i, campo)}>`;
     html('co-lista', comodos.map((c, i) => {
-        const nAb = c.aberturas.length;
+        const nAb = c.aberturas.length, livre = !c.planta;                   // da planta: cômodos, aberturas e portas mudam no desenho
         // como nas vagas: um título por abertura / porta e os itens recuados embaixo
         const titulo = (txt, rm) => `<td class="p-2 pl-4 font-bold text-[#1B2E24] bg-slate-50"><div class="flex items-center justify-between gap-1">${txt}${rm}</div></td>
             <td class="bg-slate-50"></td>`;
         const ROWS_AB = 5;                                            // título + altura, largura, área, área ventilada
         const aberturas = c.aberturas.map((ab, a) => `
-            <tr>${titulo(`ABERTURA ${a + 1}`, nAb > 1 ? `<button type="button" class="qa-remover no-print" data-remover-ab="${i}:${a}" title="Remover a abertura ${a + 1}"><i class="fa-solid fa-trash-can"></i></button>` : '')}
+            <tr>${titulo(`ABERTURA ${a + 1}`, nAb > 1 && livre ? `<button type="button" class="qa-remover no-print" data-remover-ab="${i}:${a}" title="Remover a abertura ${a + 1}"><i class="fa-solid fa-trash-can"></i></button>` : '')}
                 ${a === 0 ? `<td class="p-2 text-center align-middle" rowspan="${nAb * ROWS_AB + 2}" data-co-exig="${i}:aberturas"></td>
                     <td class="p-2 text-center align-middle" rowspan="${nAb * ROWS_AB + 2}"><span class="status-badge-fixed" data-co-st="${i}:aberturas"></span></td>` : ''}</tr>
             <tr><td class="p-2 pl-8">ALTURA</td><td class="p-1">${med(i, 'alt', `Altura da abertura ${a + 1}`, a)}</td></tr>
@@ -164,10 +169,10 @@ function renderComodos() {
                     <span class="co-vent-calc" data-co-calc="${i}:vent${a}"></span></div></td></tr>`).join('');
         const nPt = c.portas.length;
         const portas = c.portas.map((pt, n) => `
-            <tr>${titulo(`PORTA ${n + 1}`, nPt > 1 ? `<button type="button" class="qa-remover no-print" data-remover-pt="${i}:${n}" title="Remover a porta ${n + 1}"><i class="fa-solid fa-trash-can"></i></button>` : '')}
+            <tr>${titulo(`PORTA ${n + 1}`, nPt > 1 && livre ? `<button type="button" class="qa-remover no-print" data-remover-pt="${i}:${n}" title="Remover a porta ${n + 1}"><i class="fa-solid fa-trash-can"></i></button>` : '')}
                 ${n === 0 ? `<td class="p-2 text-center text-slate-400 align-middle" rowspan="${nPt * 2}">-</td><td class="p-2 text-center text-slate-400 align-middle" rowspan="${nPt * 2}">-</td>` : ''}</tr>
             <tr><td class="p-2 pl-8">LARGURA</td>
-                <td class="p-1"><input ${CAMPO_M} class="input-yellow" data-co="${i}" data-pt="${n}" data-campo="larg" value="${escHtml(pt.larg)}" aria-label="Largura da porta ${n + 1}"></td></tr>`).join('');
+                <td class="p-1"><input ${CAMPO_M} class="input-yellow" data-co="${i}" data-pt="${n}" data-campo="larg" value="${escHtml(pt.larg)}" aria-label="Largura da porta ${n + 1}"${travado(i, 'larg')}></td></tr>`).join('');
         return `
         <div class="co-comodo scroll-mt-24 overflow-x-auto" data-co-bloco="${i}">
         <table class="table-fixed-std">
@@ -175,9 +180,10 @@ function renderComodos() {
             <thead><tr class="bg-[#1B2E24] text-white font-bold uppercase">
                 <th class="p-2 text-left"><div class="flex items-center gap-2">
                     <span class="flex-none">${nCo(i)}</span>
-                    <input type="text" class="input-yellow qa-nome co-nome" data-co="${i}" data-campo="nome" value="${escHtml(c.nome)}" aria-label="Nome do compartimento ${nCo(i)}">
-                    <button type="button" class="btn-engrenagem no-print" data-desenho-co="${i}" aria-pressed="${c.desenho}" title="Representação simples do compartimento"><i class="fa-solid fa-pen-ruler"></i></button>
-                    ${comodos.length > 1 ? `<button type="button" class="qa-remover co-remover no-print" data-remover-co="${i}" title="Remover o compartimento ${nCo(i)}"><i class="fa-solid fa-trash-can"></i></button>` : ''}</div></th>
+                    <input type="text" class="input-yellow qa-nome co-nome" data-co="${i}" data-campo="nome" value="${escHtml(c.nome)}" aria-label="Nome do compartimento ${nCo(i)}"${travado(i, 'nome')}>
+                    ${livre ? `<button type="button" class="btn-engrenagem no-print" data-desenho-co="${i}" aria-pressed="${c.desenho}" title="Representação simples do compartimento"><i class="fa-solid fa-pen-ruler"></i></button>`
+                        : '<span class="co-da-planta" title="Nome e medidas vêm da planta acima">DA PLANTA</span>'}
+                    ${comodos.length > 1 && livre ? `<button type="button" class="qa-remover co-remover no-print" data-remover-co="${i}" title="Remover o compartimento ${nCo(i)}"><i class="fa-solid fa-trash-can"></i></button>` : ''}</div></th>
                 <th class="p-2 text-center">PROJETO</th>
                 <th class="p-2 text-center">EXIGIDO</th>
                 <th class="p-2 text-center">SITUAÇÃO</th>
@@ -205,11 +211,11 @@ function renderComodos() {
                 ${aberturas}
                 <tr class="font-bold"><td class="p-2">ÁREA TOTAL DAS ABERTURAS</td><td class="p-2 text-center text-emerald-800" data-co-calc="${i}:ab-total">0,00 m²</td></tr>
                 <tr class="font-bold"><td class="p-2">ÁREA VENTILADA TOTAL</td><td class="p-2 text-center text-emerald-800" data-co-calc="${i}:vent-total">0,00 m²</td></tr>
-                <tr class="no-print"><td colspan="4" class="p-1.5 pl-6"><button type="button" class="qa-acrescentar" data-acrescentar-ab="${i}"><i class="fa-solid fa-plus mr-1"></i>ADICIONAR ABERTURA</button></td></tr>
+                <tr class="no-print${livre ? '' : ' hidden'}"><td colspan="4" class="p-1.5 pl-6"><button type="button" class="qa-acrescentar" data-acrescentar-ab="${i}"><i class="fa-solid fa-plus mr-1"></i>ADICIONAR ABERTURA</button></td></tr>
 
                 <tr class="bg-slate-100 font-bold"><td colspan="4" class="p-1.5 text-[#1B2E24]">PORTAS</td></tr>
                 ${portas}
-                <tr class="no-print"><td colspan="4" class="p-1.5 pl-6"><button type="button" class="qa-acrescentar" data-acrescentar-pt="${i}"><i class="fa-solid fa-plus mr-1"></i>ADICIONAR PORTA</button></td></tr>
+                <tr class="no-print${livre ? '' : ' hidden'}"><td colspan="4" class="p-1.5 pl-6"><button type="button" class="qa-acrescentar" data-acrescentar-pt="${i}"><i class="fa-solid fa-plus mr-1"></i>ADICIONAR PORTA</button></td></tr>
             </tbody>
         </table>
         <div class="hidden" data-co-obs="${i}"></div>
@@ -253,6 +259,7 @@ function calcularComodos() {
         // observações abaixo do quadro: dimensões (Art. 113 / 115), pé-direito (Art. 114) e aberturas (Art. 124)
         const obs = q(`[data-co-obs="${i}"]`);
         const msgs = [g.obs, pd.obs, ab.obs].filter(Boolean);
+        if (c.planta && !c.retangulo) msgs.push({ s: 'warn', texto: 'OBS.: Compartimento não retangular na planta: a área é a do polígono; largura e comprimento são os do retângulo que o envolve (confira o círculo mínimo no desenho).' });
         obs.innerHTML = msgs.map(m => `<div class="obs-msg obs-${m.s === 'fail' ? 'fail' : m.s === 'ok' ? 'ok' : 'warn'}">${escHtml(m.texto)}</div>`).join('');
         obs.className = msgs.length ? 'space-y-1' : 'hidden';
         if (c.desenho) atualizarDesenho(c, i, g);
@@ -404,6 +411,63 @@ function desenhoComodo(c, g) {
 }
 
 /* =========================================================
+   PLANTA (PlantaLab, na moldura #co-plantalab: abas/compartimentos/plantalab, ponte em js/ponte.js)
+   Cada cômodo coberto da planta é um compartimento da lista (c.planta = id do cômodo): nome, largura, comprimento,
+   área, pé-direito, janelas (aberturas) e portas vêm do desenho; permanência, classificação e área ventilada são
+   escolhidas aqui (a classificação é sugerida pelo nome). Os compartimentos digitados à mão continuam abaixo.
+   O projeto da planta fica no campo oculto inp-planta (JSON) e vai no .jsk.
+   ========================================================= */
+// nome do cômodo -> [permanência, trecho da classificação] (Código de Obras, Art. 107 e 108)
+const SUGESTOES_CLASSE = [
+    [/QUARTO|SUITE|DORMIT|SALA|ESTAR|JANTAR|ESTUDO/, 'prolongada', /DORMITORIOS/],
+    [/ESCRITORIO|LOJA|OFICINA/, 'prolongada', /ESCRITORIOS/],
+    [/COZINHA|COPA/, 'prolongada', /COZINHAS/],
+    [/BANHEIRO|LAVABO|\bWC\b|SANITARI/, 'transitoria', /BANHEIROS/],
+    [/SERVICO|LAVANDERIA/, 'transitoria', /AREAS DE SERVICO/],
+    [/CORREDOR|CIRCULACAO|PASSAGEM|HALL/, 'transitoria', /CORREDORES/],
+    [/DESPENSA|DEPOSITO|CLOSET|ROUPARIA|ADEGA/, 'transitoria', /DEPOSITOS/],
+    [/GARAGEM/, 'especiais', /GARAGENS/]
+];
+function sugerirClasse(nome) {
+    const s = SUGESTOES_CLASSE.find(([re]) => re.test(chave(nome)));
+    const perm = s && CO_COMPARTIMENTOS[s[1]] ? s[1] : '';
+    const classe = perm ? CO_COMPARTIMENTOS[perm].itens.find(t => s[2].test(chave(t))) || '' : '';
+    return { perm, classe };
+}
+const comodoIntocado = c => !c.planta && c.nome === 'COMPARTIMENTO' && !c.perm && !c.larg && !c.comp && !c.pe;
+
+/* Cômodos da planta (ponte.js: resumoComodos) -> lista; os já existentes guardam o que foi escolhido aqui */
+function sincronizarPlanta(lista) {
+    const antes = new Map(comodos.filter(c => c.planta).map(c => [c.planta, c]));
+    const m = v => fmt(v);
+    const daPlanta = lista.map(r => {
+        const c = antes.get(r.id) || { ...comodoVazio(), ...sugerirClasse(r.nome) };
+        return { ...c, planta: r.id, nome: String(r.nome || 'CÔMODO').toUpperCase(), larg: m(r.larg), comp: m(r.comp), pe: m(r.pe),
+            areaPlanta: r.area, retangulo: r.retangulo,
+            aberturas: r.aberturas.length ? r.aberturas.map((a, k) => ({ ...ABERTURA_VAZIA(), vent: (c.aberturas[k] || {}).vent || '', larg: m(a.larg), alt: m(a.alt) }))
+                : [ABERTURA_VAZIA()],
+            portas: r.portas.length ? r.portas.map(p => ({ ...PORTA_VAZIA(), larg: m(p.larg) })) : [PORTA_VAZIA()] };
+    });
+    const manuais = comodos.filter(c => !c.planta && !comodoIntocado(c));
+    comodos = [...daPlanta, ...manuais];
+    if (!comodos.length) comodos = [comodoVazio()];
+    renderComodos();
+    schedule();
+}
+const molduraPlanta = () => $('co-plantalab') && $('co-plantalab').contentWindow;
+const avisarPlanta = msg => { const w = molduraPlanta(); if (w) w.postMessage({ app: 'up', ...msg }, '*'); };
+const enviarPlanta = () => avisarPlanta({ tipo: 'carregar', projeto: lerJson($('inp-planta').value) });
+window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.app !== 'plantalab' || e.source !== molduraPlanta()) return;
+    if (d.tipo === 'pronto') return enviarPlanta();                   // a moldura carregou: recebe a planta do projeto
+    if (d.tipo === 'mudou') {
+        $('inp-planta').value = JSON.stringify(d.projeto);
+        sincronizarPlanta(d.comodos || []);
+    }
+});
+
+/* =========================================================
    PROJETO (.jsk) E EVENTOS
    ========================================================= */
 function carregarComodos(campos = {}) {
@@ -501,6 +565,7 @@ function initComodos() {
    ========================================================= */
 MODULO('compartimentos', {
     iniciar: initComodos,
+    aoAbrir: () => avisarPlanta({ tipo: 'enquadrar' }),            // a moldura estava oculta: a planta se reenquadra
     calcular() { calcularComodos(); return pendenciasComodos(); },
-    carregarCampos: carregarComodos
+    carregarCampos(campos) { carregarComodos(campos); enviarPlanta(); }
 });

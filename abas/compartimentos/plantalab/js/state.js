@@ -1,0 +1,81 @@
+'use strict';
+// ================= state =================
+let S = {rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null};   // units = UHs, floors = pavimentos, dims = cotas, blocks = blocos/torres, site = local (lat, lon, norte)
+let undoStack=[], redoStack=[];
+let tool='select', sel=null;                 // sel: {kind:'room'|'opening'|'unit'|'pav'|'stair'|'dim', id} | {kind:'rooms', ids}
+let UHVIEW=false;                            // 🎨 pinta as UHs pela tipologia no desenho
+let view={x:80,y:60,z:1};
+let drag=null, draft=null, numBuf='', mouseW={x:0,y:0}, measure=null;
+let uidN=1;
+const $=id=>document.getElementById(id);
+const svg=$('svg'), world=$('world'), NS='http://www.w3.org/2000/svg';
+
+function snapshot(){ undoStack.push(JSON.stringify(S)); if(undoStack.length>100) undoStack.shift(); redoStack=[]; }
+function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(S)); S=JSON.parse(undoStack.pop()); validateSel(); render(); }
+function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(S)); S=JSON.parse(redoStack.pop()); validateSel(); render(); }
+function validateSel(){ if(!sel) return; const k=sel.kind;
+  if(k==='rooms'){ sel.ids=sel.ids.filter(id=>room(id)); if(sel.ids.length<2) sel=sel.ids.length?{kind:'room',id:sel.ids[0]}:null; return; }
+  if(!({room,opening:op,unit,pav,stair:stairO,dim:cota,block:blk}[k](sel.id))) sel=null; }
+const sn=v=>SNAP?Math.round(v/SNAP)*SNAP:v;
+const r3=v=>Math.round(v*1000)/1000;
+const nid=()=>'i'+(uidN++)+Math.random().toString(36).slice(2,6);
+const fmt=(v,d=2)=>v.toFixed(d).replace('.',',');
+const room=id=>S.rooms.find(r=>r.id===id);
+const op=id=>S.openings.find(o=>o.id===id);
+const unit=id=>S.units.find(u=>u.id===id);
+const pav=id=>S.floors.find(p=>p.id===id);
+const stairO=id=>S.stairs.find(s=>s.id===id);
+const cota=id=>S.dims.find(d=>d.id===id);
+const unitOf=rid=>S.units.find(u=>u.rooms.includes(rid));
+const pavOf=uid=>S.floors.find(p=>p.units.includes(uid));
+const unitColor=u=>UH_COLORS[Math.max(0,S.units.indexOf(u))%UH_COLORS.length];
+const roomsArea=ids=>ids.reduce((a,id)=>{const r=room(id); return a+(r?aUtil(r):0);},0);
+const unitArea=u=>roomsArea(u.rooms);
+const pavArea=p=>p.units.reduce((a,id)=>{const u=unit(id); return a+(u?unitArea(u):0);},0)+roomsArea(p.common||[]);
+function selRoomIds(){ if(!sel) return [];
+  if(sel.kind==='room') return [sel.id]; if(sel.kind==='rooms') return sel.ids;
+  if(sel.kind==='unit'){ const u=unit(sel.id); return u?u.rooms:[]; }
+  if(sel.kind==='pav'){ const p=pav(sel.id); return p?pavRooms(p):[]; }
+  if(sel.kind==='block'){ const b=blk(sel.id); return b?b.floors.map(pav).filter(Boolean).flatMap(pavRooms):[]; }
+  return []; }
+// remove referências a cômodos/UHs que não existem mais
+// ---- bloco/torre: pavimentos empilhados (floors[0] = de baixo); numeração das UHs = andar×100 + posição ----
+const UH_TYPOS=['Canto','Meio','Cobertura','Garden','Studio'];
+const TYPO_COLORS={Canto:'#e8712c',Meio:'#2b7de9',Cobertura:'#9b51e0',Garden:'#14a37f',Studio:'#d6336c'};
+const TYPO_EXTRA=['#b08900','#0ca5b0','#5c6ac4','#c0562a'];
+// cor fixa por tipologia; tipologias novas pegam uma cor estável a partir do nome
+function typoColor(t){ if(!t||t==='Sem tipologia') return '#9aa3ad'; if(TYPO_COLORS[t]) return TYPO_COLORS[t];
+  let h=0; for(const ch of t) h=(h*31+ch.charCodeAt(0))>>>0; return TYPO_EXTRA[h%TYPO_EXTRA.length]; }
+const allTypos=()=>[...new Set([...UH_TYPOS,...S.units.map(u=>u.typo).filter(Boolean)])];
+// UH entra num pavimento (sai de qualquer outro); pid vazio = sem pavimento
+function setUnitPav(uid,pid){ S.floors.forEach(p=>p.units=p.units.filter(id=>id!==uid)); const p=pav(pid); if(p) p.units.push(uid); }
+const blk=id=>S.blocks.find(b=>b.id===id);
+const blockOf=pid=>S.blocks.find(b=>b.floors.includes(pid));
+// a platibanda fica no bloco mas não é andar (não conta na numeração nem no total de andares)
+const isPlat=p=>!!p&&p.type==='Platibanda';
+function pavLevels(p){ const b=blockOf(p.id); if(!b||isPlat(p)) return null; let a=b.start??1;
+  for(const id of b.floors){ const q=pav(id); if(!q||isPlat(q)) continue; const n=q.rep||1; if(id===p.id) return [a,a+n-1]; a+=n; } return null; }
+// alturas (m): cada andar = laje + pé-direito (o maior dos cômodos); a cobertura leva mais uma laje; a platibanda vai por cima
+const pavLaje=p=>p.laje??LAJE;
+function pavPD(p){ let h=0; pavRooms(p).forEach(id=>{ const r=room(id); if(r) h=Math.max(h,r.h||2.8); }); return h||2.8; }
+const pavStride=p=>isPlat(p)?(p.hp??PLAT_H):pavLaje(p)+pavPD(p);
+function blockHeight(b){ const ps=b.floors.map(pav).filter(Boolean); let h=0, top=null, plat=0;
+  ps.forEach(p=>{ if(isPlat(p)) plat+=p.hp??PLAT_H; else { h+=pavStride(p)*(p.rep||1); top=p; } });
+  const roof=top?h+pavLaje(top):0; return {roof,total:roof+plat}; }
+const lvTxt=lv=>lv?(lv[0]===lv[1]?`${lv[0]}º`:`${lv[0]}º–${lv[1]}º`):'';
+function unitNums(u){ const p=pavOf(u.id); if(!p) return null; const pos=p.units.indexOf(u.id)+1, lv=pavLevels(p);
+  if(!lv) return {txt:'x'+String(pos).padStart(2,'0'),list:[]};
+  const list=[]; for(let a=lv[0];a<=lv[1];a++) list.push(a*100+pos);
+  return {txt:list.length>1?`${list[0]}…${list[list.length-1]}`:String(list[0]),list}; }
+const pavRooms=p=>[...p.units.flatMap(id=>(unit(id)||{rooms:[]}).rooms),...(p.common||[])];
+function typoCount(us,mult=1){ const m={}; us.forEach(u=>{ const k=u.typo||'Sem tipologia'; m[k]=(m[k]||0)+mult; }); return m; }
+const typoTxt=m=>Object.entries(m).map(([k,v])=>`${v} ${k}`).join(' · ');
+function blockStats(b){ const ps=b.floors.map(pav).filter(p=>p&&!isPlat(p)), t={};
+  ps.forEach(p=>Object.entries(typoCount(p.units.map(unit).filter(Boolean),p.rep||1)).forEach(([k,v])=>t[k]=(t[k]||0)+v));
+  return {floors:ps.reduce((a,p)=>a+(p.rep||1),0), uh:ps.reduce((a,p)=>a+p.units.length*(p.rep||1),0), area:ps.reduce((a,p)=>a+pavArea(p)*(p.rep||1),0), typos:t}; }
+function cleanGroups(){
+  S.units=S.units.map(u=>({...u,rooms:u.rooms.filter(id=>room(id))})).filter(u=>u.rooms.length);
+  // pavimentos vazios são mantidos: dá para criar o pavimento antes e depois atribuir as UHs
+  S.floors=S.floors.map(p=>({...p,units:p.units.filter(id=>unit(id)),common:(p.common||[]).filter(id=>room(id))}));
+  S.blocks=(S.blocks||[]).map(b=>({...b,floors:b.floors.filter(id=>pav(id))}));
+}

@@ -66,6 +66,31 @@ const espera = setInterval(async () => {
         abrirDesenhoDescricao(); await dorme(50);
         ok(!!$('dd-segmentos').rows.length, 'janela de descrição');
         $('dlg-desenho').close();
+        // 7b) planta (PlantaLab na aba COMPARTIMENTOS): cômodos viram compartimentos; salvar e reabrir
+        openTab('tab-comodos'); await dorme(100);
+        const pw = $('co-plantalab').contentWindow;
+        const PS = () => pw.eval('S');                                          // S é let: não fica em window
+        for (let k = 0; k < 50 && !(typeof pw.loadDemo === 'function' && pw.document.readyState === 'complete'); k++) await dorme(100);
+        pw.addEventListener('error', e => erros.push('PLANTA ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+        pw.loadDemo(); await dorme(1200);                                       // exemplo: 7 cômodos, 1 varanda (área externa)
+        const daPlanta = () => comodos.filter(c => c.planta);
+        ok(daPlanta().length === 6, 'planta → compartimentos=' + daPlanta().length);
+        const wc = daPlanta().find(c => c.nome === 'BANHEIRO'), q1 = daPlanta().find(c => c.nome === 'QUARTO 1');
+        ok(wc && /BANHEIROS/.test(chave(wc.classe)) && q1 && q1.perm === 'prolongada', 'classificação sugerida pelo nome');
+        ok(q1 && q1.aberturas.length === 1 && q1.aberturas[0].larg === '1,50' && q1.portas[0].larg === '0,80', 'janela e porta da planta: ' + (q1 && q1.aberturas[0].larg));
+        ok(q1 && Math.abs(q1.areaPlanta - 3.0 * 2.85) < 0.01 && q1.larg === '2,85', 'medidas na face interna: ' + (q1 && q1.larg + ' x ' + q1.comp));
+        q1.perm = 'prolongada'; q1.aberturas[0].vent = '50%';
+        PS().rooms.find(r => r.name === 'Quarto 1').name = 'Quarto Casal'; pw.render(); await dorme(1000);
+        const qc = daPlanta().find(c => c.nome === 'QUARTO CASAL');
+        ok(qc && qc.aberturas[0].vent === '50%', 'renomeado na planta, área ventilada mantida');
+        ok($('co-lista').querySelector('[data-campo="larg"][readonly]') && !$('co-lista').querySelector('[data-acrescentar-ab]:not(.hidden *)'), 'medidas da planta só leitura');
+        const projPlanta = JSON.stringify(montarProjeto());
+        pw.eval('loadProject(emptyProject())'); await dorme(1000);
+        ok(!daPlanta().length, 'planta vazia: sem compartimentos da planta');
+        await carregarProjeto(projPlanta, null, 'planta.jsk'); await dorme(800);
+        ok(PS().rooms.length === 7 && daPlanta().length === 6, 'reaberto: planta=' + PS().rooms.length + ' compartimentos=' + daPlanta().length);
+        ok(!alterado, 'reaberto com planta sem "alterações não salvas"');
+        openTab('tab-basico'); await dorme(100);
         // 8) apagar tudo
         limparTerrenos(); renderTerrenos();
         ok(!loteUniao && !ladosTerreno.length, 'limpo');

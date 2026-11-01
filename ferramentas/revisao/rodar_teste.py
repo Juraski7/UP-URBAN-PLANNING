@@ -2,13 +2,35 @@
 
 Uso:  python ferramentas/revisao/rodar_teste.py <pasta temporária FORA do projeto>
 
-A página de teste é gravada na pasta temporária (nunca no projeto: o Live Server recarregaria a página aberta).
-O site é servido por um servidor próprio (porta livre), que é encerrado no fim. Sai com código 1 se algo falhar.
+Um servidor próprio (porta livre, encerrado no fim) entrega o site e, no endereço /__teste_geral.html, o index.html
+com o teste embutido: a página de teste fica só na memória (nada é gravado no projeto, onde o Live Server recarregaria
+a página aberta) e tem a mesma origem do site (o teste mexe dentro da moldura da planta, PlantaLab).
+A pasta temporária guarda só o perfil do Edge. Sai com código 1 se algo falhar.
 """
-import os, re, socket, subprocess, sys, time
+import functools, http.server, os, re, subprocess, sys, threading
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 EDGES = [r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', r'C:\Program Files\Microsoft\Edge\Application\msedge.exe']
+PAGINA = '/__teste_geral.html'
+
+
+def pagina_de_teste():
+    html = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read()
+    teste = open(os.path.join(RAIZ, 'ferramentas', 'revisao', 'teste_geral.js'), encoding='utf-8').read()
+    return html.replace('</body>', f'<script>\n{teste}\n</script>\n</body>').encode('utf-8')
+
+
+class Servidor(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.split('?')[0] != PAGINA: return super().do_GET()
+        corpo = pagina_de_teste()
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Content-Length', str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def log_message(self, *a): pass
 
 
 def main():
@@ -19,24 +41,15 @@ def main():
     edge = next((e for e in EDGES if os.path.exists(e)), None)
     if not edge: sys.exit('Microsoft Edge não encontrado.')
 
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0)); porta = s.getsockname()[1]
-    html = open(os.path.join(RAIZ, 'index.html'), encoding='utf-8').read()
-    teste = open(os.path.join(RAIZ, 'ferramentas', 'revisao', 'teste_geral.js'), encoding='utf-8').read()
-    html = html.replace('<head>', f'<head><base href="http://127.0.0.1:{porta}/">', 1).replace('</body>', f'<script>\n{teste}\n</script>\n</body>')
-    pagina = os.path.join(tmp, 'teste_geral.html')
-    open(pagina, 'w', encoding='utf-8').write(html)
-
-    servidor = subprocess.Popen([sys.executable, '-m', 'http.server', str(porta), '--bind', '127.0.0.1'], cwd=RAIZ,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    servidor = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Servidor, directory=RAIZ))
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
     try:
-        time.sleep(1.5)
+        url = f'http://127.0.0.1:{servidor.server_address[1]}{PAGINA}'
         dom = subprocess.run([edge, '--headless=new', '--disable-gpu', f'--user-data-dir={os.path.join(tmp, "edge-perfil")}',
-                              '--allow-file-access-from-files', '--window-size=1400,1000', '--virtual-time-budget=30000',
-                              '--dump-dom', 'file:///' + pagina.replace('\\', '/')],
-                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180).stdout
+                              '--window-size=1400,1000', '--virtual-time-budget=40000', '--dump-dom', url],
+                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=240).stdout
     finally:
-        servidor.terminate()                                     # só o servidor que este script abriu
+        servidor.shutdown()
 
     m = re.search(r'<title>(.*?)</title>', dom, re.S)
     titulo = m.group(1) if m else ''

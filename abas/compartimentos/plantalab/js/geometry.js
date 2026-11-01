@@ -1,0 +1,97 @@
+'use strict';
+// ================= geometry =================
+function area(pts){ let a=0; for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length]; a+=p.x*q.y-q.x*p.y;} return Math.abs(a)/2; }
+function perim(pts){ let s=0; for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length]; s+=Math.hypot(q.x-p.x,q.y-p.y);} return s; }
+function centroid(pts){ let a=0,cx=0,cy=0; for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length],f=p.x*q.y-q.x*p.y; a+=f; cx+=(p.x+q.x)*f; cy+=(p.y+q.y)*f;} if(Math.abs(a)<1e-9) return pts[0]; return {x:cx/(3*a),y:cy/(3*a)}; }
+function inside(pt,pts){ let c=false; for(let i=0,j=pts.length-1;i<pts.length;j=i++){const a=pts[i],b=pts[j]; if(((a.y>pt.y)!==(b.y>pt.y)) && pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x) c=!c;} return c; }
+function edge(r,i){ const a=r.pts[i], b=r.pts[(i+1)%r.pts.length]; const L=Math.hypot(b.x-a.x,b.y-a.y)||1e-9; return {a,b,L,ux:(b.x-a.x)/L,uy:(b.y-a.y)/L}; }
+function inwardSign(r,i){ const e=edge(r,i); const m={x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2}; const t={x:m.x-e.uy*0.02,y:m.y+e.ux*0.02}; return inside(t,r.pts)?1:-1; } // sinal da normal (-uy,ux)
+function isRect(r){ if(r.pts.length!==4) return false; for(let i=0;i<4;i++){const e=edge(r,i); if(Math.abs(e.ux)>1e-6&&Math.abs(e.uy)>1e-6) return false;} return true; }
+function bbox(pts){ const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y); return {x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}; }
+// contorno deslocado d metros para dentro (d<0 = para fora), com cantos em esquadria
+// cache: o mesmo contorno é pedido muitas vezes por quadro (cotas, área útil, ímã); chave = deslocamento + coordenadas
+const _offCache=new Map();
+function offsetPoly(r,d){ const key=d+'|'+r.pts.map(p=>p.x+','+p.y).join(';'); let v=_offCache.get(key);
+  if(!v){ if(_offCache.size>5000) _offCache.clear(); v=offsetPolyRaw(r,d); _offCache.set(key,v); } return v; }
+function offsetPolyRaw(r,d){ const n=r.pts.length, L=[];
+  for(let i=0;i<n;i++){ const e=edge(r,i), s=inwardSign(r,i), nx=-e.uy*s, ny=e.ux*s; L.push({px:e.a.x+nx*d,py:e.a.y+ny*d,ux:e.ux,uy:e.uy}); }
+  return L.map((B,k)=>{ const A=L[(k-1+n)%n], cr=A.ux*B.uy-A.uy*B.ux; if(Math.abs(cr)<1e-9) return {x:B.px,y:B.py};
+    const t=((B.px-A.px)*B.uy-(B.py-A.py)*B.ux)/cr; return {x:A.px+A.ux*t,y:A.py+A.uy*t}; }); }
+// área útil / perímetro interno: medidos na face interna das paredes
+const aUtil=r=>area(offsetPoly(r,WALL/2));
+const pUtil=r=>perim(offsetPoly(r,WALL/2));
+// faces das paredes como candidatos de encaixe (escada)
+function faceCands(){ const xs=[],ys=[]; S.rooms.forEach(r=>[WALL/2,-WALL/2].forEach(d=>offsetPoly(r,d).forEach(p=>{xs.push(p.x);ys.push(p.y);}))); return {xs,ys}; }
+// ---- escada ----
+const stairN=st=>Math.max(1,Math.round(st.h/st.e));            // nº de espelhos
+// mantém o espelho próximo do informado (16–18 cm), piso por Blondel (2e+p = 64 cm, 28–32 cm) e comprimento = (n−1)·p
+function blondel(st){ let n=stairN(st);
+  if(st.h/n>0.18) n=Math.ceil(st.h/0.18-1e-9); if(st.h/n<0.16&&n>1) n=Math.max(1,Math.floor(st.h/0.16+1e-9));
+  const e=st.h/n, p=Math.min(0.32,Math.max(0.28,Math.round((0.64-2*e)*200)/200));
+  st.e=e; st.p=p; st.len=r3(Math.max(1,n-1)*p); return st; }
+function stairCorners(st){ const q=(st.rot||0)%180===90, hw=(q?st.len:st.w)/2, hl=(q?st.w:st.len)/2;
+  return [{x:st.x-hw,y:st.y-hl},{x:st.x+hw,y:st.y+hl}]; }
+// encaixe da cota: canto/vão > face interna, eixo ou face externa da parede
+function snapDim(p,free,from){
+  const raw={x:sn(p.x),y:sn(p.y)}; if(free) return {p:raw,what:''};
+  const tol=14/(PX*view.z), REF=[[WALL/2,'face interna'],[0,'eixo'],[-WALL/2,'face externa']]; let bv=null, bl=null;
+  const tryV=(v,what)=>{ const d=Math.hypot(v.x-p.x,v.y-p.y); if(d<tol&&(!bv||d<bv.d-1e-9)) bv={d,p:{x:v.x,y:v.y},what,corner:true}; };
+  S.rooms.forEach(r=>REF.forEach(([off,nm])=>{ const V=offsetPoly(r,off), n=V.length;
+    for(let i=0;i<n;i++){ const a=V[i], b=V[(i+1)%n]; tryV(a,`${nm} · canto (${r.name})`); const L=Math.hypot(b.x-a.x,b.y-a.y); if(L<1e-6) continue;
+      const ux=(b.x-a.x)/L, uy=(b.y-a.y)/L, t=(p.x-a.x)*ux+(p.y-a.y)*uy; if(t<0||t>L) continue;
+      const q={x:a.x+ux*t,y:a.y+uy*t}, d=Math.hypot(q.x-p.x,q.y-p.y);
+      if(d<tol&&(!bl||d<bl.d-1e-9)){ // grade ao longo de paredes ortogonais
+        if(Math.abs(uy)<1e-9) q.x=Math.min(Math.max(sn(q.x),Math.min(a.x,b.x)),Math.max(a.x,b.x));
+        else if(Math.abs(ux)<1e-9) q.y=Math.min(Math.max(sn(q.y),Math.min(a.y,b.y)),Math.max(a.y,b.y));
+        bl={d,p:q,what:`${nm} (${r.name})`,line:{a,ux,uy,L}}; } } }));
+  S.openings.forEach(o=>{ const G=openingGeom(o); if(!G) return; const s=inwardSign(room(o.room),o.edge), {ux,uy}=G.e, nx=-uy*s, ny=ux*s;
+    REF.forEach(([off,nm])=>[-1,1].forEach(k=>tryV({x:G.c.x+ux*k*o.w/2+nx*off,y:G.c.y+uy*k*o.w/2+ny*off},`${nm} · ${(OPEN_DEF[o.type]||OPEN_DEF.door).name.toLowerCase()}`))); });
+  if(bv) return bv;
+  if(bl){ const f=from&&from.line, l=bl.line; // parede paralela à da 1ª ponta → cota perpendicular
+    if(f&&Math.abs(f.ux*l.uy-f.uy*l.ux)<1e-6){ const A=from.p, t=(A.x-l.a.x)*l.ux+(A.y-l.a.y)*l.uy, q={x:l.a.x+l.ux*t,y:l.a.y+l.uy*t};
+      if(t>=-1e-6&&t<=l.L+1e-6&&Math.hypot(q.x-A.x,q.y-A.y)>1e-4) bl.p=q; }
+    return bl; }
+  return {p:raw,what:''};
+}
+function nearestEdge(pt,maxD){ let best=null;
+  S.rooms.forEach(r=>{ for(let i=0;i<r.pts.length;i++){ const e=edge(r,i); let t=((pt.x-e.a.x)*e.ux+(pt.y-e.a.y)*e.uy)/e.L; t=Math.max(0,Math.min(1,t));
+    const px=e.a.x+e.ux*e.L*t, py=e.a.y+e.uy*e.L*t, d=Math.hypot(pt.x-px,pt.y-py); if(d<maxD&&(!best||d<best.d)) best={r,i,t,d}; } });
+  return best; }
+// ---- ímã: encaixe nos cantos/paredes dos outros cômodos ----
+function magTol(){ return 12/(PX*view.z); }
+function candidates(excl){ const xs=[],ys=[], ex=[].concat(excl); S.rooms.forEach(r=>{ if(ex.includes(r.id)) return; r.pts.forEach(p=>{xs.push(p.x);ys.push(p.y);}); });
+  if(draft) draft.pts.forEach(p=>{xs.push(p.x);ys.push(p.y);}); return {xs,ys}; }
+function nearestC(v,list,tol){ let best=null; list.forEach(c=>{ const d=Math.abs(c-v); if(d<tol&&(!best||d<best.d)) best={c,d}; }); return best; }
+// encaixa um ponto (axes: 'xy' | 'x' | 'y')
+function magPoint(p,excl,axes='xy'){
+  if(!MAG) return p; const {xs,ys}=candidates(excl), tol=magTol(); const q={...p};
+  if(axes.includes('x')){ const b=nearestC(p.x,xs,tol); if(b){ q.x=b.c; guides.push({x:b.c}); } }
+  if(axes.includes('y')){ const b=nearestC(p.y,ys,tol); if(b){ q.y=b.c; guides.push({y:b.c}); } }
+  return q;
+}
+// encaixa um deslocamento de vários pontos (move cômodo / parede)
+function magDelta(pts,dx,dy,excl,axes='xy',cands){
+  if(!MAG) return {dx,dy}; const {xs,ys}=cands||candidates(excl), tol=magTol(); let bx=null,by=null;
+  pts.forEach(p=>{
+    if(axes.includes('x')){ const b=nearestC(p.x+dx,xs,tol); if(b&&(!bx||b.d<bx.d)) bx={d:b.d,corr:b.c-(p.x+dx),c:b.c}; }
+    if(axes.includes('y')){ const b=nearestC(p.y+dy,ys,tol); if(b&&(!by||b.d<by.d)) by={d:b.d,corr:b.c-(p.y+dy),c:b.c}; }
+  });
+  if(bx){ dx+=bx.corr; guides.push({x:bx.c}); } if(by){ dy+=by.corr; guides.push({y:by.c}); }
+  return {dx,dy};
+}
+function clampT(o){ const r=room(o.room); if(!r) return; const e=edge(r,o.edge); const h=(o.w/2)/e.L; o.t=e.L<o.w?0.5:Math.max(h,Math.min(1-h,o.t)); }
+// afastamentos do vão até as faces internas das paredes vizinhas (posições ao longo da parede, em m)
+function openSides(o){ const r=room(o.room); if(!r||o.edge>=r.pts.length) return null; const e=edge(r,o.edge), n=r.pts.length, V=offsetPoly(r,WALL/2), A=V[o.edge], B=V[(o.edge+1)%n];
+  const s0=(A.x-e.a.x)*e.ux+(A.y-e.a.y)*e.uy, s1=(B.x-e.a.x)*e.ux+(B.y-e.a.y)*e.uy, c=o.t*e.L;
+  // nome de cada lado conforme aparece na tela
+  const nm=Math.abs(e.ux)>=Math.abs(e.uy)?(e.ux>0?['esquerda','direita']:['direita','esquerda']):(e.uy>0?['cima','baixo']:['baixo','cima']);
+  return {r,e,s0,s1,c0:c-o.w/2,c1:c+o.w/2,sIn:inwardSign(r,o.edge),nm}; }
+function setOpenDist(o,side,v){ const q=openSides(o); if(!q||!(v>=0)) return; snapshot();
+  o.t=(side? q.s1-v-o.w/2 : q.s0+v+o.w/2)/q.e.L; clampT(o); render(); }
+// caixinha para digitar uma medida sobre o desenho
+function editValue(cx,cy,init,apply){ const st=$('stage'), b=st.getBoundingClientRect();
+  const inp=document.createElement('input'); inp.id='dimEdit'; inp.value=fmt(init); inp.style.left=(cx-b.left-38)+'px'; inp.style.top=(cy-b.top-15)+'px';
+  st.appendChild(inp); inp.focus(); inp.select(); let done=false;
+  const close=ok=>{ if(done) return; done=true; const v=parseFloat(inp.value.replace(',','.')); inp.remove(); if(ok&&!isNaN(v)&&Math.abs(v-init)>1e-4) apply(v); };
+  inp.onkeydown=e=>{ e.stopPropagation(); if(e.key==='Enter') close(true); else if(e.key==='Escape') close(false); };
+  inp.onblur=()=>close(true); }
