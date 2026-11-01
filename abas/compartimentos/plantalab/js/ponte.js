@@ -34,7 +34,7 @@ if(EMBUTIDO) window.addEventListener('message', e=>{
     _enviado=JSON.stringify(projectData());          // o que veio do UP não volta para ele
   }
   if(m.tipo==='enquadrar') fit();
-  if(m.tipo==='verificacao'){ VERIF={porComodo:m.porComodo||{}, perms:m.perms||[]}; render(); }
+  if(m.tipo==='verificacao'){ VERIF={porComodo:m.porComodo||{}, perms:m.perms||[], abrigos:m.abrigos||[]}; render(); }
   if(m.tipo==='selecionar' && room(m.id)){ sel={kind:'room',id:m.id}; render(); }
 });
 
@@ -45,6 +45,7 @@ const ROTULO_SITUACAO={ok:'✓ APROVADO', fail:'✕ REPROVADO', na:'FALTA DADO',
 const opcoesCO=(lista,valor,vazio)=>`<option value="">${vazio}</option>`+lista.map(([v,t])=>`<option value="${esc(v)}" ${v===valor?'selected':''}>${esc(t)}</option>`).join('');
 function blocoCodigoObras(r){
   const v=VERIF&&VERIF.porComodo[r.id];
+  if(VERIF&&VERIF.abrigos.includes(r.id)) return '<h4 class="coTit">Abrigo de resíduos</h4><div class="small">As medidas internas deste cômodo vão para o Empreendimento (abrigo de resíduos, TR S1002), que confere o volume e desenha a planta e o corte no relatório.</div>';
   if(!v) return r.floor==='externo'?'<h4>Código de Obras</h4><div class="small">Área externa: não é compartimento (piso "Área externa").</div>':'';
   return `<h4 class="coTit">Código de Obras <span class="coSit ${v.s}">${ROTULO_SITUACAO[v.s]}</span></h4>
     <label>Permanência</label><select id="coPerm" class="coSel">${opcoesCO(VERIF.perms,v.perm,'Selecione')}</select>

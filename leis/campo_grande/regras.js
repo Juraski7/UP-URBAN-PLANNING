@@ -115,7 +115,7 @@ const REGRAS = {
         fonte: 'TR S1002 (residencial) - SEMADUR Campo Grande/MS',
         // valores iniciais dos parâmetros (engrenagem); campo vazio recebe o padrão
         padroes: { 'inp-res-dorms': 2, 'inp-res-taxa-hab': 1, 'inp-res-pct-org': 64, 'inp-res-ro': 165, 'inp-res-rr': 55,
-                   'inp-res-dias-org': 3, 'inp-res-dias-rec': 7 },
+                   'inp-res-dias-org': 3, 'inp-res-dias-rec': 7, 'inp-res-pd': 2.5 },
         alturaUtil: 1.20,              // empilhamento máximo (m)
         // frequência de coleta -> intervalo entre coletas (dias), como no simulador da SEMADUR
         coletas: [[2, 'DIÁRIA (2 DIAS)'], [3, '3 VEZES POR SEMANA (3 DIAS)'], [4, '2 VEZES POR SEMANA (4 DIAS)'], [7, '1 VEZ POR SEMANA (7 DIAS)']],

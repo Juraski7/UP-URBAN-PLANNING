@@ -13,7 +13,7 @@ const FLOORS = {
   madeira:{name:'Madeira / laminado',fill:'url(#hatchMad)'},
   externo:{name:'Área externa',fill:'url(#hatchExt)'},
 };
-const PRESETS = ['Sala','Cozinha','Quarto','Suíte','Banheiro','Lavabo','Área de Serviço','Varanda','Garagem','Corredor','Escritório','Despensa','Closet'];
+const PRESETS = ['Sala','Cozinha','Quarto','Suíte','Banheiro','Lavabo','Área de Serviço','Varanda','Garagem','Corredor','Escritório','Despensa','Closet','Abrigo de Resíduos - Orgânicos','Abrigo de Resíduos - Recicláveis'];
 const PAV_TYPES = ['Térreo','Tipo','Garagem','Subsolo','Mezanino','Cobertura','Lazer','Ático','Platibanda'];
 const LAJE = 0.12, PLAT_H = 1.10;   // espessura de laje e altura de platibanda padrão (m)
 const UH_COLORS = ['#2b7de9','#14a37f','#e8712c','#9b51e0','#d6336c','#0ca5b0','#b08900','#5c6ac4'];

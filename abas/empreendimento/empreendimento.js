@@ -58,6 +58,43 @@ document.addEventListener('click', e => {
     b.setAttribute('aria-expanded', String(aberto));
 });
 
+/* ABRIGO DE RESÍDUOS: esboço em planta e corte (esquemático, sem escala gráfica): os dois compartimentos lado a lado
+   no alinhamento predial (largura = frente), porta abrindo para fora, ralo no fundo, ventilação telada e a altura útil */
+function desenhoAbrigo(o, r, info) {
+    const E = 0.15, Ltot = E + o.L + E + r.L + E, Cmax = Math.max(o.C, r.C), Ctot = E + Cmax + E, pd = info.pd;
+    const W = 760, H = 330, esc = Math.min(330 / Ltot, 230 / Ctot, 230 / (pd + 0.3)), X = v => 30 + v * esc, Y = v => 40 + v * esc;
+    const xc = X(Ltot) + 70, cx = v => xc + v * esc, base = 40 + 230, cy = v => base - v * esc;
+    const t = (x, y, s, a = 'middle', c = 'res-t') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${c}">${escHtml(s)}</text>`;
+    const comp = (x0, d, nome, cor, k) => {
+        const x1 = x0 + d.L, porta = Math.min(0.9, d.L - 0.2), px = x0 + (d.L - porta) / 2, y0 = E, y1 = E + d.C;
+        return `<rect x="${X(x0)}" y="${Y(y0)}" width="${d.L * esc}" height="${d.C * esc}" fill="${cor}"/>
+            <rect x="${X(px)}" y="${Y(y1) - 1}" width="${porta * esc}" height="${E * esc + 2}" fill="#fff"/>
+            <path d="M${X(px)},${Y(y1 + E)} A${porta * esc},${porta * esc} 0 0 0 ${X(px + porta)},${Y(y1 + E + porta)}" class="res-arco"/>
+            <line x1="${X(px)}" y1="${Y(y1 + E)}" x2="${X(px)}" y2="${Y(y1 + E + porta)}" class="res-folha"/>
+            <circle cx="${X(x0 + d.L / 2)}" cy="${Y(y0 + 0.25)}" r="${Math.max(3, 0.08 * esc)}" class="res-ralo"/>
+            ${t(X(x0 + d.L / 2), Y(y0 + d.C / 2) - 6, nome)}
+            ${t(X(x0 + d.L / 2), Y(y0 + d.C / 2) + 9, `${fmt(d.L)} × ${fmt(d.C)} m`, 'middle', 'res-t2')}
+            ${t(X(x0 + d.L / 2), Y(y0 + d.C / 2) + 22, `${fmt(d.area)} m² • ${fmt(d.area * 1.2 * 1000, 0)} L`, 'middle', 'res-t2')}
+            ${t(X(x0 + d.L / 2), Y(y1 + E) + porta * esc + 14, `frente ${fmt(d.L)} m`, 'middle', 'res-t2')}`;
+    };
+    const paredes = `<rect x="${X(0)}" y="${Y(0)}" width="${Ltot * esc}" height="${Ctot * esc}" class="res-parede"/>`;
+    const planta = paredes + comp(E, o, 'REJEITOS / ORGÂNICOS', '#ECFDF5', 'org') + comp(E + o.L + E, r, 'RECICLÁVEIS', '#EFF6FF', 'rec')
+        + `<line x1="${X(0.4)}" y1="${Y(0) + 2}" x2="${X(Ltot - 0.4)}" y2="${Y(0) + 2}" class="res-vent"/>`
+        + t(X(Ltot / 2), Y(0) - 6, `ventilação telada ≥ ${fmt(info.ventRes)} m² • ralo sifonado no fundo (●)`, 'middle', 'res-t2')
+        + `<line x1="${X(-0.3)}" y1="${Y(Ctot)}" x2="${X(Ltot + 0.3)}" y2="${Y(Ctot)}" class="res-alin"/>`
+        + t(X(Ltot / 2), H - 6, 'ALINHAMENTO PREDIAL / PASSEIO', 'middle', 'res-t3') + t(X(0), 22, 'PLANTA', 'start', 'res-tit');
+    const corte = `<rect x="${cx(0)}" y="${cy(pd)}" width="${Cmax * esc}" height="${pd * esc}" class="res-corte"/>
+        <line x1="${cx(0)}" y1="${cy(1.2)}" x2="${cx(Cmax)}" y2="${cy(1.2)}" class="res-util"/>
+        ${t(cx(Cmax) + 6, cy(1.2) + 4, 'altura útil 1,20 m', 'start', 'res-t2')}
+        ${t(cx(Cmax) + 6, cy(pd / 2 + 0.6) + 4, `pé-direito ${fmt(pd)} m`, 'start', 'res-t2')}
+        <path d="M${cx(Cmax - 0.1)},${cy(0) - 4} L${cx(0.3)},${cy(0) - 1}" class="res-cai"/>
+        ${t(cx(Cmax / 2), cy(0) + 14, `caimento para o ralo • profundidade ${fmt(Cmax)} m`, 'middle', 'res-t2')}
+        ${t(cx(0), 22, 'CORTE', 'start', 'res-tit')}`;
+    const w = Math.max(W, cx(Cmax) + 150);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${H}" class="res-svg" role="img" aria-label="Esboço do abrigo de resíduos em planta e corte">${planta}${corte}</svg>
+        <div class="res-desenho-nota">Esboço esquemático (paredes de 15 cm ilustrativas). Volume adotado = largura × comprimento × 1,20 m de altura útil.</div>`;
+}
+
 function calcularEmpreendimento(ctx) {
     /* 1. TERRENO E ZONEAMENTO (calculados pela aba Imóvel) */
     const { areaLote, iptuVal, largVia, amb, b, semZon, temVia, faixaVia, limiteUH } = ctx;
@@ -237,10 +274,28 @@ function calcularEmpreendimento(ctx) {
     txt('calc-res-org-vol', `${fmt(org.vol * 1000, 0)} L`);
     txt('calc-res-rec-vol', `${fmt(rec.vol * 1000, 0)} L`);
     const semRes = semUhs || algumVazio('inp-res-dorms', 'inp-res-taxa-hab', 'inp-res-pct-org', 'inp-res-ro', 'inp-res-rr', 'inp-res-dias-org', 'inp-res-dias-rec');
-    const sResOrg = setStatus('st-res-org', est(num('inp-res-org-proj') >= resOrg - 1e-9, semRes || vazio('inp-res-org-proj')));
-    const sResRec = setStatus('st-res-rec', est(num('inp-res-rec-proj') >= resRec - 1e-9, semRes || vazio('inp-res-rec-proj')));
+    // projeto: largura (frente) x comprimento de cada compartimento; desenhado na planta (Compartimentos) = medidas de lá
+    const abPlanta = lerJson($('inp-abrigo-planta').value) || {};
+    const projRes = (k, c) => {
+        const pl = abPlanta[k];
+        ['larg', 'comp'].forEach(d => {
+            const el = $(`inp-res-${k}-${d}`);
+            if (pl) el.value = String(Math.round(pl[d] * 100) / 100);
+            el.readOnly = !!pl;
+            el.title = pl ? `Do cômodo "${pl.nome}" da planta (Compartimentos)` : '';
+        });
+        const L = num(`inp-res-${k}-larg`), C = num(`inp-res-${k}-comp`), area = L * C;
+        $(`inp-res-${k}-proj`).value = area ? String(Math.round(area * 10000) / 10000) : '';
+        txt(`calc-res-${k}-area`, `${fmt(area)} m²` + (area ? ` • ${fmt(area * RR.alturaUtil * 1000, 0)} L` : ''));
+        txt(`calc-res-${k}-cmin`, L > 0 && !semRes ? `comprimento mín. ${fmt(Math.ceil(c.area / L * 100) / 100)} m` : '');
+        document.querySelector(`[data-res-planta="${k}"]`).hidden = !pl;
+        return { L, C, area, planta: pl && pl.nome };
+    };
+    const pOrg = projRes('org', org), pRec = projRes('rec', rec);
+    const sResOrg = setStatus('st-res-org', est(pOrg.area >= resOrg - 1e-9, semRes || !pOrg.area));
+    const sResRec = setStatus('st-res-rec', est(pRec.area >= resRec - 1e-9, semRes || !pRec.area));
     // ventilação (abertura telada) pela área de piso do projeto e a memória do dimensionamento
-    const pisoRes = num('inp-res-org-proj') + num('inp-res-rec-proj');
+    const pisoRes = pOrg.area + pRec.area;
     const ventRes = Math.max(pisoRes * RR.ventilacao.fracao, RR.ventilacao.minimo);
     txt('calc-res-vent', `${fmt(ventRes)} m²`);
     const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(RR.alturaUtil)} m = ${fmt(c.area)} m²`;
@@ -249,10 +304,11 @@ function calcularEmpreendimento(ctx) {
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
         `Ventilação: abertura telada de pelo menos ${fmt(ventRes)} m² (1/20 da área do piso, mínimo ${fmt(RR.ventilacao.minimo)} m²). Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));
+    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { org, rec, ventRes, pd: num('inp-res-pd') || 2.5 }) : '');
 
     /* RESUMO (resumo.js) */
     const clamp = (a, ref) => ref > 0 ? Math.round(Math.min(100, Math.max(0, a / ref * 100)) * 10) / 10 : 100;
-    const resProj = num('inp-res-org-proj') + num('inp-res-rec-proj');
+    const resProj = pisoRes;
     const semZonTxt = 'informe bairro e área do lote';
     renderKpis([
         { l: 'UNIDADES (UH)', v: String(uhs), m: !temVia ? 'informe a largura do viário' : sUhs === 'fail' ? `exige via ≥ ${viaUH}` : Number.isFinite(limiteUH) ? `máx. ${limiteUH} na via` : 'sem limite na via', p: clamp(uhs, limiteUH), s: sUhs },
@@ -288,6 +344,10 @@ MODULO('empreendimento', {
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
     carregarCampos(campos) {
+        ['org', 'rec'].forEach(k => {                  // projetos antigos: só a área -> largura 1,00 m e comprimento = área
+            const a = parseFloat(campos[`inp-res-${k}-proj`]);
+            if (a > 0 && !(`inp-res-${k}-larg` in campos)) { $(`inp-res-${k}-larg`).value = '1'; $(`inp-res-${k}-comp`).value = String(a); }
+        });
         carregarQuadro(campos);                        // tipologias e linhas livres do quadro de áreas (quadro_areas.js)
         padroesResiduos();
     },

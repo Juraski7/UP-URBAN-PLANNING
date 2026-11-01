@@ -66,3 +66,26 @@
 .res-requisitos summary { cursor: pointer; font-weight: 700; color: #1B2E24; }
 .res-requisitos ul { margin: 6px 0 0 18px; list-style: disc; display: grid; gap: 2px; }
 .res-fonte { margin-top: 6px; font-size: 10.5px; color: #64748B; }
+.res-dims { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.res-dims span { font-weight: 700; color: #64748B; }
+.res-dims .input-yellow[readonly] { background-color: #ECFDF5 !important; border-color: #6EE7B7 !important; color: #065F46 !important; }
+.res-da-planta { font-size: 9px; font-weight: 800; color: #047857; border: 1px solid #6EE7B7; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+/* esboço do abrigo (planta e corte) */
+.res-desenho:empty { display: none; }
+.res-desenho { border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
+.res-svg { display: block; width: 100%; max-width: 980px; height: auto; margin: 0 auto; font-family: Inter, sans-serif; }
+.res-parede { fill: #2A2F36; }
+.res-arco { fill: none; stroke: #94A3B8; stroke-width: 1; }
+.res-folha { stroke: #2A2F36; stroke-width: 2; }
+.res-ralo { fill: #2563EB; }
+.res-vent { stroke: #fff; stroke-width: 3; stroke-dasharray: 5 3; }
+.res-alin { stroke: #DC2626; stroke-width: 1.5; stroke-dasharray: 10 4 2 4; }
+.res-corte { fill: #F8FAFC; stroke: #2A2F36; stroke-width: 4; }
+.res-util { stroke: #16A34A; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.res-cai { stroke: #2563EB; stroke-width: 1.5; fill: none; }
+.res-t { font-size: 11px; font-weight: 800; fill: #1E293B; }
+.res-t2 { font-size: 10px; fill: #475569; }
+.res-t3 { font-size: 10px; font-weight: 700; fill: #DC2626; letter-spacing: .05em; }
+.res-tit { font-size: 12px; font-weight: 800; fill: #1B2E24; letter-spacing: .08em; }
+.res-desenho-nota { font-size: 10px; color: #64748B; text-align: center; }
+.res-dica { font-size: 10.5px; color: #64748B; margin-top: 4px; }

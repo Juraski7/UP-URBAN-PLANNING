@@ -227,10 +227,22 @@ function sugerirClasse(nome) {
     const classe = perm ? CO_COMPARTIMENTOS[perm].itens.find(t => s[2].test(chave(t))) || '' : '';
     return { perm, classe };
 }
+/* Abrigo de resíduos desenhado na planta: cômodo com nome "ABRIGO ..." (RECICLÁVEIS -> recicláveis; os demais -> rejeitos/
+   orgânicos). Não entra no Código de Obras (tem regra própria, TR S1002): as medidas vão para o Empreendimento pelo campo
+   oculto inp-abrigo-planta { org: { id, nome, larg, comp }, rec: ... } (salvo no projeto) */
+const ehAbrigo = nome => /^ABRIGO\b/.test(chave(nome));
+const tipoAbrigo = nome => /RECICL/.test(chave(nome)) ? 'rec' : 'org';
+function guardarAbrigos(lista) {
+    const ab = {};
+    lista.filter(r => ehAbrigo(r.nome)).forEach(r => { const k = tipoAbrigo(r.nome); if (!ab[k]) ab[k] = { id: r.id, nome: r.nome, larg: r.larg, comp: r.comp }; });
+    $('inp-abrigo-planta').value = Object.keys(ab).length ? JSON.stringify(ab) : '';
+}
 const comodoIntocado = c => !c.planta && c.nome === 'COMPARTIMENTO' && !c.perm && !c.larg && !c.comp && !c.pe;
 
 /* Cômodos da planta (ponte.js: resumoComodos) -> lista; os já existentes guardam o que foi escolhido para eles */
 function sincronizarPlanta(lista) {
+    guardarAbrigos(lista);
+    lista = lista.filter(r => !ehAbrigo(r.nome));
     const antes = new Map(comodos.filter(c => c.planta).map(c => [c.planta, c]));
     const m = v => fmt(v);
     const daPlanta = lista.map(r => {
@@ -254,7 +266,8 @@ function enviarVerificacao() {
         porComodo[c.planta] = { s: v.s, perm: c.perm, classe: c.classe, classes: c.perm ? CO_COMPARTIMENTOS[c.perm].itens : [],
             itens: v.itens.map(x => ({ nome: x.nome, s: x.r.s, rotulo: `${ICON[x.r.s]} ${rotuloVerif(x.r)}`.trim(), texto: textoVerif(x.r) })) };
     });
-    const msg = { tipo: 'verificacao', porComodo, perms: Object.entries(CO_COMPARTIMENTOS).map(([k, d]) => [k, d.titulo]) };
+    const abrigos = Object.values(lerJson($('inp-abrigo-planta').value) || {}).map(a => a.id);
+    const msg = { tipo: 'verificacao', porComodo, abrigos, perms: Object.entries(CO_COMPARTIMENTOS).map(([k, d]) => [k, d.titulo]) };
     const texto = JSON.stringify(msg);
     if (texto === verificacaoEnviada) return;
     verificacaoEnviada = texto;

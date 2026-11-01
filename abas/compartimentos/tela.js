@@ -18,6 +18,7 @@ TELA('compartimentos', `
             </div>
             <div id="co-quadro"></div>
             <input type="hidden" id="inp-comodos">
+            <input type="hidden" id="inp-abrigo-planta">
             <div id="info-permanencia" class="info-pop hidden" role="dialog" aria-label="Classificação dos compartimentos: Código de Obras, Art. 107 a 109"></div>
             <div id="info-geometria" class="info-pop hidden" role="dialog" aria-label="Dimensões do compartimento: Código de Obras, Art. 113 a 115"></div>
             <div id="info-aberturas" class="info-pop hidden" role="dialog" aria-label="Aberturas para iluminação e ventilação: Código de Obras, Art. 124"></div>
