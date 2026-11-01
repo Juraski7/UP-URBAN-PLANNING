@@ -26,6 +26,10 @@ function atualizarStatusJsk() {
     if (!el) return;
     el.textContent = (jskNome || 'Projeto sem nome') + (alterado ? ' • alterações não salvas' : (jskNome ? ' • salvo' : ''));
     el.title = el.textContent;
+    const btn = $('btn-salvar');                                  // em tela menor o texto some: o ponto no Salvar avisa
+    btn.classList.toggle('pendente', alterado);
+    btn.title = `${el.textContent}
+Salvar uma cópia do projeto, com data e hora no nome (Ctrl+S) • Shift+clique = regravar o mesmo arquivo`;
 }
 function verificarAlteracao() {
     if (!ready) return;
