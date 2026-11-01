@@ -16,8 +16,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 /* Barra do topo (48 px): logo, nome da aba aberta e ações numa linha só (as abas ficam no menu lateral) */
 #app-header { position: sticky; top: 0; z-index: 1000; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
     background: #1B2E24; color: #fff; border-bottom: 1px solid rgba(46,125,50,.45); }
-#app-header .logo-up { flex: none; padding: 2px 6px; border-radius: 6px; box-shadow: none; }
-#app-header .logo-up img { height: 30px; }
+#app-header .logo-up { flex: none; display: inline-flex; align-items: center; background: #fff; padding: 2px 6px; border-radius: 6px; }
+#app-header .logo-up img { height: 30px; width: auto; display: block; }
 #hdr-aba { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: #E2E8F0; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr-acoes { flex: none; display: flex; align-items: center; gap: 6px; }
 #jsk-status { font-size: 11px; color: #94A3B8; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -140,9 +140,6 @@ mark.cu-marca { background: #FDE047; color: inherit; padding: 0 1px; border-radi
 
 /* botão "i" (informação) e a janelinha com o texto */
 /* logo UP! (traz o nome): fundo claro para contrastar com o cabeçalho verde */
-.logo-up { display: inline-flex; align-items: center; background: #fff; border-radius: 10px; padding: 4px 10px; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
-.logo-up img { height: 40px; width: auto; display: block; }
-@media (min-width: 640px) { .logo-up img { height: 48px; } }
 
 .btn-recuos, .btn-engrenagem { width: 26px; height: 22px; border-radius: 6px; background: #fff; color: #1B2E24; font-size: 12px; flex: none;
     box-shadow: 0 0 0 2px rgba(46,125,50,.6); transition: background-color .15s, transform .15s; }
