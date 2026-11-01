@@ -181,7 +181,8 @@ function renderSide(){
     ${t==='door'||t==='pivot'?`<div class="small" style="margin-top:8px"><b>Posição de abertura:</b> clique numa das 4 bolinhas azuis no desenho.</div>
       <div class="row"><button class="btn act" id="oFlip">⇅ Inverter lado</button><button class="btn act" id="oHinge">⇆ Inverter ${t==='pivot'?'pivô':'dobradiça'}</button></div>`:''}
     ${t==='slide'?`<div class="row"><button class="btn act" id="oFlip">⇅ Inverter lado</button><button class="btn act" id="oHinge">⇆ Inverter sentido</button></div>`:''}
-    <div class="small" style="margin-top:8px">Arraste no desenho para deslizar ao longo da parede, ou clique nos afastamentos azuis para digitar.</div>
+    <button class="btn act${isCentered(o)?' on':''}" id="oCenter" title="Mesmo afastamento dos dois lados (ao arrastar, ela gruda no centro)">⇔ ${isCentered(o)?'Centralizada na parede':'Centralizar na parede'}</button>
+    <div class="small" style="margin-top:8px">Arraste no desenho para deslizar ao longo da parede (perto do centro, ela gruda nele), ou clique nos afastamentos azuis para digitar.</div>
     <button class="btn act del" id="fDel">Excluir</button>`;
     $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=nd.ht;
       if(nd.dp&&o.dp==null) o.dp=nd.dp; if(nd.leaves&&o.leaves==null) o.leaves=nd.leaves; if(nt==='window'&&o.sill==null) o.sill=nd.sill; render();};
@@ -191,6 +192,7 @@ function renderSide(){
     [0,1].forEach(k=>{ if($('oD'+k)) $('oD'+k).onchange=e=>setOpenDist(o,k,Math.max(0,+e.target.value)); });
     if($('oDp')) $('oDp').onchange=e=>{snapshot();o.dp=Math.min(o.w/2,Math.max(0.05,+e.target.value));render();};
     if($('oLv')) $('oLv').onchange=e=>{snapshot();o.leaves=Math.min(6,Math.max(1,Math.round(+e.target.value)||1));render();};
+    $('oCenter').onclick=()=>{snapshot();centerOpening(o);render();};
     if($('oFlip')) $('oFlip').onclick=()=>{snapshot();o.flip=!o.flip;render();};
     if($('oHinge')) $('oHinge').onclick=()=>{snapshot();o.hinge=!o.hinge;render();};
     $('fDel').onclick=deleteSel; return;

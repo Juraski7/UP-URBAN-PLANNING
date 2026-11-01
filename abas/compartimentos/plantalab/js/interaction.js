@@ -16,7 +16,7 @@ svg.addEventListener('pointerdown',e=>{
       if(draft.pts.length>=3 && Math.hypot(p.x-f.x,p.y-f.y)<1e-6) return closeDraft();
       const l=draft.pts[draft.pts.length-1]; if(Math.hypot(p.x-l.x,p.y-l.y)>1e-6) draft.pts.push(p); }
     renderOverlay(); updateStatus(); return; }
-  if(OPEN_DEF[tool]){ const ne=nearestEdge(w,0.5); if(ne){ snapshot(); const {name,...d}=OPEN_DEF[tool]; const o={id:nid(),type:tool,room:ne.r.id,edge:ne.i,t:ne.t,...d}; clampT(o); S.openings.push(o); sel={kind:'opening',id:o.id}; render(); } return; }
+  if(OPEN_DEF[tool]){ const ne=nearestEdge(w,0.5); if(ne){ snapshot(); const {name,...d}=OPEN_DEF[tool]; const o={id:nid(),type:tool,room:ne.r.id,edge:ne.i,t:ne.t,...d}; clampT(o); snapCenter(o); S.openings.push(o); sel={kind:'opening',id:o.id}; render(); } return; }
   if(tool==='stair'){ snapshot(); const st=blondel({id:nid(),x:sn(w.x),y:sn(w.y),w:1.2,h:2.8,e:0.175,rot:0,dims:true}); S.stairs.push(st); sel={kind:'stair',id:st.id}; setTool('select'); return; }
   if(tool==='measure'){ const s=snapDim(w,e.altKey); measure={a:s.p,b:{...s.p},sa:s,sb:null}; drag={type:'measure'}; return; }
   // select
@@ -88,7 +88,7 @@ function onPointerMove(e){
       if(ox||oy) drag.moved=true; renderAll(); }
     else if(drag.type==='dimoff'){ const d=drag.d, {nx,ny}=dimPts(d); d.off=r3(sn((w.x-d.a.x)*nx+(w.y-d.a.y)*ny)); drag.moved=d.off!==drag.off0; renderDims(); }
     else if(drag.type==='opening'){ const ne=nearestEdge(w,1.0); if(ne){ const o=drag.o; o.room=ne.r.id; o.edge=ne.i; const e2=edge(ne.r,ne.i);
-      const along=SNAP? sn(ne.t*e2.L)/e2.L : ne.t; const k0=o.room+o.edge+'|'+o.t; o.t=along; clampT(o); if(k0!==o.room+o.edge+'|'+o.t) drag.moved=true; renderOpenings(); } }
+      const along=SNAP? sn(ne.t*e2.L)/e2.L : ne.t; const k0=o.room+o.edge+'|'+o.t; o.t=along; clampT(o); snapCenter(o); if(k0!==o.room+o.edge+'|'+o.t) drag.moved=true; renderOpenings(); } }
   }
   if(drag||draft||OPEN_DEF[tool]) renderOverlay();   // sem nada seguindo o mouse, o overlay não muda
   updateStatus();

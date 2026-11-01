@@ -45,7 +45,7 @@ function openingGeom(o){ const r=room(o.room); if(!r||o.edge>=r.pts.length) retu
   const c={x:e.a.x+e.ux*e.L*o.t, y:e.a.y+e.uy*e.L*o.t}; const ang=Math.atan2(e.uy,e.ux)*180/Math.PI; const s=inwardSign(r,o.edge)*(o.flip?-1:1); return {c,ang,s,e}; }
 function drawOpening(o,g,ghost){
   const G=openingGeom(o); if(!G) return; const W=o.w*PX, T=WALL*PX+2, f=WALL*PX/2, s=G.s, lt=Math.max(2,0.035*PX), t=o.type;
-  const grp=el('g',{transform:`translate(${G.c.x*PX},${G.c.y*PX}) rotate(${G.ang})`,'data-kind':ghost?'':'opening','data-id':o.id,style:ghost?'opacity:.55;pointer-events:none':'cursor:move'},g);
+  const grp=el('g',{transform:`translate(${G.c.x*PX},${G.c.y*PX}) rotate(${G.ang})`,'data-kind':ghost?'':'opening','data-id':o.id,style:ghost?'opacity:.55;pointer-events:none':'pointer-events:none'},g);   // folha e arco não pegam o clique
   const arc={fill:'none',stroke:'#8a94a0','stroke-width':1}, leaf={fill:'#fff',stroke:'#2a2f36','stroke-width':1};
   el('rect',{x:-W/2,y:-T/2,width:W,height:T,fill:'#fff'},grp);
   if(t==='door'){
@@ -76,7 +76,7 @@ function drawOpening(o,g,ghost){
     el('line',{x1:-W/2,y1:-2.5,x2:W/2,y2:-2.5,stroke:'#4a90c2','stroke-width':1.2},grp);
     el('line',{x1:-W/2,y1:2.5,x2:W/2,y2:2.5,stroke:'#4a90c2','stroke-width':1.2},grp);
   }
-  el('rect',{x:-W/2,y:-T/2-6,width:W,height:T+12,fill:'transparent'},grp); // área de clique
+  if(!ghost) el('rect',{x:-W/2,y:-T/2-8,width:W,height:T+16,fill:'transparent',style:'pointer-events:all;cursor:move'},grp); // área de clique: só a faixa da parede
   if(!ghost && isSel('opening',o.id)) el('rect',{x:-W/2-3,y:-T/2-3,width:W+6,height:T+6,fill:'none',stroke:'var(--sel)','stroke-width':2,'stroke-dasharray':'4 3'},grp);
 }
 // Camadas com cache por item: o nó SVG de cada cômodo/porta é reaproveitado enquanto a "assinatura"

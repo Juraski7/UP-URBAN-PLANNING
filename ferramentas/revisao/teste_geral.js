@@ -73,6 +73,19 @@ const espera = setInterval(async () => {
         for (let k = 0; k < 50 && !(typeof pw.loadDemo === 'function' && pw.document.readyState === 'complete'); k++) await dorme(100);
         pw.addEventListener('error', e => erros.push('PLANTA ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
         pw.loadDemo(); await dorme(1200);                                       // exemplo: 7 cômodos, 1 varanda (área externa)
+        // porta: o clique no meio da folha (dentro do cômodo) é do cômodo; só a faixa da parede pega a porta
+        const PX = pw.eval('PX'), tela = (x, y) => { const m = pw.document.getElementById('world').getScreenCTM(); return { x: m.a * x * PX + m.c * y * PX + m.e, y: m.b * x * PX + m.d * y * PX + m.f }; };
+        const porta = pw.eval("S.openings.find(o => o.type === 'door')"), G = pw.openingGeom(porta), nx = -G.e.uy * G.s, ny = G.e.ux * G.s;
+        const naFolha = tela(G.c.x + nx * porta.w * 0.6, G.c.y + ny * porta.w * 0.6), naParede = tela(G.c.x, G.c.y);
+        const alvo = p => pw.hitInfo({ target: pw.document.elementFromPoint(p.x, p.y) }) || {};
+        ok(alvo(naFolha).kind !== 'opening' && alvo(naParede).kind === 'opening', 'porta: clique só na parede (folha=' + alvo(naFolha).kind + ', parede=' + alvo(naParede).kind + ')');
+        // janela: centralizar e ímã no centro
+        const jan = pw.eval("S.openings.find(o => o.type === 'window')");
+        jan.t = 0.3; pw.centerOpening(jan); const centrada = pw.eval('isCentered')(jan);
+        const q = pw.openSides(jan); jan.t = ((q.s0 + q.s1) / 2 + 0.06) / q.e.L; pw.snapCenter(jan); const grudou = pw.eval('isCentered')(jan);
+        jan.t = ((q.s0 + q.s1) / 2 + 0.25) / q.e.L; pw.snapCenter(jan); const longe = !pw.eval('isCentered')(jan);
+        pw.centerOpening(jan); pw.render();
+        ok(centrada && grudou && longe, 'janela: centralizar e ímã no centro');
         const daPlanta = () => comodos.filter(c => c.planta);
         ok(daPlanta().length === 6, 'planta → compartimentos=' + daPlanta().length);
         const wc = daPlanta().find(c => c.nome === 'BANHEIRO'), q1 = daPlanta().find(c => c.nome === 'QUARTO 1');

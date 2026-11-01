@@ -44,6 +44,7 @@ function ctxItems(w){ const k=sel&&sel.kind, I=[], add=(t,f,o={})=>I.push({t,f,.
   else if(k==='block'){ const b=blk(sel.id), H=blockHeight(b); I.push({ttl:b.name+(H.total?' · '+fmt(H.total)+' m':'')}); add('🧊 Ver em 3D',open3D);
     if(!b.floors.some(id=>isPlat(pav(id)))) add('＋ Platibanda no topo',()=>addPlatibanda(b)); add('🏢 Abrir no organizador',()=>openEditor('blk')); }
   else if(k==='opening'){ const o=op(sel.id), set=f=>()=>{ snapshot(); f(); render(); }; I.push({ttl:(OPEN_DEF[o.type]||OPEN_DEF.door).name});
+    add('⇔ Centralizar na parede',set(()=>centerOpening(o)));
     if(o.type!=='window'&&o.type!=='opening'){ add('⇅ Inverter lado',set(()=>o.flip=!o.flip)); add(o.type==='slide'?'⇆ Inverter sentido':'⇆ Inverter dobradiça',set(()=>o.hinge=!o.hinge)); }
     I.push({ttl:'Trocar por'}); Object.entries(OPEN_DEF).filter(([t])=>t!==o.type).forEach(([t,d])=>add(d.name,set(()=>{ o.type=t; o.ht=d.ht;
       if(d.dp&&o.dp==null) o.dp=d.dp; if(d.leaves&&o.leaves==null) o.leaves=d.leaves; if(t==='window'&&o.sill==null) o.sill=d.sill; })));

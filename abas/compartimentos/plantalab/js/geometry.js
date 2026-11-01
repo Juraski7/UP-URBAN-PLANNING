@@ -86,6 +86,10 @@ function openSides(o){ const r=room(o.room); if(!r||o.edge>=r.pts.length) return
   // nome de cada lado conforme aparece na tela
   const nm=Math.abs(e.ux)>=Math.abs(e.uy)?(e.ux>0?['esquerda','direita']:['direita','esquerda']):(e.uy>0?['cima','baixo']:['baixo','cima']);
   return {r,e,s0,s1,c0:c-o.w/2,c1:c+o.w/2,sIn:inwardSign(r,o.edge),nm}; }
+// centro do vão entre as faces internas das paredes vizinhas; o ímã puxa para o centro a menos de 10 cm dele
+function centerOpening(o){ const q=openSides(o); if(!q) return; o.t=((q.s0+q.s1)/2)/q.e.L; clampT(o); }
+function snapCenter(o){ const q=openSides(o); if(!q) return; const c=(q.s0+q.s1)/2; if(Math.abs(o.t*q.e.L-c)<0.10){ o.t=c/q.e.L; clampT(o); } }
+const isCentered=o=>{ const q=openSides(o); return !!q&&Math.abs(o.t*q.e.L-(q.s0+q.s1)/2)<0.005; };
 function setOpenDist(o,side,v){ const q=openSides(o); if(!q||!(v>=0)) return; snapshot();
   o.t=(side? q.s1-v-o.w/2 : q.s0+v+o.w/2)/q.e.L; clampT(o); render(); }
 // caixinha para digitar uma medida sobre o desenho
