@@ -10,7 +10,7 @@ const ABAS_CADASTRO = [];
 function ABA(def) { ABAS_CADASTRO.push(def); }
 let DADOS_INDICE = [];                                  // arquivos de dados/<cidade>/ (definido em dados/<cidade>/indice.js)
 
-/* Tela da aba (abas/<aba>/tela.js): botão na barra do topo e seção no corpo da página.
+/* Tela da aba (abas/<aba>/tela.js): botão no menu lateral e seção no corpo da página.
    O botão fica na ordem do cliente (CLIENTE.abas); a primeira carregada (o Imóvel) começa aberta. */
 function TELA(chave, html) {
     const aba = ABAS_CADASTRO.find(a => a.chave === chave);
@@ -25,7 +25,7 @@ function TELA(chave, html) {
     botao.id = 'btn-' + aba.id;
     botao.dataset.tab = aba.id;
     botao.className = 'tab-btn' + (primeira ? ' ativa' : '');
-    botao.title = aba.rotulo;                               // em tela estreita a aba mostra só o ícone: o nome aparece ao passar o mouse
+    botao.title = aba.rotulo;                               // aparece ao passar o mouse com o menu recolhido
     botao.innerHTML = `<i class="fa-solid ${aba.icone}"></i><span class="tab-rotulo">${aba.rotulo}</span>`;
     const posicao = chave => CLIENTE.abas.indexOf(chave);
     const depois = [...document.getElementById('abas-nav').children]

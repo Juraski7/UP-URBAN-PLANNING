@@ -15,6 +15,9 @@ const espera = setInterval(async () => {
         // 1) todas as abas
         for (const a of ABAS_CADASTRO) { openTab(a.id); await dorme(80); calcularTudo(); }
         ok(true, 'abas=' + ABAS_CADASTRO.map(a => a.chave).join(','));
+        ok($('hdr-aba').textContent === ABAS_CADASTRO[ABAS_CADASTRO.length - 1].rotulo.toUpperCase(), 'nome da aba aberta na barra: ' + $('hdr-aba').textContent);
+        const recolhido = $('menu-lateral').classList.contains('recolhido'); alternarMenu(); const mudou = $('menu-lateral').classList.contains('recolhido') !== recolhido; alternarMenu(recolhido);
+        ok(mudou && document.querySelectorAll('#abas-nav .tab-btn').length === ABAS_CADASTRO.length, 'menu lateral recolhe e expande');
         openTab('tab-basico'); await dorme(100);
         // 2) campos
         $('inp-projeto').value = 'TESTE'; $('inp-faixa-dominio').value = '12,00'; schedule(); await dorme(100);
@@ -92,22 +95,34 @@ const espera = setInterval(async () => {
         ok(wc && /BANHEIROS/.test(chave(wc.classe)) && q1 && q1.perm === 'prolongada', 'classificação sugerida pelo nome');
         ok(q1 && q1.aberturas.length === 1 && q1.aberturas[0].larg === '1,50' && q1.portas[0].larg === '0,80', 'janela e porta da planta: ' + (q1 && q1.aberturas[0].larg));
         ok(q1 && Math.abs(q1.areaPlanta - 3.0 * 2.85) < 0.01 && q1.larg === '2,85', 'medidas na face interna: ' + (q1 && q1.larg + ' x ' + q1.comp));
-        q1.perm = 'prolongada'; q1.aberturas[0].vent = '50%';
-        PS().rooms.find(r => r.name === 'Quarto 1').name = 'Quarto Casal'; pw.render(); await dorme(1000);
+        const salaQ1 = PS().rooms.find(r => r.name === 'Quarto 1'), janQ1 = PS().openings.find(o => o.room === salaQ1.id && o.type === 'window');
+        janQ1.vent = '50%'; salaQ1.name = 'Quarto Casal'; pw.render(); await dorme(1000);
         const qc = daPlanta().find(c => c.nome === 'QUARTO CASAL');
-        ok(qc && qc.aberturas[0].vent === '50%', 'renomeado na planta, área ventilada mantida');
+        const QC = () => daPlanta().find(c => c.nome === 'QUARTO CASAL');           // a lista é recriada a cada mudança na planta
+        ok(qc && QC().aberturas[0].vent === '50%', 'renomeado na planta; área ventilada vem da janela');
+        // painel da janela: área ventilada e "Tornar padrão"; painel lateral redimensionável
+        pw.eval('sel={kind:"opening",id:"' + janQ1.id + '"}'); pw.render(); await dorme(100);
+        const oV = pw.document.getElementById('oV');
+        ok(oV && oV.value === '50%' && /= 0,90 m²/.test(pw.document.getElementById('oVInfo').textContent), 'janela: área ventilada no painel (50% de 1,50 × 1,20 = 0,90 m²)');
+        janQ1.w = 1.0; pw.document.getElementById('oPad').click(); await dorme(100);
+        const nova = pw.eval("({...OPEN_DEF.window, ...padraoAbertura('window')})");
+        ok(nova.w === 1.0 && nova.vent === '50%' && /É o padrão/.test(pw.document.getElementById('oPad').textContent), 'janela padrão: as novas nascem com 1,00 m e 50%');
+        janQ1.w = 1.5; pw.render();
+        pw.eval('setSideW(480)'); const largura = pw.document.getElementById('side').getBoundingClientRect().width; pw.eval('setSideW(300)');
+        ok(Math.abs(largura - 480) < 2, 'painel lateral alarga (480 px)');
+        await dorme(800);
         // quadro, pintura na planta e bloco CÓDIGO DE OBRAS no painel do cômodo
         ok($('co-quadro').querySelectorAll('tr[data-co-linha]').length === 6, 'quadro: uma linha por compartimento');
         const serv = daPlanta().find(c => c.nome === 'ÁREA DE SERVIÇO');
         ok(serv && pw.eval('corVerificacao')(serv.planta) === '#DC2626' && pw.eval('corVerificacao')(wc.planta) !== '#DC2626', 'planta pintada pela situação');
-        $('co-quadro').querySelector(`tr[data-co-linha="${comodos.indexOf(qc)}"]`).click(); await dorme(200);
+        $('co-quadro').querySelector(`tr[data-co-linha="${comodos.indexOf(QC())}"]`).click(); await dorme(200);
         const coPerm = pw.document.getElementById('coPerm');
         ok(coPerm && pw.document.querySelector('#side .coTit'), 'linha do quadro seleciona o cômodo; painel com CÓDIGO DE OBRAS');
         coPerm.value = 'transitoria'; coPerm.dispatchEvent(new Event('change')); await dorme(300);
-        ok(qc.perm === 'transitoria' && qc.classe === '' && !pw.document.getElementById('coClasse').disabled, 'permanência escolhida no painel chega ao UP');
+        ok(QC().perm === 'transitoria' && QC().classe === '' && !pw.document.getElementById('coClasse').disabled, 'permanência escolhida no painel chega ao UP');
         const vent = pw.document.querySelector('#side [data-vent="0"]');
-        vent.value = '0,40'; vent.dispatchEvent(new Event('change')); await dorme(300);
-        ok(qc.aberturas[0].vent === '0,40', 'área ventilada digitada no painel');
+        vent.value = '0,40'; vent.dispatchEvent(new Event('change')); await dorme(1000);
+        ok(QC().aberturas[0].vent === '0,40' && janQ1.vent === '0,40', 'área ventilada digitada no bloco do cômodo vai para a janela');
         ok(pendenciasComodos().some(p => p.inp === 'co-linha-1'), 'pendência leva à linha do quadro');
         const projPlanta = JSON.stringify(montarProjeto());
         pw.eval('loadProject(emptyProject())'); await dorme(1000);

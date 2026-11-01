@@ -1,6 +1,6 @@
 'use strict';
 // ================= state =================
-let S = {rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null};   // units = UHs, floors = pavimentos, dims = cotas, blocks = blocos/torres, site = local (lat, lon, norte)
+let S = {rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,padroes:{}};   // units = UHs, floors = pavimentos, dims = cotas, blocks = blocos/torres, site = local (lat, lon, norte)
 let undoStack=[], redoStack=[];
 let tool='select', sel=null;                 // sel: {kind:'room'|'opening'|'unit'|'pav'|'stair'|'dim', id} | {kind:'rooms', ids}
 let UHVIEW=false;                            // 🎨 pinta as UHs pela tipologia no desenho
@@ -18,6 +18,20 @@ function validateSel(){ if(!sel) return; const k=sel.kind;
   if(!({room,opening:op,unit,pav,stair:stairO,dim:cota,block:blk}[k](sel.id))) sel=null; }
 const sn=v=>SNAP?Math.round(v/SNAP)*SNAP:v;
 const r3=v=>Math.round(v*1000)/1000;
+// padrão de cada tipo de porta/janela ("Tornar padrão" no painel): as novas já nascem assim. Vai no projeto (S.padroes)
+// e fica lembrado neste navegador para os próximos projetos
+const CAMPOS_PADRAO=['w','ht','sill','vent','dp','leaves'];
+const _padroesNavegador=()=>{ try{ return JSON.parse(localStorage.getItem('plantalab.padroes')||'{}'); }catch(e){ return {}; } };
+const padraoAbertura=t=>(S.padroes||{})[t]||_padroesNavegador()[t]||{};
+const camposPadrao=o=>Object.fromEntries(CAMPOS_PADRAO.filter(k=>o[k]!=null&&o[k]!=='').map(k=>[k,o[k]]));
+const ehPadrao=o=>{ const p=padraoAbertura(o.type); return Object.keys(p).length>0&&JSON.stringify(p)===JSON.stringify(camposPadrao(o)); };
+function tornarPadrao(o){ snapshot(); const p=camposPadrao(o); S.padroes={...(S.padroes||{}),[o.type]:p};
+  try{ const g=_padroesNavegador(); g[o.type]=p; localStorage.setItem('plantalab.padroes',JSON.stringify(g)); }catch(e){} render(); }
+// área ventilada da janela: em m² ("0,60") ou em % da área da janela ("50%") -> m² (null = vazia, NaN = não entendida)
+function ventM2(o){ const t=String(o.vent??'').trim(); if(!t) return null; const pct=t.includes('%'), n=t.replace(/m\s*[²2]/gi,'').replace(/[^\d.,]/g,'');
+  const v=n?parseFloat(n.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')):NaN; if(!Number.isFinite(v)||v<0) return NaN;
+  return pct?o.w*(o.ht??OPEN_DEF.window.ht)*v/100:v; }
+const ventTxt=o=>{ const v=ventM2(o); return v==null?'':Number.isNaN(v)?'não entendi: use m² (0,60) ou % (50%)':`= ${fmt(v)} m² de ${fmt(o.w*(o.ht??OPEN_DEF.window.ht))} m²`; };
 const nid=()=>'i'+(uidN++)+Math.random().toString(36).slice(2,6);
 const fmt=(v,d=2)=>v.toFixed(d).replace('.',',');
 const room=id=>S.rooms.find(r=>r.id===id);

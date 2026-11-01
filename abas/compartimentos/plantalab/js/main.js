@@ -1,6 +1,6 @@
 'use strict';
 // ================= arquivo: novo, abrir, salvar, exportar, salvamento automático =================
-const emptyProject=()=>({rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null});
+const emptyProject=()=>({rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,padroes:{}});
 const projectData=()=>({app:'PlantaLab',v:1,name:$('projName').value,wall:WALL,...S});
 function loadProject(o){ const E=emptyProject(); S=Object.fromEntries(Object.keys(E).map(k=>[k,o[k]??E[k]]));
   if(o.wall) WALL=o.wall; $('projName').value=o.name||'Projeto sem título'; sel=null; draft=null; buildTools(); fit(); }
@@ -36,6 +36,16 @@ $('fileMenu').addEventListener('click',()=>{ $('fileMenu').hidden=true; });
 $('bNew').onclick=newProject; $('bImport').onclick=openFile; $('bExport').onclick=saveFile; $('bSvg').onclick=exportSVG;
 $('bDemo').onclick=()=>{ snapshot(); loadDemo(); };
 $('bUndo').onclick=undo; $('bRedo').onclick=redo;
+
+// painel lateral: a alça à esquerda dele alarga/estreita (240 a 640 px); a largura fica lembrada neste navegador
+const SIDE_W=300;
+function setSideW(w){ w=Math.round(Math.min(640,Math.max(240,w))); $('side').style.width=w+'px'; try{ localStorage.setItem('plantalab.painel',w); }catch(e){} }
+{ let w=SIDE_W; try{ w=+localStorage.getItem('plantalab.painel')||SIDE_W; }catch(e){} $('side').style.width=Math.min(640,Math.max(240,w))+'px'; }
+$('sideGrip').addEventListener('pointerdown',e=>{ e.preventDefault(); const g=$('sideGrip'), right=$('main').getBoundingClientRect().right;
+  g.setPointerCapture(e.pointerId); g.classList.add('on');
+  const mover=ev=>setSideW(right-ev.clientX), soltar=()=>{ g.classList.remove('on'); g.removeEventListener('pointermove',mover); g.removeEventListener('pointerup',soltar); };
+  g.addEventListener('pointermove',mover); g.addEventListener('pointerup',soltar); });
+$('sideGrip').ondblclick=()=>setSideW(SIDE_W);
 
 // ajuda e tela inicial
 function openHelp(){ $('help').hidden=false; }

@@ -1,8 +1,8 @@
 /* UP! Urban Planning — aba COMPARTIMENTOS: planta (PlantaLab) x Código de Obras
    • A planta é desenhada no editor PlantaLab (pasta plantalab/, numa moldura no topo da aba; ponte em plantalab/js/ponte.js).
      Cada cômodo coberto é um compartimento: nome, largura x comprimento (face interna), área útil, pé-direito e janelas
-     vêm do desenho. Permanência (Art. 107 a 109), classificação e área ventilada de cada janela são escolhidas no painel
-     do cômodo, no bloco CÓDIGO DE OBRAS (a classificação é sugerida pelo nome). A planta pinta cada cômodo pela situação.
+     (com a área ventilada, no painel da janela) vêm do desenho. Permanência (Art. 107 a 109) e classificação são escolhidas
+     no painel do cômodo, no bloco CÓDIGO DE OBRAS (a classificação é sugerida pelo nome). A planta pinta cada cômodo pela situação.
    • Verificações (tabelas da planilha lidas em leis/<cidade>/tabelas.js; parâmetros em leis/<cidade>/regras.js):
      CO_GEOMETRIA (Art. 113): a menor dimensão (largura ou comprimento) não pode ser inferior ao diâmetro mínimo
        do círculo no plano do piso, pela faixa de área do compartimento;
@@ -206,8 +206,8 @@ const pendenciasComodos = () => comodos.flatMap((c, i) => verificar(c).itens.fil
 /* =========================================================
    PLANTA (PlantaLab, na moldura #co-plantalab: abas/compartimentos/plantalab, ponte em js/ponte.js)
    Cada cômodo coberto da planta é um compartimento (c.planta = id do cômodo): nome, largura, comprimento, área,
-   pé-direito, janelas (aberturas) e portas vêm do desenho. A verificação vai para o painel do cômodo (bloco CÓDIGO DE
-   OBRAS), onde se escolhem permanência, classificação (sugerida pelo nome) e área ventilada de cada janela.
+   pé-direito, janelas (com a área ventilada) e portas vêm do desenho. A verificação vai para o painel do cômodo (bloco
+   CÓDIGO DE OBRAS), onde se escolhem permanência e classificação (sugerida pelo nome).
    O projeto da planta fica no campo oculto inp-planta (JSON) e vai no .jsk.
    ========================================================= */
 // nome do cômodo -> [permanência, trecho da classificação] (Código de Obras, Art. 107 e 108)
@@ -237,7 +237,7 @@ function sincronizarPlanta(lista) {
         const c = antes.get(r.id) || { ...comodoVazio(), ...sugerirClasse(r.nome) };
         return { ...c, planta: r.id, nome: String(r.nome || 'CÔMODO').toUpperCase(), larg: m(r.larg), comp: m(r.comp), pe: m(r.pe),
             areaPlanta: r.area, retangulo: r.retangulo,
-            aberturas: r.aberturas.map((a, k) => ({ larg: m(a.larg), alt: m(a.alt), vent: (c.aberturas[k] || {}).vent || '' })),
+            aberturas: r.aberturas.map(a => ({ larg: m(a.larg), alt: m(a.alt), vent: a.vent || '' })),      // área ventilada: na janela da planta
             portas: r.portas.map(p => ({ larg: m(p.larg) })) };
     });
     comodos = [...daPlanta, ...comodos.filter(c => !c.planta)];       // os digitados (versões anteriores) ficam depois
@@ -252,8 +252,7 @@ function enviarVerificacao() {
     comodos.filter(c => c.planta).forEach(c => {
         const v = verificar(c);
         porComodo[c.planta] = { s: v.s, perm: c.perm, classe: c.classe, classes: c.perm ? CO_COMPARTIMENTOS[c.perm].itens : [],
-            itens: v.itens.map(x => ({ nome: x.nome, s: x.r.s, rotulo: `${ICON[x.r.s]} ${rotuloVerif(x.r)}`.trim(), texto: textoVerif(x.r) })),
-            aberturas: c.aberturas.map((a, k) => ({ rotulo: `Janela ${k + 1}: ${a.larg} × ${a.alt} m`, vent: a.vent, ventM2: v.ab.vents[k] })) };
+            itens: v.itens.map(x => ({ nome: x.nome, s: x.r.s, rotulo: `${ICON[x.r.s]} ${rotuloVerif(x.r)}`.trim(), texto: textoVerif(x.r) })) };
     });
     const msg = { tipo: 'verificacao', porComodo, perms: Object.entries(CO_COMPARTIMENTOS).map(([k, d]) => [k, d.titulo]) };
     const texto = JSON.stringify(msg);
@@ -261,15 +260,12 @@ function enviarVerificacao() {
     verificacaoEnviada = texto;
     avisarPlanta(msg);
 }
-/* Escolha feita no painel da planta (permanência, classificação ou área ventilada de uma janela) */
-function campoDaPlanta({ id, campo, valor, indice }) {
+/* Escolha feita no painel da planta (permanência ou classificação; a área ventilada fica na janela da planta) */
+function campoDaPlanta({ id, campo, valor }) {
     const c = comodos.find(x => x.planta === id);
-    if (!c) return;
-    if (campo === 'vent') { if (c.aberturas[indice]) c.aberturas[indice].vent = valor; }
-    else if (campo === 'perm' || campo === 'classe') {
-        c[campo] = valor;
-        if (campo === 'perm') c.classe = '';                          // outra permanência: a classificação volta a ser escolhida
-    }
+    if (!c || (campo !== 'perm' && campo !== 'classe')) return;
+    c[campo] = valor;
+    if (campo === 'perm') c.classe = '';                              // outra permanência: a classificação volta a ser escolhida
     guardarComodos();
     schedule();
 }

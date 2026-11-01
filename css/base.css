@@ -13,18 +13,12 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 [id^="row-"] { scroll-margin-top: calc(var(--hdr) + 60px); }
 .print-only { display: none; }
 
-/* Barra do topo (48 px): logo, abas e ações numa linha só; as abas rolam de lado se não couberem */
+/* Barra do topo (48 px): logo, nome da aba aberta e ações numa linha só (as abas ficam no menu lateral) */
 #app-header { position: sticky; top: 0; z-index: 1000; height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 10px;
     background: #1B2E24; color: #fff; border-bottom: 1px solid rgba(46,125,50,.45); }
 #app-header .logo-up { flex: none; padding: 2px 6px; border-radius: 6px; box-shadow: none; }
 #app-header .logo-up img { height: 30px; }
-#abas-nav { flex: 1; min-width: 0; height: 100%; display: flex; align-items: stretch; overflow-x: auto; scrollbar-width: none; }
-#abas-nav::-webkit-scrollbar { display: none; }
-.tab-btn { display: flex; align-items: center; gap: 7px; padding: 0 12px; font-size: 13px; font-weight: 500; color: #CBD5E1; white-space: nowrap;
-    border-top: 3px solid transparent; border-bottom: 3px solid transparent; transition: background-color .15s, color .15s; }
-.tab-btn i { font-size: 13px; opacity: .85; }
-.tab-btn:hover { color: #fff; background: rgba(255,255,255,.06); }
-.tab-btn.ativa { color: #fff; font-weight: 700; border-bottom-color: #6FCF76; background: rgba(255,255,255,.09); }
+#hdr-aba { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: #E2E8F0; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr-acoes { flex: none; display: flex; align-items: center; gap: 6px; }
 #jsk-status { font-size: 11px; color: #94A3B8; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hdr-btn { width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #E2E8F0;
@@ -36,14 +30,30 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .hdr-exp { height: 34px; padding: 0 12px; border-radius: 6px; display: flex; align-items: center; gap: 7px; background: #2E7D32; color: #fff;
     font-size: 12px; font-weight: 700; border: 1px solid rgba(110,231,183,.3); transition: background-color .15s; }
 .hdr-exp:hover { background: #236327; }
-/* telas menores: some o nome do projeto; depois os nomes das abas (fica o ícone, com o nome ao passar o mouse) e os textos dos botões */
-.hdr-btn { position: relative; }
-.hdr-btn.pendente::after { content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: #FCD34D;
-    box-shadow: 0 0 0 2px #1B2E24; }                                  /* Salvar: há alterações não salvas */
-@media (max-width: 1600px) { #jsk-status { display: none; } }
-@media (max-width: 1380px) { .tab-rotulo { display: none; } .tab-btn { padding: 0 14px; } .tab-btn i { font-size: 15px; } }
+/* telas menores: some o nome do projeto e, nas bem estreitas, os textos dos botões */
+@media (max-width: 1100px) { #jsk-status { display: none; } }
 @media (max-width: 760px) { .hdr-rot { display: none; } #app-header .logo-up img { height: 24px; } }
-/* a faixa escura com o título de cada aba sai da tela (o nome já está na aba do topo); continua no relatório impresso */
+/* Menu lateral das abas: fica parado abaixo da barra ao rolar a página; recolhido mostra só os ícones */
+#menu-lateral {
+    position: sticky; top: var(--hdr); align-self: flex-start; z-index: 30;
+    height: calc(100vh - var(--hdr)); width: 200px; flex-shrink: 0;
+    display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto;
+    background: #fff; border-right: 1px solid #E2E8F0; transition: width .2s ease;
+}
+#menu-lateral.recolhido { width: 56px; }
+#abas-nav { flex: 1; padding-top: .4rem; }
+.tab-btn, #btn-menu {
+    display: flex; align-items: center; gap: .7rem; width: 100%; padding: .6rem 1rem;
+    font-size: .85rem; font-weight: 500; color: #64748B; text-align: left; white-space: nowrap;
+    border-left: 3px solid transparent; transition: background-color .15s, color .15s;
+}
+.tab-btn i, #btn-menu i { width: 1.1rem; text-align: center; flex-shrink: 0; }
+.tab-btn:hover, #btn-menu:hover { background: #F1F5F9; color: #334155; }
+.tab-btn.ativa { background: #E8F3E9; color: #2E7D32; font-weight: 700; border-left-color: #2E7D32; }
+#btn-menu { border-top: 1px solid #E2E8F0; font-size: .75rem; }
+#menu-lateral.recolhido .tab-rotulo { display: none; }
+#menu-lateral.recolhido .tab-btn, #menu-lateral.recolhido #btn-menu { justify-content: center; padding-left: 0; padding-right: 0; }
+/* a faixa escura com o título de cada aba sai da tela (o nome aparece na barra do topo e no menu); continua no relatório impresso */
 @media screen {
     .tab-content > div:first-child:has(> h2) { display: none; }
     .tab-content > .mt-4 { margin-top: 0 !important; }

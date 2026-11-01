@@ -177,16 +177,19 @@ function renderSide(){
     <label>Tipo</label><select id="oT">${Object.entries(OPEN_DEF).map(([k,v])=>`<option value="${k}" ${k===t?'selected':''}>${v.name}</option>`).join('')}</select>
     <div class="row"><div><label>Largura (m)</label><input id="oW" type="number" step="0.05" value="${o.w}"></div><div><label>Altura (m)</label><input id="oH" type="number" step="0.05" value="${o.ht??D.ht}"></div></div>
     ${q?`<div class="row"><div><label>Afast. ${q.nm[0]} (m)</label><input id="oD0" type="number" step="0.05" min="0" value="${r3(q.c0-q.s0)}"></div><div><label>Afast. ${q.nm[1]} (m)</label><input id="oD1" type="number" step="0.05" min="0" value="${r3(q.s1-q.c1)}"></div></div>`:''}
-    ${t==='window'?`<label>Peitoril (m)</label><input id="oP" type="number" step="0.05" value="${o.sill??1.0}">`:''}
+    ${t==='window'?`<label>Peitoril (m)</label><input id="oP" type="number" step="0.05" value="${o.sill??1.0}">
+      <label>Área ventilada (m² ou % da janela)</label><input id="oV" value="${esc(o.vent??'')}" placeholder="ex.: 0,60 ou 50%">
+      <div class="small" id="oVInfo">${ventTxt(o)||'Parte da janela que abre (Código de Obras, Art. 124).'}</div>`:''}
     ${t==='pivot'?`<label>Distância batente–pivô (m)</label><input id="oDp" type="number" step="0.01" min="0.05" value="${o.dp??D.dp}">`:''}
     ${t==='slide'?`<label>Quantidade de folhas</label><input id="oLv" type="number" min="1" max="6" step="1" value="${o.leaves??D.leaves}">`:''}
     ${t==='door'||t==='pivot'?`<div class="small" style="margin-top:8px"><b>Posição de abertura:</b> clique numa das 4 bolinhas azuis no desenho.</div>
       <div class="row"><button class="btn act" id="oFlip">⇅ Inverter lado</button><button class="btn act" id="oHinge">⇆ Inverter ${t==='pivot'?'pivô':'dobradiça'}</button></div>`:''}
     ${t==='slide'?`<div class="row"><button class="btn act" id="oFlip">⇅ Inverter lado</button><button class="btn act" id="oHinge">⇆ Inverter sentido</button></div>`:''}
     <button class="btn act${isCentered(o)?' on':''}" id="oCenter" title="Mesmo afastamento dos dois lados (ao arrastar, ela gruda no centro)">⇔ ${isCentered(o)?'Centralizada na parede':'Centralizar na parede'}</button>
+    <button class="btn act${ehPadrao(o)?' on':''}" id="oPad" title="As próximas do tipo ${esc(D.name.toLowerCase())} já nascem com estas medidas${t==='window'?' e área ventilada':''} (fica lembrado neste navegador)">${ehPadrao(o)?'★ É o padrão':'☆ Tornar padrão'}: ${esc(D.name.toLowerCase())}</button>
     <div class="small" style="margin-top:8px">Arraste no desenho para deslizar ao longo da parede (perto do centro, ela gruda nele), ou clique nos afastamentos azuis para digitar.</div>
     <button class="btn act del" id="fDel">Excluir</button>`;
-    $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=nd.ht;
+    $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=padraoAbertura(nt).ht??nd.ht;
       if(nd.dp&&o.dp==null) o.dp=nd.dp; if(nd.leaves&&o.leaves==null) o.leaves=nd.leaves; if(nt==='window'&&o.sill==null) o.sill=nd.sill; render();};
     $('oW').onchange=e=>{snapshot();o.w=Math.max(.3,+e.target.value); if(o.dp) o.dp=Math.min(o.dp,o.w/2); clampT(o);render();};
     $('oH').onchange=e=>{snapshot();o.ht=+e.target.value;renderSide();};
@@ -195,6 +198,9 @@ function renderSide(){
     if($('oDp')) $('oDp').onchange=e=>{snapshot();o.dp=Math.min(o.w/2,Math.max(0.05,+e.target.value));render();};
     if($('oLv')) $('oLv').onchange=e=>{snapshot();o.leaves=Math.min(6,Math.max(1,Math.round(+e.target.value)||1));render();};
     $('oCenter').onclick=()=>{snapshot();centerOpening(o);render();};
+    $('oPad').onclick=()=>tornarPadrao(o);
+    if($('oV')){ $('oV').oninput=e=>{ $('oVInfo').textContent=ventTxt({...o,vent:e.target.value}); };
+      $('oV').onchange=e=>{snapshot();o.vent=e.target.value.trim();render();}; }
     if($('oFlip')) $('oFlip').onclick=()=>{snapshot();o.flip=!o.flip;render();};
     if($('oHinge')) $('oHinge').onclick=()=>{snapshot();o.hinge=!o.hinge;render();};
     $('fDel').onclick=deleteSel; return;

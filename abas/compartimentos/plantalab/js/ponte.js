@@ -3,19 +3,19 @@
 // Dentro da aba COMPARTIMENTOS (iframe), o projeto da planta é do UP: vai no .jsk, não no localStorage.
 // Mensagens (postMessage):
 //   PlantaLab → UP  {app:'plantalab', tipo:'pronto'} · {app:'plantalab', tipo:'mudou', projeto, comodos}
-//                   {app:'plantalab', tipo:'co-campo', id, campo:'perm'|'classe'|'vent', indice, valor}  (escolha no bloco CÓDIGO DE OBRAS)
+//                   {app:'plantalab', tipo:'co-campo', id, campo:'perm'|'classe', valor}  (escolha no bloco CÓDIGO DE OBRAS)
 //   UP → PlantaLab  {app:'up', tipo:'carregar', projeto} · {app:'up', tipo:'enquadrar'} · {app:'up', tipo:'selecionar', id}
 //                   {app:'up', tipo:'verificacao', porComodo, perms}  (resultado do Código de Obras de cada cômodo)
 // comodos: um por cômodo coberto (piso "Área externa" não é compartimento), medido na face interna das paredes.
 const EMBUTIDO = window.parent !== window;
 let _enviado = '';
-let VERIF = null;                  // { porComodo: { idDoCômodo: { s, perm, classe, classes, itens, aberturas } }, perms: [[chave, título]] }
+let VERIF = null;                  // { porComodo: { idDoCômodo: { s, perm, classe, classes, itens } }, perms: [[chave, título]] }
 
 function resumoComodos(){
   return S.rooms.filter(r=>r.floor!=='externo').map(r=>{
     const b=bbox(offsetPoly(r,WALL/2)), w=b.x1-b.x0, h=b.y1-b.y0, ops=S.openings.filter(o=>o.room===r.id);
     return { id:r.id, nome:r.name, larg:r3(Math.min(w,h)), comp:r3(Math.max(w,h)), area:aUtil(r), pe:r.h||2.8, retangulo:isRect(r),
-      aberturas: ops.filter(o=>o.type==='window').map(o=>({larg:o.w, alt:o.ht??OPEN_DEF.window.ht})),
+      aberturas: ops.filter(o=>o.type==='window').map(o=>({larg:o.w, alt:o.ht??OPEN_DEF.window.ht, vent:o.vent??''})),
       portas: ops.filter(o=>isDoor(o)||o.type==='opening').map(o=>({larg:o.w})) };
   });
 }
@@ -50,12 +50,13 @@ function blocoCodigoObras(r){
     <label>Permanência</label><select id="coPerm" class="coSel">${opcoesCO(VERIF.perms,v.perm,'Selecione')}</select>
     <label>Classificação</label><select id="coClasse" class="coSel" ${v.perm?'':'disabled'}>${v.perm?opcoesCO(v.classes.map(c=>[c,c]),v.classe,'Selecione'):'<option>escolha a permanência</option>'}</select>
     ${v.itens.map(x=>`<div class="coChk ${x.s}"><b>${esc(x.nome)}</b><span class="coSit ${x.s}">${esc(x.rotulo)}</span><div>${esc(x.texto)}</div></div>`).join('')}
-    ${v.aberturas.length?`<label>Área ventilada de cada janela (m² ou %)</label>`+v.aberturas.map((a,k)=>`<div class="coVent"><span>${esc(a.rotulo)}</span>
-      <input class="coSel" data-vent="${k}" value="${esc(a.vent)}" placeholder="ex.: 0,60 ou 50%"><em>${a.ventM2==null?'':Number.isNaN(a.ventM2)?'não entendi':fmt(a.ventM2)+' m²'}</em></div>`).join(''):''}`;
+    ${janelasDe(r).length?`<label>Área ventilada de cada janela (m² ou %)</label>`+janelasDe(r).map((o,k)=>`<div class="coVent"><span>Janela ${k+1}: ${fmt(o.w)} × ${fmt(o.ht??OPEN_DEF.window.ht)} m</span>
+      <input class="coSel" data-vent="${k}" value="${esc(o.vent??'')}" placeholder="0,60 ou 50%"><em>${esc(ventTxt(o))}</em></div>`).join(''):''}`;
 }
+const janelasDe=r=>S.openings.filter(o=>o.room===r.id&&o.type==='window');
 function ligarCodigoObras(r){
-  const enviar=(campo,valor,indice)=>parent.postMessage({app:'plantalab', tipo:'co-campo', id:r.id, campo, valor, indice}, '*');
+  const enviar=(campo,valor)=>parent.postMessage({app:'plantalab', tipo:'co-campo', id:r.id, campo, valor}, '*');
   if($('coPerm')) $('coPerm').onchange=e=>enviar('perm',e.target.value);
   if($('coClasse')) $('coClasse').onchange=e=>enviar('classe',e.target.value);
-  document.querySelectorAll('#side [data-vent]').forEach(inp=>inp.onchange=e=>enviar('vent',e.target.value,+inp.dataset.vent));
+  document.querySelectorAll('#side [data-vent]').forEach(inp=>inp.onchange=e=>{ const o=janelasDe(r)[+inp.dataset.vent]; if(!o) return; snapshot(); o.vent=e.target.value.trim(); render(); });
 }
