@@ -6,6 +6,10 @@ Organização do projeto: `LEIA-ME.md`. Responda em português.
 Siga `LEIA-ME.md`, seção "Como versionar": número da versão pela tabela, rodapé de `index.html` e `css/print.css`,
 commit, tag e zip em `_BKP/`.
 
+## Normas
+Parâmetro de lei novo ou alterado: registre a norma em `leis/<cidade>/normas.js` (regras e tabelas que ela alimenta) e deixe-a
+"a revisar" até o usuário conferir. Parâmetro sem lei confirmada fica na norma 'planilha' e na tela com o aviso "A VALIDAR".
+
 ## Testes: nunca dentro da pasta do projeto
 O usuário trabalha com o Live Server aberto, e qualquer arquivo criado ou apagado no projeto recarrega a página dele.
 Páginas e arquivos de teste ficam numa pasta temporária fora do projeto. Encerre só os processos que você abriu, pelo PID.
@@ -44,6 +48,7 @@ Quando o usuário disser que vai encerrar, parar, acabar ou terminar ("por hoje 
 5. Se algo mudou: rode o teste de novo e versione (mudança pequena, Z).
 6. **Resumo ao usuário:**
    - o que foi encontrado e corrigido;
+   - as normas ainda "a revisar" em `leis/<cidade>/normas.js` e outros itens "A VALIDAR" / "EM CRIAÇÃO" (ex.: Região Urbana);
    - o que ficou pendente e por quê;
    - a versão salva;
    - o que ficou combinado para a próxima sessão.

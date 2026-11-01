@@ -108,12 +108,11 @@ const REGRAS = {
         areaPorApto: 55                // m² de pavimento por apartamento, com a circulação, quando o quadro não tem a AO do térreo (projeto)
     },
     /* Abrigo de resíduos sólidos — TR S1002 (residencial) da SEMADUR, Campo Grande/MS (o TR S1001 é o não residencial).
-       Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (TRs S1001 e S1002): A VALIDAR
-       com os TRs vigentes (aviso "A VALIDAR" na tela). População = UHs x (dormitórios + 1); massa diária = população x
+       Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (TRs S1001 e S1002): a validar
+       com os TRs vigentes (norma 'tr-s1002' em normas.js; enquanto não for conferida, a tela mostra "A VALIDAR"). População = UHs x (dormitórios + 1); massa diária = população x
        geração per capita; volume = massa / massa específica x intervalo entre coletas; área = volume / altura útil (1,20 m). */
     RESIDUOS: {
         fonte: 'TR S1002 (residencial) - SEMADUR Campo Grande/MS',
-        validar: true,                 // parâmetros a validar com os TRs vigentes: mostra "A VALIDAR" na tela
         // valores iniciais dos parâmetros (engrenagem); campo vazio recebe o padrão
         padroes: { 'inp-res-dorms': 2, 'inp-res-taxa-hab': 1, 'inp-res-pct-org': 64, 'inp-res-ro': 165, 'inp-res-rr': 55,
                    'inp-res-dias-org': 3, 'inp-res-dias-rec': 7 },

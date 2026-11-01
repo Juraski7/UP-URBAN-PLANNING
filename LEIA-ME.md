@@ -29,6 +29,19 @@ A aba `visualizador` mostra o mapa do Imóvel em tela grande: é o mesmo mapa (e
 A aba `compartimentos` traz o editor de plantas PlantaLab (`abas/compartimentos/plantalab/`, cópia de `_WOCA/plantalab` com a ponte `js/ponte.js`): os cômodos desenhados viram os compartimentos verificados no Código de Obras.
 A aba `implantacao` (estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
 
+## Normas usadas: revisar e atualizar
+`leis/<cidade>/normas.js` lista cada norma usada (PDDUA, LOUOS, Código de Obras, TR S1002, AGETRAN, NBR 9050 e os parâmetros
+da planilha sem lei registrada). Para cada uma ela diz onde é usada e o que alimenta: os blocos de `regras.js` e as abas da planilha.
+O botão da balança, na barra do topo, mostra a lista e quantas faltam revisar.
+
+Quando uma norma mudar:
+1. Abra a entrada dela em `normas.js` e veja as regras e tabelas listadas.
+2. Atualize os números em `regras.js` e as tabelas na planilha (veja a seção abaixo).
+3. Marque `situacao: 'conferida'`, com `revisadaEm` (AAAA-MM-DD) e `revisor`.
+
+Enquanto a norma estiver "a revisar", o sistema avisa: selo no botão e, onde houver, a etiqueta "A VALIDAR".
+O teste geral confere se toda regra e tabela citada em `normas.js` existe.
+
 ## A lei ou a planilha mudou
 1. Altere a planilha (Campo Grande: `_apoio/TABELAS.xlsx`) e salve no Excel.
 2. Rode `python ferramentas/gerar_dados.py`. Se alguma aba tiver erro, nenhum arquivo é alterado.

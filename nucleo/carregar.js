@@ -38,8 +38,8 @@ const abasPorCalculo = () => [...ABAS_CADASTRO].sort((a, b) => (a.ordemCalculo ?
 
 /* Arquivos do núcleo e das leis, na ordem em que precisam ser carregados */
 const NUCLEO_BASE = ['utilidades.js', 'leitura.js', 'informacoes.js'];
-const LEIS = ['tabelas.js', 'regras.js', 'informacoes.js'];
-const NUCLEO_MEIO = ['consultas.js', 'compatibilidade.js', 'interface.js', 'sistema.js'];
+const LEIS = ['normas.js', 'tabelas.js', 'regras.js', 'informacoes.js'];
+const NUCLEO_MEIO = ['consultas.js', 'compatibilidade.js', 'interface.js', 'normas.js', 'sistema.js'];
 const NUCLEO_FIM = ['projeto.js', 'impressao.js', 'iniciar.js'];
 
 (() => {

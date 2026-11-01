@@ -34,6 +34,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif
         <button id="btn-abrir" type="button" class="hdr-btn" title="Abrir um projeto salvo (.jsk)" aria-label="Abrir projeto"><i class="fa-solid fa-folder-open"></i></button>
         <button id="btn-salvar" type="button" class="hdr-btn" title="Salvar uma cópia do projeto, com data e hora no nome (Ctrl+S) • Shift+clique = regravar o mesmo arquivo" aria-label="Salvar projeto"><i class="fa-solid fa-floppy-disk"></i></button>
         <input type="file" id="jsk-file-input" accept=".jsk" class="hidden">
+        <button id="btn-normas" type="button" class="hdr-btn" aria-label="Normas usadas"><i class="fa-solid fa-scale-balanced"></i><span id="normas-qtd" class="hdr-qtd"></span></button>
         <div class="relative">
             <button id="btn-pendencias" type="button" class="hdr-pend" title="Pendências: itens não conformes (clique para ver e ir ao campo)">
                 <i class="fa-solid fa-triangle-exclamation"></i><span id="badge-pendencias-count">0</span><span class="hdr-rot">pendências</span><i class="fa-solid fa-chevron-down text-[9px]"></i>
@@ -91,7 +92,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif
 
 <footer class="no-print bg-[#1B2E24] text-slate-300 text-xs py-4 border-t border-slate-800">
     <div class="px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.17</p>
+        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.18</p>
     </div>
 </footer>
 

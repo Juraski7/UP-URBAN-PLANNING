@@ -224,6 +224,7 @@ function calcularEmpreendimento(ctx) {
     /* 13. RESÍDUOS (TR S1002): volume de cada compartimento = massa diária / massa específica x intervalo entre coletas;
        área exigida = volume / altura útil (1,20 m) */
     const RR = REGRAS.RESIDUOS;
+    document.querySelectorAll('.res-validar').forEach(e => { e.hidden = normaConferida('tr-s1002'); });   // aviso até o TR ser conferido (normas.js)
     txt('calc-res-uhs', String(uhs));
     const pop = valorResiduo('inp-res-moradores', uhs * (int('inp-res-dorms') + 1));
     const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;

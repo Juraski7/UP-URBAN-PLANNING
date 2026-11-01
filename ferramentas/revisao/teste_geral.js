@@ -53,6 +53,13 @@ const espera = setInterval(async () => {
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }
         ok(!!document.querySelector('#tab-empreendimento svg, #tab-implantacao svg'), 'desenho de recuos/implantação');
+        // normas (leis/<cidade>/normas.js): toda regra e tabela citada existe; botão e janela
+        const regraFalta = NORMAS.flatMap(n => n.regras.filter(r => !(r in REGRAS)));
+        const tabelaFalta = NORMAS.flatMap(n => n.tabelas.filter(t => !DADOS_INDICE.includes(t + '.js')));
+        ok(!regraFalta.length && !tabelaFalta.length, 'normas: regras e tabelas citadas existem' + (regraFalta.length || tabelaFalta.length ? ' (faltam: ' + [...regraFalta, ...tabelaFalta].join(', ') + ')' : ''));
+        $('btn-normas').click(); await dorme(50);
+        ok($('dlg-normas').open && $('dlg-normas').querySelectorAll('.norma').length === NORMAS.length && $('normas-qtd').textContent === String(normasARevisar().length), 'normas: janela com ' + NORMAS.length + ' normas, ' + normasARevisar().length + ' a revisar');
+        $('dlg-normas').close();
         // abrigo de resíduos (TR S1002): 300 hab. x 1 kg; 64% orgânicos a 165 kg/m³ (3 dias) e 36% recicláveis a 55 kg/m³ (7 dias)
         const pop = $('inp-res-moradores'); pop.value = '300'; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         ok($('calc-res-org-exig').textContent === '2,91 m²' && $('calc-res-rec-exig').textContent === '11,45 m²' && $('calc-res-org-vol').textContent === '3.491 L',
