@@ -53,6 +53,12 @@ const espera = setInterval(async () => {
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }
         ok(!!document.querySelector('#tab-empreendimento svg, #tab-implantacao svg'), 'desenho de recuos/implantação');
+        // abrigo de resíduos (TR S1002): 300 hab. x 1 kg; 64% orgânicos a 165 kg/m³ (3 dias) e 36% recicláveis a 55 kg/m³ (7 dias)
+        const pop = $('inp-res-moradores'); pop.value = '300'; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
+        ok($('calc-res-org-exig').textContent === '2,91 m²' && $('calc-res-rec-exig').textContent === '11,45 m²' && $('calc-res-org-vol').textContent === '3.491 L',
+            'abrigo de resíduos (TR S1002): ' + $('calc-res-org-exig').textContent + ' + ' + $('calc-res-rec-exig').textContent);
+        ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
+        pop.value = ''; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         openTab('tab-basico'); await dorme(100);
         ok(JSON.stringify([lerCoordenadas('748523,10 7733451,20'), lerCoordenadas('748523.1,7733451.2'), lerCoordenadas('1	748523,10	7733451,20')]) ===
            JSON.stringify([{ e: 748523.1, n: 7733451.2 }, { e: 748523.1, n: 7733451.2 }, { e: 1, n: 748523.1 }]), 'leitura UTM');

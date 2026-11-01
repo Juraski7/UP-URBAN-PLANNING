@@ -107,13 +107,32 @@ const REGRAS = {
         profundidadeBloco: 16,         // P do bloco (m); L = área do pavimento ÷ P (projeto)
         areaPorApto: 55                // m² de pavimento por apartamento, com a circulação, quando o quadro não tem a AO do térreo (projeto)
     },
+    /* Abrigo de resíduos sólidos — TR S1002 (residencial) da SEMADUR, Campo Grande/MS (o TR S1001 é o não residencial).
+       Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (TRs S1001 e S1002): A VALIDAR
+       com os TRs vigentes (aviso "A VALIDAR" na tela). População = UHs x (dormitórios + 1); massa diária = população x
+       geração per capita; volume = massa / massa específica x intervalo entre coletas; área = volume / altura útil (1,20 m). */
     RESIDUOS: {
-        fonte: 'a confirmar (planilha de viabilidade)',
+        fonte: 'TR S1002 (residencial) - SEMADUR Campo Grande/MS',
+        validar: true,                 // parâmetros a validar com os TRs vigentes: mostra "A VALIDAR" na tela
         // valores iniciais dos parâmetros (engrenagem); campo vazio recebe o padrão
-        padroes: { 'inp-res-dorms': 2, 'inp-res-hab-dorm': 2, 'inp-res-taxa-hab': 1, 'inp-res-dias-org': 3, 'inp-res-dias-rec': 7 },
-        funcionariosPorUH: 0.10,       // 10% das UHs, arredondado para cima
-        organicos:   { fracao: 0.65, divisor: 200 },     // m² = população x kg/dia x 0,65 x dias / 200
-        reciclaveis: { fracao: 0.35, divisor: 100 }      // m² = população x kg/dia x 0,35 x dias / 100
+        padroes: { 'inp-res-dorms': 2, 'inp-res-taxa-hab': 1, 'inp-res-pct-org': 64, 'inp-res-ro': 165, 'inp-res-rr': 55,
+                   'inp-res-dias-org': 3, 'inp-res-dias-rec': 7 },
+        alturaUtil: 1.20,              // empilhamento máximo (m)
+        // frequência de coleta -> intervalo entre coletas (dias), como no simulador da SEMADUR
+        coletas: [[2, 'DIÁRIA (2 DIAS)'], [3, '3 VEZES POR SEMANA (3 DIAS)'], [4, '2 VEZES POR SEMANA (4 DIAS)'], [7, '1 VEZ POR SEMANA (7 DIAS)']],
+        ventilacao: { fracao: 1 / 20, minimo: 0.20 },     // abertura telada: 1/20 da área do piso, mínimo 0,20 m²
+        requisitos: [
+            'Construído em alvenaria, no alinhamento predial e fora do passeio público',
+            'Divisões identificadas por tipo de resíduo (rejeitos/orgânicos e recicláveis)',
+            'Abertura telada para ventilação de pelo menos 1/20 da área do piso (mínimo 0,20 m²), com malha que impeça vetores',
+            'Piso e paredes internas lisos, laváveis, impermeáveis e de cor clara',
+            'Piso com caimento para ralo sifonado ligado à rede de esgoto, no lado oposto à porta',
+            'Ponto de água próximo para higienização',
+            'Porta abrindo para fora, com proteção inferior contra vetores',
+            'Sem degraus: rampa acessível quando necessário',
+            'Dispositivo para manter tampas e portas abertas durante a coleta',
+            'Modelo diferente dos do Anexo II do TR exige anuência da SOLURB'
+        ]
     },
 
     PARECER: {

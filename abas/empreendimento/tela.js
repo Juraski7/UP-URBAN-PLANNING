@@ -366,43 +366,52 @@ TELA('empreendimento', `
                 </table>
             </div>
 
-            <!-- 13. RESÍDUOS -->
+            <!-- 13. RESÍDUOS (TR S1002, SEMADUR; parâmetros em leis/<cidade>/regras.js: RESIDUOS) -->
             <div id="row-abrigo-residuos" class="scroll-mt-24 space-y-3 overflow-x-auto">
                 <table class="table-fixed-std">
                     <colgroup><col class="w-[42%]"><col class="w-[20%]"><col class="w-[20%]"><col class="w-[18%]"></colgroup>
                     <thead><tr class="bg-[#1B2E24] text-white font-bold uppercase">
                         <th class="p-2 text-left"><span class="inline-flex items-center gap-2">ABRIGO DE RESÍDUOS SÓLIDOS
-                            <button type="button" id="btn-res-params" class="btn-engrenagem no-print" aria-expanded="false" aria-controls="res-params" title="Parâmetros do dimensionamento (dormitórios, habitantes, funcionários, coletas)"><i class="fa-solid fa-gear"></i></button></span></th>
-                        <th class="p-2 text-center">EXIGIDA</th>
-                        <th class="p-2 text-center">PROJETO</th>
+                            <button type="button" id="btn-res-params" class="btn-engrenagem no-print" aria-expanded="false" aria-controls="res-params" title="Parâmetros do dimensionamento (dormitórios, geração, composição, massas específicas e coletas)"><i class="fa-solid fa-gear"></i></button>
+                            <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th>
+                        <th class="p-2 text-center">EXIGIDA (PISO)</th>
+                        <th class="p-2 text-center">PROJETO (M²)</th>
                         <th class="p-2 text-center">SITUAÇÃO</th>
                     </tr></thead>
                     <tbody>
-                        <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS</td><td class="p-2 text-center font-bold" id="calc-res-org-exig">0,00 m²</td><td class="p-1.5"><input type="number" id="inp-res-org-proj" step="0.5" min="0" class="input-yellow"></td><td class="p-2 text-center"><span id="st-res-org" class="status-badge-fixed"></span></td></tr>
-                        <tr><td class="p-2 font-bold">RECICLÁVEIS</td><td class="p-2 text-center font-bold" id="calc-res-rec-exig">0,00 m²</td><td class="p-1.5"><input type="number" id="inp-res-rec-proj" step="0.5" min="0" class="input-yellow"></td><td class="p-2 text-center"><span id="st-res-rec" class="status-badge-fixed"></span></td></tr>
+                        <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ 1,20 m de altura útil)</span></td><td class="p-2 text-center font-bold" id="calc-res-org-exig">0,00 m²</td><td class="p-1.5"><input type="number" id="inp-res-org-proj" step="0.05" min="0" class="input-yellow"></td><td class="p-2 text-center"><span id="st-res-org" class="status-badge-fixed"></span></td></tr>
+                        <tr><td class="p-2 font-bold">RECICLÁVEIS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-rec-vol">0 L</b> ÷ 1,20 m de altura útil)</span></td><td class="p-2 text-center font-bold" id="calc-res-rec-exig">0,00 m²</td><td class="p-1.5"><input type="number" id="inp-res-rec-proj" step="0.05" min="0" class="input-yellow"></td><td class="p-2 text-center"><span id="st-res-rec" class="status-badge-fixed"></span></td></tr>
+                        <tr><td class="p-2 font-semibold">VENTILAÇÃO MÍNIMA <span class="text-[10px] font-normal text-slate-500">(abertura telada: 1/20 do piso, mín. 0,20 m²)</span></td><td class="p-2 text-center font-bold" id="calc-res-vent">0,20 m²</td><td colspan="2" class="p-2 text-center text-slate-500 text-[11px]">conferir no projeto</td></tr>
                     </tbody>
                 </table>
+                <div id="res-memoria" class="res-memoria"></div>
 
-                <!-- parâmetros (botão de engrenagem): padrão 2 dormitórios por UH, 2 habitantes por dormitório, funcionários = 10% das UHs,
-                     coleta a cada 3 dias (rejeitos / orgânicos) e 7 dias (recicláveis) -->
+                <!-- parâmetros (botão de engrenagem): valores iniciais em REGRAS.RESIDUOS.padroes -->
                 <div id="res-params" class="hidden">
                 <input type="hidden" id="inp-res-manuais">
                 <table class="table-fixed-std">
                     <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                    <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th class="p-2 text-left">PARÂMETROS DO DIMENSIONAMENTO</th><th class="p-2 text-center">DADOS DE PROJETO</th></tr></thead>
+                    <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th class="p-2 text-left"><span class="inline-flex items-center gap-2">PARÂMETROS DO DIMENSIONAMENTO (TR S1002) <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th><th class="p-2 text-center">DADOS DE PROJETO</th></tr></thead>
                     <tbody class="divide-y divide-slate-200">
                         <tr><td class="p-2 font-semibold">QUANTIDADE DE UHs</td><td class="p-2 text-center font-bold" id="calc-res-uhs">0</td></tr>
-                        <tr><td class="p-2 font-semibold">QUANTIDADE DE DORMITÓRIOS POR U.H.</td><td class="p-1.5"><input type="number" id="inp-res-dorms" min="0" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">HABITANTES POR DORMITÓRIO</td><td class="p-1.5"><input type="number" id="inp-res-hab-dorm" min="0" class="input-yellow"></td></tr>
-                        <!-- moradores e funcionários: calculados (AUTOMÁTICO) até o usuário digitar um valor (MANUAL); campo vazio volta ao cálculo -->
-                        <tr class="bg-slate-50 font-bold"><td class="p-2"><div class="bacia-rotulo"><span>QUANTIDADE ESTIMADA DE MORADORES <span class="text-[10px] font-normal text-slate-500">(UHs × dormitórios × habitantes)</span></span><span class="modo-tag" data-modo-de="inp-res-moradores"></span></div></td><td class="p-1.5"><input type="number" id="inp-res-moradores" data-auto="res" min="0" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold"><div class="bacia-rotulo"><span>QUANTIDADE DE FUNCIONÁRIOS <span class="text-[10px] font-normal text-slate-500">(10% das UHs, arredondado para cima)</span></span><span class="modo-tag" data-modo-de="inp-res-func"></span></div></td><td class="p-1.5"><input type="number" id="inp-res-func" data-auto="res" min="0" class="input-yellow"></td></tr>
-                        <tr class="bg-emerald-50 font-bold"><td class="p-2 text-emerald-900">POPULAÇÃO ESTIMADA GERADORA DE RESÍDUOS</td><td class="p-2 text-center text-emerald-900" id="calc-res-pop-total">0 Pessoas</td></tr>
-                        <tr><td class="p-2 font-semibold">PRODUÇÃO DIÁRIA ESTIMADA POR HABITANTE</td><td class="p-1.5"><input type="number" id="inp-res-taxa-hab" step="0.1" min="0" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">INTERVALO ENTRE COLETAS - REJEITOS / ORGÂNICOS (DIAS)</td><td class="p-1.5"><input type="number" id="inp-res-dias-org" min="1" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">INTERVALO ENTRE COLETAS - RECICLÁVEIS (DIAS)</td><td class="p-1.5"><input type="number" id="inp-res-dias-rec" min="1" class="input-yellow"></td></tr>
+                        <tr><td class="p-2 font-semibold">DORMITÓRIOS POR U.H.</td><td class="p-1.5"><input type="number" id="inp-res-dorms" min="0" class="input-yellow"></td></tr>
+                        <!-- população: calculada (AUTOMÁTICO) até o usuário digitar um valor (MANUAL); campo vazio volta ao cálculo -->
+                        <tr class="bg-emerald-50 font-bold"><td class="p-2 text-emerald-900"><div class="bacia-rotulo"><span>POPULAÇÃO <span class="text-[10px] font-normal text-slate-500">(UHs × (dormitórios + 1), TR S1002)</span></span><span class="modo-tag" data-modo-de="inp-res-moradores"></span></div></td><td class="p-1.5"><input type="number" id="inp-res-moradores" data-auto="res" min="0" class="input-yellow"></td></tr>
+                        <tr><td class="p-2 font-semibold">GERAÇÃO PER CAPITA (KG/HAB·DIA)</td><td class="p-1.5"><input type="number" id="inp-res-taxa-hab" step="0.1" min="0" class="input-yellow"></td></tr>
+                        <tr class="bg-slate-50 font-bold"><td class="p-2">MASSA DIÁRIA</td><td class="p-2 text-center" id="calc-res-massa">0,0 kg/dia</td></tr>
+                        <tr><td class="p-2 font-semibold">REJEITOS / ORGÂNICOS (% DA MASSA) <span class="text-[10px] font-normal text-slate-500">(o restante é reciclável)</span></td><td class="p-1.5"><input type="number" id="inp-res-pct-org" step="1" min="0" max="100" class="input-yellow"></td></tr>
+                        <tr><td class="p-2 font-semibold">MASSA ESPECÍFICA - REJEITOS / ORGÂNICOS (KG/M³)</td><td class="p-1.5"><input type="number" id="inp-res-ro" step="1" min="1" class="input-yellow"></td></tr>
+                        <tr><td class="p-2 font-semibold">MASSA ESPECÍFICA - RECICLÁVEIS (KG/M³)</td><td class="p-1.5"><input type="number" id="inp-res-rr" step="1" min="1" class="input-yellow"></td></tr>
+                        <tr><td class="p-2 font-semibold">COLETA - REJEITOS / ORGÂNICOS</td><td class="p-1.5"><div data-select="inp-res-dias-org" data-default="3"></div></td></tr>
+                        <tr><td class="p-2 font-semibold">COLETA - RECICLÁVEIS</td><td class="p-1.5"><div data-select="inp-res-dias-rec" data-default="7"></div></td></tr>
+                        <tr><td class="p-2 font-semibold">ALTURA ÚTIL DE EMPILHAMENTO</td><td class="p-2 text-center">1,20 m</td></tr>
                     </tbody>
                 </table>
+                <details class="res-requisitos">
+                    <summary>REQUISITOS CONSTRUTIVOS DO TR S1002</summary>
+                    <ul id="res-requisitos"></ul>
+                </details>
+                <p class="res-fonte no-print">Parâmetros dos Termos de Referência S1001 (não residencial) e S1002 (residencial) da SEMADUR, Campo Grande/MS, conforme a calculadora de pré-dimensionamento do Eng. Osmair Simões (CREA/MS 20.348-D). <b>A validar com os TRs vigentes.</b> A frequência de coleta do endereço pode ser consultada no SISGRAN.</p>
                 </div>
             </div>
 

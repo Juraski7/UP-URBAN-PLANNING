@@ -7,11 +7,12 @@
 
 SELECTS['inp-aplicar-oodc'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
 SELECTS['inp-lazer-privativa'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
+SELECTS['inp-res-dias-org'] = SELECTS['inp-res-dias-rec'] = REGRAS.RESIDUOS.coletas.map(([d, t]) => [String(d), t]);   // frequência de coleta
 
 /* CAMPOS MANUAL x AUTOMÁTICO (campos com data-auto="grupo"): o valor digitado fica MANUAL; os demais mostram o cálculo
    (AUTOMÁTICO). Apagar o valor volta ao cálculo. A lista dos digitados vai no .jsk (campo oculto do grupo).
    • bacia: largura, comprimento e profundidade; as 2 últimas digitadas ficam MANUAL e a 3ª é calculada pelo volume
-   • res:   moradores e funcionários do abrigo de resíduos */
+   • res:   população do abrigo de resíduos */
 const BACIA = ['inp-bacia-largura', 'inp-bacia-comprimento', 'inp-bacia-profundidade'];
 const GRUPOS_AUTO = {
     bacia: { oculto: 'inp-bacia-manuais', max: 2, padrao: BACIA.slice(0, 2) },     // padrão (e projetos antigos): profundidade calculada
@@ -46,6 +47,7 @@ function valorResiduo(id, calculado) {
     return manual ? int(id) : calculado;
 }
 /* ABRIGO DE RESÍDUOS: campo vazio recebe o padrão (REGRAS.RESIDUOS.padroes) */
+html('res-requisitos', REGRAS.RESIDUOS.requisitos.map(r => `<li>${escHtml(r)}</li>`).join(''));
 function padroesResiduos() {
     Object.entries(REGRAS.RESIDUOS.padroes).forEach(([id, v]) => { if (vazio(id)) $(id).value = String(v); });
 }
@@ -219,21 +221,33 @@ function calcularEmpreendimento(ctx) {
         return setStatus('st-acumulo-' + k, est(num(inp) >= min, vazio(inp)));
     }));
 
-    /* 13. RESÍDUOS */
-    txt('calc-res-uhs', String(uhs));
-    const moradores = valorResiduo('inp-res-moradores', uhs * int('inp-res-dorms') * int('inp-res-hab-dorm'));
+    /* 13. RESÍDUOS (TR S1002): volume de cada compartimento = massa diária / massa específica x intervalo entre coletas;
+       área exigida = volume / altura útil (1,20 m) */
     const RR = REGRAS.RESIDUOS;
-    const funcionarios = valorResiduo('inp-res-func', arredCima(uhs * RR.funcionariosPorUH));      // % das UHs, arredondado para cima
-    const pop = moradores + funcionarios;
-    txt('calc-res-pop-total', pop + ' Pessoas');
-    const taxa = num('inp-res-taxa-hab');
-    const resOrg = pop * taxa * RR.organicos.fracao * int('inp-res-dias-org') / RR.organicos.divisor;
-    const resRec = pop * taxa * RR.reciclaveis.fracao * int('inp-res-dias-rec') / RR.reciclaveis.divisor;
+    txt('calc-res-uhs', String(uhs));
+    const pop = valorResiduo('inp-res-moradores', uhs * (int('inp-res-dorms') + 1));
+    const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
+    const compRes = (fr, rho, dias) => { const diario = rho > 0 ? massa * fr / rho : 0; return { massa: massa * fr, diario, vol: diario * dias, area: diario * dias / RR.alturaUtil }; };
+    const org = compRes(fOrg, num('inp-res-ro'), int('inp-res-dias-org')), rec = compRes(1 - fOrg, num('inp-res-rr'), int('inp-res-dias-rec'));
+    const resOrg = org.area, resRec = rec.area;
+    txt('calc-res-massa', `${fmt(massa, 1)} kg/dia`);
     txt('calc-res-org-exig', fmt(resOrg) + ' m²');
     txt('calc-res-rec-exig', fmt(resRec) + ' m²');
-    const semRes = semUhs || algumVazio('inp-res-dorms', 'inp-res-hab-dorm', 'inp-res-taxa-hab', 'inp-res-dias-org', 'inp-res-dias-rec');
-    const sResOrg = setStatus('st-res-org', est(num('inp-res-org-proj') >= resOrg, semRes || vazio('inp-res-org-proj')));
-    const sResRec = setStatus('st-res-rec', est(num('inp-res-rec-proj') >= resRec, semRes || vazio('inp-res-rec-proj')));
+    txt('calc-res-org-vol', `${fmt(org.vol * 1000, 0)} L`);
+    txt('calc-res-rec-vol', `${fmt(rec.vol * 1000, 0)} L`);
+    const semRes = semUhs || algumVazio('inp-res-dorms', 'inp-res-taxa-hab', 'inp-res-pct-org', 'inp-res-ro', 'inp-res-rr', 'inp-res-dias-org', 'inp-res-dias-rec');
+    const sResOrg = setStatus('st-res-org', est(num('inp-res-org-proj') >= resOrg - 1e-9, semRes || vazio('inp-res-org-proj')));
+    const sResRec = setStatus('st-res-rec', est(num('inp-res-rec-proj') >= resRec - 1e-9, semRes || vazio('inp-res-rec-proj')));
+    // ventilação (abertura telada) pela área de piso do projeto e a memória do dimensionamento
+    const pisoRes = num('inp-res-org-proj') + num('inp-res-rec-proj');
+    const ventRes = Math.max(pisoRes * RR.ventilacao.fracao, RR.ventilacao.minimo);
+    txt('calc-res-vent', `${fmt(ventRes)} m²`);
+    const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(RR.alturaUtil)} m = ${fmt(c.area)} m²`;
+    html('res-memoria', semRes ? '' : [
+        `População: ${pop} hab. (${manuais('res').includes('inp-res-moradores') ? 'informada' : `${uhs} UHs × (${int('inp-res-dorms')} dormitórios + 1)`}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
+        linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
+        `Ventilação: abertura telada de pelo menos ${fmt(ventRes)} m² (1/20 da área do piso, mínimo ${fmt(RR.ventilacao.minimo)} m²). Fonte: ${RR.fonte}.`
+    ].map(l => `<div>${escHtml(l)}</div>`).join(''));
 
     /* RESUMO (resumo.js) */
     const clamp = (a, ref) => ref > 0 ? Math.round(Math.min(100, Math.max(0, a / ref * 100)) * 10) / 10 : 100;
@@ -268,17 +282,11 @@ function calcularEmpreendimento(ctx) {
     ];
 }
 
-/* Projetos antigos: os funcionários do abrigo de resíduos eram digitados; continuam como valor manual */
-function migrarCamposEmpreendimento(c) {
-    if (!('inp-res-manuais' in c)) $('inp-res-manuais').value = String(c['inp-res-func'] ?? '').trim() ? '["inp-res-func"]' : '';
-}
-
 MODULO('empreendimento', {
     iniciar() { initQuadro(); padroesResiduos(); },
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
     carregarCampos(campos) {
-        migrarCamposEmpreendimento(campos);
         carregarQuadro(campos);                        // tipologias e linhas livres do quadro de áreas (quadro_areas.js)
         padroesResiduos();
     },
