@@ -41,13 +41,12 @@ function semearAbrigo(forcar = false) {
     abrigoEnviado = s;
     avisarAbrigo({ tipo: 'carregar', projeto });
 }
-/* Cômodos do desenho -> medidas de cada tipo (o tipo é escolhido no painel do editor; sem escolha, pelo nome; os sem tipo
-   ficam de fora). Mais de um compartimento do mesmo tipo: as áreas e as janelas somam; C e L são os do maior (para o corte) */
+/* Cômodos do desenho -> medidas de cada tipo (orgânicos ou recicláveis, escolhido no painel do editor). Mais de um
+   compartimento do mesmo tipo: as áreas e as janelas somam; C e L são os do maior (para o corte) */
 function guardarMedidasAbrigo(lista) {
     const m = {};
     lista.forEach(r => {
-        const k = r.abrigo;
-        if (k !== 'org' && k !== 'rec') return;
+        const k = r.abrigo === 'rec' ? 'rec' : 'org';
         const vent = r.aberturas.reduce((s, a) => s + a.larg * a.alt, 0), area = r.area;
         const a = m[k] || (m[k] = { C: 0, L: 0, area: 0, vent: 0, n: 0, nome: r.nome, maior: 0, retangulo: true });
         a.area += area; a.vent += vent; a.n++; a.retangulo = a.retangulo && r.retangulo;

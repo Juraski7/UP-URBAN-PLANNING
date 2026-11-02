@@ -180,3 +180,8 @@ body.simples #side p.small{margin:6px 0}
 #sideGrip{position:relative}
 #sideToggle{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:18px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);font-size:16px;line-height:1;cursor:pointer;z-index:2;padding:0}
 #sideToggle:hover{color:var(--accent);border-color:var(--accent)}
+/* abrigo: tipo do compartimento (orgânicos | recicláveis) */
+.abTipos{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.abTipos button{border:0;background:var(--panel);padding:8px 4px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
+.abTipos button+button{border-left:1px solid var(--line)}
+.abTipos button.org.on{background:#16A34A;color:#fff}.abTipos button.rec.on{background:#2563EB;color:#fff}

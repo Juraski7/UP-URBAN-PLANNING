@@ -23,19 +23,20 @@ if (SIMPLES) {
   const setToolCompleto = setTool;
   setTool = id => { if (TOOLS.some(o => o.id === id)) setToolCompleto(id); };      // atalhos das ferramentas escondidas não fazem nada
 }
-// tipo de cada compartimento do abrigo: escolhido no painel (r.abrigo); sem escolha, pelo nome; 'fora' = não é do abrigo
-const tipoAbrigoDe = r => r.abrigo || (/recicl/i.test(r.name) ? 'rec' : /org[aâ]n|rejeit/i.test(r.name) ? 'org' : null);
-const TIPOS_ABRIGO = [['org', 'Rejeitos / orgânicos'], ['rec', 'Recicláveis'], ['fora', 'Não faz parte do abrigo']];
-const COR_ABRIGO = { org: '#16A34A', rec: '#2563EB', fora: null };
+// tipo de cada compartimento do abrigo: só rejeitos/orgânicos ou recicláveis. Escolhido no painel (r.abrigo);
+// sem escolha: "Recicláveis" no nome = recicláveis, senão orgânicos
+const tipoAbrigoDe = r => r.abrigo || (/recicl/i.test(r.name) ? 'rec' : 'org');
+const TIPOS_ABRIGO = [['org', 'Orgânicos'], ['rec', 'Recicláveis']];
+const COR_ABRIGO = { org: '#16A34A', rec: '#2563EB' };
 function blocoAbrigo(r){
   const k = tipoAbrigoDe(r);
-  return `<h4 class="coTit">Compartimento do abrigo ${k ? '' : '<span class="coSit na">ESCOLHA O TIPO</span>'}</h4>
-    <label>Este compartimento é</label><select id="abTipo" class="coSel"><option value="">Escolha…</option>${TIPOS_ABRIGO.map(([v, t]) => `<option value="${v}" ${v === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <div class="small" style="margin-top:4px">Verde = rejeitos/orgânicos • azul = recicláveis • laranja = falta escolher. Dois compartimentos do mesmo tipo somam as áreas.</div>`;
+  return `<h4 class="coTit">Compartimento do abrigo</h4>
+    <div class="abTipos" role="group" aria-label="Tipo do compartimento">${TIPOS_ABRIGO.map(([v, t]) => `<button type="button" data-ab-tipo="${v}" class="${v}${v === k ? ' on' : ''}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>
+    <div class="small" style="margin-top:4px">Dois compartimentos do mesmo tipo somam as áreas.</div>`;
 }
-function ligarAbrigo(r){ if($('abTipo')) $('abTipo').onchange=e=>{ snapshot(); if(e.target.value) r.abrigo=e.target.value; else delete r.abrigo; render(); }; }
+function ligarAbrigo(r){ document.querySelectorAll('#side [data-ab-tipo]').forEach(b => b.onclick = () => { snapshot(); r.abrigo = b.dataset.abTipo; render(); }); }
 const AJUDA_SIMPLES = `<h3>Abrigo de resíduos</h3>
-  <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). Depois clique nele e escolha o tipo: <span style="color:#16A34A;font-weight:700">rejeitos/orgânicos</span> ou <span style="color:#2563EB;font-weight:700">recicláveis</span> (laranja = falta escolher).</p>
+  <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). Novo compartimento é de <span style="color:#16A34A;font-weight:700">orgânicos</span>; clique nele e troque para <span style="color:#2563EB;font-weight:700">recicláveis</span> no painel.</p>
   <p class="small"><b>Medidas:</b> arraste as paredes ou clique numa cota para digitar.</p>
   <p class="small"><b>Porta:</b> clique perto da parede; selecionada, as 4 bolinhas trocam o lado de abertura.</p>
   <p class="small"><b>Janela:</b> é a abertura telada de ventilação (largura × altura).</p>
@@ -76,7 +77,7 @@ if(EMBUTIDO) window.addEventListener('message', e=>{
 
 // ---- verificação do Código de Obras (calculada no UP: abas/compartimentos/compartimentos.js) ----
 const COR_SITUACAO={ok:'#16A34A', fail:'#DC2626', na:'#D97706', warn:'#D97706'};
-const corVerificacao=id=>{ if(SIMPLES){ const r=room(id), k=r&&tipoAbrigoDe(r); return k ? COR_ABRIGO[k] : '#D97706'; }   // abrigo: cor do tipo
+const corVerificacao=id=>{ if(SIMPLES){ const r=room(id); return r ? COR_ABRIGO[tipoAbrigoDe(r)] : null; }   // abrigo: cor do tipo
   const v=VERIF&&VERIF.porComodo[id]; return v?COR_SITUACAO[v.s]:null; };
 const ROTULO_SITUACAO={ok:'✓ APROVADO', fail:'✕ REPROVADO', na:'FALTA DADO', warn:'⚠ ATENÇÃO'};
 const opcoesCO=(lista,valor,vazio)=>`<option value="">${vazio}</option>`+lista.map(([v,t])=>`<option value="${esc(v)}" ${v===valor?'selected':''}>${esc(t)}</option>`).join('');

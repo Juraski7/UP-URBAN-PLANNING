@@ -117,13 +117,13 @@ const espera = setInterval(async () => {
         aw.eval("S.openings.push({id:'tela-org',type:'window',room:S.rooms[0].id,edge:0,t:0.5,w:0.6,ht:0.5,sill:1.6})"); aw.render(); await dorme(1800);
         ok(abrigoDesenhado() && $('inp-res-rec-larg').value === '2.5' && $('inp-res-rec-larg').readOnly && $('inp-res-org-vent').value === '0.3' && $('inp-res-org-vent').readOnly,
             'abrigo: desenho → C = ' + $('inp-res-rec-larg').value + ' e ventilação ' + $('inp-res-org-vent').value + ' m² (janela 0,60 × 0,50)');
-        // compartimento novo sem tipo: fica de fora (laranja); escolhido "Recicláveis" no painel: a área soma
+        // compartimento novo: conta como orgânicos (verde); trocado para Recicláveis no painel, soma nos recicláveis
         aw.eval("S.rooms.push({id:'c3',name:'Cômodo 3',pts:[{x:6,y:0},{x:7.15,y:0},{x:7.15,y:1.15},{x:6,y:1.15}],floor:'liso',h:2.8}); render()"); await dorme(1500);
-        const semTipo = $('calc-res-rec-area').textContent, laranja = aw.eval('corVerificacao')('c3') === '#D97706';
+        calcularTudo(); const comoOrg = $('calc-res-org-area').textContent, verde = aw.eval('corVerificacao')('c3') === '#16A34A';
         aw.eval("sel={kind:'room',id:'c3'}; render()"); await dorme(100);
-        const abTipo = aw.document.getElementById('abTipo'); abTipo.value = 'rec'; abTipo.dispatchEvent(new Event('change')); await dorme(1500);
-        ok(laranja && /^5,00 m²/.test(semTipo) && /^6,00 m².*2 compartimentos/.test($('calc-res-rec-area').textContent) && aw.eval('corVerificacao')('c3') === '#2563EB',
-            'abrigo: compartimento sem tipo fica de fora; escolhido Recicláveis, soma (' + $('calc-res-rec-area').textContent + ')');
+        aw.document.querySelector('[data-ab-tipo="rec"]').click(); await dorme(1500); calcularTudo();
+        ok(verde && /^2,20 m².*2 compartimentos/.test(comoOrg) && /^6,00 m².*2 compartimentos/.test($('calc-res-rec-area').textContent) && aw.eval('corVerificacao')('c3') === '#2563EB',
+            'abrigo: compartimento novo conta como orgânicos (' + comoOrg + '); trocado para Recicláveis, soma (' + $('calc-res-rec-area').textContent + ')');
         aw.eval("S.rooms=S.rooms.filter(r=>r.id!=='c3'); sel=null; render()"); await dorme(1500);
         ok($('res-planta-abrigo').querySelector('svg') && /CORTE AA/.test($('res-desenho').textContent) && !/PLANTA/.test($('res-desenho').textContent), 'abrigo: planta desenhada no relatório e cortes gerados');
         const projAbrigo = JSON.stringify(montarProjeto());
