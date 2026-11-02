@@ -379,6 +379,12 @@ TELA('empreendimento', `
                         <th class="p-2 text-center">SITUAÇÃO</th>
                     </tr></thead>
                     <tbody>
+                        <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(nº de UHs de cada uma; vazio: todas as UHs com 2 dormitórios)</span>
+                            <div class="text-[10px] text-slate-600 font-bold" id="calc-res-uhs-tipos"></div></td>
+                            <td colspan="3" class="p-1.5"><div class="res-tipos">
+                                <label><span>1 QUARTO</span><input type="number" id="inp-res-q1" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>2 QUARTOS</span><input type="number" id="inp-res-q2" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>3 QUARTOS</span><input type="number" id="inp-res-q3" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>4 QUARTOS</span><input type="number" id="inp-res-q4" min="0" step="1" class="input-yellow" placeholder="0"></label>
+                                <label><span>OUTRA: Nº DE QUARTOS</span><input type="number" id="inp-res-qx-n" min="0" step="1" class="input-yellow" placeholder="5"></label><label><span>OUTRA: QUANTIDADE</span><input type="number" id="inp-res-qx-u" min="0" step="1" class="input-yellow" placeholder="0"></label>
+                            </div><input type="hidden" id="inp-res-dorms"></td></tr>
                         <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ 1,20 m)</span>
                             <span class="res-da-planta no-print" data-res-planta="org" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-org-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-org-cmin"></div></td>
@@ -417,12 +423,7 @@ TELA('empreendimento', `
                     <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th class="p-2 text-left"><span class="inline-flex items-center gap-2">PARÂMETROS DO DIMENSIONAMENTO (TR S1002) <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th><th class="p-2 text-center">DADOS DE PROJETO</th></tr></thead>
                     <tbody class="divide-y divide-slate-200">
                         <tr><td class="p-2 font-semibold">QUANTIDADE DE UHs</td><td class="p-2 text-center font-bold" id="calc-res-uhs">0</td></tr>
-                        <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(nº de UHs de cada uma; vazio: todas as UHs com 2 dormitórios)</span>
-                            <div class="text-[10px] text-slate-600 font-bold" id="calc-res-uhs-tipos"></div></td>
-                            <td class="p-1.5"><div class="res-tipos">
-                                <label><span>1 QUARTO</span><input type="number" id="inp-res-q1" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>2 QUARTOS</span><input type="number" id="inp-res-q2" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>3 QUARTOS</span><input type="number" id="inp-res-q3" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>4 QUARTOS</span><input type="number" id="inp-res-q4" min="0" step="1" class="input-yellow" placeholder="0"></label>
-                                <label><span>OUTRA: Nº DE QUARTOS</span><input type="number" id="inp-res-qx-n" min="0" step="1" class="input-yellow" placeholder="5"></label><label><span>OUTRA: QUANTIDADE</span><input type="number" id="inp-res-qx-u" min="0" step="1" class="input-yellow" placeholder="0"></label>
-                            </div><input type="hidden" id="inp-res-dorms"></td></tr>
+                        <tr class="bg-slate-50"><td class="p-2 font-semibold">SOMATÓRIO DAS TIPOLOGIAS</td><td class="p-2 text-center font-bold" id="calc-res-soma-tipos">-</td></tr>
                         <!-- população: calculada (AUTOMÁTICO) até o usuário digitar um valor (MANUAL); campo vazio volta ao cálculo -->
                         <tr class="bg-emerald-50 font-bold"><td class="p-2 text-emerald-900"><div class="bacia-rotulo"><span>POPULAÇÃO <span class="text-[10px] font-normal text-slate-500">(Σ UHs × (quartos + 1), TR S1002)</span></span><span class="modo-tag" data-modo-de="inp-res-moradores"></span></div></td><td class="p-1.5"><input type="number" id="inp-res-moradores" data-auto="res" min="0" class="input-yellow"></td></tr>
                         <tr><td class="p-2 font-semibold">GERAÇÃO PER CAPITA (KG/HAB·DIA)</td><td class="p-1.5"><input type="number" id="inp-res-taxa-hab" step="0.1" min="0" class="input-yellow"></td></tr>

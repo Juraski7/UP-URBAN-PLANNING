@@ -308,6 +308,8 @@ function calcularEmpreendimento(ctx) {
         .filter(([, u]) => u > 0);
     const uhsTipos = tipos.reduce((s, [, u]) => s + u, 0);
     txt('calc-res-uhs-tipos', uhsTipos ? `${uhsTipos} UHs` : '');
+    const quartosTipos = tipos.reduce((s, [q, u]) => s + q * u, 0);
+    txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${tipos.reduce((s, [q, u]) => s + u * (q + 1), 0)} hab.` : 'tipologias não informadas');
     const pop = valorResiduo('inp-res-moradores', uhsTipos ? tipos.reduce((s, [q, u]) => s + u * (q + 1), 0) : uhs * (int('inp-res-dorms') + 1));
     const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
     const modelo = RR.modelos[$('inp-res-modelo').value] || RR.modelos[2], util = RR.alturaUtil;
