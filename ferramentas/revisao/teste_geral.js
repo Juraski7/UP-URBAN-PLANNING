@@ -22,7 +22,7 @@ const espera = setInterval(async () => {
         // 2) campos
         $('inp-projeto').value = 'TESTE'; $('inp-faixa-dominio').value = '12,00'; schedule(); await dorme(100);
         $('inp-bairro').value = 'AMAMBAÍ'; calcularTudo();
-        ok($('txt-regiao-urbana').textContent === 'CENTRO' && Object.keys(REGIAO_DB).length === BAIRROS.length, 'região urbana pelo bairro (Amambaí → CENTRO; ' + Object.keys(REGIAO_DB).length + ' bairros)');
+        ok($('txt-regiao-urbana').value === 'CENTRO' && Object.keys(REGIAO_DB).length === BAIRROS.length, 'região urbana pelo bairro (Amambaí → CENTRO; ' + Object.keys(REGIAO_DB).length + ' bairros)');
         $('inp-bairro').value = ''; calcularTudo();
         // 3) dois terrenos vizinhos + um separado
         map.setView([-20.4697, -54.6201], 19, { animate: false });

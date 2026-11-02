@@ -130,4 +130,3 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .campo-prefixo { display: flex; align-items: center; gap: 6px; }
 .campo-prefixo span { font-size: 10px; font-weight: 800; color: #334155; flex: none; }
 /* campo ainda sem conteúdo (ex.: REGIÃO URBANA) */
-.campo-auto { text-align: center; font-size: 12px; font-weight: 700; color: #065F46; padding: 3px 6px; border: 1px solid #6EE7B7; border-radius: 6px; background: #ECFDF5; }     /* valor automático (ex.: região urbana pelo bairro) */

@@ -39,8 +39,8 @@ function renderZoneamento(areaLote) {
     /* enquadramento */
     se(zu, 'txt-zona-urbana', () => zu.zona);
     se(zu, 'txt-macrozona', () => zu.macrozona);
-    const reg = regiaoDoBairro(bairro);                     // região urbana (ficha do imóvel)
-    se(reg, 'txt-regiao-urbana', () => reg.regiao);
+    const reg = regiaoDoBairro(bairro);                     // região urbana (ficha do imóvel): campo só de leitura
+    $('txt-regiao-urbana').value = reg ? reg.regiao : '';
 
     /* índices e instrumentos urbanísticos; coeficiente + área equivalente no lote, ex.: 2,00 (20.000,00 m²) */
     const coef = v => fmt(v) + (areaLote > 0 ? ` (${fmt(areaLote * v)} m²)` : '');
