@@ -426,7 +426,6 @@ TELA('empreendimento', `
                     <summary>REQUISITOS CONSTRUTIVOS DO TR S1002</summary>
                     <ul id="res-requisitos"></ul>
                 </details>
-                <p class="res-fonte no-print">Parâmetros dos Termos de Referência S1001 (não residencial) e S1002 (residencial) da SEMADUR, Campo Grande/MS, conforme a calculadora de pré-dimensionamento do Eng. Osmair Simões (CREA/MS 20.348-D). <b>A validar com os TRs vigentes.</b> A frequência de coleta do endereço pode ser consultada no SISGRAN.</p>
                 </div>
             </div>
 

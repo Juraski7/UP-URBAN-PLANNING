@@ -65,7 +65,6 @@
 .res-requisitos { margin-top: 8px; font-size: 11px; color: #334155; }
 .res-requisitos summary { cursor: pointer; font-weight: 700; color: #1B2E24; }
 .res-requisitos ul { margin: 6px 0 0 18px; list-style: disc; display: grid; gap: 2px; }
-.res-fonte { margin-top: 6px; font-size: 10.5px; color: #64748B; }
 .res-dims { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
 .res-dims span { font-weight: 700; color: #64748B; }
 .res-dims .input-yellow[readonly] { background-color: #ECFDF5 !important; border-color: #6EE7B7 !important; color: #065F46 !important; }
