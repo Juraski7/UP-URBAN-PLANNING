@@ -45,10 +45,14 @@ function enviarAoUP(){
   _enviado=s;
   parent.postMessage({app:'plantalab', inst:INST, tipo:'mudou', projeto, comodos:resumoComodos()}, '*');
 }
+// a moldura estava oculta (aba fechada no UP): ao ganhar tamanho, o desenho se reenquadra
+let _tamanho = 0;
+if(EMBUTIDO) window.addEventListener('resize', ()=>{ const t=svg.clientWidth*svg.clientHeight; if(_tamanho<100 && t>=100) fit(); _tamanho=t; });
 if(EMBUTIDO) window.addEventListener('message', e=>{
   const m=e.data;
   if(e.source!==parent || !m || m.app!=='up') return;
   if(m.tipo==='carregar'){
+    _tamanho=svg.clientWidth*svg.clientHeight;          // carregou oculta: o próximo resize (aba aberta) enquadra
     loadProject(m.projeto && Array.isArray(m.projeto.rooms) ? m.projeto : {...emptyProject(), name:'Planta'});
     undoStack=[]; redoStack=[];
     _enviado=JSON.stringify(projectData());          // o que veio do UP não volta para ele

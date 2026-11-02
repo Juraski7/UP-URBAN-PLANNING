@@ -102,6 +102,9 @@ const espera = setInterval(async () => {
         calcularTudo(); await dorme(1500);
         const cRec = () => AS().rooms.find(r => /Recicl/.test(r.name));
         ok(AS().rooms.length === 2 && Math.abs(cRec().pts[1].x - cRec().pts[0].x - 2.15) < 1e-6 && !abrigoDesenhado(), 'abrigo: editor nas medidas digitadas (sem virar desenho sozinho)');
+        openTab('tab-basico'); await dorme(150); openTab('tab-empreendimento'); await dorme(300);
+        const vw = aw.eval('view'), bb = aw.document.getElementById('lRooms').getBoundingClientRect(), sv = aw.document.getElementById('svg').getBoundingClientRect();
+        ok(vw.z > 0.5 && Math.abs((bb.left + bb.right) / 2 - (sv.left + sv.right) / 2) < sv.width * 0.25, 'abrigo: desenho enquadrado ao abrir a aba (zoom ' + Math.round(vw.z * 100) + '%)');
         $('inp-res-org-larg').value = ''; $('inp-res-org-comp').value = ''; $('inp-res-rec-larg').value = ''; $('inp-res-rec-comp').value = '';
         const pop2 = $('inp-res-moradores'); pop2.value = '300'; pop2.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo(); await dorme(1200);
         // sugestão: orgânicos 2,91 m² -> C 1,50 × L 1,95; recicláveis 11,45 m² -> L 1,95 × C 5,90 (cinza; a análise fica sem dados)

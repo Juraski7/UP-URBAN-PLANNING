@@ -458,6 +458,7 @@ function calcularEmpreendimento(ctx) {
 }
 
 MODULO('empreendimento', {
+    aoAbrir: () => avisarAbrigo({ tipo: 'enquadrar' }),  // o desenho do abrigo estava oculto: reenquadra (abrigo.js)
     iniciar() { initQuadro(); padroesResiduos(); lerTiposRes(); },
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
