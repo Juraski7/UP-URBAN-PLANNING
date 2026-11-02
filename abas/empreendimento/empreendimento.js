@@ -131,7 +131,7 @@ function desenhoAbrigo(o, r, info) {
         x = cx0 + Lc + 2 * E * esc + 70;
     });
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} ${alturaSvg}" class="res-svg" role="img" aria-label="Esboço do abrigo de resíduos em planta e corte"><defs><pattern id="res-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F1F5F9"/><line x1="0" y1="0" x2="0" y2="7" stroke="#94A3B8" stroke-width="1.2"/></pattern></defs>${svg}</svg>
-        <div class="res-desenho-nota">${escHtml(M.nome)} (Anexo II do TR) • esboço esquemático, paredes de 15 cm ilustrativas • volume = C × L × ${fmt(U)} m de altura útil • ventilação telada ≥ ${fmt(info.ventRes)} m² • ralo sifonado no lado oposto à porta</div>`;
+        <div class="res-desenho-nota">${escHtml(M.nome)} (Anexo II do TR) • esboço esquemático, paredes de 15 cm ilustrativas • volume = C × L × ${fmt(U)} m de altura útil • ventilação telada ≥ ${fmt(info.vent[0])} m² (orgânicos) e ${fmt(info.vent[1])} m² (recicláveis) • ralo sifonado no lado oposto à porta</div>`;
 }
 
 function calcularEmpreendimento(ctx) {
@@ -340,10 +340,14 @@ function calcularEmpreendimento(ctx) {
     const pOrg = projRes('org', org), pRec = projRes('rec', rec);
     const sResOrg = setStatus('st-res-org', est(pOrg.area >= resOrg - 1e-9, semRes || !pOrg.area));
     const sResRec = setStatus('st-res-rec', est(pRec.area >= resRec - 1e-9, semRes || !pRec.area));
-    // ventilação (abertura telada) pela área de piso do projeto e a memória do dimensionamento
+    // ventilação (TR, item 5.2.6): abertura telada de cada compartimento ≥ 1/20 da área do seu piso, nunca menos de 0,20 m²
     const pisoRes = pOrg.area + pRec.area;
-    const ventRes = Math.max(pisoRes * RR.ventilacao.fracao, RR.ventilacao.minimo);
-    txt('calc-res-vent', `${fmt(ventRes)} m²`);
+    const ventRes = k => {
+        const area = (k === 'org' ? pOrg : pRec).area, exig = Math.max(area * RR.ventilacao.fracao, RR.ventilacao.minimo);
+        txt(`calc-res-${k}-vent`, `${fmt(exig)} m²`);
+        return { exig, s: setStatus(`st-res-${k}-vent`, est(num(`inp-res-${k}-vent`) >= exig - 1e-9, !area || vazio(`inp-res-${k}-vent`))) };
+    };
+    const vOrg = ventRes('org'), vRec = ventRes('rec');
     const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(util)} m de altura útil = ${fmt(c.area)} m²`;
     html('res-memoria', semRes ? '' : [
         `População: ${pop} hab. (${manuais('res').includes('inp-res-moradores') ? 'informada'
@@ -351,9 +355,9 @@ function calcularEmpreendimento(ctx) {
             : `${uhs} UHs × (${int('inp-res-dorms')} dormitórios + 1): tipologias não informadas`}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
         ...(uhsTipos && uhs && uhsTipos !== uhs ? [`Atenção: a soma das tipologias (${uhsTipos} UHs) difere das UHs do quadro de áreas (${uhs}).`] : []),
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
-        `Ventilação: abertura telada de pelo menos ${fmt(ventRes)} m² (1/20 da área do piso, mínimo ${fmt(RR.ventilacao.minimo)} m²). Fonte: ${RR.fonte}.`
+        `Ventilação (item 5.2.6): abertura telada de cada compartimento ≥ 1/20 da área do seu piso, mínimo ${fmt(RR.ventilacao.minimo)} m²: rejeitos/orgânicos ${fmt(vOrg.exig)} m² • recicláveis ${fmt(vRec.exig)} m². Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));
-    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, ventRes, pd: num('inp-res-pd') || 2.5 }) : '');
+    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, vent: [vOrg.exig, vRec.exig], pd: num('inp-res-pd') || 2.5 }) : '');
 
     /* RESUMO (resumo.js) */
     const clamp = (a, ref) => ref > 0 ? Math.round(Math.min(100, Math.max(0, a / ref * 100)) * 10) / 10 : 100;
@@ -367,7 +371,7 @@ function calcularEmpreendimento(ctx) {
         { l: 'PERMEABILIDADE', v: fmt(permProjPct) + '%', m: amb ? `mín. ${fmt(amb.permMin)}%` : semZonTxt, p: clamp(permProjM2, permExigM2), s: sPerm },
         { l: 'ÁREA DE LAZER', v: fmt(lazerTotal) + ' m²', m: lazerDispensada ? `não exigida (< ${RL.aPartirDeUHs} UHs)` : `mín. ${fmt(lazerExig)} m²`, p: clamp(lazerTotal, lazerExig), s: sLazer },
         { l: 'VAGAS MORADORES', v: String(ofer('morador-comum', 'morador-pcd')), m: `mín. ${exMorTot}`, p: clamp(ofer('morador-comum', 'morador-pcd'), exMorTot), s: sVagasMor },
-        { l: 'ABRIGO DE RESÍDUOS', v: fmt(resProj) + ' m²', m: `mín. ${fmt(resOrg + resRec)} m²`, p: clamp(resProj, resOrg + resRec), s: pior([sResOrg, sResRec]) }
+        { l: 'ABRIGO DE RESÍDUOS', v: fmt(resProj) + ' m²', m: `mín. ${fmt(resOrg + resRec)} m²`, p: clamp(resProj, resOrg + resRec), s: pior([sResOrg, sResRec, vOrg.s, vRec.s]) }
     ]);
     return [
         { id: 'row-unidades-habitacionais', inp: 'inp-uhs', s: sUhs, nome: sUhs === 'fail' ? `Limite de UHs na Via (exige via ≥ ${viaUH})` : 'Limite de UHs na Via' },
@@ -383,8 +387,10 @@ function calcularEmpreendimento(ctx) {
         { id: 'row-vagas', inp: 'inp-vagas-bike-ofer', s: sBike, nome: 'Vagas para Bicicletas' },
         { id: 'row-vagas', inp: 'inp-vagas-carga-ofer', s: sCarga, nome: 'Vaga de Carga e Descarga' },
         { id: 'row-faixa-acumulo', inp: 'inp-acumulo-faixas', s: sAcumulo, nome: 'Faixa de Acúmulo' },
-        { id: 'row-abrigo-residuos', inp: 'inp-res-org-proj', s: sResOrg, nome: 'Abrigo de Resíduos (Orgânicos)' },
-        { id: 'row-abrigo-residuos', inp: 'inp-res-rec-proj', s: sResRec, nome: 'Abrigo de Resíduos (Recicláveis)' }
+        { id: 'row-abrigo-residuos', inp: 'inp-res-org-larg', s: sResOrg, nome: 'Abrigo de Resíduos (Orgânicos)' },
+        { id: 'row-abrigo-residuos', inp: 'inp-res-rec-larg', s: sResRec, nome: 'Abrigo de Resíduos (Recicláveis)' },
+        { id: 'row-abrigo-residuos', inp: 'inp-res-org-vent', s: vOrg.s, nome: 'Abrigo de Resíduos: ventilação (Orgânicos)' },
+        { id: 'row-abrigo-residuos', inp: 'inp-res-rec-vent', s: vRec.s, nome: 'Abrigo de Resíduos: ventilação (Recicláveis)' }
     ];
 }
 

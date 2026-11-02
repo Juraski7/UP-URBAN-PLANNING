@@ -98,7 +98,7 @@ const NORMAS = [
             { ref: 'Anexo II', texto: 'Modelos de apresentação de plantas e cortes do abrigo', regra: 'RESIDUOS.modelos',
               valor: () => Object.values(regraEm('RESIDUOS.modelos')).map(m => m.nome.toLowerCase()).join(' • ') },
             { ref: 'item 5.2.6', texto: 'Abertura telada de ventilação: 1/20 da área do piso, não inferior a 0,20 m²; tela com malha que evite o acesso de vetores (mosca, barata, ratos)',
-              regra: 'RESIDUOS.ventilacao', valor: () => `1/${fmt(1 / regraEm('RESIDUOS.ventilacao.fracao'), 0)} do piso, mín. ${fmt(regraEm('RESIDUOS.ventilacao.minimo'))} m² (calculada sobre a soma dos dois compartimentos)` },
+              regra: 'RESIDUOS.ventilacao', valor: () => `1/${fmt(1 / regraEm('RESIDUOS.ventilacao.fracao'), 0)} do piso de cada compartimento, mín. ${fmt(regraEm('RESIDUOS.ventilacao.minimo'))} m²; abertura projetada aprova/reprova` },
             { ref: 'a identificar', texto: 'Requisitos construtivos (alvenaria, piso, ralo, porta, ponto de água...)', regra: 'RESIDUOS.requisitos', valor: () => `${regraEm('RESIDUOS.requisitos').length} requisitos listados na tela` }
         ]
     },

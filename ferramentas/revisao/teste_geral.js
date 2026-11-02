@@ -75,6 +75,10 @@ const espera = setInterval(async () => {
         ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
         $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; $('inp-res-modelo').value = '3'; calcularTudo();
         ok($('inp-res-org-proj').value === '3' && $('inp-res-rec-proj').value === '12' && /3,00 m²/.test($('calc-res-org-area').textContent), 'abrigo: C × L = 3,00 m² e 12,00 m²');
+        $('inp-res-org-vent').value = '0.15'; $('inp-res-rec-vent').value = '0.60'; calcularTudo();     // exigido: 0,20 (mínimo) e 12 ÷ 20 = 0,60
+        ok($('calc-res-org-vent').textContent === '0,20 m²' && $('calc-res-rec-vent').textContent === '0,60 m²' && /✕/.test($('st-res-org-vent').textContent) && /✓/.test($('st-res-rec-vent').textContent),
+            'abrigo: ventilação por compartimento (0,15 < 0,20 reprova; 0,60 = 1/20 de 12 m² aprova)');
+        $('inp-res-org-vent').value = ''; $('inp-res-rec-vent').value = '';
         ok($('res-desenho').querySelectorAll('svg text').length > 10 && /MODELO 3/.test($('res-desenho').textContent) && /C = 2,00/.test($('res-desenho').textContent), 'abrigo: esboço do modelo 3 com C = 2,00');
         ['org-larg', 'org-comp', 'rec-larg', 'rec-comp'].forEach(k => { $('inp-res-' + k).value = ''; }); $('inp-res-modelo').value = '2';
         pop.value = ''; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();

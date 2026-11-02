@@ -126,7 +126,7 @@ const REGRAS = {
         },
         // frequência de coleta -> intervalo entre coletas (dias), como no simulador da SEMADUR
         coletas: [[2, 'DIÁRIA (2 DIAS)'], [3, '3 VEZES POR SEMANA (3 DIAS)'], [4, '2 VEZES POR SEMANA (4 DIAS)'], [7, '1 VEZ POR SEMANA (7 DIAS)']],
-        ventilacao: { fracao: 1 / 20, minimo: 0.20 },     // abertura telada: 1/20 da área do piso, mínimo 0,20 m²
+        ventilacao: { fracao: 1 / 20, minimo: 0.20 },     // item 5.2.6: abertura telada de cada compartimento ≥ 1/20 do seu piso, mínimo 0,20 m²
         requisitos: [
             'Construído em alvenaria, no alinhamento predial e fora do passeio público',
             'Divisões identificadas por tipo de resíduo (rejeitos/orgânicos e recicláveis)',
