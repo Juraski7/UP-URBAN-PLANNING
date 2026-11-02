@@ -79,7 +79,7 @@ function desenhoAbrigo(o, r, info) {
     let x = 20, svg = '';
     comp.forEach(([nome, d]) => {
         // ---------- planta ----------
-        const W = (d.C + 2 * E) * esc, Hh = (d.L + 2 * E) * esc, x0 = x + 30, y0 = B - Hh, yc = B;    // yc: alinhamento (calçada), na mesma linha do piso do corte
+        const W = info.soCortes ? -60 : (d.C + 2 * E) * esc, Hh = (d.L + 2 * E) * esc, x0 = x + 30, y0 = B - Hh, yc = B;    // yc: alinhamento (calçada), na mesma linha do piso do corte
         const porta = M.porta ? Math.min(M.porta, d.C) * esc : 0, px = x0 + (W - porta) / 2;
         let pl = `<rect x="${x0}" y="${y0}" width="${W}" height="${Hh}" class="res-parede"/>
             <rect x="${x0 + E * esc}" y="${y0 + E * esc}" width="${d.C * esc}" height="${d.L * esc}" class="res-miolo"/>
@@ -127,10 +127,10 @@ function desenhoAbrigo(o, r, info) {
         co += t(cx0 + E * esc + Lc * 0.6, cy(chao + util) + 13, 'Área útil', 'res-t2');
         co += t(cx0 + Lc / 2, base + 24, M.soleira ? 'LOTE  ←  →  CALÇADA' : 'CALÇADA  →', 'res-t3');
         co += t(cx0 + Lc / 2 + E * esc, 36, 'CORTE AA', 'res-t3');
-        svg += t(x0 - 10, 18, nome, 'res-tit', 'start') + t(x0, 36, 'PLANTA', 'res-t3', 'start') + pl + co;
+        svg += t(x0 - 10, 18, nome, 'res-tit', 'start') + (info.soCortes ? '' : t(x0, 36, 'PLANTA', 'res-t3', 'start') + pl) + co;
         x = cx0 + Lc + 2 * E * esc + 70;
     });
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} ${alturaSvg}" class="res-svg" role="img" aria-label="Esboço do abrigo de resíduos em planta e corte"><defs><pattern id="res-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F1F5F9"/><line x1="0" y1="0" x2="0" y2="7" stroke="#94A3B8" stroke-width="1.2"/></pattern></defs>${svg}</svg>
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} ${alturaSvg}" style="max-width:${Math.round(x * 1.3)}px" class="res-svg" role="img" aria-label="Esboço do abrigo de resíduos em planta e corte"><defs><pattern id="res-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F1F5F9"/><line x1="0" y1="0" x2="0" y2="7" stroke="#94A3B8" stroke-width="1.2"/></pattern></defs>${svg}</svg>
         <div class="res-desenho-nota">${escHtml(M.nome)} (Anexo II do TR) • esboço esquemático, paredes de 15 cm ilustrativas • volume = C × L × ${fmt(U)} m de altura útil • ventilação telada ≥ ${fmt(info.vent[0])} m² (orgânicos) e ${fmt(info.vent[1])} m² (recicláveis) • ralo sifonado no lado oposto à porta</div>`;
 }
 
@@ -321,15 +321,27 @@ function calcularEmpreendimento(ctx) {
     txt('calc-res-rec-vol', `${fmt(rec.vol * 1000, 0)} L`);
     const semRes = (semUhs && !uhsTipos) || algumVazio('inp-res-taxa-hab', 'inp-res-pct-org', 'inp-res-ro', 'inp-res-rr', 'inp-res-dias-org', 'inp-res-dias-rec');
     // projeto: largura (frente) x comprimento de cada compartimento; desenhado na planta (Compartimentos) = medidas de lá
-    const abPlanta = lerJson($('inp-abrigo-planta').value) || {};
+    // sugestão em cinza (só para o desenho vir pronto; não entra na análise): orgânicos C = 1,50 e L pela área exigida;
+    // recicláveis com o mesmo L e C pela área exigida (arredondados para cima, de 5 em 5 cm)
+    const acima = v => Math.ceil(v * 20 - 1e-9) / 20, sL = org.area > 0 ? acima(org.area / RR.sugestaoC) : 1.0;
+    sugestaoAbrigo = { org: { C: RR.sugestaoC, L: sL }, rec: { C: rec.area > 0 ? acima(rec.area / sL) : RR.sugestaoC, L: sL } };
+    ['org', 'rec'].forEach(k => { $(`inp-res-${k}-larg`).placeholder = fmt(sugestaoAbrigo[k].C); $(`inp-res-${k}-comp`).placeholder = fmt(sugestaoAbrigo[k].L); });
+    // medidas: do desenho do abrigo (abrigo.js) > de um cômodo "Abrigo..." da planta dos Compartimentos > digitadas
+    const abPlanta = lerJson($('inp-abrigo-planta').value) || {}, abDesenho = abrigoDesenhado() ? medidasDoDesenho() : {};
     const projRes = (k, c) => {
-        const pl = abPlanta[k];
+        const de = abDesenho[k], cp = abPlanta[k];
+        const pl = de ? { larg: de.C, comp: de.L, nome: de.nome, origem: 'do desenho do abrigo (abaixo)' }
+                 : cp ? { ...cp, origem: `do cômodo "${cp.nome}" da planta (Compartimentos)` } : null;
         ['larg', 'comp'].forEach(d => {
             const el = $(`inp-res-${k}-${d}`);
             if (pl) el.value = String(Math.round(pl[d] * 100) / 100);
             el.readOnly = !!pl;
-            el.title = pl ? `Do cômodo "${pl.nome}" da planta (Compartimentos)` : '';
+            el.title = pl ? `Medida ${pl.origem}` : '';
         });
+        const ve = $(`inp-res-${k}-vent`), ventDesenho = de && de.vent;        // ventilação: soma das janelas do desenho
+        if (ventDesenho) ve.value = String(ventDesenho);
+        ve.readOnly = !!ventDesenho;
+        ve.title = ventDesenho ? 'Soma das janelas (largura × altura) do desenho do abrigo' : 'Área da abertura telada projetada (m²)';
         const C = num(`inp-res-${k}-larg`), L = num(`inp-res-${k}-comp`), area = C * L;      // C: frente (calçada) • L: profundidade
         $(`inp-res-${k}-proj`).value = area ? String(Math.round(area * 10000) / 10000) : '';
         txt(`calc-res-${k}-area`, `${fmt(area)} m²` + (area ? ` • ${fmt(area * util * 1000, 0)} L` : ''));
@@ -357,7 +369,8 @@ function calcularEmpreendimento(ctx) {
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
         `Ventilação (item 5.2.6): abertura telada de cada compartimento ≥ 1/20 da área do seu piso, mínimo ${fmt(RR.ventilacao.minimo)} m²: rejeitos/orgânicos ${fmt(vOrg.exig)} m² • recicláveis ${fmt(vRec.exig)} m². Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));
-    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, vent: [vOrg.exig, vRec.exig], pd: num('inp-res-pd') || 2.5 }) : '');
+    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, vent: [vOrg.exig, vRec.exig], pd: num('inp-res-pd') || 2.5, soCortes: abrigoDesenhado() }) : '');
+    semearAbrigo();                                    // sem desenho: o editor acompanha as medidas digitadas (abrigo.js)
 
     /* RESUMO (resumo.js) */
     const clamp = (a, ref) => ref > 0 ? Math.round(Math.min(100, Math.max(0, a / ref * 100)) * 10) / 10 : 100;
@@ -399,6 +412,8 @@ MODULO('empreendimento', {
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
     carregarCampos(campos) {
+        abrigoEnviado = ''; html('res-planta-abrigo', '');      // desenho do abrigo do projeto aberto (abrigo.js)
+        if (abrigoDesenhado()) { avisarAbrigo({ tipo: 'carregar', projeto: lerJson($('inp-abrigo-desenho').value) }); avisarAbrigo({ tipo: 'svg' }); }
         ['org', 'rec'].forEach(k => {                  // projetos antigos: só a área -> largura 1,00 m e comprimento = área
             const a = parseFloat(campos[`inp-res-${k}-proj`]);
             if (a > 0 && !(`inp-res-${k}-larg` in campos)) { $(`inp-res-${k}-larg`).value = '1'; $(`inp-res-${k}-comp`).value = String(a); }

@@ -1,0 +1,76 @@
+/* UP! Urban Planning — aba EMPREENDIMENTO: desenho do abrigo de resíduos no editor de plantas (PlantaLab, o mesmo da aba
+   Compartimentos, na moldura #res-plantalab, com ?inst=abrigo).
+   • Sem desenho: o editor mostra os compartimentos nas medidas digitadas (C × L), lado a lado, com a calçada embaixo e
+     porta de 0,70 m abrindo para fora; mudar as medidas redesenha. Campo vazio: a medida sugerida (em cinza no campo:
+     orgânicos C = 1,50 m e L pela área exigida; recicláveis com o mesmo L), que só serve ao desenho e não entra na análise.
+   • Desenhado (o usuário mexeu no editor): C (largura, na horizontal) e L (profundidade, na vertical) de cada compartimento
+     e a ventilação (soma das janelas: largura × altura) vêm do desenho e os campos ficam só leitura. "Voltar às medidas
+     digitadas" apaga o desenho.
+   • A planta desenhada vai para o relatório (svg da moldura) e os cortes AA são gerados (desenhoAbrigo, empreendimento.js).
+   Projeto: inp-abrigo-desenho (projeto da planta) e inp-abrigo-medidas ({ org: { C, L, vent, nome }, rec: ... }). */
+'use strict';
+
+const molduraAbrigo = () => $('res-plantalab') && $('res-plantalab').contentWindow;
+const avisarAbrigo = msg => { const w = molduraAbrigo(); if (w) w.postMessage({ app: 'up', ...msg }, '*'); };
+const abrigoDesenhado = () => !!$('inp-abrigo-desenho').value;
+const medidasDoDesenho = () => lerJson($('inp-abrigo-medidas').value) || {};
+const COMPARTIMENTOS_ABRIGO = [['org', 'Orgânicos'], ['rec', 'Recicláveis']];
+let sugestaoAbrigo = { org: { C: 1.5, L: 1.0 }, rec: { C: 1.5, L: 1.0 } };     // medidas sugeridas (em cinza nos campos), calculadas no Empreendimento
+
+/* Planta inicial pelas medidas digitadas; campo vazio usa a sugestão (eixo das paredes = medida interna + 15 cm) */
+function abrigoPelasMedidas() {
+    const E = 0.15, r = v => Math.round(v * 1000) / 1000, rooms = [], openings = [];
+    let x = 0;
+    COMPARTIMENTOS_ABRIGO.forEach(([k, nome]) => {
+        const C = num(`inp-res-${k}-larg`) || sugestaoAbrigo[k].C, L = num(`inp-res-${k}-comp`) || sugestaoAbrigo[k].L, x1 = x + C + E, id = 'abrigo-' + k;
+        rooms.push({ id, name: nome, floor: 'ceramica', h: num('inp-res-pd') || 2.5,
+            pts: [[x, 0], [x1, 0], [x1, L + E], [x, L + E]].map(([px, py]) => ({ x: r(px), y: r(py) })) });
+        openings.push({ id: 'porta-' + k, type: 'door', room: id, edge: 2, t: 0.5, w: Math.min(0.7, C), ht: 2.1, flip: true });  // lado da calçada, abre para fora
+        x = x1;
+    });
+    return { app: 'PlantaLab', v: 1, name: 'Abrigo de resíduos', wall: E, rooms, openings, units: [], floors: [], stairs: [], dims: [], blocks: [], site: null, padroes: {} };
+}
+let abrigoEnviado = '';
+/* Sem desenho: manda a planta das medidas digitadas quando elas mudam */
+function semearAbrigo(forcar = false) {
+    if (abrigoDesenhado()) return;
+    const projeto = abrigoPelasMedidas(), s = JSON.stringify(projeto);
+    if (!forcar && s === abrigoEnviado) return;
+    abrigoEnviado = s;
+    avisarAbrigo({ tipo: 'carregar', projeto });
+}
+/* Cômodos do desenho -> medidas de cada compartimento (RECICLÁVEIS no nome = recicláveis; os demais, rejeitos/orgânicos) */
+function guardarMedidasAbrigo(lista) {
+    const m = {};
+    lista.forEach(r => {
+        const k = /RECICL/.test(chave(r.nome)) ? 'rec' : 'org';
+        if (m[k]) return;
+        const vent = r.aberturas.reduce((s, a) => s + a.larg * a.alt, 0);
+        m[k] = { C: r.w, L: r.h, vent: vent > 0 ? Math.round(vent * 100) / 100 : null, nome: r.nome };
+    });
+    $('inp-abrigo-medidas').value = JSON.stringify(m);
+}
+function voltarAsMedidasDigitadas() {
+    if (!confirm('Apagar o desenho do abrigo e voltar às medidas digitadas? (As medidas atuais ficam nos campos.)')) return;
+    $('inp-abrigo-desenho').value = ''; $('inp-abrigo-medidas').value = ''; html('res-planta-abrigo', '');
+    ['org', 'rec'].forEach(k => ['larg', 'comp', 'vent'].forEach(d => { $(`inp-res-${k}-${d}`).readOnly = false; }));
+    semearAbrigo(true);
+    schedule();
+}
+window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d || d.app !== 'plantalab' || e.source !== molduraAbrigo()) return;
+    if (d.tipo === 'pronto') {
+        abrigoEnviado = '';
+        if (abrigoDesenhado()) { avisarAbrigo({ tipo: 'carregar', projeto: lerJson($('inp-abrigo-desenho').value) }); avisarAbrigo({ tipo: 'svg' }); }
+        else semearAbrigo(true);
+    }
+    if (d.tipo === 'mudou') {                                 // o usuário desenhou: o desenho passa a valer
+        $('inp-abrigo-desenho').value = JSON.stringify(d.projeto);
+        guardarMedidasAbrigo(d.comodos || []);
+        avisarAbrigo({ tipo: 'svg' });
+        schedule();
+    }
+    if (d.tipo === 'svg') html('res-planta-abrigo', abrigoDesenhado() ? d.svg : '');
+});
+document.addEventListener('click', e => { if (e.target.closest('#btn-abrigo-voltar')) voltarAsMedidasDigitadas(); });

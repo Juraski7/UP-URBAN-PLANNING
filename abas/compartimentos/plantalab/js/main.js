@@ -11,9 +11,13 @@ function saveFile(){ const n=($('projName').value||'projeto').replace(/[\\/:*?"<
 function openFile(){ $('fileIn').click(); }
 $('fileIn').onchange=e=>{ const f=e.target.files[0]; if(!f) return;
   f.text().then(t=>{ try{ const o=JSON.parse(t); if(!Array.isArray(o.rooms)) throw 0; snapshot(); loadProject(o); }catch(err){ alert('Arquivo inválido: não é um projeto do PlantaLab.'); } }); e.target.value=''; };
-function exportSVG(){ const keepSel=sel, keepT=UHVIEW; sel=null; render(); const c=svg.cloneNode(true); c.querySelector('#lOverlay').innerHTML='';
-  const str=new XMLSerializer().serializeToString(c).replace(/var\(--wall\)/g,'#2a2f36').replace(/var\(--sel\)/g,'#2b7de9'); sel=keepSel; UHVIEW=keepT; render();
-  dl(new Blob([str],{type:'image/svg+xml'}),($('projName').value||'planta')+'.svg'); }
+// planta em SVG, recortada no desenho (sem a grade e a seleção): exportar e levar ao relatório do UP (ponte.js)
+function svgDaPlanta(margem=1.0){ const keepSel=sel, keepT=UHVIEW; sel=null; render(); const c=svg.cloneNode(true); c.querySelector('#lOverlay').innerHTML='';
+  const w=c.querySelector('#world'); w.removeAttribute('transform'); const grade=w.querySelector('rect'); if(grade) grade.remove();
+  const pts=S.rooms.flatMap(r=>r.pts); if(pts.length){ const b=bbox(pts), m=margem; c.setAttribute('viewBox',`${(b.x0-m)*PX} ${(b.y0-m)*PX} ${(b.x1-b.x0+2*m)*PX} ${(b.y1-b.y0+2*m)*PX}`); }
+  c.removeAttribute('id'); c.setAttribute('width','100%'); c.removeAttribute('height');
+  const str=new XMLSerializer().serializeToString(c).replace(/var\(--wall\)/g,'#2a2f36').replace(/var\(--sel\)/g,'#2b7de9'); sel=keepSel; UHVIEW=keepT; render(); return str; }
+function exportSVG(){ dl(new Blob([svgDaPlanta()],{type:'image/svg+xml'}),($('projName').value||'planta')+'.svg'); }
 function dl(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
 
 // salvamento automático no navegador (sobrevive a fechar a aba); localStorage pode não existir → falha em silêncio
@@ -75,5 +79,5 @@ function loadDemo(){
 
 // ================= início: retoma o último projeto deste navegador; senão, tela inicial =================
 buildTools(); applyView();
-if(EMBUTIDO){ render(); parent.postMessage({app:'plantalab',tipo:'pronto'},'*'); }   // no UP: o projeto vem da página (ponte.js)
+if(EMBUTIDO){ render(); parent.postMessage({app:'plantalab',inst:INST,tipo:'pronto'},'*'); }   // no UP: o projeto vem da página (ponte.js)
 else if(!restoreSaved()) render();

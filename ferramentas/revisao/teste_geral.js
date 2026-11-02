@@ -85,6 +85,33 @@ const espera = setInterval(async () => {
         $('inp-res-q1').value = '2'; $('inp-res-q3').value = '1'; calcularTudo();         // 2 × (1+1) + 1 × (3+1) = 8 hab.
         ok($('inp-res-moradores').value === '8' && $('calc-res-uhs-tipos').textContent === '3 UHs', 'abrigo: população por tipologia (2 de 1 quarto + 1 de 3 quartos = 8 hab.)');
         $('inp-res-q1').value = ''; $('inp-res-q3').value = ''; calcularTudo();
+        // desenho do abrigo (abrigo.js): começa nas medidas digitadas; o desenho passa a valer quando o usuário mexe
+        openTab('tab-empreendimento');
+        const aw = $('res-plantalab').contentWindow, AS = () => aw.eval('S');
+        for (let k = 0; k < 50 && typeof aw.loadDemo !== 'function'; k++) await dorme(100);
+        $('inp-res-org-larg').value = '1.2'; $('inp-res-org-comp').value = '1'; $('inp-res-rec-larg').value = '2'; $('inp-res-rec-comp').value = '2';
+        calcularTudo(); await dorme(1500);
+        const cRec = () => AS().rooms.find(r => /Recicl/.test(r.name));
+        ok(AS().rooms.length === 2 && Math.abs(cRec().pts[1].x - cRec().pts[0].x - 2.15) < 1e-6 && !abrigoDesenhado(), 'abrigo: editor nas medidas digitadas (sem virar desenho sozinho)');
+        $('inp-res-org-larg').value = ''; $('inp-res-org-comp').value = ''; $('inp-res-rec-larg').value = ''; $('inp-res-rec-comp').value = '';
+        const pop2 = $('inp-res-moradores'); pop2.value = '300'; pop2.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo(); await dorme(1200);
+        // sugestão: orgânicos 2,91 m² -> C 1,50 × L 1,95; recicláveis 11,45 m² -> L 1,95 × C 5,90 (cinza; a análise fica sem dados)
+        const corg = () => AS().rooms.find(r => r.name === 'Orgânicos');
+        ok($('inp-res-org-larg').placeholder === '1,50' && $('inp-res-org-comp').placeholder === '1,95' && $('inp-res-rec-larg').placeholder === '5,90' && $('inp-res-rec-comp').placeholder === '1,95'
+            && Math.abs(corg().pts[2].y - corg().pts[1].y - 2.10) < 1e-6 && !/✓|✕/.test($('st-res-org').textContent), 'abrigo: sugestão em cinza desenha a planta (1,50 × 1,95 e 5,90 × 1,95) sem entrar na análise');
+        pop2.value = ''; pop2.dispatchEvent(new Event('input', { bubbles: true }));
+        $('inp-res-org-larg').value = '1.2'; $('inp-res-org-comp').value = '1'; $('inp-res-rec-larg').value = '2'; $('inp-res-rec-comp').value = '2'; calcularTudo(); await dorme(1200);
+        cRec().pts[1].x += 0.5; cRec().pts[2].x += 0.5;                                            // o usuário alarga os recicláveis
+        aw.eval("S.openings.push({id:'tela-org',type:'window',room:S.rooms[0].id,edge:0,t:0.5,w:0.6,ht:0.5,sill:1.6})"); aw.render(); await dorme(1800);
+        ok(abrigoDesenhado() && $('inp-res-rec-larg').value === '2.5' && $('inp-res-rec-larg').readOnly && $('inp-res-org-vent').value === '0.3' && $('inp-res-org-vent').readOnly,
+            'abrigo: desenho → C = ' + $('inp-res-rec-larg').value + ' e ventilação ' + $('inp-res-org-vent').value + ' m² (janela 0,60 × 0,50)');
+        ok($('res-planta-abrigo').querySelector('svg') && /CORTE AA/.test($('res-desenho').textContent) && !/PLANTA/.test($('res-desenho').textContent), 'abrigo: planta desenhada no relatório e cortes gerados');
+        const projAbrigo = JSON.stringify(montarProjeto());
+        await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);
+        ok(AS().rooms.length === 2 && cRec().pts[1].x - cRec().pts[0].x > 2.6 && $('inp-res-rec-larg').value === '2.5' && $('res-planta-abrigo').querySelector('svg'), 'abrigo: desenho volta ao reabrir o projeto');
+        $('btn-abrigo-voltar').click(); await dorme(800);
+        ok(!abrigoDesenhado() && !$('inp-res-rec-larg').readOnly && $('inp-res-rec-larg').value === '2.5' && !$('res-planta-abrigo').innerHTML, 'abrigo: voltar às medidas digitadas');
+        ['org-larg', 'org-comp', 'rec-larg', 'rec-comp', 'org-vent', 'rec-vent'].forEach(k => { $('inp-res-' + k).value = ''; }); calcularTudo();
         openTab('tab-basico'); await dorme(100);
         ok(JSON.stringify([lerCoordenadas('748523,10 7733451,20'), lerCoordenadas('748523.1,7733451.2'), lerCoordenadas('1	748523,10	7733451,20')]) ===
            JSON.stringify([{ e: 748523.1, n: 7733451.2 }, { e: 748523.1, n: 7733451.2 }, { e: 1, n: 748523.1 }]), 'leitura UTM');

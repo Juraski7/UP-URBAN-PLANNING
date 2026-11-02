@@ -398,8 +398,16 @@ TELA('empreendimento', `
                     </tbody>
                 </table>
                 <div id="res-memoria" class="res-memoria"></div>
+                <div class="res-editor no-print">
+                    <div class="res-editor-topo"><b><i class="fa-solid fa-compass-drafting"></i> DESENHO DO ABRIGO</b>
+                        <span>Começa nas medidas digitadas. Arraste as paredes, mova as portas e ponha janelas (a ventilação): as medidas e a ventilação passam a vir do desenho, e os cortes são gerados.</span>
+                        <button type="button" id="btn-abrigo-voltar" class="res-editor-btn" title="Apaga o desenho; as medidas voltam a ser digitadas">↺ Voltar às medidas digitadas</button></div>
+                    <iframe id="res-plantalab" src="abas/compartimentos/plantalab/index.html?inst=abrigo" title="Desenho do abrigo de resíduos (PlantaLab)"></iframe>
+                    <input type="hidden" id="inp-abrigo-desenho"><input type="hidden" id="inp-abrigo-medidas">
+                </div>
+                <div id="res-planta-abrigo" class="res-planta-abrigo"></div>
                 <div id="res-desenho" class="res-desenho"></div>
-                <p class="res-dica no-print">Dica: desenhe o abrigo na planta da aba Compartimentos com um cômodo chamado "Abrigo de Resíduos - Orgânicos" e outro "Abrigo de Resíduos - Recicláveis": as medidas vêm de lá.</p>
+
 
                 <!-- parâmetros (botão de engrenagem): valores iniciais em REGRAS.RESIDUOS.padroes -->
                 <div id="res-params" class="hidden">

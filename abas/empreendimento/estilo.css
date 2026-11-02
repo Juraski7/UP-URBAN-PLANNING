@@ -90,8 +90,18 @@
 .res-t3 { font-size: 10px; font-weight: 700; fill: #475569; letter-spacing: .08em; }
 .res-tit { font-size: 11px; font-weight: 800; fill: #1B2E24; letter-spacing: .04em; }
 .res-desenho-nota { font-size: 10px; color: #64748B; text-align: center; }
-.res-dica { font-size: 10.5px; color: #64748B; margin-top: 4px; }
 /* abrigo de resíduos: UHs por tipologia (1 a 4 quartos e outra) */
 .res-tipos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
 .res-tipos label { display: grid; gap: 2px; font-size: 9.5px; font-weight: 700; color: #64748B; text-align: center; }
 .res-tipos label:nth-last-child(-n+2) { grid-column: span 2; }
+/* desenho do abrigo no editor de plantas (abrigo.js) e a planta desenhada, para o relatório */
+.res-editor { border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #fff; }
+.res-editor-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; font-size: 11px; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+.res-editor-topo b { color: #1B2E24; font-size: 12px; }
+.res-editor-topo span { flex: 1; min-width: 240px; }
+.res-editor-btn { font-size: 11px; font-weight: 700; color: #334155; border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 8px; background: #fff; }
+.res-editor-btn:hover { background: #F1F5F9; }
+#res-plantalab { display: block; width: 100%; height: 480px; border: 0; }
+.res-planta-abrigo:empty { display: none; }
+.res-planta-abrigo { border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
+.res-planta-abrigo svg { display: block; width: 100%; max-width: 640px; max-height: 360px; margin: 0 auto; }

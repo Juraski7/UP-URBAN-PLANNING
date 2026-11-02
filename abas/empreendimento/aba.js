@@ -6,6 +6,6 @@
 
 ABA({
     chave: 'empreendimento', id: 'tab-empreendimento', rotulo: 'Empreendimento', icone: 'fa-building', ordemCalculo: 20,
-    arquivos: ['quadro_areas.js', 'recuos.js', 'resumo.js', 'empreendimento.js'],
+    arquivos: ['quadro_areas.js', 'recuos.js', 'resumo.js', 'abrigo.js', 'empreendimento.js'],
     estilos: ['estilo.css']
 });
