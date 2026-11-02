@@ -12,9 +12,9 @@ const NORMAS = [
     {
         id: 'pddua', nome: 'PDDUA - Plano Diretor de Desenvolvimento Urbano Ambiental', lei: 'LC 341/2018 e suas alterações',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Imóvel: macrozona, zona urbana, zona ambiental, TRA, categorias de uso na zona, índices (TO, CA, IE), lote mínimo e recuos • Empreendimento: TO, CA, IE, recuos, permeabilidade e altura',
+        onde: 'Imóvel: região urbana do bairro (aba BAIRROS: confirmar a lei da divisão em regiões), macrozona, zona urbana, zona ambiental, TRA, categorias de uso na zona, índices (TO, CA, IE), lote mínimo e recuos • Empreendimento: TO, CA, IE, recuos, permeabilidade e altura',
         regras: ['PERMEABILIDADE', 'ALTURA'],
-        tabelas: ['PDDUA_A52_MACROZONA_URBANA', 'PDDUA_A6_ZONAS_URBANAS', 'PDDUA_A7_ZONAS_AMBIENTAIS', 'PDDUA_A71_TRA', 'PDDUA_A81_CATEGORIA_USO',
+        tabelas: ['BAIRROS', 'PDDUA_A52_MACROZONA_URBANA', 'PDDUA_A6_ZONAS_URBANAS', 'PDDUA_A7_ZONAS_AMBIENTAIS', 'PDDUA_A71_TRA', 'PDDUA_A81_CATEGORIA_USO',
                   'PDDUA_A82_INDICES_URBANISTICOS', 'PDDUA_A82_LOTES_MINIMOS', 'PDDUA_A82_RECUOS_MINIMOS', 'REFERENCIAS']
     },
     {

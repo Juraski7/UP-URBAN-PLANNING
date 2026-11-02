@@ -57,7 +57,7 @@
 .rc-desenho svg { display: block; width: 100%; height: auto; max-height: 64vh; }
 /* bacia de detenção: medida digitada (MANUAL) x calculada (AUTOMÁTICO) */
 .bacia-rotulo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-/* abrigo de resíduos: aviso de parâmetros a validar (como "EM CRIAÇÃO" na REGIÃO URBANA), memória e requisitos */
+/* abrigo de resíduos: aviso de parâmetros a validar, memória e requisitos */
 .res-validar { font-size: 10px; font-weight: 700; font-style: italic; letter-spacing: .05em; color: #94A3B8; background: #F8FAFC;
     border: 1px dashed #CBD5E1; border-radius: 5px; padding: 1px 6px; text-transform: none; }
 .res-memoria { font-size: 11px; color: #475569; line-height: 1.5; padding: 0 2px; }

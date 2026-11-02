@@ -48,7 +48,7 @@ Quando o usuário disser que vai encerrar, parar, acabar ou terminar ("por hoje 
 5. Se algo mudou: rode o teste de novo e versione (mudança pequena, Z).
 6. **Resumo ao usuário:**
    - o que foi encontrado e corrigido;
-   - as normas ainda "a revisar" em `leis/<cidade>/normas.js` e outros itens "A VALIDAR" / "EM CRIAÇÃO" (ex.: Região Urbana);
+   - as normas ainda "a revisar" em `leis/<cidade>/normas.js` e outros itens "A VALIDAR" / "EM CRIAÇÃO" na tela;
    - o que ficou pendente e por quê;
    - a versão salva;
    - o que ficou combinado para a próxima sessão.

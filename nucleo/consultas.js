@@ -6,6 +6,7 @@
    CONSULTAS (por bairro ou zona, ignorando acentos e maiúsculas)
    ========================================================= */
 const bairroCanonico    = s => BAIRROS.find(n => chave(n) === chave(s)) || null;
+const regiaoDoBairro    = buscaPor(REGIAO_DB);            // BAIRROS (coluna REGIAO_URBANA)
 const zonaUrbana        = buscaPor(ZONA_DB);              // PDDUA_A6_ZONAS_URBANAS
 const macrozonaDoBairro = buscaPor(MACROZONA_DB);         // PDDUA_A52_MACROZONA_URBANA
 const zonaAmbiental     = buscaPor(ZONAS_AMBIENTAIS_DB);  // PDDUA_A7_ZONAS_AMBIENTAIS

@@ -14,7 +14,7 @@
    página e o restante do sistema continua funcionando; as verificações daquela tabela ficam sem dados.
 
    OUTRA CIDADE: copie esta pasta para leis/<cidade>/ e ajuste as colunas e os leitores. Os nomes que os leitores
-   entregam (BAIRROS, ZONA_DB, INDICES_DB, RECUOS_DB, VAGAS_DB, CO_...) são os que as abas usam e devem ser mantidos. */
+   entregam (BAIRROS, REGIAO_DB, ZONA_DB, INDICES_DB, RECUOS_DB, VAGAS_DB, CO_...) são os que as abas usam e devem ser mantidos. */
 'use strict';
 
 /* =========================================================
@@ -22,7 +22,7 @@
    Nome da coluna como está no cabeçalho da planilha (basta o início; acentos e maiúsculas não importam).
    ========================================================= */
 const COLUNAS = {
-    BAIRROS:                        { bairro: 'BAIRRO' },
+    BAIRROS:                        { bairro: 'BAIRRO', regiao: 'REGIAO' },
     PDDUA_A52_MACROZONA_URBANA:     { bairro: 'BAIRRO', macrozona: 'MACROZONA' },
     PDDUA_A6_ZONAS_URBANAS:         { bairro: 'BAIRRO', zona: 'ZONA_URBANA' },
     PDDUA_A7_ZONAS_AMBIENTAIS:      { bairro: 'BAIRRO', za: 'ZONA_AMBIENTAL' },
@@ -55,6 +55,7 @@ const BAIRROS = ler('BAIRROS', [], () => {
     const T = abrir('BAIRROS');
     return ordenar(new Set(T.todas.map(r => T.cel(r, 'bairro').trim().toUpperCase()).filter(Boolean)));
 });
+const REGIAO_DB = ler('BAIRROS', {}, () => porBairro('BAIRROS', { regiao: texto }));      // região urbana de cada bairro
 const MACROZONA_DB = ler('PDDUA_A52_MACROZONA_URBANA', {}, () => porBairro('PDDUA_A52_MACROZONA_URBANA', { macrozona: texto }));
 const ZONA_DB = ler('PDDUA_A6_ZONAS_URBANAS', {}, () => porBairro('PDDUA_A6_ZONAS_URBANAS', { zona: texto }));
 const ZONAS_AMBIENTAIS_DB = ler('PDDUA_A7_ZONAS_AMBIENTAIS', {}, () => porBairro('PDDUA_A7_ZONAS_AMBIENTAIS', { za: texto }));
