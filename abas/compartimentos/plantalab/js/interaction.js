@@ -97,7 +97,7 @@ svg.addEventListener('pointerup',e=>{
   flushMove();   // aplica a última posição antes de soltar
   if(!drag) return; guides=[];
   if(drag.type==='newRect'){ const x0=Math.min(drag.x0,drag.x1),y0=Math.min(drag.y0,drag.y1),x1=Math.max(drag.x0,drag.x1),y1=Math.max(drag.y0,drag.y1);
-    if(x1-x0>=0.3&&y1-y0>=0.3){ snapshot(); const r={id:nid(),name:'Cômodo '+(S.rooms.length+1),pts:[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}].map(p=>({x:r3(p.x),y:r3(p.y)})),floor:'liso',h:2.8}; S.rooms.push(r); sel={kind:'room',id:r.id}; } }
+    if(x1-x0>=0.3&&y1-y0>=0.3){ snapshot(); const r={id:nid(),name:'Cômodo '+(S.rooms.length+1),pts:[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}].map(p=>({x:r3(p.x),y:r3(p.y)})),floor:'liso',h:2.8}; if(typeof aoCriarComodo==='function') aoCriarComodo(r); S.rooms.push(r); sel={kind:'room',id:r.id}; } }
   if(drag.moved===false&&drag.type!=='group') undoStack.pop();   // clicou sem mexer: não deixa passo vazio no desfazer
   if(drag.type==='measure'){ const a=measure.a,b=measure.b; if(Math.hypot(b.x-a.x,b.y-a.y)>0.05){ snapshot(); S.dims.push({id:nid(),a:{...a},b:{...b}}); } measure=null; }
   if(drag.type==='box'){ const small=Math.abs(drag.x1-drag.x0)*PX*view.z<4&&Math.abs(drag.y1-drag.y0)*PX*view.z<4;

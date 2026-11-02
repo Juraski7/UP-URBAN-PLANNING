@@ -143,12 +143,12 @@ function renderSide(){
   }
   if(sel&&sel.kind==='room'){ const r=room(sel.id); const A=aUtil(r), Pm=pUtil(r), H=r.h||2.8, bb=bbox(r.pts), u=unitOf(r.id);
     const ops=S.openings.filter(o=>o.room===r.id); const vaos=ops.reduce((a,o)=>a+o.w*(o.ht??(OPEN_DEF[o.type]||OPEN_DEF.door).ht),0);
-    s.innerHTML=`<h3>Cômodo</h3>
+    s.innerHTML=`<h3>${EMBUTIDO&&SIMPLES?'Compartimento':'Cômodo'}</h3>${EMBUTIDO&&SIMPLES?blocoAbrigo(r):''}
     <label>Nome</label><input id="fName" list="presets" value="${esc(r.name)}"><datalist id="presets">${PRESETS.map(p=>`<option>${p}</option>`).join('')}</datalist>
-    <div class="small" style="margin-top:6px">UH: ${u?`<a href="#" id="goUnit">${esc(u.name)}</a>`:'— nenhuma (<kbd>Shift</kbd>+clique em outros cômodos para agrupar)'}</div>
+    ${EMBUTIDO&&SIMPLES?'':'<div class="small" style="margin-top:6px">UH: '+(u?`<a href="#" id="goUnit">${esc(u.name)}</a>`:'— nenhuma (<kbd>Shift</kbd>+clique em outros cômodos para agrupar)')+'</div>'}
     ${isRect(r)?`<div class="row"><div><label>Largura interna (m)</label><input id="fW" type="number" step="0.05" min="0.3" value="${r3(bb.x1-bb.x0-WALL)}"></div><div><label>Compr. interno (m)</label><input id="fH" type="number" step="0.05" min="0.3" value="${r3(bb.y1-bb.y0-WALL)}"></div></div>`:`<div class="small" style="margin-top:8px">Formato livre (${r.pts.length} vértices). Arraste vértices ou paredes para ajustar.</div>`}
     <div class="row"><div><label>Pé-direito (m)</label><input id="fPd" type="number" step="0.05" value="${H}"></div><div><label>Piso</label><select id="fFl">${Object.entries(FLOORS).map(([k,v])=>`<option value="${k}" ${k===(r.floor||'liso')?'selected':''}>${v.name}</option>`).join('')}</select></div></div>
-    ${EMBUTIDO?(SIMPLES?blocoAbrigo(r):blocoCodigoObras(r)):''}
+    ${EMBUTIDO&&!SIMPLES?blocoCodigoObras(r):''}
     <h4>Quantitativos</h4>
     <div class="kv"><span>Área útil (piso)</span><b>${fmt(A)} m²</b></div>
     <div class="kv"><span>Perímetro interno</span><b>${fmt(Pm)} m</b></div>

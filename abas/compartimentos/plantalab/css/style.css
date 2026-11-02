@@ -185,3 +185,5 @@ body.simples #side p.small{margin:6px 0}
 .abTipos button{border:0;background:var(--panel);padding:8px 4px;font-weight:700;font-size:13px;cursor:pointer;color:var(--muted)}
 .abTipos button+button{border-left:1px solid var(--line)}
 .abTipos button.org.on{background:#16A34A;color:#fff}.abTipos button.rec.on{background:#2563EB;color:#fff}
+.abTipos.mini{display:inline-grid;grid-template-columns:auto auto;margin-left:2px;flex:none}
+.abTipos.mini button{padding:5px 10px;font-size:12px;white-space:nowrap}

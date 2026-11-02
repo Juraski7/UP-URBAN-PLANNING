@@ -125,6 +125,11 @@ const espera = setInterval(async () => {
         ok(verde && /^2,20 m².*2 compartimentos/.test(comoOrg) && /^6,00 m².*2 compartimentos/.test($('calc-res-rec-area').textContent) && aw.eval('corVerificacao')('c3') === '#2563EB',
             'abrigo: compartimento novo conta como orgânicos (' + comoOrg + '); trocado para Recicláveis, soma (' + $('calc-res-rec-area').textContent + ')');
         aw.eval("S.rooms=S.rooms.filter(r=>r.id!=='c3'); sel=null; render()"); await dorme(1500);
+        // uso escolhido antes de desenhar: "Desenhar: Recicláveis" na barra; o compartimento nasce assim (nome e cor)
+        aw.document.querySelector('[data-ab-ativo="rec"]').click();
+        const novo = aw.eval("(() => { const r = {id:'c4', name:'Cômodo 9', pts:[], floor:'liso', h:2.8}; aoCriarComodo(r); return r; })()");
+        aw.document.querySelector('[data-ab-ativo="org"]').click();
+        ok(novo.abrigo === 'rec' && novo.name === 'Recicláveis 2' && aw.document.querySelectorAll('#tools [data-ab-ativo]').length === 2, 'abrigo: uso escolhido na barra antes de desenhar (nasce "' + novo.name + '")');
         ok($('res-planta-abrigo').querySelector('svg') && /CORTE AA/.test($('res-desenho').textContent) && !/PLANTA/.test($('res-desenho').textContent), 'abrigo: planta desenhada no relatório e cortes gerados');
         const projAbrigo = JSON.stringify(montarProjeto());
         await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);

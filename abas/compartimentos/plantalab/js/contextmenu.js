@@ -27,10 +27,12 @@ function ctxItems(w){ const k=sel&&sel.kind, I=[], add=(t,f,o={})=>I.push({t,f,.
     add('▭ Desenhar cômodo',()=>setTool('rect'),{k:'R'}); add('⬠ Contorno livre',()=>setTool('poly'),{k:'P'});
     hr(); add('⤢ Enquadrar tudo',fit); add('🧊 Ver em 3D',open3D,{k:'3'}); add('🏢 Organizar edifício',()=>openEditor(),{k:'O'}); add('❓ Como usar',openHelp,{k:'F1'}); }
   else if(k==='room'){ const r=room(sel.id), u=unitOf(r.id); I.push({ttl:r.name});
-    if(u) add(`🏠 Selecionar a UH “${u.name}”`,()=>{ sel={kind:'unit',id:u.id}; render(); });
+    if(typeof SIMPLES!=='undefined'&&SIMPLES){ TIPOS_ABRIGO.filter(([v])=>v!==tipoAbrigoDe(r)).forEach(([v,t])=>add(`${v==='org'?'🟩':'🟦'} Tornar ${t.toLowerCase()}`,()=>{ snapshot(); definirTipoAbrigo(r,v); render(); }));
+      hr(); add('⧉ Duplicar',duplicate,{k:'Ctrl+D'}); add('⟳ Girar 90°',rotateSel); hr(); add('Excluir compartimento',deleteSel,{k:'Del',del:1}); }
+    else { if(u) add(`🏠 Selecionar a UH “${u.name}”`,()=>{ sel={kind:'unit',id:u.id}; render(); });
     else add('🏠 Criar UH com este cômodo',()=>createUnit([r.id],''));
     add('⧉ Duplicar',duplicate,{k:'Ctrl+D'}); add('⟳ Girar 90°',rotateSel); mirror();
-    hr(); add('Excluir cômodo',deleteSel,{k:'Del',del:1}); }
+    hr(); add('Excluir cômodo',deleteSel,{k:'Del',del:1}); } }
   else if(k==='rooms'){ I.push({ttl:sel.ids.length+' cômodos'});
     add('🏠 Criar UH com a seleção',()=>createUnit(sel.ids,'')); add('⧉ Duplicar',duplicate,{k:'Ctrl+D'}); add('⟳ Girar 90°',rotateSel); mirror();
     hr(); add(`Excluir ${sel.ids.length} cômodos`,deleteSel,{k:'Del',del:1}); }
