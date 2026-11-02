@@ -4,6 +4,8 @@
 'use strict';
 
 const dataBR = d => d ? d.split('-').reverse().join('/') : '';
+// valor aplicado hoje (lido do código); aba da planilha ou bloco com problema: "não lido"
+const valorDoItem = i => { if (!i.valor) return i.tabela ? 'tabela da planilha' : '-'; try { return i.valor(); } catch (e) { return 'não lido'; } };
 function abrirNormas() {
     let dlg = $('dlg-normas');
     if (!dlg) {
@@ -17,15 +19,20 @@ function abrirNormas() {
     dlg.innerHTML = `
         <div class="normas-cab"><b><i class="fa-solid fa-scale-balanced"></i> NORMAS USADAS (${NORMAS.length})</b>
             <span>${pend ? `${pend} a revisar` : 'todas conferidas'}</span><button type="button" data-fechar title="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
-        <p class="normas-ajuda">Quando uma norma mudar: atualize as regras e tabelas listadas nela e marque-a como conferida em <code>leis/${escHtml(CLIENTE.cidade)}/normas.js</code>.</p>
+        <p class="normas-ajuda">Cada norma lista as regras que o sistema aplica, com o valor de hoje. Quando uma norma mudar: atualize os itens dela
+            (<code>regras.js</code> e a planilha) e marque-a como conferida em <code>leis/${escHtml(CLIENTE.cidade)}/normas.js</code>.
+            Referência <b>a identificar</b>: a regra é aplicada, mas o artigo ou item ainda não foi conferido.</p>
         <div class="normas-lista">${NORMAS.map(n => `
             <article class="norma ${n.situacao === 'conferida' ? 'ok' : 'pend'}">
                 <header><b>${escHtml(n.nome)}</b>
                     <span class="norma-sit">${n.situacao === 'conferida' ? `CONFERIDA${n.revisadaEm ? ' EM ' + dataBR(n.revisadaEm) : ''}${n.revisor ? ' • ' + escHtml(n.revisor) : ''}` : 'A REVISAR'}</span></header>
                 <div class="norma-lei">${escHtml(n.lei)}</div>
                 <div><span>Onde:</span> ${escHtml(n.onde)}</div>
-                ${n.regras.length ? `<div><span>Regras:</span> ${n.regras.map(r => `<code>${escHtml(r)}</code>`).join(' ')}</div>` : ''}
-                ${n.tabelas.length ? `<div><span>Tabelas da planilha:</span> ${n.tabelas.map(t => `<code>${escHtml(t)}</code>`).join(' ')}</div>` : ''}
+                ${(n.itens || []).length ? `<div class="norma-itens"><table>
+                    <thead><tr><th>REFERÊNCIA</th><th>REGRA</th><th>VALOR APLICADO</th><th>NO SISTEMA</th></tr></thead>
+                    <tbody>${n.itens.map(i => `<tr><td class="${/identificar/.test(i.ref) ? 'norma-ref-falta' : ''}">${escHtml(i.ref)}</td><td>${escHtml(i.texto)}</td>
+                        <td>${escHtml(valorDoItem(i))}</td><td>${[i.regra && 'regras.js: ' + i.regra, i.tabela && 'planilha: ' + i.tabela, i.codigo].filter(Boolean).map(s => `<code>${escHtml(s)}</code>`).join(' ')}</td></tr>`).join('')}</tbody>
+                </table></div>` : ''}
                 ${n.obs ? `<div class="norma-obs">${escHtml(n.obs)}</div>` : ''}
             </article>`).join('')}</div>`;
     dlg.showModal();

@@ -193,3 +193,11 @@ select.input-yellow { text-align-last: center; cursor: pointer; padding-right: 4
 .norma span { color: #64748B; font-weight: 700; }
 .norma code { font-size: 10.5px; background: #F1F5F9; border-radius: 4px; padding: 0 4px; }
 .norma-obs { color: #92400E; font-style: italic; }
+.norma-itens { overflow-x: auto; margin-top: 4px; }
+.norma-itens table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.norma-itens th { text-align: left; font-size: 9.5px; letter-spacing: .05em; color: #64748B; border-bottom: 1px solid #E2E8F0; padding: 3px 6px; }
+.norma-itens td { vertical-align: top; border-bottom: 1px solid #F1F5F9; padding: 4px 6px; }
+.norma-itens td:first-child { white-space: nowrap; font-weight: 700; color: #1B2E24; }
+.norma-itens td:nth-child(3) { font-weight: 600; color: #065F46; }
+.norma-itens .norma-ref-falta { color: #94A3B8; font-style: italic; font-weight: 600; }
+.dlg-normas { width: min(1100px, 96vw); }

@@ -60,6 +60,11 @@ const espera = setInterval(async () => {
         const regraFalta = NORMAS.flatMap(n => n.regras.filter(r => !(r in REGRAS)));
         const tabelaFalta = NORMAS.flatMap(n => n.tabelas.filter(t => !DADOS_INDICE.includes(t + '.js')));
         ok(!regraFalta.length && !tabelaFalta.length, 'normas: regras e tabelas citadas existem' + (regraFalta.length || tabelaFalta.length ? ' (faltam: ' + [...regraFalta, ...tabelaFalta].join(', ') + ')' : ''));
+        const itemSemRegra = NORMAS.flatMap(n => (n.itens || []).filter(i => i.regra && regraEm(i.regra) === undefined).map(i => i.regra));
+        const valorFalha = NORMAS.flatMap(n => (n.itens || []).filter(i => valorDoItem(i) === 'não lido').map(i => n.id + ': ' + i.texto));
+        const blocoSemNorma = Object.keys(REGRAS).filter(k => k !== 'PARECER' && !NORMAS.some(n => n.regras.includes(k)));
+        ok(!itemSemRegra.length && !valorFalha.length && !blocoSemNorma.length, 'normas: itens com regra e valor; todo bloco de regras tem norma'
+            + (itemSemRegra.length || valorFalha.length || blocoSemNorma.length ? ' (problema: ' + [...itemSemRegra, ...valorFalha, ...blocoSemNorma].join(', ') + ')' : ''));
         $('btn-normas').click(); await dorme(50);
         ok($('dlg-normas').open && $('dlg-normas').querySelectorAll('.norma').length === NORMAS.length && $('normas-qtd').textContent === String(normasARevisar().length), 'normas: janela com ' + NORMAS.length + ' normas, ' + normasARevisar().length + ' a revisar');
         $('dlg-normas').close();
