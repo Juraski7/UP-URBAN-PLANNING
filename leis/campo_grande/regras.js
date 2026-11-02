@@ -114,8 +114,9 @@ const REGRAS = {
     RESIDUOS: {
         fonte: 'TR S1002 (residencial) - SEMADUR Campo Grande/MS',
         // valores iniciais dos parâmetros (engrenagem); campo vazio recebe o padrão
-        padroes: { 'inp-res-dorms': 2, 'inp-res-qx-n': 5, 'inp-res-taxa-hab': 1, 'inp-res-pct-org': 64, 'inp-res-ro': 165, 'inp-res-rr': 55,
+        padroes: { 'inp-res-taxa-hab': 1, 'inp-res-pct-org': 64, 'inp-res-ro': 165, 'inp-res-rr': 55,
                    'inp-res-dias-org': 3, 'inp-res-dias-rec': 7, 'inp-res-pd': 2.5, 'inp-res-modelo': 2 },
+        quartosPadrao: 2,              // quartos da linha automática (todas as UHs do empreendimento)
         alturaUtil: 1.20,              // altura útil (empilhamento máximo, m): a mesma em todos os modelos
         // sugestão para o desenho do abrigo já vir pronto (não é regra e não entra na análise; aparece em cinza nos campos vazios):
         // rejeitos/orgânicos com C = 1,50 m e L pela área exigida; recicláveis com o mesmo L e C pela área exigida

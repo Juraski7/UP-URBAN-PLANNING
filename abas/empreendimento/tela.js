@@ -379,12 +379,9 @@ TELA('empreendimento', `
                         <th class="p-2 text-center">SITUAÇÃO</th>
                     </tr></thead>
                     <tbody>
-                        <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(nº de UHs de cada uma; vazio: todas as UHs com 2 dormitórios)</span>
+                        <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(UHs × quartos; começa com todas as UHs do empreendimento)</span>
                             <div class="text-[10px] text-slate-600 font-bold" id="calc-res-uhs-tipos"></div></td>
-                            <td colspan="3" class="p-1.5"><div class="res-tipos">
-                                <label><span>1 QUARTO</span><input type="number" id="inp-res-q1" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>2 QUARTOS</span><input type="number" id="inp-res-q2" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>3 QUARTOS</span><input type="number" id="inp-res-q3" min="0" step="1" class="input-yellow" placeholder="0"></label><label><span>4 QUARTOS</span><input type="number" id="inp-res-q4" min="0" step="1" class="input-yellow" placeholder="0"></label>
-                                <label><span>OUTRA: Nº DE QUARTOS</span><input type="number" id="inp-res-qx-n" min="0" step="1" class="input-yellow" placeholder="5"></label><label><span>OUTRA: QUANTIDADE</span><input type="number" id="inp-res-qx-u" min="0" step="1" class="input-yellow" placeholder="0"></label>
-                            </div><input type="hidden" id="inp-res-dorms"></td></tr>
+                            <td colspan="3" class="p-1.5"><div id="res-tipos" class="res-linhas"></div><input type="hidden" id="inp-res-tipos"></td></tr>
                         <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ 1,20 m)</span>
                             <span class="res-da-planta no-print" data-res-planta="org" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-org-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-org-cmin"></div></td>

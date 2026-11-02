@@ -82,9 +82,18 @@ const espera = setInterval(async () => {
         ok($('res-desenho').querySelectorAll('svg text').length > 10 && /MODELO 3/.test($('res-desenho').textContent) && /C = 2,00/.test($('res-desenho').textContent), 'abrigo: esboço do modelo 3 com C = 2,00');
         ['org-larg', 'org-comp', 'rec-larg', 'rec-comp'].forEach(k => { $('inp-res-' + k).value = ''; }); $('inp-res-modelo').value = '2';
         pop.value = ''; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
-        $('inp-res-q1').value = '2'; $('inp-res-q3').value = '1'; calcularTudo();         // 2 × (1+1) + 1 × (3+1) = 8 hab.
-        ok($('inp-res-moradores').value === '8' && $('calc-res-uhs-tipos').textContent === '3 UHs', 'abrigo: população por tipologia (2 de 1 quarto + 1 de 3 quartos = 8 hab.)');
-        $('inp-res-q1').value = ''; $('inp-res-q3').value = ''; calcularTudo();
+        // linha automática: todas as UHs do empreendimento (8 UHs) × 2 quartos = 24 hab.
+        $('inp-uhs').value = '8'; calcularTudo();
+        ok(tiposRes.auto && document.querySelector('[data-tu="0"]').value === '8' && $('inp-res-moradores').value === '24', 'abrigo: linha automática com as UHs do empreendimento (8 UHs × 2 quartos = 24 hab.)');
+        document.querySelector('[data-tq="0:1"]').click(); calcularTudo();
+        ok(tiposRes.auto && $('inp-res-moradores').value === '32', 'abrigo: + quarto na linha automática (8 × 4 = 32 hab.), UHs seguem o empreendimento');
+        const u0 = document.querySelector('[data-tu="0"]'); u0.value = '2'; u0.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('[data-tmais]').click(); const u1 = document.querySelector('[data-tu="1"]'); u1.value = '1'; u1.dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('[data-tq="0:-1"]').click(); document.querySelector('[data-tq="0:-1"]').click();   // 3 -> 1 quarto
+        document.querySelector('[data-tq="1:1"]').click(); document.querySelector('[data-tq="1:1"]').click(); calcularTudo();   // 1 -> 3 quartos
+        ok(!tiposRes.auto && $('inp-res-moradores').value === '8' && $('calc-res-uhs-tipos').textContent === '3 UHs' && /difere das UHs do empreendimento/.test($('res-memoria').textContent),
+            'abrigo: linhas manuais (2 de 1 quarto + 1 de 3 quartos = 8 hab.) e aviso da soma ≠ UHs');
+        document.querySelector('[data-tauto]').click(); $('inp-uhs').value = ''; calcularTudo();
         // desenho do abrigo (abrigo.js): começa nas medidas digitadas; o desenho passa a valer quando o usuário mexe
         openTab('tab-empreendimento');
         const aw = $('res-plantalab').contentWindow, AS = () => aw.eval('S');

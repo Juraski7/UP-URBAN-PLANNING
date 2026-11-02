@@ -49,6 +49,50 @@ function valorResiduo(id, calculado) {
 }
 /* ABRIGO DE RESÍDUOS: campo vazio recebe o padrão (REGRAS.RESIDUOS.padroes) */
 html('res-requisitos', REGRAS.RESIDUOS.requisitos.map(r => `<li>${escHtml(r)}</li>`).join(''));
+/* ABRIGO: UHs por tipologia em linhas "UHs × quartos" (campo oculto inp-res-tipos = { auto, linhas: [{ u, q }] }).
+   Automático: uma linha só, com todas as UHs do empreendimento (campo UHs; os quartos podem mudar). Digitar as UHs ou acrescentar
+   outra linha passa para manual. Projetos com a grade antiga (1 a 4 quartos e outra) viram linhas. */
+let tiposRes = { auto: true, linhas: [] };
+const guardarTiposRes = () => { $('inp-res-tipos').value = JSON.stringify(tiposRes); };
+function lerTiposRes(campos = {}) {
+    const t = lerJson($('inp-res-tipos').value);
+    if (t && Array.isArray(t.linhas)) tiposRes = t;
+    else {                                                     // grade antiga -> linhas
+        const antigas = [[1, 'inp-res-q1'], [2, 'inp-res-q2'], [3, 'inp-res-q3'], [4, 'inp-res-q4'], [Math.max(5, parseInt(campos['inp-res-qx-n']) || 5), 'inp-res-qx-u']]
+            .map(([q, id]) => ({ q, u: parseInt(campos[id]) || 0 })).filter(l => l.u > 0);
+        tiposRes = antigas.length ? { auto: false, linhas: antigas } : { auto: true, linhas: [] };
+    }
+    renderTiposRes();
+}
+function renderTiposRes() {
+    const L = tiposRes.linhas.length ? tiposRes.linhas : (tiposRes.linhas = [{ u: 0, q: REGRAS.RESIDUOS.quartosPadrao }]);
+    html('res-tipos', L.map((l, i) => `<div class="res-linha">
+        <input type="number" min="0" step="1" data-tu="${i}" value="${l.u}" class="input-yellow${tiposRes.auto ? ' input-auto' : ''}"
+            title="${tiposRes.auto ? 'Todas as UHs do empreendimento (digite para mudar)' : 'UHs desta tipologia'}" aria-label="UHs da tipologia ${i + 1}">
+        <span>UHs ×</span>
+        <span class="res-passo"><button type="button" data-tq="${i}:-1" aria-label="menos um quarto">−</button><b>${l.q}</b><button type="button" data-tq="${i}:1" aria-label="mais um quarto">+</button></span>
+        <span>quarto${l.q > 1 ? 's' : ''}</span>
+        ${tiposRes.auto ? '<span class="modo-tag auto">TODAS AS UHs</span>' : L.length > 1 ? `<button type="button" class="res-remover no-print" data-trm="${i}" title="Remover esta linha">remover</button>` : ''}
+    </div>`).join('') + `<button type="button" class="res-mais no-print" data-tmais>+ outra tipologia de apartamento</button>`
+        + (tiposRes.auto ? '' : `<button type="button" class="res-mais no-print" data-tauto title="Uma linha com todas as UHs do empreendimento">↺ todas as UHs</button>`));
+}
+document.addEventListener('input', e => {
+    const i = e.target.dataset && e.target.dataset.tu;
+    if (i == null) return;
+    tiposRes.linhas[+i].u = Math.max(0, parseInt(e.target.value) || 0);
+    if (tiposRes.auto) { tiposRes.auto = false; e.target.classList.remove('input-auto'); }
+    guardarTiposRes(); schedule();
+});
+document.addEventListener('click', e => {
+    const b = e.target.closest('[data-tq], [data-trm], [data-tmais], [data-tauto]');
+    if (!b || !b.closest('#res-tipos')) return;
+    if (b.dataset.tq) { const [i, d] = b.dataset.tq.split(':').map(Number); tiposRes.linhas[i].q = Math.max(1, tiposRes.linhas[i].q + d); }
+    if (b.dataset.trm) tiposRes.linhas.splice(+b.dataset.trm, 1);
+    if (b.dataset.tmais != null) { tiposRes.auto = false; tiposRes.linhas.push({ u: 0, q: 1 }); }
+    if (b.dataset.tauto != null) tiposRes = { auto: true, linhas: [{ u: 0, q: (tiposRes.linhas[0] || {}).q || REGRAS.RESIDUOS.quartosPadrao }] };
+    guardarTiposRes(); renderTiposRes(); schedule();
+    if (b.dataset.tmais != null) document.querySelector(`[data-tu="${tiposRes.linhas.length - 1}"]`).focus();
+});
 function padroesResiduos() {
     Object.entries(REGRAS.RESIDUOS.padroes).forEach(([id, v]) => { if (vazio(id)) $(id).value = String(v); });
 }
@@ -302,15 +346,19 @@ function calcularEmpreendimento(ctx) {
     const RR = REGRAS.RESIDUOS;
     document.querySelectorAll('.res-validar').forEach(e => { e.hidden = normaConferida('tr-s1002'); });   // aviso até o TR ser conferido (normas.js)
     txt('calc-res-uhs', String(uhs));
-    // população (TR S1002): soma das UHs de cada tipologia x (quartos + 1); sem tipologia informada: todas as UHs com
-    // os dormitórios padrão (campo oculto inp-res-dorms, de projetos antigos)
-    const tipos = [[1, int('inp-res-q1')], [2, int('inp-res-q2')], [3, int('inp-res-q3')], [4, int('inp-res-q4')], [Math.max(5, int('inp-res-qx-n')), int('inp-res-qx-u')]]
-        .filter(([, u]) => u > 0);
+    // população (TR S1002): soma das UHs de cada tipologia x (quartos + 1); linha automática = todas as UHs do empreendimento
+    if (tiposRes.auto && tiposRes.linhas[0] && tiposRes.linhas[0].u !== uhs) {
+        tiposRes.linhas[0].u = uhs;
+        const el = document.querySelector('[data-tu="0"]');
+        if (el && el !== document.activeElement) el.value = uhs;
+        guardarTiposRes();
+    }
+    const tipos = tiposRes.linhas.map(l => [l.q, l.u]).filter(([, u]) => u > 0);
     const uhsTipos = tipos.reduce((s, [, u]) => s + u, 0);
     txt('calc-res-uhs-tipos', uhsTipos ? `${uhsTipos} UHs` : '');
     const quartosTipos = tipos.reduce((s, [q, u]) => s + q * u, 0);
     txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${tipos.reduce((s, [q, u]) => s + u * (q + 1), 0)} hab.` : 'tipologias não informadas');
-    const pop = valorResiduo('inp-res-moradores', uhsTipos ? tipos.reduce((s, [q, u]) => s + u * (q + 1), 0) : uhs * (int('inp-res-dorms') + 1));
+    const pop = valorResiduo('inp-res-moradores', tipos.reduce((s, [q, u]) => s + u * (q + 1), 0));
     const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
     const modelo = RR.modelos[$('inp-res-modelo').value] || RR.modelos[2], util = RR.alturaUtil;
     const compRes = (fr, rho, dias) => { const diario = rho > 0 ? massa * fr / rho : 0; return { massa: massa * fr, diario, vol: diario * dias, area: diario * dias / util }; };
@@ -365,9 +413,8 @@ function calcularEmpreendimento(ctx) {
     const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(util)} m de altura útil = ${fmt(c.area)} m²`;
     html('res-memoria', semRes ? '' : [
         `População: ${pop} hab. (${manuais('res').includes('inp-res-moradores') ? 'informada'
-            : uhsTipos ? tipos.map(([q, u]) => `${u} UHs de ${q} quarto${q > 1 ? 's' : ''} × ${q + 1}`).join(' + ')
-            : `${uhs} UHs × (${int('inp-res-dorms')} dormitórios + 1): tipologias não informadas`}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
-        ...(uhsTipos && uhs && uhsTipos !== uhs ? [`Atenção: a soma das tipologias (${uhsTipos} UHs) difere das UHs do quadro de áreas (${uhs}).`] : []),
+            : uhsTipos ? tipos.map(([q, u]) => `${u} UHs de ${q} quarto${q > 1 ? 's' : ''} × ${q + 1}`).join(' + ') : 'sem UHs'}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
+        ...(uhsTipos && uhs && uhsTipos !== uhs ? [`Atenção: a soma das tipologias (${uhsTipos} UHs) difere das UHs do empreendimento (${uhs}).`] : []),
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
         `Ventilação (item 5.2.6): abertura telada de cada compartimento ≥ 1/20 da área do seu piso, mínimo ${fmt(RR.ventilacao.minimo)} m²: rejeitos/orgânicos ${fmt(vOrg.exig)} m² • recicláveis ${fmt(vRec.exig)} m². Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));
@@ -410,10 +457,11 @@ function calcularEmpreendimento(ctx) {
 }
 
 MODULO('empreendimento', {
-    iniciar() { initQuadro(); padroesResiduos(); },
+    iniciar() { initQuadro(); padroesResiduos(); lerTiposRes(); },
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
     carregarCampos(campos) {
+        lerTiposRes(campos);                           // UHs por tipologia do abrigo (linhas)
         abrigoEnviado = ''; html('res-planta-abrigo', '');      // desenho do abrigo do projeto aberto (abrigo.js)
         if (abrigoDesenhado()) { avisarAbrigo({ tipo: 'carregar', projeto: lerJson($('inp-abrigo-desenho').value) }); avisarAbrigo({ tipo: 'svg' }); }
         ['org', 'rec'].forEach(k => {                  // projetos antigos: só a área -> largura 1,00 m e comprimento = área
