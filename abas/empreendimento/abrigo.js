@@ -4,8 +4,9 @@
      porta de 0,70 m abrindo para fora; mudar as medidas redesenha. Campo vazio: a medida sugerida (em cinza no campo:
      orgânicos C = 1,50 m e L pela área exigida; recicláveis com o mesmo L), que só serve ao desenho e não entra na análise.
    • Desenhado (o usuário mexeu no editor): C (largura, na horizontal) e L (profundidade, na vertical) de cada compartimento
-     e a ventilação (soma das janelas: largura × altura) vêm do desenho e os campos ficam só leitura. Compartimento em
-     polígono: C e L são os do retângulo que o envolve e a área é a do polígono. "Voltar às medidas
+     e a ventilação (soma das janelas: largura × altura) vêm do desenho e os campos ficam só leitura. O tipo de cada
+     compartimento (rejeitos/orgânicos ou recicláveis) é escolhido no painel do editor. Polígono ou mais de um do mesmo
+     tipo: a área é a soma das áreas; C e L são os do maior (para o corte). "Voltar às medidas
      digitadas" apaga o desenho.
    • A planta desenhada vai para o relatório (svg da moldura) e os cortes AA são gerados (desenhoAbrigo, empreendimento.js).
    Projeto: inp-abrigo-desenho (projeto da planta) e inp-abrigo-medidas ({ org: { C, L, vent, nome }, rec: ... }). */
@@ -24,7 +25,7 @@ function abrigoPelasMedidas() {
     let x = 0;
     COMPARTIMENTOS_ABRIGO.forEach(([k, nome]) => {
         const C = num(`inp-res-${k}-larg`) || sugestaoAbrigo[k].C, L = num(`inp-res-${k}-comp`) || sugestaoAbrigo[k].L, x1 = x + C + E, id = 'abrigo-' + k;
-        rooms.push({ id, name: nome, floor: 'ceramica', h: num('inp-res-pd') || 2.5,
+        rooms.push({ id, name: nome, abrigo: k, floor: 'ceramica', h: num('inp-res-pd') || 2.5,
             pts: [[x, 0], [x1, 0], [x1, L + E], [x, L + E]].map(([px, py]) => ({ x: r(px), y: r(py) })) });
         openings.push({ id: 'porta-' + k, type: 'door', room: id, edge: 2, t: 0.5, w: Math.min(0.7, C), ht: 2.1, flip: true });  // lado da calçada, abre para fora
         x = x1;
@@ -40,14 +41,23 @@ function semearAbrigo(forcar = false) {
     abrigoEnviado = s;
     avisarAbrigo({ tipo: 'carregar', projeto });
 }
-/* Cômodos do desenho -> medidas de cada compartimento (RECICLÁVEIS no nome = recicláveis; os demais, rejeitos/orgânicos) */
+/* Cômodos do desenho -> medidas de cada tipo (o tipo é escolhido no painel do editor; sem escolha, pelo nome; os sem tipo
+   ficam de fora). Mais de um compartimento do mesmo tipo: as áreas e as janelas somam; C e L são os do maior (para o corte) */
 function guardarMedidasAbrigo(lista) {
     const m = {};
     lista.forEach(r => {
-        const k = /RECICL/.test(chave(r.nome)) ? 'rec' : 'org';
-        if (m[k]) return;
-        const vent = r.aberturas.reduce((s, a) => s + a.larg * a.alt, 0);
-        m[k] = { C: r.w, L: r.h, area: r.retangulo ? null : r.area, vent: vent > 0 ? Math.round(vent * 100) / 100 : null, nome: r.nome };   // polígono: a área é a dele
+        const k = r.abrigo;
+        if (k !== 'org' && k !== 'rec') return;
+        const vent = r.aberturas.reduce((s, a) => s + a.larg * a.alt, 0), area = r.area;
+        const a = m[k] || (m[k] = { C: 0, L: 0, area: 0, vent: 0, n: 0, nome: r.nome, maior: 0, retangulo: true });
+        a.area += area; a.vent += vent; a.n++; a.retangulo = a.retangulo && r.retangulo;
+        if (area > a.maior) Object.assign(a, { maior: area, C: r.w, L: r.h, nome: r.nome });
+    });
+    Object.values(m).forEach(a => {
+        a.vent = a.vent > 0 ? Math.round(a.vent * 100) / 100 : null;
+        if (a.n === 1 && a.retangulo) a.area = null;                // um retângulo: área = C × L
+        else a.area = Math.round(a.area * 100) / 100;
+        delete a.maior; delete a.retangulo;
     });
     $('inp-abrigo-medidas').value = JSON.stringify(m);
 }

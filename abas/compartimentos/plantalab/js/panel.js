@@ -148,7 +148,7 @@ function renderSide(){
     <div class="small" style="margin-top:6px">UH: ${u?`<a href="#" id="goUnit">${esc(u.name)}</a>`:'— nenhuma (<kbd>Shift</kbd>+clique em outros cômodos para agrupar)'}</div>
     ${isRect(r)?`<div class="row"><div><label>Largura interna (m)</label><input id="fW" type="number" step="0.05" min="0.3" value="${r3(bb.x1-bb.x0-WALL)}"></div><div><label>Compr. interno (m)</label><input id="fH" type="number" step="0.05" min="0.3" value="${r3(bb.y1-bb.y0-WALL)}"></div></div>`:`<div class="small" style="margin-top:8px">Formato livre (${r.pts.length} vértices). Arraste vértices ou paredes para ajustar.</div>`}
     <div class="row"><div><label>Pé-direito (m)</label><input id="fPd" type="number" step="0.05" value="${H}"></div><div><label>Piso</label><select id="fFl">${Object.entries(FLOORS).map(([k,v])=>`<option value="${k}" ${k===(r.floor||'liso')?'selected':''}>${v.name}</option>`).join('')}</select></div></div>
-    ${EMBUTIDO?blocoCodigoObras(r):''}
+    ${EMBUTIDO?(SIMPLES?blocoAbrigo(r):blocoCodigoObras(r)):''}
     <h4>Quantitativos</h4>
     <div class="kv"><span>Área útil (piso)</span><b>${fmt(A)} m²</b></div>
     <div class="kv"><span>Perímetro interno</span><b>${fmt(Pm)} m</b></div>
@@ -170,7 +170,7 @@ function renderSide(){
     $('fFl').onchange=e=>{snapshot();r.floor=e.target.value;render();};
     $('fDup').onclick=duplicate; $('fRot').onclick=rotateSel; $('fDel').onclick=deleteSel; bindMirror();
     if($('goUnit')) $('goUnit').onclick=e=>{e.preventDefault();sel={kind:'unit',id:u.id};render();};
-    if(EMBUTIDO) ligarCodigoObras(r);
+    if(EMBUTIDO) (SIMPLES?ligarAbrigo(r):ligarCodigoObras(r));
     return;
   }
   if(sel&&sel.kind==='opening'){ const o=op(sel.id), r=room(o.room), t=o.type, D=OPEN_DEF[t]||OPEN_DEF.door, q=openSides(o);

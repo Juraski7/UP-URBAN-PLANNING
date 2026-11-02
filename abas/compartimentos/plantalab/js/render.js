@@ -5,7 +5,7 @@ function render(){ S.units||=[]; S.floors||=[]; S.stairs||=[]; S.dims||=[]; S.bl
 const _fillCache=new Map(), _wallCache=new Map();
 function renderRooms(){
   const order=[...S.rooms].sort((a,b)=>area(b.pts)-area(a.pts)); // maiores atrás
-  const T=roomTint(), op_=UHVIEW||sel&&['unit','pav','block'].includes(sel.kind)?.2:VERIF?.16:.10, sl=tool==='select';
+  const T=roomTint(), op_=UHVIEW||sel&&['unit','pav','block'].includes(sel.kind)?.2:(VERIF||SIMPLES)?.16:.10, sl=tool==='select';
   // piso (+ destaque da seleção/tipologia)
   keyedLayer($('lRooms'),_fillCache,order,r=>ptsKey(r)+'|'+r.floor+'|'+(T[r.id]||'')+op_+sl,(r,g)=>{ const d=polyD(r.pts);
     el('path',{d,fill:(FLOORS[r.floor]||FLOORS.liso).fill,'data-kind':'room','data-id':r.id,style:sl?'cursor:move':''},g);

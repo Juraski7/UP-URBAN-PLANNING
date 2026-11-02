@@ -395,7 +395,7 @@ function calcularEmpreendimento(ctx) {
         ve.title = ventDesenho ? 'Soma das janelas (largura × altura) do desenho do abrigo' : 'Área da abertura telada projetada (m²)';
         const C = num(`inp-res-${k}-larg`), L = num(`inp-res-${k}-comp`), area = de && de.area > 0 ? de.area : C * L;   // C: frente • L: profundidade (polígono: área dele)
         $(`inp-res-${k}-proj`).value = area ? String(Math.round(area * 10000) / 10000) : '';
-        txt(`calc-res-${k}-area`, `${fmt(area)} m²` + (area ? ` • ${fmt(area * util * 1000, 0)} L` : '') + (de && de.area > 0 ? ' (polígono)' : ''));
+        txt(`calc-res-${k}-area`, `${fmt(area)} m²` + (area ? ` • ${fmt(area * util * 1000, 0)} L` : '') + (de && de.area > 0 ? (de.n > 1 ? ` (${de.n} compartimentos)` : ' (polígono)') : ''));
         txt(`calc-res-${k}-cmin`, C > 0 && !semRes ? `com C = ${fmt(C)} m: L mín. ${fmt(Math.ceil(c.area / C * 100) / 100)} m` : '');
         document.querySelector(`[data-res-planta="${k}"]`).hidden = !pl;
         return { L, C, area, planta: pl && pl.nome };
