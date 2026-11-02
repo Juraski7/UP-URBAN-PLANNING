@@ -91,3 +91,7 @@
 .res-tit { font-size: 11px; font-weight: 800; fill: #1B2E24; letter-spacing: .04em; }
 .res-desenho-nota { font-size: 10px; color: #64748B; text-align: center; }
 .res-dica { font-size: 10.5px; color: #64748B; margin-top: 4px; }
+/* abrigo de resíduos: UHs por tipologia (1 a 4 quartos e outra) */
+.res-tipos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 6px; }
+.res-tipos label { display: grid; gap: 2px; font-size: 9.5px; font-weight: 700; color: #64748B; text-align: center; }
+.res-tipos label:nth-last-child(-n+2) { grid-column: span 2; }

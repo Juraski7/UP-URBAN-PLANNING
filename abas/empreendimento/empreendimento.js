@@ -302,7 +302,13 @@ function calcularEmpreendimento(ctx) {
     const RR = REGRAS.RESIDUOS;
     document.querySelectorAll('.res-validar').forEach(e => { e.hidden = normaConferida('tr-s1002'); });   // aviso até o TR ser conferido (normas.js)
     txt('calc-res-uhs', String(uhs));
-    const pop = valorResiduo('inp-res-moradores', uhs * (int('inp-res-dorms') + 1));
+    // população (TR S1002): soma das UHs de cada tipologia x (quartos + 1); sem tipologia informada: todas as UHs com
+    // os dormitórios padrão (campo oculto inp-res-dorms, de projetos antigos)
+    const tipos = [[1, int('inp-res-q1')], [2, int('inp-res-q2')], [3, int('inp-res-q3')], [4, int('inp-res-q4')], [Math.max(5, int('inp-res-qx-n')), int('inp-res-qx-u')]]
+        .filter(([, u]) => u > 0);
+    const uhsTipos = tipos.reduce((s, [, u]) => s + u, 0);
+    txt('calc-res-uhs-tipos', uhsTipos ? `${uhsTipos} UHs` : '');
+    const pop = valorResiduo('inp-res-moradores', uhsTipos ? tipos.reduce((s, [q, u]) => s + u * (q + 1), 0) : uhs * (int('inp-res-dorms') + 1));
     const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
     const modelo = RR.modelos[$('inp-res-modelo').value] || RR.modelos[2], util = RR.alturaUtil;
     const compRes = (fr, rho, dias) => { const diario = rho > 0 ? massa * fr / rho : 0; return { massa: massa * fr, diario, vol: diario * dias, area: diario * dias / util }; };
@@ -313,7 +319,7 @@ function calcularEmpreendimento(ctx) {
     txt('calc-res-rec-exig', fmt(resRec) + ' m²');
     txt('calc-res-org-vol', `${fmt(org.vol * 1000, 0)} L`);
     txt('calc-res-rec-vol', `${fmt(rec.vol * 1000, 0)} L`);
-    const semRes = semUhs || algumVazio('inp-res-dorms', 'inp-res-taxa-hab', 'inp-res-pct-org', 'inp-res-ro', 'inp-res-rr', 'inp-res-dias-org', 'inp-res-dias-rec');
+    const semRes = (semUhs && !uhsTipos) || algumVazio('inp-res-taxa-hab', 'inp-res-pct-org', 'inp-res-ro', 'inp-res-rr', 'inp-res-dias-org', 'inp-res-dias-rec');
     // projeto: largura (frente) x comprimento de cada compartimento; desenhado na planta (Compartimentos) = medidas de lá
     const abPlanta = lerJson($('inp-abrigo-planta').value) || {};
     const projRes = (k, c) => {
@@ -340,7 +346,10 @@ function calcularEmpreendimento(ctx) {
     txt('calc-res-vent', `${fmt(ventRes)} m²`);
     const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(util)} m de altura útil = ${fmt(c.area)} m²`;
     html('res-memoria', semRes ? '' : [
-        `População: ${pop} hab. (${manuais('res').includes('inp-res-moradores') ? 'informada' : `${uhs} UHs × (${int('inp-res-dorms')} dormitórios + 1)`}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
+        `População: ${pop} hab. (${manuais('res').includes('inp-res-moradores') ? 'informada'
+            : uhsTipos ? tipos.map(([q, u]) => `${u} UHs de ${q} quarto${q > 1 ? 's' : ''} × ${q + 1}`).join(' + ')
+            : `${uhs} UHs × (${int('inp-res-dorms')} dormitórios + 1): tipologias não informadas`}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
+        ...(uhsTipos && uhs && uhsTipos !== uhs ? [`Atenção: a soma das tipologias (${uhsTipos} UHs) difere das UHs do quadro de áreas (${uhs}).`] : []),
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
         `Ventilação: abertura telada de pelo menos ${fmt(ventRes)} m² (1/20 da área do piso, mínimo ${fmt(RR.ventilacao.minimo)} m²). Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));

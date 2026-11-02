@@ -85,7 +85,8 @@ const NORMAS = [
         obs: 'Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (CREA/MS 20.348-D); conferir com o TR vigente.',
         regras: ['RESIDUOS'], tabelas: [],
         itens: [
-            { ref: 'a identificar', texto: 'População: UHs × (dormitórios + 1)', regra: 'RESIDUOS.padroes', valor: () => `${regraEm('RESIDUOS.padroes')['inp-res-dorms']} dormitórios por UH (padrão)` },
+            { ref: 'a identificar', texto: 'População: Σ UHs de cada tipologia × (quartos + 1)', regra: 'RESIDUOS.padroes',
+              valor: () => `por tipologia (1 a 4 quartos e outra); sem tipologia: ${regraEm('RESIDUOS.padroes')['inp-res-dorms']} dormitórios por UH` },
             { ref: 'a identificar', texto: 'Geração per capita', regra: 'RESIDUOS.padroes', valor: () => `${fmt(regraEm('RESIDUOS.padroes')['inp-res-taxa-hab'])} kg/hab·dia (padrão)` },
             { ref: 'a identificar', texto: 'Composição: rejeitos/orgânicos e recicláveis', regra: 'RESIDUOS.padroes',
               valor: () => `${regraEm('RESIDUOS.padroes')['inp-res-pct-org']}% / ${100 - regraEm('RESIDUOS.padroes')['inp-res-pct-org']}% (padrão)` },

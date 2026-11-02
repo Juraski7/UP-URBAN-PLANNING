@@ -78,6 +78,9 @@ const espera = setInterval(async () => {
         ok($('res-desenho').querySelectorAll('svg text').length > 10 && /MODELO 3/.test($('res-desenho').textContent) && /C = 2,00/.test($('res-desenho').textContent), 'abrigo: esboço do modelo 3 com C = 2,00');
         ['org-larg', 'org-comp', 'rec-larg', 'rec-comp'].forEach(k => { $('inp-res-' + k).value = ''; }); $('inp-res-modelo').value = '2';
         pop.value = ''; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
+        $('inp-res-q1').value = '2'; $('inp-res-q3').value = '1'; calcularTudo();         // 2 × (1+1) + 1 × (3+1) = 8 hab.
+        ok($('inp-res-moradores').value === '8' && $('calc-res-uhs-tipos').textContent === '3 UHs', 'abrigo: população por tipologia (2 de 1 quarto + 1 de 3 quartos = 8 hab.)');
+        $('inp-res-q1').value = ''; $('inp-res-q3').value = ''; calcularTudo();
         openTab('tab-basico'); await dorme(100);
         ok(JSON.stringify([lerCoordenadas('748523,10 7733451,20'), lerCoordenadas('748523.1,7733451.2'), lerCoordenadas('1	748523,10	7733451,20')]) ===
            JSON.stringify([{ e: 748523.1, n: 7733451.2 }, { e: 748523.1, n: 7733451.2 }, { e: 1, n: 748523.1 }]), 'leitura UTM');
