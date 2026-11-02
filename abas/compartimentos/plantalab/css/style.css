@@ -174,3 +174,6 @@ input.bad{border-color:#d6336c!important;background:#fff0f4}
 /* alça entre o desenho e o painel: arrastar alarga/estreita o painel (js/main.js) */
 #sideGrip{width:6px;flex:none;cursor:col-resize;background:var(--line);touch-action:none;transition:background-color .15s}
 #sideGrip:hover,#sideGrip.on{background:var(--accent)}
+/* modo simples (moldura do abrigo de resíduos no UP, ponte.js): sem arquivo, projeto, organizar, tipologias, 3D e navegador */
+body.simples #bFile,body.simples #projName,body.simples #saveSt,body.simples #bNav,body.simples #bOrg,body.simples #bTypo,body.simples #b3d,body.simples #nav,body.simples #north{display:none!important}
+body.simples #side p.small{margin:6px 0}

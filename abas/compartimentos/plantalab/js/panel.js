@@ -2,6 +2,7 @@
 // ================= side panel =================
 function renderSide(){
   const s=$('side');
+  if(typeof SIMPLES!=='undefined'&&SIMPLES&&!sel){ s.innerHTML=AJUDA_SIMPLES; return; }   // moldura do abrigo (ponte.js)
   if(sel&&sel.kind==='rooms'){ const rs=sel.ids.map(room).filter(Boolean), A=roomsArea(sel.ids);
     const inU=rs.filter(r=>unitOf(r.id)), us=[...new Set(inU.map(r=>unitOf(r.id)))], common=rs.filter(r=>!unitOf(r.id)).map(r=>r.id);
     s.innerHTML=`<h3>${rs.length} cômodos selecionados</h3>
