@@ -375,22 +375,22 @@ TELA('empreendimento', `
                             <button type="button" id="btn-res-params" class="btn-engrenagem no-print" aria-expanded="false" aria-controls="res-params" title="Parâmetros do dimensionamento (dormitórios, geração, composição, massas específicas e coletas)"><i class="fa-solid fa-gear"></i></button>
                             <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th>
                         <th class="p-2 text-center">EXIGIDA (PISO)</th>
-                        <th class="p-2 text-center">PROJETO: LARG. × COMPR. (M)</th>
+                        <th class="p-2 text-center">PROJETO: C × L (M)</th>
                         <th class="p-2 text-center">SITUAÇÃO</th>
                     </tr></thead>
                     <tbody>
                         <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ 1,20 m)</span>
                             <span class="res-da-planta no-print" data-res-planta="org" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-org-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-org-cmin"></div></td>
-                            <td class="p-1.5"><div class="res-dims"><input type="number" id="inp-res-org-larg" step="0.05" min="0" class="input-yellow" title="Largura (frente, no alinhamento)" placeholder="largura">
-                                <span>×</span><input type="number" id="inp-res-org-comp" step="0.05" min="0" class="input-yellow" title="Comprimento (profundidade a partir da porta)" placeholder="compr."></div>
+                            <td class="p-1.5"><div class="res-dims"><input type="number" id="inp-res-org-larg" step="0.05" min="0" class="input-yellow" title="C: frente, ao longo da calçada" placeholder="C">
+                                <span>×</span><input type="number" id="inp-res-org-comp" step="0.05" min="0" class="input-yellow" title="L: profundidade, a partir da calçada" placeholder="L"></div>
                                 <div class="text-[10px] text-center text-slate-600" id="calc-res-org-area"></div><input type="hidden" id="inp-res-org-proj"></td>
                             <td class="p-2 text-center"><span id="st-res-org" class="status-badge-fixed"></span></td></tr>
                         <tr><td class="p-2 font-bold">RECICLÁVEIS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-rec-vol">0 L</b> ÷ 1,20 m)</span>
                             <span class="res-da-planta no-print" data-res-planta="rec" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-rec-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-rec-cmin"></div></td>
-                            <td class="p-1.5"><div class="res-dims"><input type="number" id="inp-res-rec-larg" step="0.05" min="0" class="input-yellow" title="Largura (frente, no alinhamento)" placeholder="largura">
-                                <span>×</span><input type="number" id="inp-res-rec-comp" step="0.05" min="0" class="input-yellow" title="Comprimento (profundidade a partir da porta)" placeholder="compr."></div>
+                            <td class="p-1.5"><div class="res-dims"><input type="number" id="inp-res-rec-larg" step="0.05" min="0" class="input-yellow" title="C: frente, ao longo da calçada" placeholder="C">
+                                <span>×</span><input type="number" id="inp-res-rec-comp" step="0.05" min="0" class="input-yellow" title="L: profundidade, a partir da calçada" placeholder="L"></div>
                                 <div class="text-[10px] text-center text-slate-600" id="calc-res-rec-area"></div><input type="hidden" id="inp-res-rec-proj"></td>
                             <td class="p-2 text-center"><span id="st-res-rec" class="status-badge-fixed"></span></td></tr>
                         <tr><td class="p-2 font-semibold">VENTILAÇÃO MÍNIMA <span class="text-[10px] font-normal text-slate-500">(abertura telada: 1/20 do piso, mín. 0,20 m²)</span></td><td class="p-2 text-center font-bold" id="calc-res-vent">0,20 m²</td><td colspan="2" class="p-2 text-center text-slate-500 text-[11px]">conferir no projeto</td></tr>
@@ -418,8 +418,9 @@ TELA('empreendimento', `
                         <tr><td class="p-2 font-semibold">MASSA ESPECÍFICA - RECICLÁVEIS (KG/M³)</td><td class="p-1.5"><input type="number" id="inp-res-rr" step="1" min="1" class="input-yellow"></td></tr>
                         <tr><td class="p-2 font-semibold">COLETA - REJEITOS / ORGÂNICOS</td><td class="p-1.5"><div data-select="inp-res-dias-org" data-default="3"></div></td></tr>
                         <tr><td class="p-2 font-semibold">COLETA - RECICLÁVEIS</td><td class="p-1.5"><div data-select="inp-res-dias-rec" data-default="7"></div></td></tr>
-                        <tr><td class="p-2 font-semibold">ALTURA ÚTIL DE EMPILHAMENTO</td><td class="p-2 text-center">1,20 m</td></tr>
-                        <tr><td class="p-2 font-semibold">PÉ-DIREITO DO ABRIGO (M) <span class="text-[10px] font-normal text-slate-500">(para o corte)</span></td><td class="p-1.5"><input type="number" id="inp-res-pd" step="0.05" min="0" class="input-yellow"></td></tr>
+                        <tr><td class="p-2 font-semibold">MODELO DO ABRIGO <span class="text-[10px] font-normal text-slate-500">(Anexo II do TR)</span></td><td class="p-1.5"><div data-select="inp-res-modelo" data-default="2"></div></td></tr>
+                        <tr><td class="p-2 font-semibold">ALTURA ÚTIL</td><td class="p-2 text-center">1,20 m</td></tr>
+                        <tr><td class="p-2 font-semibold">ALTURA DO COMPARTIMENTO - H (M) <span class="text-[10px] font-normal text-slate-500">(para o corte)</span></td><td class="p-1.5"><input type="number" id="inp-res-pd" step="0.05" min="0" class="input-yellow"></td></tr>
                     </tbody>
                 </table>
                 <details class="res-requisitos">

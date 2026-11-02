@@ -68,6 +68,10 @@ const espera = setInterval(async () => {
         ok($('calc-res-org-exig').textContent === '2,91 m²' && $('calc-res-rec-exig').textContent === '11,45 m²' && $('calc-res-org-vol').textContent === '3.491 L',
             'abrigo de resíduos (TR S1002): ' + $('calc-res-org-exig').textContent + ' + ' + $('calc-res-rec-exig').textContent);
         ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
+        $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; $('inp-res-modelo').value = '3'; calcularTudo();
+        ok($('inp-res-org-proj').value === '3' && $('inp-res-rec-proj').value === '12' && /3,00 m²/.test($('calc-res-org-area').textContent), 'abrigo: C × L = 3,00 m² e 12,00 m²');
+        ok($('res-desenho').querySelectorAll('svg text').length > 10 && /MODELO 3/.test($('res-desenho').textContent) && /C = 2,00/.test($('res-desenho').textContent), 'abrigo: esboço do modelo 3 com C = 2,00');
+        ['org-larg', 'org-comp', 'rec-larg', 'rec-comp'].forEach(k => { $('inp-res-' + k).value = ''; }); $('inp-res-modelo').value = '2';
         pop.value = ''; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         openTab('tab-basico'); await dorme(100);
         ok(JSON.stringify([lerCoordenadas('748523,10 7733451,20'), lerCoordenadas('748523.1,7733451.2'), lerCoordenadas('1	748523,10	7733451,20')]) ===
@@ -106,6 +110,13 @@ const espera = setInterval(async () => {
         pw.centerOpening(jan); pw.render();
         ok(centrada && grudou && longe, 'janela: centralizar e ímã no centro');
         const daPlanta = () => comodos.filter(c => c.planta);
+        // cômodo "Abrigo de Resíduos - Orgânicos" na planta: medidas para o Empreendimento, fora do Código de Obras
+        pw.eval("S.rooms.push({id:'abrigo-t',name:'Abrigo de Resíduos - Orgânicos',pts:[{x:8,y:0},{x:9.35,y:0},{x:9.35,y:1.65},{x:8,y:1.65}],floor:'liso',h:2.2}); render()");
+        await dorme(1000); calcularTudo();
+        ok(!comodos.some(c => /ABRIGO/.test(c.nome)) && $('inp-res-org-larg').value === '1.2' && $('inp-res-org-comp').value === '1.5' && $('inp-res-org-larg').readOnly,
+            'abrigo desenhado na planta: C × L = ' + $('inp-res-org-larg').value + ' × ' + $('inp-res-org-comp').value + ' no Empreendimento');
+        pw.eval("S.rooms=S.rooms.filter(r=>r.id!=='abrigo-t'); render()"); await dorme(1000); calcularTudo();
+        ok(!$('inp-abrigo-planta').value && !$('inp-res-org-larg').readOnly, 'abrigo apagado da planta: campos voltam a ser digitados');
         ok(daPlanta().length === 6, 'planta → compartimentos=' + daPlanta().length);
         const wc = daPlanta().find(c => c.nome === 'BANHEIRO'), q1 = daPlanta().find(c => c.nome === 'QUARTO 1');
         ok(wc && /BANHEIROS/.test(chave(wc.classe)) && q1 && q1.perm === 'prolongada', 'classificação sugerida pelo nome');
@@ -137,8 +148,8 @@ const espera = setInterval(async () => {
         coPerm.value = 'transitoria'; coPerm.dispatchEvent(new Event('change')); await dorme(300);
         ok(QC().perm === 'transitoria' && QC().classe === '' && !pw.document.getElementById('coClasse').disabled, 'permanência escolhida no painel chega ao UP');
         const vent = pw.document.querySelector('#side [data-vent="0"]');
-        vent.value = '0,40'; vent.dispatchEvent(new Event('change')); await dorme(1000);
-        ok(QC().aberturas[0].vent === '0,40' && janQ1.vent === '0,40', 'área ventilada digitada no bloco do cômodo vai para a janela');
+        vent.value = '0,40'; vent.dispatchEvent(new Event('change')); await dorme(2500);
+        ok(QC().aberturas[0].vent === '0,40' && janQ1.vent === '0,40', 'área ventilada digitada no bloco do cômodo vai para a janela (UP=' + QC().aberturas[0].vent + ', janela=' + janQ1.vent + ', na planta=' + PS().openings.find(o => o.id === janQ1.id).vent + ')');
         ok(pendenciasComodos().some(p => p.inp === 'co-linha-1'), 'pendência leva à linha do quadro');
         const projPlanta = JSON.stringify(montarProjeto());
         pw.eval('loadProject(emptyProject())'); await dorme(1000);

@@ -73,18 +73,21 @@
 .res-desenho:empty { display: none; }
 .res-desenho { border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
 .res-svg { display: block; width: 100%; max-width: 980px; height: auto; margin: 0 auto; font-family: Inter, sans-serif; }
-.res-parede { fill: #2A2F36; }
+.res-parede { fill: #4B4F55; }
+.res-miolo { fill: #fff; }
 .res-arco { fill: none; stroke: #94A3B8; stroke-width: 1; }
-.res-folha { stroke: #2A2F36; stroke-width: 2; }
-.res-ralo { fill: #2563EB; }
-.res-vent { stroke: #fff; stroke-width: 3; stroke-dasharray: 5 3; }
-.res-alin { stroke: #DC2626; stroke-width: 1.5; stroke-dasharray: 10 4 2 4; }
-.res-corte { fill: #F8FAFC; stroke: #2A2F36; stroke-width: 4; }
-.res-util { stroke: #16A34A; stroke-width: 1.5; stroke-dasharray: 6 4; }
-.res-cai { stroke: #2563EB; stroke-width: 1.5; fill: none; }
-.res-t { font-size: 11px; font-weight: 800; fill: #1E293B; }
-.res-t2 { font-size: 10px; fill: #475569; }
-.res-t3 { font-size: 10px; font-weight: 700; fill: #DC2626; letter-spacing: .05em; }
-.res-tit { font-size: 12px; font-weight: 800; fill: #1B2E24; letter-spacing: .08em; }
+.res-folha { stroke: #64748B; stroke-width: 1.5; }
+.res-alin { stroke: #94A3B8; stroke-width: 1; }
+.res-aa { stroke: #2563EB; stroke-width: 1; stroke-dasharray: 8 3 2 3; }
+.res-cota { stroke: #DC2626; stroke-width: 1; }
+.res-piso { fill: #E7E5E4; stroke: #A8A29E; stroke-width: 1; }
+.res-util-h { fill: url(#res-hachura); stroke: none; }
+.res-tampa { fill: #1E293B; }
+.res-porta-c { stroke: #64748B; stroke-width: 2; }
+.res-t { font-size: 10px; font-weight: 800; fill: #1E293B; }
+.res-t2 { font-size: 10px; fill: #334155; }
+.res-tc { font-size: 10px; font-weight: 700; fill: #B91C1C; }
+.res-t3 { font-size: 10px; font-weight: 700; fill: #475569; letter-spacing: .08em; }
+.res-tit { font-size: 11px; font-weight: 800; fill: #1B2E24; letter-spacing: .04em; }
 .res-desenho-nota { font-size: 10px; color: #64748B; text-align: center; }
 .res-dica { font-size: 10.5px; color: #64748B; margin-top: 4px; }
