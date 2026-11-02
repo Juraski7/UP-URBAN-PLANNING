@@ -15,7 +15,7 @@ let _enviado = '';
 
 // ---- modo simples (moldura do abrigo de resíduos): só cômodo, porta e janela ----
 const SIMPLES = INST === 'abrigo';
-const FERRAMENTAS_SIMPLES = ['select', 'rect', 'door', 'window'];
+const FERRAMENTAS_SIMPLES = ['select', 'rect', 'poly', 'door', 'window'];
 if (SIMPLES) {
   for (let i = TOOLS.length - 1; i >= 0; i--) if (TOOLS[i].id && !FERRAMENTAS_SIMPLES.includes(TOOLS[i].id)) TOOLS.splice(i, 1);
   for (let i = TOOLS.length - 1; i > 0; i--) if (TOOLS[i].sep && (TOOLS[i - 1].sep || i === TOOLS.length - 1)) TOOLS.splice(i, 1);   // sem separadores sobrando
@@ -24,7 +24,7 @@ if (SIMPLES) {
   setTool = id => { if (TOOLS.some(o => o.id === id)) setToolCompleto(id); };      // atalhos das ferramentas escondidas não fazem nada
 }
 const AJUDA_SIMPLES = `<h3>Abrigo de resíduos</h3>
-  <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste. O nome com "Recicláveis" é o de recicláveis; os demais, rejeitos/orgânicos.</p>
+  <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). O nome com "Recicláveis" é o de recicláveis; os demais, rejeitos/orgânicos.</p>
   <p class="small"><b>Medidas:</b> arraste as paredes ou clique numa cota para digitar.</p>
   <p class="small"><b>Porta:</b> clique perto da parede; selecionada, as 4 bolinhas trocam o lado de abertura.</p>
   <p class="small"><b>Janela:</b> é a abertura telada de ventilação (largura × altura).</p>

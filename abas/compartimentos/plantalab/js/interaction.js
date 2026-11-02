@@ -112,6 +112,8 @@ svg.addEventListener('pointerup',e=>{
 function renderAll(){ renderRooms(); renderOpenings(); renderText(); }
 svg.addEventListener('contextmenu',e=>e.preventDefault());
 svg.addEventListener('dblclick',e=>{ if(tool==='poly'&&draft){ draft.pts.pop(); closeDraft(); } });
+// botão do meio (roda): só move o desenho; sem isso o navegador liga a rolagem automática, que dentro do UP rola a página inteira
+document.addEventListener('mousedown',e=>{ if(e.button===1) e.preventDefault(); });
 svg.addEventListener('wheel',e=>{ e.preventDefault(); const b=svg.getBoundingClientRect(); zoomAt(e.clientX-b.left,e.clientY-b.top,e.deltaY<0?1.12:1/1.12); },{passive:false});
 function zoomAt(mx,my,f){ const nz=Math.min(6,Math.max(.15,view.z*f)); view.x=mx-(mx-view.x)*nz/view.z; view.y=my-(my-view.y)*nz/view.z; view.z=nz; applyView(); renderOverlay(); updateStatus(); }
 function fit(){ const pts=S.rooms.flatMap(r=>r.pts); if(!pts.length){view={x:80,y:60,z:1};applyView();render();return;}

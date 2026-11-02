@@ -372,6 +372,7 @@ TELA('empreendimento', `
                     <colgroup><col class="w-[42%]"><col class="w-[20%]"><col class="w-[20%]"><col class="w-[18%]"></colgroup>
                     <thead><tr class="bg-[#1B2E24] text-white font-bold uppercase">
                         <th class="p-2 text-left"><span class="inline-flex items-center gap-2">ABRIGO DE RESÍDUOS SÓLIDOS
+                            <button type="button" id="btn-res-planta" class="btn-engrenagem no-print" aria-pressed="true" title="Mostrar / ocultar o desenho do abrigo (PlantaLab)"><i class="fa-solid fa-compass-drafting"></i></button>
                             <button type="button" id="btn-res-params" class="btn-engrenagem no-print" aria-expanded="false" aria-controls="res-params" title="Parâmetros do dimensionamento (dormitórios, geração, composição, massas específicas e coletas)"><i class="fa-solid fa-gear"></i></button>
                             <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th>
                         <th class="p-2 text-center">EXIGIDA (PISO)</th>

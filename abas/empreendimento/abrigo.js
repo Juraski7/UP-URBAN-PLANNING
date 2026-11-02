@@ -4,7 +4,8 @@
      porta de 0,70 m abrindo para fora; mudar as medidas redesenha. Campo vazio: a medida sugerida (em cinza no campo:
      orgânicos C = 1,50 m e L pela área exigida; recicláveis com o mesmo L), que só serve ao desenho e não entra na análise.
    • Desenhado (o usuário mexeu no editor): C (largura, na horizontal) e L (profundidade, na vertical) de cada compartimento
-     e a ventilação (soma das janelas: largura × altura) vêm do desenho e os campos ficam só leitura. "Voltar às medidas
+     e a ventilação (soma das janelas: largura × altura) vêm do desenho e os campos ficam só leitura. Compartimento em
+     polígono: C e L são os do retângulo que o envolve e a área é a do polígono. "Voltar às medidas
      digitadas" apaga o desenho.
    • A planta desenhada vai para o relatório (svg da moldura) e os cortes AA são gerados (desenhoAbrigo, empreendimento.js).
    Projeto: inp-abrigo-desenho (projeto da planta) e inp-abrigo-medidas ({ org: { C, L, vent, nome }, rec: ... }). */
@@ -46,7 +47,7 @@ function guardarMedidasAbrigo(lista) {
         const k = /RECICL/.test(chave(r.nome)) ? 'rec' : 'org';
         if (m[k]) return;
         const vent = r.aberturas.reduce((s, a) => s + a.larg * a.alt, 0);
-        m[k] = { C: r.w, L: r.h, vent: vent > 0 ? Math.round(vent * 100) / 100 : null, nome: r.nome };
+        m[k] = { C: r.w, L: r.h, area: r.retangulo ? null : r.area, vent: vent > 0 ? Math.round(vent * 100) / 100 : null, nome: r.nome };   // polígono: a área é a dele
     });
     $('inp-abrigo-medidas').value = JSON.stringify(m);
 }
@@ -74,3 +75,12 @@ window.addEventListener('message', e => {
     if (d.tipo === 'svg') html('res-planta-abrigo', abrigoDesenhado() ? d.svg : '');
 });
 document.addEventListener('click', e => { if (e.target.closest('#btn-abrigo-voltar')) voltarAsMedidasDigitadas(); });
+/* Ícone de planta (ao lado da engrenagem): mostra / oculta o editor; a escolha fica neste navegador */
+function mostrarEditorAbrigo(mostrar) {
+    document.querySelector('.res-editor').hidden = !mostrar;
+    $('btn-res-planta').setAttribute('aria-pressed', String(mostrar));
+    try { localStorage.setItem('up-abrigo-editor', mostrar ? '1' : '0'); } catch (e) {}
+    if (mostrar) avisarAbrigo({ tipo: 'enquadrar' });
+}
+document.addEventListener('click', e => { if (e.target.closest('#btn-res-planta')) mostrarEditorAbrigo(document.querySelector('.res-editor').hidden); });
+(() => { let v = '1'; try { v = localStorage.getItem('up-abrigo-editor') ?? '1'; } catch (e) {} mostrarEditorAbrigo(v === '1'); })();

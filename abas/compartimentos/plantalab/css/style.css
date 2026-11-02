@@ -177,3 +177,6 @@ input.bad{border-color:#d6336c!important;background:#fff0f4}
 /* modo simples (moldura do abrigo de resíduos no UP, ponte.js): sem arquivo, projeto, organizar, tipologias, 3D e navegador */
 body.simples #bFile,body.simples #projName,body.simples #saveSt,body.simples #bNav,body.simples #bOrg,body.simples #bTypo,body.simples #b3d,body.simples #nav,body.simples #north{display:none!important}
 body.simples #side p.small{margin:6px 0}
+#sideGrip{position:relative}
+#sideToggle{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:18px;height:36px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--muted);font-size:16px;line-height:1;cursor:pointer;z-index:2;padding:0}
+#sideToggle:hover{color:var(--accent);border-color:var(--accent)}

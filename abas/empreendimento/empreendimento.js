@@ -171,7 +171,8 @@ function desenhoAbrigo(o, r, info) {
         co += t(cx0 + E * esc + Lc * 0.6, cy(chao + util) + 13, 'Área útil', 'res-t2');
         co += t(cx0 + Lc / 2, base + 24, M.soleira ? 'LOTE  ←  →  CALÇADA' : 'CALÇADA  →', 'res-t3');
         co += t(cx0 + Lc / 2 + E * esc, 36, 'CORTE AA', 'res-t3');
-        svg += t(x0 - 10, 18, nome, 'res-tit', 'start') + (info.soCortes ? '' : t(x0, 36, 'PLANTA', 'res-t3', 'start') + pl) + co;
+        const xTit = info.soCortes ? cx0 + E * esc + Lc / 2 : x0 + W / 2;          // título centrado na planta (sem planta: no corte)
+        svg += t(xTit, 18, nome, 'res-tit') + (info.soCortes ? '' : t(x0 + W / 2, 36, 'PLANTA', 'res-t3') + pl) + co;
         x = cx0 + Lc + 2 * E * esc + 70;
     });
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} ${alturaSvg}" style="max-width:${Math.round(x * 1.3)}px" class="res-svg" role="img" aria-label="Esboço do abrigo de resíduos em planta e corte"><defs><pattern id="res-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F1F5F9"/><line x1="0" y1="0" x2="0" y2="7" stroke="#94A3B8" stroke-width="1.2"/></pattern></defs>${svg}</svg>
@@ -392,9 +393,9 @@ function calcularEmpreendimento(ctx) {
         if (ventDesenho) ve.value = String(ventDesenho);
         ve.readOnly = !!ventDesenho;
         ve.title = ventDesenho ? 'Soma das janelas (largura × altura) do desenho do abrigo' : 'Área da abertura telada projetada (m²)';
-        const C = num(`inp-res-${k}-larg`), L = num(`inp-res-${k}-comp`), area = C * L;      // C: frente (calçada) • L: profundidade
+        const C = num(`inp-res-${k}-larg`), L = num(`inp-res-${k}-comp`), area = de && de.area > 0 ? de.area : C * L;   // C: frente • L: profundidade (polígono: área dele)
         $(`inp-res-${k}-proj`).value = area ? String(Math.round(area * 10000) / 10000) : '';
-        txt(`calc-res-${k}-area`, `${fmt(area)} m²` + (area ? ` • ${fmt(area * util * 1000, 0)} L` : ''));
+        txt(`calc-res-${k}-area`, `${fmt(area)} m²` + (area ? ` • ${fmt(area * util * 1000, 0)} L` : '') + (de && de.area > 0 ? ' (polígono)' : ''));
         txt(`calc-res-${k}-cmin`, C > 0 && !semRes ? `com C = ${fmt(C)} m: L mín. ${fmt(Math.ceil(c.area / C * 100) / 100)} m` : '');
         document.querySelector(`[data-res-planta="${k}"]`).hidden = !pl;
         return { L, C, area, planta: pl && pl.nome };
