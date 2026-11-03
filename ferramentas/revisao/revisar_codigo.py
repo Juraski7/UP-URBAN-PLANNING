@@ -10,7 +10,7 @@ import re, subprocess, sys, collections, os
 sys.stdout.reconfigure(encoding='utf-8')
 os.chdir(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 arqs = [f for f in subprocess.check_output(['git', 'ls-files'], text=True).split('\n')
-        if f and not f.startswith('_apoio/') and '/lib/' not in f and f.endswith(('.js', '.html', '.css'))]   # lib/: bibliotecas de terceiros
+        if f and not f.startswith(('_apoio/', 'camadas/', 'dados/')) and '/lib/' not in f and f.endswith(('.js', '.html', '.css'))]   # lib/: de terceiros; camadas/ e dados/: gerados
 txt = {f: open(f, encoding='utf-8').read() for f in arqs}
 js = {f: t for f, t in txt.items() if f.endswith(('.js', '.html'))}
 tudo = '\n'.join(js.values())

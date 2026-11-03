@@ -38,6 +38,19 @@ const espera = setInterval(async () => {
         alternarVisivel(t3);
         ok(!t3.visivel, 't3 oculto');
         ok($('inp-area-lote').value === MASKS.area(loteUniao.area), 'ÁREA DO LOTE=' + $('inp-area-lote').value);
+        // camadas da cidade (camadas.js): árvore do QGIS, camada inteira e em ladrilhos; quadro INSERÇÃO DO IMÓVEL pelo lote em análise
+        for (let i = 0; i < 40 && insercao.estado !== 'pronto'; i++) await dorme(150);
+        const linhasIns = [...document.querySelectorAll('#tb-insercao tr')];
+        ok(insercao.estado === 'pronto' && linhasIns.length === camadasDoQuadro().length && /MACROZONA SEDE/.test($('tb-insercao').textContent),
+            'inserção do imóvel: ' + linhasIns.length + ' camadas, ' + document.querySelectorAll('#tb-insercao tr.ins-sim').length + ' com o lote (' + insercao.estado + ')');
+        const grupos = CAMADAS_ARVORE.filter(g => g.grupo).map(g => g.grupo);
+        ok(['LIMITES', 'LOUOS + PLANO DIRETOR', 'MOBILIDADE', 'EQUIPAMENTOS', 'SANEAMENTO'].every(g => grupos.includes(g)) && document.querySelectorAll('#camadas-painel input[data-camada]').length === listaCamadas().length,
+            'árvore de camadas do QGIS: ' + grupos.join(', ') + ' (' + listaCamadas().length + ' camadas)');
+        ligarCamada('LIM_BAIRROS', true); ligarCamada('LIM_LOTES', true); ligarCamada('EQP_SAUDE', true);
+        for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
+        ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && /Bairros/.test($('map-caption').textContent),
+            'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[1].getLayers().length);
+        ['LIM_BAIRROS', 'LIM_LOTES', 'EQP_SAUDE'].forEach(ch => ligarCamada(ch, false));
         // 4) visualizador e volta
         openTab('tab-visualizador'); await dorme(150);
         ok($('bloco-mapa').parentNode.id === 'lugar-mapa-visualizador', 'mapa no visualizador');

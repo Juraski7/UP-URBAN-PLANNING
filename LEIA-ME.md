@@ -11,6 +11,7 @@ leis/<cidade>/             a lei da cidade
     regras.js                números e regras da lei que não estão nas tabelas
     informacoes.js           textos das janelas de informação (botão "i")
 dados/<cidade>/            tabelas da planilha da cidade, um .js por aba (GERADOS: não editar à mão)
+camadas/<cidade>/          camadas do mapa (shapefiles da cidade em GeoJSON, com a simbologia do QGIS) (GERADAS)
 abas/<aba>/                uma pasta por aba
     aba.js                   cadastro: nome, ícone, ordem de cálculo, arquivos da aba
     tela.js                  o HTML da aba
@@ -18,6 +19,7 @@ abas/<aba>/                uma pasta por aba
     *.js                     o código da aba
 css/base.css, css/print.css   estilos comuns e de impressão
 ferramentas/gerar_dados.py    planilha → dados/<cidade>/ (rodar só quando a planilha mudar)
+ferramentas/gerar_camadas.py  projeto QGIS + shapefiles + .sld → camadas/<cidade>/ (rodar quando a base GEO mudar)
 ferramentas/revisao/          revisão do código (revisar_codigo.py) e teste geral no Edge (rodar_teste.py)
 CLAUDE.md                     instruções para o Claude: versionar e revisão de encerramento do dia
 ```
@@ -28,6 +30,15 @@ Edite `cliente/cliente.js`: `abas` lista as abas que ele recebe, na ordem da tel
 A aba `visualizador` mostra o mapa do Imóvel em tela grande: é o mesmo mapa (ele muda de aba), então o que se faz numa aparece na outra.
 A aba `compartimentos` traz o editor de plantas PlantaLab (`abas/compartimentos/plantalab/`, cópia de `_WOCA/plantalab` com a ponte `js/ponte.js`): os cômodos desenhados viram os compartimentos verificados no Código de Obras.
 A aba `implantacao` (estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
+
+## Camadas do mapa (Imóvel e Visualizador)
+`python ferramentas/gerar_camadas.py` lê o projeto QGIS `J:\JSK\GEO\JSK\MS_CGR\_CAMPO_GRANDE.qgz` (grupos, ordem, nomes e
+opacidade das camadas) e a simbologia do `.sld` de cada shapefile, e grava `camadas/campo_grande/`. Camada nova no QGIS: salve o
+projeto, exporte o `.sld` e rode o gerador. As camadas grandes (lotes, imóveis, curvas de nível, logradouros, redes) viram
+ladrilhos em `camadas/<cidade>/ladrilhos/` (~500 MB): o mapa só baixa os da área visível, a partir de um zoom. Eles ficam
+FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reaproveitados, `--tudo` refaz todos).
+No mapa, o botão CAMADAS abre a árvore. O quadro INSERÇÃO DO IMÓVEL (aba Imóvel) cruza o lote em análise com as camadas do
+grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador).
 
 ## Normas usadas: revisar e atualizar
 `leis/<cidade>/normas.js` lista cada norma usada (PDDUA, LOUOS, Código de Obras, TR S1002, AGETRAN, NBR 9050 e os parâmetros
@@ -97,5 +108,5 @@ python ferramentas/revisao/rodar_teste.py C:/Temp/teste_up         # teste geral
 ```
 
 ## Publicar (GitHub Pages)
-Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `abas`, `css` e `img`.
+Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `camadas` (com os ladrilhos), `abas`, `css` e `img`.
 `_apoio` e `ferramentas` não são usadas pelo site. `VALIDADOR_R08.html` só redireciona para `index.html` (links antigos continuam funcionando).

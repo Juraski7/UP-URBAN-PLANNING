@@ -131,6 +131,7 @@ function recompor({ salvo = null, anteriores = [] } = {}) {
     terrenos.forEach(pintarTerreno);
     pintarUniao();
     renderTerrenos();
+    observarTerreno();                                           // quadro INSERÇÃO DO IMÓVEL (camadas.js)
 }
 
 /* Depois de mudar a composição: ÁREA DO LOTE acompanha (pergunta se tinha outro valor digitado), aviso e recálculo */

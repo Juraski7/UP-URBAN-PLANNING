@@ -13,3 +13,6 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .vscode/
+
+# Ladrilhos das camadas grandes (lotes, imóveis, curvas de nível, redes): ~500 MB, refeitos por ferramentas/gerar_camadas.py
+camadas/*/ladrilhos/

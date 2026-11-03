@@ -130,3 +130,29 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .campo-prefixo { display: flex; align-items: center; gap: 6px; }
 .campo-prefixo span { font-size: 10px; font-weight: 800; color: #334155; flex: none; }
 /* campo ainda sem conteúdo (ex.: REGIÃO URBANA) */
+
+/* CAMADAS da cidade (camadas.js): botão e árvore no canto do mapa; dados da feição no clique */
+.camadas-controle { background: #fff; font: 12px/1.3 Inter, sans-serif; }
+.camadas-botao { padding: 6px 10px; font-weight: 800; color: #1B2E24; font-size: 11px; }
+.camadas-botao:hover { background: #F1F5F9; }
+.camadas-painel { width: 330px; max-height: min(60vh, calc(var(--mapa-a, 480px) - 80px)); overflow: auto; padding: 4px 8px 8px; border-top: 1px solid #E2E8F0; }
+.camadas-linha { display: flex; align-items: center; gap: 2px; padding: 1px 0; }
+.camadas-linha label { display: flex; align-items: center; gap: 5px; cursor: pointer; flex: 1; min-width: 0; }
+.camadas-linha input { margin: 0; flex: none; }
+.camadas-seta { width: 14px; flex: none; cursor: pointer; color: #64748B; transition: transform .15s; text-align: center; }
+.camadas-filhos { display: none; padding-left: 14px; }
+.aberto > .camadas-filhos { display: block; }
+.aberto > .camadas-linha > .camadas-seta { transform: rotate(90deg); }
+.camadas-grupo > .camadas-linha b { font-weight: 800; color: #1B2E24; }
+.camadas-classes > div { display: flex; align-items: center; gap: 5px; padding: 1px 0 1px 20px; color: #475569; font-size: 11px; }
+.camadas-amostra { flex: none; }
+.camadas-estado { font-size: 10px; color: #EA580C; white-space: nowrap; }
+.camada-icone { background: none; border: none; }
+.camada-popup table { margin-top: 4px; border-collapse: collapse; font-size: 11px; }
+.camada-popup td { padding: 1px 6px 1px 0; vertical-align: top; }
+.camada-popup td:first-child { color: #64748B; font-weight: 600; white-space: nowrap; }
+@media print { .camadas-controle { display: none !important; } }
+/* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
+.ins-sim td { background: #FFFBEB; }
+.ins-sim td:first-child { color: #92400E; }
+.ins-parte { font-weight: 500; color: #475569; }

@@ -30,7 +30,8 @@ function preencherCabecalhoImpressao() {
     $('ph-projeto').textContent = val('inp-projeto');
     $('ph-inscricao').textContent = ($('inp-inscricao').value || '').trim() || '-';
     $('ph-endereco').textContent = val('inp-endereco');
-    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteUniao ? ' • Lote em análise em verde' : '');
+    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteUniao ? ' • Lote em análise em verde' : '')
+        + (CAMADAS_ARVORE.length && camadasLigadas().length ? ' • Camadas: ' + camadasLigadas().map(c => c.rotulo).join(', ') : '');
 }
 /* Enquadra a camada importada e os terrenos visíveis (inclusive os só desenhados ou por descrição) */
 function ajustarMapaImpressao() {
@@ -116,7 +117,7 @@ function levarMapaPara(idLugar) {
 }
 
 MODULO('imovel', {
-    pronto() { initMap(); initMedicao(); },
+    pronto() { initMap(); initMedicao(); initCamadas(); },
     aoAbrir() { levarMapaPara('lugar-mapa-imovel'); },
     carregarCampos: migrarCamposImovel,
     carregarProjeto: carregarMapaDoProjeto,
