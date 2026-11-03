@@ -6825,7 +6825,7 @@ CAMADAS_ARVORE = [
     "quadro": true
    },
    {
-    "grupo": "Zona Especial de Interesse Cultural - ZEIC",
+    "conjunto": "Zona Especial de Interesse Cultural - ZEIC",
     "itens": [
      {
       "chave": "PDDUA_ZONAS_ESPECIAIS_INTERESSE_CULTURAL_POLIGONO",
@@ -7653,9 +7653,9 @@ CAMADAS_ARVORE = [
           "t": "ponto",
           "forma": "circle",
           "preench": "#ffaa00",
-          "cor": "#232323",
-          "larg": 4.0,
-          "tam": 7.0
+          "cor": "#000000",
+          "larg": 1.5,
+          "tam": 14
          }
         ]
        }
@@ -8171,7 +8171,7 @@ CAMADAS_ARVORE = [
        {
         "t": "linha",
         "cor": "#808080",
-        "larg": 1.0
+        "larg": 2.5
        }
       ]
      }

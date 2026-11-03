@@ -55,6 +55,8 @@ LADRILHO_PADRAO = (0.02, 15)
 # CONJUNTOS: camadas que aparecem numa linha só da árvore (ligam juntas); os pontos ficam por cima no mapa
 CONJUNTOS = {'Transferência do Direito de Construir (Transferir)': ['CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO',
                                                                      'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS']}
+# subgrupos do QGIS que viram um conjunto (polígonos e pontos da mesma zona numa linha só)
+GRUPOS_CONJUNTO = {'Zona Especial de Interesse Cultural - ZEIC'}
 # nomes do QGIS que são só o nome do arquivo
 NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP_PRACAS': 'Praças', 'CGR_EQP_SAUDE': 'Saúde',
          'CGR_EQP_ACADEMIAS': 'Academias ao Ar Livre', 'CGR_EQP_ESCOLA_MUNICIPAL': 'Escolas Municipais',
@@ -257,7 +259,28 @@ SEM_SLD = {'CGR_LIM_ZONA_EXPANSAO_URBANA': [{'titulo': '', 'campo': None, 'valor
     {'t': 'area', 'preench': None, 'contorno': {'cor': '#ffff00', 'larg': 2}}]}]}
 
 
+# AJUSTES sobre o .sld, para enxergar melhor na tela (o QGIS fica como está)
+def _logradouros(regras):
+    for r in regras:
+        for s in r['simbolos']:
+            if s['t'] == 'linha':
+                s['larg'] = 2.5
+def _tdc_pontos(regras):                               # maior e com borda preta, como os pontos da ZEIC
+    for r in regras:
+        for s in r['simbolos']:
+            if s['t'] == 'ponto':
+                s.update({'tam': 14, 'cor': '#000000', 'larg': 1.5})
+AJUSTES_SIMBOLO = {'CGR_LIM_LOGRADOUROS': _logradouros, 'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS': _tdc_pontos}
+
+
 def regras_sld(arquivo):
+    regras = _ler_sld(arquivo)
+    if arquivo in AJUSTES_SIMBOLO:
+        AJUSTES_SIMBOLO[arquivo](regras)
+    return regras
+
+
+def _ler_sld(arquivo):
     """[{titulo, campo, valor, simbolos}] na ordem do SLD; campo/valor None = regra sem filtro (todas as feições)"""
     if arquivo in SEM_SLD:
         return SEM_SLD[arquivo]
@@ -392,7 +415,8 @@ def gerar_camada(item, no_quadro):
             p_ = pronta['ladrilhos']['passo']; ij = [tuple(map(int, s.split('_'))) for s in pronta['ladrilhos']['ids']]
             pronta['limites'] = [min(i for i, _ in ij) * p_ - 180, min(j for _, j in ij) * p_ - 90,
                                  (max(i for i, _ in ij) + 1) * p_ - 180, (max(j for _, j in ij) + 1) * p_ - 90]
-        return ficha({**pronta, 'rotulo': item['nome'], 'opacidade': item['opacidade']})
+        regras = [{'titulo': r['titulo'], 'simbolos': r['simbolos']} for r in regras_sld(arquivo)]
+        return ficha({**pronta, 'rotulo': item['nome'], 'opacidade': item['opacidade'], 'regras': regras})
     g = ler_shapefile(arquivo)
     regras = regras_sld(arquivo)
     colunas = {c.lower(): c for c in g.columns if c != 'geometry'}
@@ -506,7 +530,9 @@ def main():
         for it in itens:
             if 'grupo' in it:
                 filhos = montar(it['itens'], grupo_quadro or it['grupo'].upper().startswith('LOUOS'))
-                if filhos:
+                if filhos and it['grupo'] in GRUPOS_CONJUNTO and all('chave' in f for f in filhos):
+                    saida.append({'conjunto': it['grupo'], 'itens': sorted(filhos, key=lambda c: c['tipo'] == 'ponto')})
+                elif filhos:
                     saida.append({'grupo': it['grupo'], 'itens': filhos})
                 continue
             if not (ORIGEM / f"{it['arquivo']}.shp").exists():
