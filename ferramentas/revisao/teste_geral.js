@@ -72,6 +72,7 @@ const espera = setInterval(async () => {
         const pop = $('inp-res-moradores'); pop.value = '300'; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         ok($('calc-res-org-exig').textContent === '2,91 m²' && $('calc-res-rec-exig').textContent === '11,45 m²' && $('calc-res-org-vol').textContent === '3.491 L',
             'abrigo de resíduos (TR S1002): ' + $('calc-res-org-exig').textContent + ' + ' + $('calc-res-rec-exig').textContent);
+        ok(/Portas ventiladas/.test($('info-abrigo-aberturas').textContent) && document.querySelector('#row-abrigo-residuos [data-info="info-abrigo-aberturas"]'), 'abrigo: janela "i" das aberturas');
         ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
         $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; $('inp-res-modelo').value = '3'; calcularTudo();
         ok($('inp-res-org-proj').value === '3' && $('inp-res-rec-proj').value === '12' && /3,00 m²/.test($('calc-res-org-area').textContent), 'abrigo: C × L = 3,00 m² e 12,00 m²');
