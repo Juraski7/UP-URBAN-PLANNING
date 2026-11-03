@@ -62,6 +62,12 @@ const espera = setInterval(async () => {
             'lote do cadastro juntado ao lote em análise (' + tLote.nome + ', ' + emAnalise().length + ' em análise)');
         analisarLoteDoCadastro(lotes, fLote, true);
         ok(terrenos.length === nTer + 1, 'o mesmo lote do cadastro não entra duas vezes');
+        // lote já em análise: a ficha mostra Tirar; o × do LOTE EM ANÁLISE tira sem apagar
+        const fichaLote = fichaFeicao(lotes, fLote);
+        ok(fichaLote.querySelector('[data-acao=tirar]') && !fichaLote.querySelector('[data-acao=juntar]'), 'ficha do lote em análise: Juntar vira Tirar');
+        document.querySelector(`#lista-terrenos-total .lote-etiqueta[data-terreno="${tLote.id}"] button`).click();
+        ok(!tLote.analise && terrenos.includes(tLote) && emAnalise().length === 2, '× do LOTE EM ANÁLISE tira o terreno (continua na lista)');
+        alternarAnalise(tLote);
         alternarAnalise(tLote); terrenos.splice(terrenos.indexOf(tLote), 1); grupoTerrenos.removeLayer(tLote.layer); if (tLote.rotulo) rotulosTerrenos.removeLayer(tLote.rotulo); recompor(); renderTerrenos();
         // grupo como no QGIS: desligar tira do mapa sem desmarcar; religar traz de volta só as marcadas
         ligarGrupo('LIMITES', false);
@@ -131,6 +137,12 @@ const espera = setInterval(async () => {
         identSig = null; icone.fire('click', { latlng: icone.getLatLng() }); await dorme(50);
         ok(identSig && identSig.achados.some(a => a.c.chave === 'EQP_SAUDE'), 'clique no ícone da Saúde abre o Identificar: ' + (identSig ? identSig.achados.map(a => a.c.rotulo).join(', ') : 'não abriu'));
         ligarCamada('EQP_SAUDE', false);
+        // Juntar no visualizador fica no mapa (para juntar mais lotes); Analisar vai para a aba Imóvel
+        const fJuntar = camadasMapa.LIM_LOTES.passes[0].getLayers()[1].feature, nJ = terrenos.length;
+        analisarLoteDoCadastro(camadasMapa.LIM_LOTES.c, fJuntar, true); await dorme(50);
+        const tJ = terrenos[terrenos.length - 1];
+        ok(terrenos.length === nJ + 1 && tJ.analise && !$('tab-visualizador').classList.contains('hidden'), 'Juntar no visualizador continua no mapa');
+        alternarAnalise(tJ); terrenos.splice(terrenos.indexOf(tJ), 1); grupoTerrenos.removeLayer(tJ.layer); if (tJ.rotulo) rotulosTerrenos.removeLayer(tJ.rotulo); recompor(); renderTerrenos();
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
         openTab('tab-vagas'); await dorme(100);
         ok(!document.body.classList.contains('modo-sig'), 'sair do visualizador para outra aba desliga o modo SIG (a página rola)');

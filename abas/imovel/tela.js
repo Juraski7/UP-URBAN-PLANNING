@@ -71,7 +71,7 @@ TELA('imovel', `
                     <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
                         <div class="terrenos-titulo">
                             <span><i class="fa-solid fa-vector-square"></i> TERRENOS <span id="terrenos-qtd"></span></span>
-                            <span class="terrenos-dica"><i class="fa-solid fa-eye"></i> ver no mapa • <i class="fa-solid fa-star"></i> entra no LOTE EM ANÁLISE (vários = união; a área vai para ÁREA DO LOTE) • no mapa: Ctrl+clique soma</span>
+                            <span class="terrenos-dica"><i class="fa-solid fa-eye"></i> ver no mapa • <i class="fa-solid fa-star"></i> entra no LOTE EM ANÁLISE (vários = união; a área vai para ÁREA DO LOTE) • no mapa: Ctrl+clique soma • para tirar: <i class="fa-solid fa-xmark"></i> no LOTE EM ANÁLISE</span>
                             <span class="flex gap-1">
                                 <button type="button" data-acao="todos" class="cu-chip" title="Mostrar todos os terrenos no mapa"><i class="fa-solid fa-eye"></i> Mostrar todos</button>
                                 <button type="button" data-acao="so-analise" class="cu-chip" title="Ocultar os terrenos fora da análise"><i class="fa-solid fa-star"></i> Só a análise</button>

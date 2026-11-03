@@ -279,14 +279,17 @@ function fichaFeicao(c, f) {
         + `<div class="ficha-corpo">${corpo || '<p class="ficha-vazia">Sem atributos.</p>'}</div>`
         + `<div class="ficha-acoes">`
         + (CAMADAS_DE_LOTE.includes(c.chave) ? `<button type="button" class="principal" data-acao="so" title="Só este lote em análise, com os dados dele na ficha do imóvel"><i class="fa-solid fa-star"></i> Analisar</button>`
-            + `<button type="button" data-acao="juntar" title="Soma ao lote em análise (remembramento)"><i class="fa-solid fa-plus"></i> Juntar</button>` : '')
+            + (terrenoDoLote(f) && terrenoDoLote(f).analise
+                ? `<button type="button" data-acao="tirar" title="Tira este lote do lote em análise (o terreno continua na lista TERRENOS)"><i class="fa-solid fa-minus"></i> Tirar</button>`
+                : `<button type="button" data-acao="juntar" title="Soma ao lote em análise (remembramento) e continua no mapa"><i class="fa-solid fa-plus"></i> Juntar</button>`) : '')
         + (c.campos.includes('D_MEDIA') ? `<button type="button" class="principal" data-acao="largura"${valorDoCampo(c, f, 'D_MEDIA') ? '' : ' disabled title="Este trecho não tem largura no cadastro"'}>`
             + `<i class="fa-solid fa-arrows-left-right"></i> Usar como largura do viário</button>` : '')
         + `<button type="button" data-acao="zoom" title="Enquadrar no mapa"><i class="fa-solid fa-crosshairs"></i></button>`
         + `<button type="button" data-acao="copiar" title="Copiar os dados"><i class="fa-regular fa-copy"></i></button></div>`;
     el.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => {
         const acao = b.dataset.acao;
-        if (acao === 'so' || acao === 'juntar') return analisarLoteDoCadastro(c, f, acao === 'juntar');
+        if (acao === 'so' || acao === 'juntar') { analisarLoteDoCadastro(c, f, acao === 'juntar'); return acao === 'juntar' && el.replaceWith(fichaFeicao(c, f)); }   // a ficha à vista troca Juntar por Tirar
+        if (acao === 'tirar') { const t = terrenoDoLote(f); if (t && t.analise) alternarAnalise(t); map.closePopup(); return el.replaceWith(fichaFeicao(c, f)); }
         if (acao === 'zoom') return enquadrarFeicao(f);
         if (acao === 'largura') return usarLarguraDoViario(c, f);
         const texto = [c.rotulo + ' — ' + titulo, ...c.campos.map((_, i) => a[i] ? `${nome(i)}: ${formatarValor(a[i], formato(i))}` : '').filter(Boolean)].join('\n');
@@ -320,26 +323,26 @@ function copiarTexto(texto) {
 const CAMADAS_DE_LOTE = ['LIM_LOTES', 'LIM_IMOVEIS'];
 const valorDoCampo = (c, f, nome) => { const i = c.campos.indexOf(nome); return i < 0 ? '' : (f.properties.a || [])[i] || ''; };
 /* O lote clicado vira um terreno (origem "Cadastro") da tabela TERRENOS: só ele em análise, ou somado ao lote em análise.
-   Só ele: a ficha recebe proprietário, inscrição, endereço, quadra, lote, bairro e valor do imóvel (IPTU) do cadastro (os que ele tem) */
+   Juntar fica no mapa (para somar outros lotes); Analisar vai para a aba Imóvel e a ficha recebe proprietário, inscrição, endereço, quadra, lote, bairro e valor do imóvel (IPTU) do cadastro (os que ele tem) */
+const poligonoDoLote = f => L.polygon(L.GeoJSON.coordsToLatLngs(f.geometry.coordinates, f.geometry.type === 'MultiPolygon' ? 2 : 1));
+const formaDoTerreno = l => JSON.stringify(l.toGeoJSON().geometry.coordinates);       // 6 casas, como o projeto salva
+/* Terreno da lista que já é este lote do cadastro (mesma geometria) */
+const terrenoDoLote = f => { const forma = formaDoTerreno(poligonoDoLote(f)); return terrenos.find(x => x.origem === 'cadastro' && formaDoTerreno(x.layer) === forma); };
 function analisarLoteDoCadastro(c, f, juntar) {
     map.closePopup();
     const v = n => valorDoCampo(c, f, n), q = v('QUADRA'), l = v('LOTE');
     const nome = [q && 'QD ' + q, l && 'LT ' + l].filter(Boolean).join(' ');
-    const g = f.geometry, poligono = L.polygon(L.GeoJSON.coordsToLatLngs(g.coordinates, g.type === 'MultiPolygon' ? 2 : 1));
-    const forma = l => JSON.stringify(l.toGeoJSON().geometry.coordinates);           // 6 casas, como o projeto salva
-    let t = terrenos.find(x => x.origem === 'cadastro' && forma(x.layer) === forma(poligono));
+    let t = terrenoDoLote(f);
     if (!t) {
-        t = adicionarTerreno(poligono, 'cadastro', { nome: nome && !terrenos.some(x => x.nome === nome) ? nome : '', silencioso: true });
+        t = adicionarTerreno(poligonoDoLote(f), 'cadastro', { nome: nome && !terrenos.some(x => x.nome === nome) ? nome : '', silencioso: true });
         mapaVer++; verificarAlteracao();
     }
-    if (juntar) { if (!t.analise) alternarAnalise(t); }
-    else {
-        definirAnalise([t]);
-        const valorIptu = numeroDe(v('VR_AVAL'));
-        [['inp-proprietario', v('PROPRIETAR')], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))], ['inp-endereco', v('ENDERECO')],
-         ['inp-quadra', q], ['inp-lote', l], ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))],
-         ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu)]].filter(([, valor]) => valor).forEach(([id, valor]) => preencherCampo(id, valor, true));
-    }
+    if (juntar) { if (!t.analise) alternarAnalise(t); return; }                     // continua no mapa, para juntar mais lotes
+    definirAnalise([t]);
+    const valorIptu = numeroDe(v('VR_AVAL'));
+    [['inp-proprietario', v('PROPRIETAR')], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))], ['inp-endereco', v('ENDERECO')],
+     ['inp-quadra', q], ['inp-lote', l], ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))],
+     ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu)]].filter(([, valor]) => valor).forEach(([id, valor]) => preencherCampo(id, valor, true));
     if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
 }
 

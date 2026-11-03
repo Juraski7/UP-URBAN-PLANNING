@@ -403,8 +403,9 @@ function renderTerrenos() {
         rodape.innerHTML = `<tr class="terrenos-total vazio"><td colspan="7" class="p-2 text-center">Nenhum terreno em análise: marque a estrela do(s) terreno(s) que formam o lote.</td></tr>`;
         return;
     }
-    const comp = sel.length === 1 ? escHtml(sel[0].nome)
-        : `${sel.length} terrenos • ${loteUniao.partes === 1 ? 'contíguos: unidos num lote só (remembramento)' : loteUniao.partes + ' partes separadas'}`;
+    // cada terreno do lote é uma etiqueta com × (tira da análise sem apagar o terreno)
+    const comp = sel.map(t => `<span class="lote-etiqueta" data-terreno="${t.id}">${escHtml(t.nome)}<button type="button" data-acao="analise" title="Tirar ${escHtml(t.nome)} do lote em análise (o terreno continua na lista)"><i class="fa-solid fa-xmark"></i></button></span>`).join('')
+        + (sel.length > 1 ? ` ${loteUniao.partes === 1 ? 'contíguos: unidos num lote só (remembramento)' : loteUniao.partes + ' partes separadas'}` : '');
     const sobra = loteUniao.soma - loteUniao.area;
     const nota = sel.length > 1 && sobra > 0.5 ? ` • sobreposição de ${fmtM2(sobra)} descontada (soma dos terrenos: ${fmtM2(loteUniao.soma)})` : '';
     rodape.innerHTML = `<tr class="terrenos-total">

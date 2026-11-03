@@ -70,6 +70,9 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .terrenos-total .fa-star { color: #FACC15; }
 .terrenos-total.vazio > td { background: #F8FAFC; color: #64748B; font-weight: 600; font-style: italic; }
 .terrenos-nota { font-weight: 600; color: #BBF7D0; font-size: 11px; }
+.lote-etiqueta { display: inline-flex; align-items: center; gap: 4px; margin: 1px 4px 1px 0; padding: 1px 2px 1px 8px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.lote-etiqueta button { width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; line-height: 1; }
+.lote-etiqueta button:hover { background: #DC2626; }
 .terreno-nome { text-align: center; font-weight: 700; padding: 4px 6px; }
 .terreno-estrela { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; color: #94A3B8; padding: 2px 6px; border-radius: 6px; }
 .terreno-estrela:hover { color: #CA8A04; background: #FEF9C3; }
