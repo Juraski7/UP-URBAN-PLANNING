@@ -170,7 +170,7 @@ TELA('imovel', `
                 <!-- INSERÇÃO DO IMÓVEL: lote em análise x camadas do PDDUA + LOUOS (camadas.js) -->
                 <div class="overflow-x-auto insercao-bloco">
                     <table class="table-fixed-std">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
+                        <colgroup><col class="w-[50%]"><col class="w-[50%]"></colgroup>
                         <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">INSERÇÃO DO IMÓVEL - PDDUA + LOUOS</th></tr></thead>
                         <tbody id="tb-insercao" class="divide-y divide-slate-200"></tbody>
                     </table>

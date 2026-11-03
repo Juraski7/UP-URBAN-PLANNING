@@ -582,6 +582,10 @@ const AREA_MINIMA = 1, PARTE_MINIMA = 0.001;                   // m² e fração
 const DISTANCIA_LINHA = 30, FOLGA_GRAUS = 0.0004;              // m; folga do retângulo de busca (~40 m)
 let insercao = { estado: 'sem-terreno' }, assinaturaTerreno = null, timerTerreno = 0, versaoInsercao = 0;
 const camadasDoQuadro = () => listaCamadas().filter(c => c.quadro);
+/* Linhas do quadro: uma por camada; um conjunto (polígonos + pontos da mesma zona) vira uma linha só, com o nome dele */
+const linhasDoQuadro = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.grupo ? linhasDoQuadro(it.itens)
+    : it.conjunto ? (cs => cs.length ? [{ rotulo: it.conjunto, camadas: cs }] : [])(it.itens.filter(c => c.quadro))
+    : it.quadro ? [{ rotulo: it.rotulo, camadas: [it] }] : []);
 
 /* O lote em análise em GeoJSON; sem ele, os pontos do arquivo importado (ex.: marcador do Google Earth). null = sem terreno */
 function terrenoGeoJSON() {
@@ -691,15 +695,15 @@ const MSG_INSERCAO = {
 function renderInsercao() {
     if (!$('tb-insercao')) return;
     const pronto = insercao.estado === 'pronto';
-    html('tb-insercao', camadasDoQuadro().map(c => {
-        const achados = pronto ? insercao.camadas[c.chave] : [];
+    html('tb-insercao', linhasDoQuadro().map(l => {
+        const achados = pronto ? l.camadas.flatMap(c => insercao.camadas[c.chave]) : [];
         const valor = insercao.estado === 'carregando' ? '...'
-            : !pronto || (insercao.ponto && c.tipo === 'ponto') ? '-'           // ponto x ponto: não se aplica
+            : !pronto || (insercao.ponto && l.camadas.every(c => c.tipo === 'ponto')) ? '-'      // ponto x ponto: não se aplica
             : !achados.length ? 'NÃO'
             : achados.map(a => `<b>${escHtml(a.r)}</b>`
                 + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>`
                    : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)})</span>` : '')).join('<br>');
-        return `<tr${achados.length ? ' class="ins-sim"' : ''}><td class="p-2 zu-item font-semibold">${escHtml(c.rotulo.toUpperCase())}</td>`
+        return `<tr${achados.length ? ' class="ins-sim"' : ''}><td class="p-2 zu-item font-semibold">${escHtml(l.rotulo.toUpperCase())}</td>`
             + `<td class="p-2 text-center">${valor}</td></tr>`;
     }).join(''));
     txt('txt-insercao-msg', MSG_INSERCAO[insercao.estado]);
