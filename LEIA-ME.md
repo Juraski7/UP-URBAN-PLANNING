@@ -40,7 +40,9 @@ FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reapr
 No mapa, o botão CAMADAS abre o painel (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e transparência).
 O clique numa feição abre a FICHA: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,
 `SECAO_CAMPO`, `FORMATO_CAMPO`); mudou um nome, rode o gerador de novo (rápido: os ladrilhos são reaproveitados).
-Nos lotes e imóveis, a ficha tem Analisar / Juntar: o lote vira um terreno "Cadastro" da tabela TERRENOS. O quadro INSERÇÃO DO IMÓVEL (aba Imóvel) cruza o lote em análise com as camadas do
+Nos lotes e imóveis, a ficha tem Analisar / Juntar: o lote vira um terreno "Cadastro" da tabela TERRENOS.
+O gerador também grava `camadas/<cidade>/busca.js` (ruas, bairros, loteamentos e equipamentos da busca do Visualizador) e
+aplica `AJUSTES_SIMBOLO` sobre o `.sld` (logradouros mais grossos, ícones dos equipamentos…): o QGIS fica como está. O quadro INSERÇÃO DO IMÓVEL (aba Imóvel) cruza o lote em análise com as camadas do
 grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador).
 
 ## Normas usadas: revisar e atualizar

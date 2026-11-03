@@ -132,6 +132,8 @@ const espera = setInterval(async () => {
         ok(identSig && identSig.achados.some(a => a.c.chave === 'EQP_SAUDE'), 'clique no ícone da Saúde abre o Identificar: ' + (identSig ? identSig.achados.map(a => a.c.rotulo).join(', ') : 'não abriu'));
         ligarCamada('EQP_SAUDE', false);
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
+        openTab('tab-vagas'); await dorme(100);
+        ok(!document.body.classList.contains('modo-sig'), 'sair do visualizador para outra aba desliga o modo SIG (a página rola)');
         openTab('tab-basico'); await dorme(150);
         ok($('bloco-mapa').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('modo-sig') && $('camadas-painel').closest('.camadas-controle'), 'mapa e camadas de volta no imóvel');
         // 5) salvar e abrir

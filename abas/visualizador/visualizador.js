@@ -1,9 +1,11 @@
 /* UP! Urban Planning — aba VISUALIZADOR: o mapa do Imóvel em tela de SIG.
    • Ao abrir: o bloco do mapa (levarMapaPara, abas/imovel/imovel.js) e o painel de camadas (camadas.js) vêm para cá e a
-     página entra no modo SIG (body.modo-sig, do tamanho da janela, sem rolagem): camadas fixas à esquerda, com a opacidade de cada camada à vista; o clique no
-     mapa abre o IDENTIFICAR (todas as camadas ligadas no ponto, cada uma com a sua ficha); busca no topo (camadas/<cidade>/
-     busca.js, baixado na primeira busca); escala e coordenada UTM do mouse no rodapé.
-   • Ao abrir o Imóvel, tudo volta para lá (sairDoSig) e o mapa é o compacto de sempre.
+     página entra no modo SIG (body.modo-sig: do tamanho da janela, sem rolagem). Camadas fixas à esquerda, com a opacidade
+     à vista; botão Camadas e busca no canto do mapa (camadas/<cidade>/busca.js, baixado na primeira busca; o resultado liga
+     a camada dele); clique no mapa = IDENTIFICAR (todas as camadas ligadas no ponto, cada uma com a sua ficha); no trilho da
+     direita: identificar, MEDIR / TERRENO / EDITAR (a barra do mapa, medicao.js), arquivo, layout de impressão e zoom;
+     escala e coordenada UTM do mouse no rodapé.
+   • Ao sair da aba, a página deixa o modo SIG (sairDoSig); ao abrir o Imóvel, o mapa e as camadas voltam para lá.
    • Na impressão, volta para a aba Imóvel: o relatório sai como sempre. */
 'use strict';
 
@@ -35,6 +37,10 @@ function sairDoSig() {
     if (typeof levarPainelCamadas === 'function') levarPainelCamadas(null);
     if (typeof destacarFeicao === 'function') destacarFeicao(null);
 }
+
+// sair do Visualizador para qualquer aba desliga o modo SIG (senão a página das outras abas ficaria sem rolagem)
+new MutationObserver(() => { if ($('tab-visualizador').classList.contains('hidden')) sairDoSig(); })
+    .observe($('tab-visualizador'), { attributes: true, attributeFilter: ['class'] });
 
 /* ---------- ferramentas do mapa no trilho: MEDIR, TERRENO e EDITAR (os grupos da barra do mapa, medicao.js) ----------
    O botão do grupo abre, à esquerda, uma linha com as ferramentas dele; elas chamam usarFerramenta, como a barra do mapa */
