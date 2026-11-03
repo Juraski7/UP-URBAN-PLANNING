@@ -144,12 +144,20 @@ TELA('imovel', `
                             <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700" id="txt-camax">-</td><td class="p-2 font-bold" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
                         </tbody>
                     </table>
-                    <!-- lotes mínimos e recuos numa tabela só: as linhas dos dois ficam com a mesma altura -->
                     <table class="table-fixed-std zu-tabela">
                         <tbody>
-                            <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td><td colspan="3" class="zu-titulo zu-divisa">RECUOS MÍNIMOS</td></tr>
-                            <tr><th class="p-1.5 zu-cab">ÁREA MÍNIMA DO LOTE</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE ESQUINA</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE MEIO DE QUADRA</th><th class="p-1.5 zu-cab zu-divisa">FRENTE</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS (OODC/TDC)</th></tr>
-                            <tr class="zu-valores"><td class="p-2 font-bold" id="txt-lote-area">-</td><td class="p-2" id="txt-lote-testada-esquina">-</td><td class="p-2" id="txt-lote-testada-meio">-</td><td class="p-2 whitespace-pre-line zu-divisa" id="txt-recuo-frente">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-lateral">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
+                            <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td></tr>
+                            <tr><th class="p-1.5 zu-cab">ÁREA MÍNIMA DO LOTE</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE ESQUINA</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE MEIO DE QUADRA</th></tr>
+                            <tr class="zu-valores"><td class="p-2 font-bold" id="txt-lote-area">-</td><td class="p-2" id="txt-lote-testada-esquina">-</td><td class="p-2" id="txt-lote-testada-meio">-</td></tr>
+                        </tbody>
+                    </table>
+                    <!-- recuos: frente estreita, laterais largas — cada faixa de IE numa linha -->
+                    <table class="table-fixed-std zu-tabela zu-recuos">
+                        <colgroup><col style="width: 22%"><col style="width: 39%"><col style="width: 39%"></colgroup>
+                        <tbody>
+                            <tr><td colspan="3" class="zu-titulo">RECUOS MÍNIMOS</td></tr>
+                            <tr><th class="p-1.5 zu-cab">FRENTE</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS (OODC/TDC)</th></tr>
+                            <tr class="zu-valores"><td class="p-2 whitespace-pre-line" id="txt-recuo-frente">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-lateral">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
                         </tbody>
                     </table>
                 </div>

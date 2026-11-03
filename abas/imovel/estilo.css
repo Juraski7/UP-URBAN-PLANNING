@@ -220,4 +220,3 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .zu-tabela .zu-titulo { background: #F1F5F9; font-weight: 700; color: #1B2E24; padding: .375rem .5rem; }
 .zu-tabela .zu-valores td { text-align: center; vertical-align: middle; }
 .zu-tabela .zu-usos td { font-size: 11px; line-height: 1.35; }
-.zu-tabela .zu-divisa { border-left: 3px solid #94A3B8 !important; }              /* lotes mínimos | recuos */
