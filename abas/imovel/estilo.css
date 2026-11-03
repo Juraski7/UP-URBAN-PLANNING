@@ -141,10 +141,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .campo-prefixo span { font-size: 10px; font-weight: 800; color: #334155; flex: none; }
 /* campo ainda sem conteúdo (ex.: REGIÃO URBANA) */
 
-/* CAMADAS da cidade (camadas.js): botão e painel no canto do mapa (mapa base, filtro, árvore); dados da feição no clique */
-.camadas-controle { background: #fff; font: 12px/1.3 Inter, sans-serif; }
-.camadas-botao { padding: 6px 10px; font-weight: 800; color: #1B2E24; font-size: 11px; width: 100%; text-align: left; }
-.camadas-botao:hover { background: #F1F5F9; }
+/* CAMADAS da cidade (camadas.js): painel na coluna da esquerda do mapa (mapa base, filtro, árvore); ficha da feição no Identificar */
 .camadas-painel { width: 340px; max-height: min(65vh, calc(var(--mapa-a, 480px) - 70px)); overflow: auto; padding: 0 8px 8px; border-top: 1px solid #E2E8F0; }
 .camadas-busca { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #E2E8F0; margin-bottom: 4px; }
 .camadas-busca > i { color: #94A3B8; font-size: 11px; }
@@ -183,10 +180,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .camada-rotulo span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 10px/1 Inter, sans-serif; color: #0F172A;
     text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; pointer-events: none; }
 .camada-rotulo-ponto span { transform: translate(8px, -50%); }
-/* FICHA da feição (popup) */
-.popup-ficha .leaflet-popup-content-wrapper { padding: 0; border-radius: 10px; overflow: hidden; }
-.popup-ficha .leaflet-popup-content { margin: 0; width: auto !important; min-width: 300px; font: 12px/1.35 Inter, sans-serif; }
-.popup-ficha a.leaflet-popup-close-button { color: #fff; top: 6px; right: 6px; }
+/* FICHA da feição (Identificar) */
 .ficha-topo { display: flex; gap: 8px; align-items: center; padding: 9px 30px 9px 12px; background: #1B2E24; color: #fff; border-left: 5px solid var(--cor); }
 .ficha-topo .camadas-amostra { background: #fff; border-radius: 3px; padding: 1px; width: 22px; height: 18px; }
 .ficha-topo > div { display: flex; flex-direction: column; min-width: 0; }
@@ -214,7 +208,6 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-acoes button[data-acao=juntar] { flex: 1; border-color: #2E7D32; }
 .ficha-acoes button:hover { filter: brightness(1.08); background-color: #F0FDF4; }
 .ficha-acoes button.principal:hover { background: #256B29; }
-@media print { .camadas-controle { display: none !important; } }
 /* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
 .ins-sim td { background: #FFFBEB; }
 .ins-sim td:first-child { color: #92400E; }

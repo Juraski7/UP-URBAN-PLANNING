@@ -109,17 +109,9 @@ async function carregarMapaDoProjeto(p) {
     mapaVer++;
 }
 
-/* O bloco do mapa (mapa, ferramentas e tabela TERRENOS) é um só: fica na aba que estiver aberta (Imóvel ou
-   Visualizador). Como é o mesmo mapa, o que se faz numa aba já está na outra. */
-function levarMapaPara(idLugar) {
-    const bloco = $('bloco-mapa'), lugar = $(idLugar);
-    if (bloco && lugar && bloco.parentNode !== lugar) lugar.appendChild(bloco);
-    if (map) setTimeout(() => map.invalidateSize(), 50);           // mantém o centro; o tamanho do mapa muda
-}
-
 MODULO('imovel', {
     pronto() { initMap(); initMedicao(); initCamadas(); },
-    aoAbrir() { if (typeof sairDoSig === 'function') sairDoSig(); levarMapaPara('lugar-mapa-imovel'); },     // sai do modo SIG do Visualizador
+    aoAbrir() { if (typeof levarSigPara === 'function') levarSigPara('lugar-mapa-imovel'); },     // o mapa (interface de SIG) vem do Visualizador
     carregarCampos: migrarCamposImovel,
     carregarProjeto: carregarMapaDoProjeto,
     salvarProjeto(proj) {

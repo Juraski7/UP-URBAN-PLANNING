@@ -1,11 +1,13 @@
-/* UP! Urban Planning — estilos da aba VISUALIZADOR (layout de SIG): camadas | mapa (Camadas e busca no canto) | identificar | ferramentas;
-   rodapé com escala e coordenada UTM. Ocupa a altura da tela abaixo do cabeçalho; o bloco do mapa (com a tabela TERRENOS
-   embaixo) rola dentro da coluna do meio. */
-.sig { height: calc(100vh - var(--hdr)); display: grid; grid-template-rows: 1fr 28px; grid-template-columns: minmax(0, 1fr); background: #fff; overflow: hidden; }
-/* a página fica do tamanho da janela: sem rolagem, sem margens e sem o rodapé do site */
-body.modo-sig { overflow: hidden; }
-body.modo-sig main { padding: 0 !important; }
-body.modo-sig footer:not(.sig-rodape) { display: none; }
+/* UP! Urban Planning — interface de SIG do mapa (#sig), a mesma no Imóvel e no Visualizador: camadas | mapa (Camadas e busca no canto) |
+   identificar | ferramentas; rodapé com escala e coordenada UTM. No Visualizador ocupa a altura da tela abaixo do cabeçalho
+   (body.sig-tela-cheia); no Imóvel, um bloco na página. O bloco do mapa (com a gaveta TERRENOS embaixo) fica na coluna do meio. */
+.sig { height: min(780px, calc(100vh - var(--hdr) - 24px)); display: grid; grid-template-rows: 1fr 28px; grid-template-columns: minmax(0, 1fr); background: #fff;
+    overflow: hidden; border: 1px solid #1B2E24; border-radius: 12px; isolation: isolate; }      /* botões do mapa não passam por cima do cabeçalho fixo */
+/* Visualizador: a página fica do tamanho da janela, sem rolagem, sem margens e sem o rodapé do site */
+body.sig-tela-cheia .sig { height: calc(100vh - var(--hdr)); border: 0; border-radius: 0; }
+body.sig-tela-cheia { overflow: hidden; }
+body.sig-tela-cheia main { padding: 0 !important; }
+body.sig-tela-cheia footer:not(.sig-rodape) { display: none; }
 
 /* corpo: camadas | mapa | identificar | trilho */
 .sig-corpo { display: flex; min-height: 0; position: relative; }
@@ -19,29 +21,33 @@ body.modo-sig footer:not(.sig-rodape) { display: none; }
 .sig-painel-corpo { flex: 1; min-height: 0; overflow: auto; }
 .sig-mapa { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: #F1F5F9; }
 /* o bloco do mapa preenche a coluna: sem a faixa de título (os botões dela estão no trilho); TERRENOS numa gaveta embaixo */
-#lugar-mapa-visualizador { flex: 1; min-height: 0; display: flex; }
-.sig-mapa .map-block { flex: 1; min-height: 0; width: 100%; border-radius: 0; border: 0; box-shadow: none; }
-body.modo-sig #bloco-mapa > div:first-child { display: none; }
-body.modo-sig:not(.print-prep) #map-container { flex: 1 1 auto; height: auto; min-height: 0; }
-body.modo-sig #terrenos-bloco { flex: none; max-height: 34px; overflow: hidden; }
-body.modo-sig #terrenos-bloco.aberto { max-height: 38%; overflow: auto; }
-body.modo-sig #terrenos-bloco .terrenos-titulo { cursor: pointer; }
-body.modo-sig #terrenos-bloco .terrenos-dica { display: none; }
-body.modo-sig #terrenos-bloco .terrenos-titulo::after { content: '▴ abrir'; font-size: 11px; color: #64748B; }
-body.modo-sig #terrenos-bloco.aberto .terrenos-titulo::after { content: '▾ fechar'; }
+#sig-lugar-mapa { flex: 1; min-height: 0; display: flex; }
+@media screen {
+    .sig-mapa .map-block { flex: 1; min-height: 0; width: 100%; border-radius: 0; border: 0; box-shadow: none; }
+    #sig #bloco-mapa > div:first-child { display: none; }
+    body:not(.print-prep) #sig #map-container { flex: 1 1 auto; height: auto; min-height: 0; }
+    #sig #terrenos-bloco { flex: none; max-height: 34px; overflow: hidden; }
+    #sig #terrenos-bloco.aberto { max-height: 38%; overflow: auto; }
+    #sig #terrenos-bloco .terrenos-titulo { cursor: pointer; }
+    #sig #terrenos-bloco .terrenos-dica { display: none; }
+    #sig #terrenos-bloco .terrenos-titulo::after { content: '▴ abrir'; font-size: 11px; color: #64748B; }
+    #sig #terrenos-bloco.aberto .terrenos-titulo::after { content: '▾ fechar'; }
+    #sig .medir-bar, #sig .leaflet-control-zoom { display: none !important; }      /* ferramentas e zoom estão no trilho */
+}
+/* impressão: sai só o bloco do mapa (painéis, trilho, busca e rodapé são no-print) */
+@media print {
+    .sig, .sig-corpo, .sig-mapa, #sig-lugar-mapa { display: block !important; height: auto !important; overflow: visible !important; border: 0 !important; background: none !important; }
+}
 .sig-trilho { width: 46px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; background: #fff; border-left: 1px solid #DDE3DE; }
 .sig-trilho button { width: 36px; height: 36px; border-radius: 9px; color: #56665C; }
 .sig-trilho button:hover { background: #F1F5F9; color: #1B2E24; }
 .sig-trilho button[aria-pressed="true"] { background: #2E7D32; color: #fff; }
 .sig-trilho hr { width: 24px; border: 0; border-top: 1px solid #DDE3DE; margin: 4px 0; }
 
-
-/* painel de camadas dentro da coluna: largura da coluna, sem limite de altura, sem o botão ◐ (a opacidade fica à vista) */
+/* painel de camadas na coluna: largura da coluna, sem limite de altura */
 #sig-camadas .camadas-painel { width: auto; max-height: none; border-top: 0; padding: 0 10px 10px; font: inherit; }
 #sig-ident-corpo { overflow-x: hidden; }
 #sig-ident-corpo .ficha { font-size: 12px; line-height: 1.35; }
-body.modo-sig .camadas-controle, body.modo-sig .medir-bar, body.modo-sig .leaflet-control-zoom { display: none !important; }      /* camadas e ferramentas estão nas colunas */
-body.modo-sig [data-acao-camada=opac] { display: none; }
 
 /* identificar */
 .sig-vazio { padding: 14px; color: #56665C; line-height: 1.5; font-size: 12.5px; }

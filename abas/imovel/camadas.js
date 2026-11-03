@@ -3,11 +3,12 @@
    indice.js define CAMADAS_ARVORE (grupos e camadas na ordem do QGIS, com a simbologia do .sld) e cada <CHAVE>.js chama
    CAMADA(chave, geojson). Camada grande vem em ladrilhos (CAMADA_LADRILHO), baixados só na área visível, a partir de um zoom.
    Tudo é carregado sob demanda (funciona aberto do disco).
-   • Mapa: botão CAMADAS (canto superior direito) abre o painel: mapa base, filtro (nome da camada, grupo ou classe; só as
-     do mapa) e a árvore. Como no QGIS, a caixa do grupo o liga/desliga inteiro sem desmarcar as camadas dele; ▸ mostra as
-     classes. Em cada camada: enquadrar, rótulos no mapa e transparência. O que está marcado fica lembrado neste navegador.
-     Clique numa feição: FICHA por seções (nomes e formatos dos campos vêm do gerador), copiar e enquadrar; num lote (Lotes /
-     Imóveis): analisá-lo ou juntá-lo ao lote em análise (vira um terreno "Cadastro" da tabela TERRENOS).
+   • Mapa (interface de SIG, abas/visualizador): painel CAMADAS na coluna da esquerda: mapa base, filtro (nome da camada, grupo
+     ou classe; só as do mapa) e a árvore. Como no QGIS, a caixa do grupo o liga/desliga inteiro sem desmarcar as camadas dele;
+     ▸ mostra as classes. Em cada camada: enquadrar e rótulos no mapa; marcada, a transparência fica à vista. O que está
+     marcado fica lembrado neste navegador. Clique no mapa: IDENTIFICAR, com a FICHA por seções de cada feição (nomes e
+     formatos dos campos vêm do gerador), copiar e enquadrar; num lote (Lotes / Imóveis): analisá-lo, juntá-lo ao lote em
+     análise ou tirá-lo dele (vira um terreno "Cadastro" da tabela TERRENOS).
      As camadas no mapa entram, com ícones e classes, na legenda do mapa impresso.
    • Quadro: o lote em análise (terrenos.js; sem polígono, o ponto do arquivo importado) é cruzado com as camadas do
      PDDUA + LOUOS (Turf.js): em quais está inserido e que parte do terreno fica em cada uma. Avaliação preliminar. */
@@ -153,7 +154,7 @@ const CHAVE_LIGADAS = 'up-camadas-ligadas', CHAVE_GRUPOS = 'up-camadas-grupos-de
 const camadasLigadas = () => listaCamadas().filter(c => camadasMapa[c.chave] && map.hasLayer(camadasMapa[c.chave].grupo));
 const lerLista = chave => { try { return JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { return []; } };
 const CHAVE_OPACIDADES = 'up-camadas-opacidades', CHAVE_ROTULOS = 'up-camadas-rotulos';
-let opacidades = {};                                           // chave -> opacidade escolhida no painel (◐)
+let opacidades = {};                                           // chave -> opacidade escolhida no painel
 try { opacidades = JSON.parse(localStorage.getItem(CHAVE_OPACIDADES) || '{}') || {}; } catch (e) {}
 const rotulosLigados = new Set(lerLista(CHAVE_ROTULOS));       // camadas com rótulos no mapa (T)
 const guardar = (chave, valor) => { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {} };
@@ -174,10 +175,9 @@ async function initCamadas() {
     map.createPane('camadasRotulos').style.zIndex = 380;                // nomes das feições (T)
     map.getPane('camadasRotulos').style.pointerEvents = 'none';
     camadaRotulos = L.layerGroup().addTo(map);
-    map.on('popupclose', () => destacarFeicao(null));
-    // Visualizador (modo SIG): o clique no mapa abre o IDENTIFICAR com todas as camadas ligadas no ponto (visualizador.js)
+    // o clique no mapa abre o IDENTIFICAR com todas as camadas ligadas no ponto (abas/visualizador/visualizador.js)
     map.on('click', e => {
-        if (document.body.classList.contains('modo-sig') && !ferramentaAtiva() && !modoApagar && typeof abrirIdentificar === 'function') abrirIdentificar(e.latlng);
+        if (!ferramentaAtiva() && !modoApagar && typeof abrirIdentificar === 'function') abrirIdentificar(e.latlng);
     });
     const renderer = L.canvas({ pane: 'camadasCidade', padding: 0.3 });
     listaCamadas().forEach(c => { camadasMapa[c.chave] = montarCamada(c, renderer); });
@@ -194,7 +194,7 @@ async function initCamadas() {
 }
 
 /* Uma camada = um passe por símbolo da regra (ex.: contorno preto + tracejado amarelo); o último passe recebe o clique.
-   cm.op: opacidade da camada (começa na do QGIS; o controle ◐ do painel muda) */
+   cm.op: opacidade da camada (começa na do QGIS; a barra do painel muda) */
 function montarCamada(c, renderer) {
     const n = Math.max(...c.regras.map(r => r.simbolos.length));
     const regraDe = f => c.regras[f.properties.s || 0];
@@ -211,13 +211,8 @@ function montarCamada(c, renderer) {
                 if (k !== regraDe(f).simbolos.length - 1) { l.options.interactive = false; return; }
                 l.on('click', e => {
                     if (ferramentaAtiva() || modoApagar) return;                                  // o clique é da ferramenta de medição
-                    if (document.body.classList.contains('modo-sig')) {
-                        // Visualizador: quem responde é o Identificar. O clique num ícone (ex.: a cruz da Saúde) não chega ao mapa
-                        if (l instanceof L.Marker && typeof abrirIdentificar === 'function') abrirIdentificar(l.getLatLng());
-                        return;
-                    }
-                    L.popup({ maxWidth: 360, minWidth: 300, className: 'popup-ficha' }).setLatLng(e.latlng).setContent(fichaFeicao(c, f)).openOn(map);
-                    destacarFeicao(f);
+                    // quem responde é o Identificar; o clique num ícone (ex.: a cruz da Saúde) não chega ao mapa
+                    if (l instanceof L.Marker && typeof abrirIdentificar === 'function') abrirIdentificar(l.getLatLng());
                 });
             }
         });
@@ -289,7 +284,7 @@ function fichaFeicao(c, f) {
     el.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => {
         const acao = b.dataset.acao;
         if (acao === 'so' || acao === 'juntar') { analisarLoteDoCadastro(c, f, acao === 'juntar'); return acao === 'juntar' && el.replaceWith(fichaFeicao(c, f)); }   // a ficha à vista troca Juntar por Tirar
-        if (acao === 'tirar') { const t = terrenoDoLote(f); if (t && t.analise) alternarAnalise(t); map.closePopup(); return el.replaceWith(fichaFeicao(c, f)); }
+        if (acao === 'tirar') { const t = terrenoDoLote(f); if (t && t.analise) alternarAnalise(t); return el.replaceWith(fichaFeicao(c, f)); }
         if (acao === 'zoom') return enquadrarFeicao(f);
         if (acao === 'largura') return usarLarguraDoViario(c, f);
         const texto = [c.rotulo + ' — ' + titulo, ...c.campos.map((_, i) => a[i] ? `${nome(i)}: ${formatarValor(a[i], formato(i))}` : '').filter(Boolean)].join('\n');
@@ -301,7 +296,6 @@ function fichaFeicao(c, f) {
 function usarLarguraDoViario(c, f) {
     const v = numeroDe(valorDoCampo(c, f, 'D_MEDIA'));
     if (v == null) return;
-    map.closePopup();
     preencherCampo('inp-faixa-dominio', fmt(v, 2), true);
     aviso(`LARGURA DO VIÁRIO: ${fmt(v, 2)} m (${tituloFeicao(c, f)}, cadastro da Prefeitura)`, 4000);
 }
@@ -329,7 +323,6 @@ const formaDoTerreno = l => JSON.stringify(l.toGeoJSON().geometry.coordinates); 
 /* Terreno da lista que já é este lote do cadastro (mesma geometria) */
 const terrenoDoLote = f => { const forma = formaDoTerreno(poligonoDoLote(f)); return terrenos.find(x => x.origem === 'cadastro' && formaDoTerreno(x.layer) === forma); };
 function analisarLoteDoCadastro(c, f, juntar) {
-    map.closePopup();
     const v = n => valorDoCampo(c, f, n), q = v('QUADRA'), l = v('LOTE');
     const nome = [q && 'QD ' + q, l && 'LT ' + l].filter(Boolean).join(' ');
     let t = terrenoDoLote(f);
@@ -346,7 +339,7 @@ function analisarLoteDoCadastro(c, f, juntar) {
     if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
 }
 
-/* Destaque da feição clicada (opção "Destacar a feição clicada" do painel): contorno ciano por cima de tudo, até fechar o popup */
+/* Destaque da feição clicada (opção "Destacar a feição clicada" do painel): contorno ciano por cima de tudo, até fechar o Identificar */
 let destaque = null, destacarClicada = true;
 try { destacarClicada = localStorage.getItem('up-camadas-destacar') !== '0'; } catch (e) {}
 function destacarFeicao(f) {
@@ -468,24 +461,9 @@ function carregarLadrilhosVisiveis() {
     });
 }
 
-let controlePainel = null;
-/* O painel vai para a coluna de camadas do Visualizador (idLugar) ou volta para o botão CAMADAS do mapa (null) */
-function levarPainelCamadas(idLugar) {
-    const painel = $('camadas-painel');
-    if (!painel || !controlePainel) return;
-    if (idLugar) { $(idLugar).appendChild(painel); painel.classList.remove('hidden'); }
-    else { controlePainel.appendChild(painel); painel.classList.add('hidden'); }
-    atualizarPainelCamadas();
-}
-
-/* Painel CAMADAS (canto do mapa): mapa base, filtro e a árvore do QGIS, tudo junto */
+/* Painel CAMADAS (coluna da esquerda da interface de SIG, abas/visualizador): mapa base, filtro e a árvore do QGIS, tudo junto */
 function montarPainelCamadas() {
-    const Controle = L.Control.extend({
-        options: { position: 'topright' },
-        onAdd() {
-            const el = L.DomUtil.create('div', 'leaflet-bar camadas-controle');
-            el.innerHTML = `<button type="button" class="camadas-botao" title="Mapa base e camadas da cidade"><i class="fa-solid fa-layer-group"></i> CAMADAS <span id="camadas-qtd"></span></button>
-                <div class="camadas-painel hidden" id="camadas-painel">
+    $('sig-lugar-camadas').innerHTML = `<div class="camadas-painel" id="camadas-painel">
                     <div class="camadas-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="camadas-filtro" placeholder="Filtrar camadas..." autocomplete="off">
                         <label title="Mostrar só as camadas no mapa"><input type="checkbox" id="camadas-so-ligadas"> no mapa</label></div>
                     <label class="camadas-opcao"><input type="checkbox" id="camadas-destacar"${destacarClicada ? ' checked' : ''}> Destacar a feição clicada no mapa</label>
@@ -493,13 +471,6 @@ function montarPainelCamadas() {
                         <div class="camadas-filhos">${basesMapa.map((b, i) => `<div class="camadas-linha"><span class="camadas-seta"></span><label class="camadas-rotulo camadas-titulo camadas-base"><input type="radio" name="camadas-base" value="${i}"${map.hasLayer(b.camada) ? ' checked' : ''}><span class="camadas-nome">${escHtml(b.nome)}</span></label></div>`).join('')}</div></div>
                     <div id="camadas-arvore"><p class="camadas-vazio">Carregando as camadas...</p></div>
                 </div>`;
-            L.DomEvent.disableClickPropagation(el);
-            L.DomEvent.disableScrollPropagation(el);
-            el.querySelector('.camadas-botao').onclick = () => el.querySelector('.camadas-painel').classList.toggle('hidden');
-            return el;
-        }
-    });
-    controlePainel = new Controle().addTo(map).getContainer();
     const painel = $('camadas-painel');
     painel.addEventListener('change', e => {
         const alvo = e.target;
@@ -530,7 +501,7 @@ function montarPainelCamadas() {
     });
     $('camadas-filtro').addEventListener('input', filtrarCamadas);
 }
-/* Botões da linha da camada: enquadrar (liga a camada), rótulos no mapa e transparência */
+/* Botões da linha da camada: enquadrar (liga a camada) e rótulos no mapa */
 function acaoDaCamada(acao, item) {
     const chaves = item.querySelector('input[data-camada]').dataset.camada.split(','), cs = chaves.map(ch => camadasMapa[ch].c);
     if (acao === 'zoom') {
@@ -550,12 +521,7 @@ function acaoDaCamada(acao, item) {
         const zmin = Math.min(...cs.map(c => zoomDosRotulos(c)));
         if (ligar && map.getZoom() < zmin) aviso(`Rótulos desta camada aparecem a partir do zoom ${zmin}.`, 3500);
         desenharRotulos(); atualizarPainelCamadas();
-        return;
     }
-    const linha = item.querySelector('.camadas-opac'), range = linha.querySelector('input');
-    range.value = Math.round(camadasMapa[chaves[0]].op * 100);
-    range.nextElementSibling.textContent = range.value + '%';
-    linha.hidden = !linha.hidden;
 }
 /* Árvore: cada item guarda o texto da busca (nome dele e dos grupos acima) e o das classes */
 const textoBusca = s => semAcento(s).toLowerCase();                  // semAcento: nucleo/utilidades.js
@@ -568,14 +534,14 @@ function htmlArvore(itens, acima = '') {
             + `<div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.conjunto)}"><input type="checkbox" data-camada="${it.itens.map(c => c.chave).join(',')}">`
             + ICONE(it.itens.map(c => amostraCamada(c).replace(/^<svg[^>]*>|<\/svg>$/g, '')).join('')) + `<span class="camadas-nome">${escHtml(it.conjunto)}</span></label>`
-            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="opac" title="Transparência"><i class="fa-solid fa-circle-half-stroke"></i></button></span></div>`
+            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.itens.map(c => c.chave).join(',')}"><span></span></div>`
             + `<div class="camadas-filhos">${it.itens.map(c => `<div class="camadas-classe">${amostraCamada(c)}<span>${escHtml(c.rotulo)}</span></div>`).join('')}</div></div>`;
         const varias = it.regras.length > 1;
         return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.rotulo))}" data-classes="${escHtml(textoBusca(it.regras.map(r => r.titulo).join(' | ')))}">`
             + `<div class="camadas-linha"><span class="camadas-seta"${varias ? ' data-abrir>▸' : '>'}</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.rotulo)}"><input type="checkbox" data-camada="${it.chave}">${amostraCamada(it)}<span class="camadas-nome">${escHtml(it.rotulo)}</span></label>`
-            + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="opac" title="Transparência"><i class="fa-solid fa-circle-half-stroke"></i></button></span></div>`
+            + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.chave}"><span></span></div>`
             + (varias ? `<div class="camadas-filhos">${it.regras.map(r => `<div class="camadas-classe">${amostraRegra(r, it.tipo)}<span>${escHtml(r.titulo)}</span></div>`).join('')}</div>` : '')
             + '</div>';
@@ -620,11 +586,9 @@ function atualizarPainelCamadas() {
         item.querySelector('[data-acao-camada=rotulos]').classList.toggle('on', chaves.every(ch => rotulosLigados.has(ch)));
         const marcada = chaves.every(ch => marcadas.has(ch));
         item.classList.toggle('marcada', marcada);
-        // Visualizador: a barra de opacidade de cada camada marcada fica à vista (no Imóvel ela abre pelo botão ◐)
+        // a barra de opacidade de cada camada marcada fica à vista
         const linha = item.querySelector('.camadas-opac'), faixa = linha.querySelector('input');
-        if (document.body.classList.contains('modo-sig')) linha.hidden = !marcada;
-        else if (linha.dataset.sig) linha.hidden = true;
-        linha.dataset.sig = document.body.classList.contains('modo-sig') ? '1' : '';
+        linha.hidden = !marcada;
         if (document.activeElement !== faixa) { faixa.value = Math.round(camadasMapa[chaves[0]].op * 100); faixa.nextElementSibling.textContent = faixa.value + '%'; }
     });
     const n = camadasLigadas().length;

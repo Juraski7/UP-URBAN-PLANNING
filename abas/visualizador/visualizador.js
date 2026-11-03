@@ -1,45 +1,41 @@
-/* UP! Urban Planning — aba VISUALIZADOR: o mapa do Imóvel em tela de SIG.
-   • Ao abrir: o bloco do mapa (levarMapaPara, abas/imovel/imovel.js) e o painel de camadas (camadas.js) vêm para cá e a
-     página entra no modo SIG (body.modo-sig: do tamanho da janela, sem rolagem). Camadas fixas à esquerda, com a opacidade
-     à vista; botão Camadas e busca no canto do mapa (camadas/<cidade>/busca.js, baixado na primeira busca; o resultado liga
-     a camada dele); clique no mapa = IDENTIFICAR (todas as camadas ligadas no ponto, cada uma com a sua ficha); no trilho da
-     direita: identificar, MEDIR / TERRENO / EDITAR (a barra do mapa, medicao.js), arquivo, layout de impressão e zoom;
-     escala e coordenada UTM do mouse no rodapé.
-   • Ao sair da aba, a página deixa o modo SIG (sairDoSig); ao abrir o Imóvel, o mapa e as camadas voltam para lá.
-   • Na impressão, volta para a aba Imóvel: o relatório sai como sempre. */
+/* UP! Urban Planning — interface de SIG do mapa (#sig), a mesma no Imóvel e no Visualizador.
+   • Um mapa só: o bloco do mapa do Imóvel (mapa, ferramentas e TERRENOS) fica dentro de #sig, e #sig vai para a aba aberta
+     (levarSigPara): no Imóvel, dentro da página; no Visualizador, do tamanho da janela (body.sig-tela-cheia, sem rolagem).
+   • Camadas fixas à esquerda, com a opacidade à vista; botão Camadas e busca no canto do mapa (camadas/<cidade>/busca.js,
+     baixado na primeira busca; o resultado liga a camada dele); clique no mapa = IDENTIFICAR (todas as camadas ligadas no
+     ponto, cada uma com a sua ficha); no trilho da direita: identificar, MEDIR / TERRENO / EDITAR (a barra do mapa,
+     medicao.js), arquivo, layout de impressão e zoom; escala e coordenada UTM do mouse no rodapé.
+   • Na impressão, volta para a aba Imóvel e sai só o bloco do mapa (o resto é no-print). */
 'use strict';
 
-const emSig = () => document.body.classList.contains('modo-sig');
 const FUSO_SIG = 21;                                            // Campo Grande: SIRGAS 2000 / UTM 21S
 
-let sigLigado = false;
-function entrarNoSig() {
-    if (!sigLigado && map) {                                     // o mapa nasce no Imóvel (pronto), depois desta aba
-        sigLigado = true;
-        map.on('zoomend moveend', atualizarEscalaSig);
-        map.on('mousemove', e => {
-            if (!emSig()) return;
-            const u = UTM.para(e.latlng.lat, e.latlng.lng, FUSO_SIG);
-            txt('sig-e', fmt(u.e, 2)); txt('sig-n', fmt(u.n, 2)); txt('sig-ll', `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
-        });
-        renderIdentificar();
-        montarGruposSig();
-    }
-    document.body.classList.add('modo-sig');
-    levarMapaPara('lugar-mapa-visualizador');
-    $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false');
-    if (typeof levarPainelCamadas === 'function') levarPainelCamadas('sig-lugar-camadas');
-    atualizarEscalaSig();
+/* Depois que o Imóvel criou o mapa e as camadas (pronto): o bloco do mapa e o painel de camadas entram em #sig */
+function montarSig() {
+    $('sig-lugar-mapa').appendChild($('bloco-mapa'));
+    map.on('zoomend moveend', atualizarEscalaSig);
+    map.on('mousemove', e => {
+        const u = UTM.para(e.latlng.lat, e.latlng.lng, FUSO_SIG);
+        txt('sig-e', fmt(u.e, 2)); txt('sig-n', fmt(u.n, 2)); txt('sig-ll', `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
+    });
+    renderIdentificar();
+    montarGruposSig();
+    levarSigPara($('tab-visualizador').classList.contains('hidden') ? 'lugar-mapa-imovel' : 'tab-visualizador');
 }
-function sairDoSig() {
-    if (!emSig()) return;
-    document.body.classList.remove('modo-sig');
-    if (typeof levarPainelCamadas === 'function') levarPainelCamadas(null);
-    if (typeof destacarFeicao === 'function') destacarFeicao(null);
+window.addEventListener('sistema-pronto', () => { if (map) montarSig(); });
+
+/* #sig vai para a aba aberta; no Visualizador, do tamanho da janela */
+function levarSigPara(idLugar) {
+    const sig = $('sig'), lugar = $(idLugar);
+    if (sig.parentNode !== lugar) lugar.appendChild(sig);
+    document.body.classList.toggle('sig-tela-cheia', idLugar === 'tab-visualizador');
+    $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false');
+    atualizarEscalaSig();
+    if (map) setTimeout(() => map.invalidateSize(), 50);           // mantém o centro; o tamanho do mapa muda
 }
 
-// sair do Visualizador para qualquer aba desliga o modo SIG (senão a página das outras abas ficaria sem rolagem)
-new MutationObserver(() => { if ($('tab-visualizador').classList.contains('hidden')) sairDoSig(); })
+// sair do Visualizador para qualquer aba tira a tela cheia (senão a página das outras abas ficaria sem rolagem)
+new MutationObserver(() => { if ($('tab-visualizador').classList.contains('hidden')) document.body.classList.remove('sig-tela-cheia'); })
     .observe($('tab-visualizador'), { attributes: true, attributeFilter: ['class'] });
 
 /* ---------- ferramentas do mapa no trilho: MEDIR, TERRENO e EDITAR (os grupos da barra do mapa, medicao.js) ----------
@@ -65,7 +61,7 @@ $('sig-grupos').addEventListener('click', e => {
     if (botao) { const g = botao.closest('.sig-grupo'); abrirGrupoSig(g, g.querySelector('.sig-ferramentas').hidden); }
     if (ferr) usarFerramenta(ferr.dataset.ferramenta);
 });
-document.addEventListener('click', e => { if (emSig() && !e.target.closest('.sig-grupos')) abrirGrupoSig(null, false); });
+document.addEventListener('click', e => { if (!e.target.closest('.sig-grupos')) abrirGrupoSig(null, false); });
 
 /* ---------- painéis e trilho ---------- */
 function painelSig(qual, abrir) {
@@ -86,14 +82,14 @@ $('sig-zoom-menos').onclick = () => map.zoomOut();
 $('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
 // tabela TERRENOS: gaveta embaixo do mapa (o título abre e fecha; os botões dele continuam funcionando)
 $('terrenos-bloco').addEventListener('click', e => {
-    if (!emSig() || !e.target.closest('.terrenos-titulo') || e.target.closest('button, input, a')) return;
+    if (!e.target.closest('.terrenos-titulo') || e.target.closest('button, input, a')) return;
     $('terrenos-bloco').classList.toggle('aberto');
     setTimeout(() => map.invalidateSize(), 0);
 });
 
 /* ---------- IDENTIFICAR ---------- */
 let identSig = null, identCamada = 0, identFeicao = 0;
-/* chamado pelo clique no mapa (camadas.js), só no modo SIG */
+/* chamado pelo clique no mapa e nos ícones (camadas.js) */
 function abrirIdentificar(ll) {
     identSig = { ll, ...identificarNoPonto(ll) };
     identCamada = 0; identFeicao = 0;
@@ -115,7 +111,7 @@ function renderIdentificar() {
     corpo.innerHTML = `<div class="sig-achados" role="group" aria-label="Camadas neste ponto">${r.achados.map((x, i) =>
             `<button type="button" data-ident="${i}" aria-pressed="${i === identCamada}">${amostraCamada(x.c)}${escHtml(x.c.rotulo)}${x.fs.length > 1 ? ` <em>${x.fs.length}</em>` : ''}</button>`).join('')}</div>`
         + (fs.length > 1 ? `<div class="sig-nav"><button type="button" data-nav="-1" aria-label="Anterior">‹</button><span>${identFeicao + 1} de ${fs.length}</span><button type="button" data-nav="1" aria-label="Próxima">›</button></div>` : '');
-    corpo.appendChild(fichaFeicao(c, f));                        // a mesma ficha do clique no mapa do Imóvel (Analisar, Juntar, largura…)
+    corpo.appendChild(fichaFeicao(c, f));                        // ficha da feição (Analisar, Juntar/Tirar, largura…)
     if (r.sem.length) corpo.insertAdjacentHTML('beforeend', `<p class="sig-sem">Sem feição neste ponto: ${r.sem.map(escHtml).join(', ')}.</p>`);
     destacarFeicao(f);
 }
@@ -174,7 +170,7 @@ const ESCALAS_SIG = [500, 1000, 2000, 5000, 10000, 25000, 50000, 100000];
 const mPorPx = z => 156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) / Math.pow(2, z);
 const escalaDoZoom = z => Math.round(mPorPx(z) * 96 / 0.0254);
 function atualizarEscalaSig() {
-    if (!map || !emSig()) return;
+    if (!map) return;
     const e = escalaDoZoom(map.getZoom());
     txt('sig-zoom', fmt(map.getZoom(), 1));
     html('sig-escala', [...new Set([e, ...ESCALAS_SIG])].sort((a, b) => a - b)
@@ -183,7 +179,7 @@ function atualizarEscalaSig() {
 $('sig-escala').onchange = e => map.setZoom(Math.log2(156543.03392 * Math.cos(map.getCenter().lat * Math.PI / 180) * 96 / 0.0254 / +e.target.value));
 
 MODULO('visualizador', {
-    aoAbrir: entrarNoSig,
+    aoAbrir: () => levarSigPara('tab-visualizador'),
     prepararImpressao() {
         if (!$('tab-visualizador').classList.contains('hidden')) openTab('tab-basico');
     }

@@ -54,7 +54,10 @@ const espera = setInterval(async () => {
         for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
         ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && (preencherImpressao(), /Bairros/.test($('map-legenda').textContent) && !!$('map-legenda').querySelector('svg')),
             'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[0].getLayers().length);
-        // lote do cadastro (popup de Lotes): vira terreno "Cadastro" e pode ser somado ao lote em análise
+        // a interface de SIG é a mesma no Imóvel: mapa dentro de #sig, camadas na coluna, sem tela cheia
+        ok($('sig').parentNode.id === 'lugar-mapa-imovel' && $('bloco-mapa').parentNode.id === 'sig-lugar-mapa' && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
+            && !document.body.classList.contains('sig-tela-cheia') && $('sig').offsetHeight > 400, 'imóvel com a interface de SIG (' + $('sig').offsetHeight + ' px)');
+        // lote do cadastro (ficha de Lotes): vira terreno "Cadastro" e pode ser somado ao lote em análise
         const lotes = camadasMapa.LIM_LOTES.c, fLote = camadasMapa.LIM_LOTES.passes[0].getLayers()[0].feature, nTer = terrenos.length;
         analisarLoteDoCadastro(lotes, fLote, true); await dorme(50);
         const tLote = terrenos[terrenos.length - 1];
@@ -109,9 +112,9 @@ const espera = setInterval(async () => {
         // 4) visualizador e volta
         ligarCamada('LIM_BAIRROS', true);
         openTab('tab-visualizador'); await dorme(150);
-        ok($('bloco-mapa').parentNode.id === 'lugar-mapa-visualizador', 'mapa no visualizador');
-        // Visualizador em modo SIG: painel de camadas na coluna, opacidade à vista, Identificar no ponto, busca da cidade
-        ok(document.body.classList.contains('modo-sig') && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
+        ok($('sig').parentNode.id === 'tab-visualizador' && $('bloco-mapa').parentNode.id === 'sig-lugar-mapa', 'mapa no visualizador');
+        // Visualizador em tela cheia: painel de camadas na coluna, opacidade à vista, Identificar no ponto, busca da cidade
+        ok(document.body.classList.contains('sig-tela-cheia') && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
             && !document.querySelector('#camadas-arvore input[data-camada="LIM_BAIRROS"]').closest('.camadas-item').querySelector('.camadas-opac').hidden,
             'visualizador SIG: camadas na coluna, com opacidade');
         for (let i = 0; i < 30 && !camadasMapa.LIM_BAIRROS.passes[0].getLayers().length; i++) await dorme(150);
@@ -145,9 +148,9 @@ const espera = setInterval(async () => {
         alternarAnalise(tJ); terrenos.splice(terrenos.indexOf(tJ), 1); grupoTerrenos.removeLayer(tJ.layer); if (tJ.rotulo) rotulosTerrenos.removeLayer(tJ.rotulo); recompor(); renderTerrenos();
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
         openTab('tab-vagas'); await dorme(100);
-        ok(!document.body.classList.contains('modo-sig'), 'sair do visualizador para outra aba desliga o modo SIG (a página rola)');
+        ok(!document.body.classList.contains('sig-tela-cheia'), 'sair do visualizador para outra aba tira a tela cheia (a página rola)');
         openTab('tab-basico'); await dorme(150);
-        ok($('bloco-mapa').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('modo-sig') && $('camadas-painel').closest('.camadas-controle'), 'mapa e camadas de volta no imóvel');
+        ok($('sig').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('sig-tela-cheia'), 'mapa de volta no imóvel');
         // 5) salvar e abrir
         const texto = JSON.stringify(montarProjeto());
         const areaAntes = loteUniao.area;

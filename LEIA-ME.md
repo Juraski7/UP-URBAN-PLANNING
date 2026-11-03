@@ -37,10 +37,11 @@ opacidade das camadas) e a simbologia do `.sld` de cada shapefile, e grava `cama
 projeto, exporte o `.sld` e rode o gerador. As camadas grandes (lotes, imóveis, curvas de nível, logradouros, redes) viram
 ladrilhos em `camadas/<cidade>/ladrilhos/` (~500 MB): o mapa só baixa os da área visível, a partir de um zoom. Eles ficam
 FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reaproveitados, `--tudo` refaz todos).
-No mapa, o botão CAMADAS abre o painel (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e transparência).
-O clique numa feição abre a FICHA: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,
+O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
+(mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e transparência), Identificar e ferramentas à direita.
+O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,
 `SECAO_CAMPO`, `FORMATO_CAMPO`); mudou um nome, rode o gerador de novo (rápido: os ladrilhos são reaproveitados).
-Nos lotes e imóveis, a ficha tem Analisar / Juntar: o lote vira um terreno "Cadastro" da tabela TERRENOS.
+Nos lotes e imóveis, a ficha tem Analisar / Juntar (ou Tirar, se já está em análise): o lote vira um terreno "Cadastro" da tabela TERRENOS.
 O gerador também grava `camadas/<cidade>/busca.js` (ruas, bairros, loteamentos e equipamentos da busca do Visualizador) e
 aplica `AJUSTES_SIMBOLO` sobre o `.sld` (logradouros mais grossos, ícones dos equipamentos…): o QGIS fica como está. O quadro INSERÇÃO DO IMÓVEL (aba Imóvel) cruza o lote em análise com as camadas do
 grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador).

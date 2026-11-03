@@ -47,7 +47,7 @@ TELA('imovel', `
                     </table>
                 </div>
 
-                <!-- VISUALIZADOR: o mesmo bloco vai para a aba Visualizador quando ela é aberta (levarMapaPara, imovel.js) -->
+                <!-- MAPA: a interface de SIG (#sig, abas/visualizador) vem para cá com este bloco dentro; no Visualizador, vai para lá (levarSigPara) -->
                 <div id="lugar-mapa-imovel">
                 <div id="bloco-mapa" class="border border-emerald-800 rounded-xl overflow-hidden shadow-sm flex flex-col map-block">
                     <div class="bg-[#1B2E24] text-white px-4 sm:px-5 py-3 flex items-center justify-between border-b border-emerald-800">
