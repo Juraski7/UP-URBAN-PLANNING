@@ -5,7 +5,9 @@
 const refs = ns => ns.length ? ' ' + ns.map(n => `(${n})`).join(' ') : '';     // marcas de nota: " (1) (4)"
 const ieTxt = v => v == null ? 'LIVRE' : fmt(v, 1);                            // IE null = livre
 // TO por pavimento vem como coeficiente ("Térreo e 1º Pavimento - 0,7"): exibe em porcentagem ("70%")
-const toEmPorcentagem = texto => texto.replace(/- (0,\d+)/g, (m, v) => '- ' + fmt(parseFloat(v.replace(',', '.')) * 100, 0) + '%');
+// e cada pavimento numa linha ("…- 70%↵Demais pavimentos - 50%"): a planilha traz tudo numa linha só
+const toEmPorcentagem = texto => texto.replace(/- (0,\d+)/g, (m, v) => '- ' + fmt(parseFloat(v.replace(',', '.')) * 100, 0) + '%')
+    .replace(/(\d%)\s+(?=[A-Za-zÀ-ÿ])/g, '$1\n');
 const numerosDeNota = texto => [...new Set((String(texto).match(/\((\d+)\)/g) || []).map(m => +m.slice(1, -1)))];
 const crescente = (a, b) => a - b;
 

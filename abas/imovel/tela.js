@@ -139,10 +139,11 @@ TELA('imovel', `
                             <tr class="zu-notas"><td colspan="3"><div id="obs-comp-locacional"></div></td></tr>
                         </tbody>
                     </table>
-                    <table class="table-fixed-std zu-tabela">
+                    <table class="table-fixed-std zu-tabela zu-indices">
+                        <colgroup><col style="width: 10%"><col style="width: 24%"><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"><col style="width: 14%"><col style="width: 16%"></colgroup>
                         <tbody>
                             <tr><td colspan="7" class="zu-titulo">ÍNDICES E INSTRUMENTOS URBANÍSTICOS</td></tr>
-                            <tr><th class="p-1.5 zu-cab">LIMITE UHs</th><th class="p-1.5 zu-cab">TAXA DE OCUPAÇÃO (TO)</th><th class="p-1.5 zu-cab">CA MÍNIMO (CAMin)</th><th class="p-1.5 zu-cab">CA BÁSICO (CABas)</th><th class="p-1.5 zu-cab">CA MÁXIMO (CAMax)</th><th class="p-1.5 zu-cab">OUTORGA ONEROSA / TDC</th><th class="p-1.5 zu-cab">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</th></tr>
+                            <tr><th class="p-1.5 zu-cab">LIMITE UHs</th><th class="p-1.5 zu-cab">TAXA DE OCUPAÇÃO (TO)</th><th class="p-1.5 zu-cab">COEFICIENTE DE APROVEITAMENTO MÍNIMO (CAMin)</th><th class="p-1.5 zu-cab">COEFICIENTE DE APROVEITAMENTO BÁSICO (CABas)</th><th class="p-1.5 zu-cab">COEFICIENTE DE APROVEITAMENTO MÁXIMO (CAMax)</th><th class="p-1.5 zu-cab">OUTORGA ONEROSA / TDC</th><th class="p-1.5 zu-cab">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</th></tr>
                             <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700" id="txt-camax">-</td><td class="p-2 font-bold" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
                             <tr class="zu-notas"><td colspan="7"><div id="obs-indices"></div></td></tr>
                         </tbody>
