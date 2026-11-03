@@ -10,7 +10,8 @@ Imóvel / Visualizador e quadro INSERÇÃO DO IMÓVEL - PDDUA + LOUOS).
   com CAMADA_LADRILHO(chave, id, geojson); o mapa só baixa os ladrilhos da área visível, a partir de um zoom.
 • Feição: properties.s = regra do SLD (quando há mais de uma), a = valores dos campos (lista "campos" do índice),
   r = rótulo no quadro INSERÇÃO DO IMÓVEL, k = número da feição (polígono repetido em mais de um ladrilho).
-• camadas/<cidade>/indice.js: CAMADAS_ARVORE (grupos e camadas, com estilo, campos e ladrilhos).
+• camadas/<cidade>/indice.js: CAMADAS_ARVORE (grupos e camadas, com estilo, campos e ladrilhos; CONJUNTOS: várias
+  camadas numa linha só da árvore, como polígonos e pontos da mesma lei).
 
 Uso:  python ferramentas/gerar_camadas.py [pasta dos shapefiles] [--tudo]      (padrão: J:\\JSK\\GEO\\JSK\\MS_CGR)
       Ladrilhos de shapefile que não mudou desde a última geração são reaproveitados; --tudo gera todos de novo.
@@ -51,18 +52,17 @@ TOLERANCIA = {'CGR_HIPSO_CN_RUR': 1.0, 'CGR_HIPSO_CN_URB_INTERMED': 0.5, 'CGR_HI
 # ladrilhos: lado (graus) e zoom mínimo do mapa para mostrar
 LADRILHO = {'CGR_LIM_LOTES': (0.01, 16), 'CGR_LIM_IMOVEIS': (0.01, 16)}
 LADRILHO_PADRAO = (0.02, 15)
+# CONJUNTOS: camadas que aparecem numa linha só da árvore (ligam juntas); os pontos ficam por cima no mapa
+CONJUNTOS = {'Transferência do Direito de Construir (Transferir)': ['CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO',
+                                                                     'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS']}
 # nomes do QGIS que são só o nome do arquivo
 NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP_PRACAS': 'Praças', 'CGR_EQP_SAUDE': 'Saúde',
          'CGR_EQP_ACADEMIAS': 'Academias ao Ar Livre', 'CGR_EQP_ESCOLA_MUNICIPAL': 'Escolas Municipais',
          'CGR_EQP_EMEIs': 'EMEIs', 'CGR_EQP_ASSISTENCIA_SOCIAL': 'Assistência Social', 'CGR_EQP_PARQUES': 'Parques'}
-# campos de cada camada no clique (padrão: todos menos os técnicos). Dados pessoais (proprietário) e valores ficam de fora
-CAMPOS = {'CGR_LIM_LOTES': ['ENDERECO', 'QUADRA', 'LOTE', 'PARCEL', 'BAIRRO', 'A_LOTE', 'TESTADA', 'USOIMOVEL'],
-          'CGR_LIM_IMOVEIS': ['INSCRICAO', 'CODLOTE', 'ENDERECO', 'QUADRA', 'LOTE', 'PARCELAMEN', 'BAIRRO', 'A_TERRENO',
-                              'A_EDIFICAD', 'TIPO_IMOVE', 'USOIMOVEL'],
-          'CGR_LIM_LOGRADOUROS': ['LOGRADOURO', 'PAVIMENTAC', 'D_MEDIA', 'BAIRRO'],
-          'CGR_SAN_REDE_AGUA': [], 'CGR_SAN_REDE_ESGOTO': [],
-          'CGR_HIPSO_CN_RUR': ['ELEVACAO'], 'CGR_HIPSO_CN_URB_INTERMED': ['ELEVACAO'], 'CGR_HIPSO_CN_URB_MESTRA': ['ELEVACAO']}
-TECNICOS = re.compile(r'^(OBJECTID.*|Id|FID|Shape_.*|X|Y|compriment)$', re.I)
+# campos de cada camada no clique (padrão: todos, como na tabela de atributos do QGIS, menos os técnicos).
+# Redes: o único campo é o mesmo nome em todas as feições (fica de fora: são 100 mil linhas)
+CAMPOS = {'CGR_SAN_REDE_AGUA': [], 'CGR_SAN_REDE_ESGOTO': []}
+TECNICOS = re.compile(r'^(OBJECTID.*|FID|Shape_.*)$', re.I)
 
 
 def sigla_final(nome):
@@ -390,6 +390,19 @@ def gravar_ladrilhos(chave, arquivo, tipo, feicoes, pasta):
     return {'passo': passo, 'zoom': zoom, 'ids': sorted(f'{i}_{j}' for i, j in grade)}
 
 
+def juntar_conjuntos(itens):
+    """As camadas de um conjunto viram {conjunto: nome, itens: [...]}, no lugar da primeira delas (pontos por último)"""
+    for nome, arquivos in CONJUNTOS.items():
+        chaves = [a.removeprefix('CGR_') for a in arquivos]
+        partes = [it for it in itens if it.get('chave') in chaves]
+        if len(partes) < 2:
+            continue
+        pos = itens.index(partes[0])
+        itens = [it for it in itens if it not in partes]
+        itens.insert(pos, {'conjunto': nome, 'itens': sorted(partes, key=lambda c: c['tipo'] == 'ponto')})
+    return itens
+
+
 def main():
     DESTINO.mkdir(parents=True, exist_ok=True)
     indice = DESTINO / 'indice.js'
@@ -397,7 +410,7 @@ def main():
         txt = indice.read_text(encoding='utf-8')
         def guardar(itens):
             for it in itens:
-                if 'grupo' in it:
+                if 'itens' in it:
                     guardar(it['itens'])
                 else:
                     ANTERIOR[it['chave']] = it
@@ -417,7 +430,7 @@ def main():
                 continue
             quadro = (grupo_quadro and it['arquivo'] not in FORA_DO_QUADRO) or it['arquivo'] in QUADRO_EXTRA
             saida.append(gerar_camada(it, quadro))
-        return saida
+        return juntar_conjuntos(saida)
 
     print(f'Camadas de {ORIGEM} -> {DESTINO}')
     resultado = montar(arvore, False)
@@ -425,7 +438,7 @@ def main():
     validas = set()
     def chaves(itens):
         for it in itens:
-            if 'grupo' in it:
+            if 'itens' in it:
                 chaves(it['itens'])
             else:
                 validas.add(it['chave'])

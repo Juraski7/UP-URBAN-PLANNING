@@ -3,8 +3,10 @@
    indice.js define CAMADAS_ARVORE (grupos e camadas na ordem do QGIS, com a simbologia do .sld) e cada <CHAVE>.js chama
    CAMADA(chave, geojson). Camada grande vem em ladrilhos (CAMADA_LADRILHO), baixados só na área visível, a partir de um zoom.
    Tudo é carregado sob demanda (funciona aberto do disco).
-   • Mapa: botão CAMADAS (canto superior direito) abre a árvore: grupo liga/desliga as camadas dele; ▸ mostra as classes.
-     As camadas ligadas ficam lembradas neste navegador. Clique numa feição: os dados dela.
+   • Mapa: botão CAMADAS (canto superior direito) abre o painel: mapa base, filtro (nome da camada, grupo ou classe; só as
+     do mapa) e a árvore. Como no QGIS, a caixa do grupo o liga/desliga inteiro sem desmarcar as camadas dele; ▸ mostra as
+     classes. O que está marcado fica lembrado neste navegador. Clique numa feição: os dados dela; num lote (Lotes /
+     Imóveis): analisá-lo ou juntá-lo ao lote em análise (vira um terreno "Cadastro" da tabela TERRENOS).
    • Quadro: o lote em análise (terrenos.js; sem polígono, o ponto do arquivo importado) é cruzado com as camadas do
      PDDUA + LOUOS (Turf.js): em quais está inserido e que parte do terreno fica em cada uma. Avaliação preliminar. */
 'use strict';
@@ -24,7 +26,8 @@ const carregarScript = src => scriptsPedidos[src] ??= new Promise((ok, erro) => 
     s.onerror = () => { delete scriptsPedidos[src]; erro(new Error('arquivo não encontrado: ' + src)); };
     document.head.appendChild(s);
 });
-const listaCamadas = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.grupo ? listaCamadas(it.itens) : [it]);
+// grupo: { grupo, itens }; conjunto (uma linha só na árvore, ex.: polígonos e pontos da mesma lei): { conjunto, itens }
+const listaCamadas = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.itens ? listaCamadas(it.itens) : [it]);
 
 /* Ladrilhos (ids "i_j", grade de lado c.ladrilhos.passo em graus) que cobrem o retângulo [oeste, sul, leste, norte] */
 function ladrilhosEm(c, [x0, y0, x1, y1]) {
@@ -84,54 +87,82 @@ function marcadorDoSimbolo(s, op, ll, base) {
         fillOpacity: op, color: s.cor || s.preench, weight: s.cor ? s.larg : 0, stroke: !!s.cor, opacity: op });
     const t = Math.round(s.tam);
     return L.marker(ll, { pane: base.pane, interactive: base.interactive, keyboard: false, pmIgnore: true, snapIgnore: true, opacity: op,
-        icon: L.divIcon({ className: 'camada-icone', iconSize: [t, t], html: svgPonto(s, t) }) });
+        icon: L.divIcon({ className: 'camada-icone', iconSize: [t, t], html: `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}">${formaPonto(s, t / 2, t / 2, s.tam / 2)}</svg>` }) });
 }
-function svgPonto(s, t, cx = t / 2, cy = t / 2) {
-    const f = s.preench || 'none', c = s.cor || 'none', w = s.larg || 0, r = s.tam / 2;
+/* Forma de um símbolo de ponto (SVG) com centro (cx, cy) e raio r */
+function formaPonto(s, cx, cy, r) {
+    const f = s.preench || 'none', c = s.cor || 'none', w = s.larg || 0;
     if (s.forma === 'cross_fill' || s.forma === 'cross') {
         const a = r * 0.3;
-        return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><path d="M${cx - a} ${cy - r}h${2 * a}v${r - a}h${r - a}v${2 * a}h${a - r}v${r - a}h${-2 * a}v${a - r}h${a - r}v${-2 * a}h${r - a}z" fill="${f}" stroke="${c}" stroke-width="${w}"/></svg>`;
+        return `<path d="M${cx - a} ${cy - r}h${2 * a}v${r - a}h${r - a}v${2 * a}h${a - r}v${r - a}h${-2 * a}v${a - r}h${a - r}v${-2 * a}h${r - a}z" fill="${f}" stroke="${c}" stroke-width="${w}"/>`;
     }
-    return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${cx}" cy="${cy}" r="${Math.max(r - w / 2, 1)}" fill="${f}" stroke="${c}" stroke-width="${w}"/></svg>`;
+    return `<circle cx="${cx}" cy="${cy}" r="${Math.max(r - w / 2, 1)}" fill="${f}" stroke="${c}" stroke-width="${w}"/>`;
 }
-/* Amostra (SVG 18 x 14) de uma regra, para a árvore de camadas */
+
+/* Ícones da árvore: todos 18 x 14 px, no mesmo lugar da linha. Linha = traço; área = retângulo (polígono só com
+   contorno: retângulo vazado); ponto = símbolo reduzido; várias classes = paleta com as cores das classes */
+let seqHachura = 0;
+const ICONE = (corpo, defs = '') => `<svg class="camadas-amostra" width="18" height="14" viewBox="0 0 18 14">${defs ? `<defs>${defs}</defs>` : ''}${corpo}</svg>`;
 function amostraRegra(regra, tipo) {
     let defs = '', corpo = '';
-    regra.simbolos.forEach((s, i) => {
-        if (s.t === 'linha') { corpo += `<line x1="1" y1="7" x2="17" y2="7" stroke="${s.cor}" stroke-width="${Math.min(s.larg, 4)}"${s.tracejado ? ` stroke-dasharray="${tracejado(s)}"` : ''}/>`; return; }
-        if (s.t === 'ponto') { corpo += svgPonto({ ...s, tam: Math.min(s.tam, 13) }, 18).replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(/cx="9" cy="9"/, 'cx="9" cy="7"').replace(/M([\d.]+) ([\d.]+)/, (m, x, y) => `M${x} ${y - 2}`); return; }
+    const maior = Math.max(1, ...regra.simbolos.filter(s => s.t === 'ponto').map(s => s.tam));
+    regra.simbolos.forEach(s => {
+        if (s.t === 'ponto') { corpo += formaPonto({ ...s, larg: Math.min(s.larg, 1.5) }, 9, 7, 6 * s.tam / maior); return; }
+        const tr = s.t === 'linha' ? s : s.contorno;
+        const dash = tr && tr.tracejado ? ` stroke-dasharray="${tracejado(tr).split(' ').map(n => Math.max(2, n / 2)).join(' ')}"` : '';
+        if (s.t === 'linha' && tipo !== 'poligono') { corpo += `<line x1="1" y1="7" x2="17" y2="7" stroke="${s.cor}" stroke-width="${Math.min(Math.max(s.larg, 1.5), 3)}"${dash}/>`; return; }
         if (s.hachura) {
-            const h = s.hachura;
-            defs += `<pattern id="hq${i}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(${-h.ang})"><line x1="0" y1="2.5" x2="5" y2="2.5" stroke="${h.cor}" stroke-width="${Math.min(h.larg, 1.5)}"/></pattern>`;
-            corpo += `<rect x="1.5" y="1.5" width="15" height="11" fill="url(#hq${i})"/>`;
+            const h = s.hachura, id = 'hq' + (++seqHachura);
+            defs += `<pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(${-h.ang})"><line x1="0" y1="2" x2="4" y2="2" stroke="${h.cor}" stroke-width="1.2"/></pattern>`;
+            corpo += `<rect x="1" y="1" width="16" height="12" fill="url(#${id})"/>`;
             return;
         }
-        const ct = s.contorno;
-        corpo += `<rect x="1.5" y="1.5" width="15" height="11" fill="${s.preench || 'none'}" stroke="${ct ? ct.cor : 'none'}" stroke-width="${ct ? Math.min(ct.larg, 2) : 0}"${ct && ct.tracejado ? ` stroke-dasharray="${tracejado(ct)}"` : ''}/>`;
+        const fill = s.t === 'linha' ? 'none' : s.preench || 'none';
+        corpo += `<rect x="1.5" y="1.5" width="15" height="11" fill="${fill}" stroke="${tr ? tr.cor : 'none'}" stroke-width="${tr ? Math.min(Math.max(tr.larg, 1), 2) : 0}"${dash}/>`;
     });
-    return `<svg class="camada-amostra" width="18" height="14" viewBox="0 0 18 14">${defs ? `<defs>${defs}</defs>` : ''}${corpo}</svg>`;
+    return ICONE(corpo, defs);
+}
+const corDaRegra = r => { const s = r.simbolos[0]; return s.preench || s.cor || (s.contorno && s.contorno.cor) || (s.hachura && s.hachura.cor) || '#94A3B8'; };
+function amostraCamada(c) {
+    if (c.regras.length === 1) return amostraRegra(c.regras[0], c.tipo);
+    const cores = c.regras.slice(0, 4).map(corDaRegra);
+    if (c.tipo === 'linha') return ICONE(cores.slice(0, 3).map((cor, i) => `<line x1="1" y1="${3 + 4 * i}" x2="17" y2="${3 + 4 * i}" stroke="${cor}" stroke-width="2"/>`).join(''));
+    if (c.tipo === 'ponto') return ICONE(cores.slice(0, 3).map((cor, i) => `<circle cx="${4 + 5 * i}" cy="7" r="2.6" fill="${cor}" stroke="#334155" stroke-width=".5"/>`).join(''));
+    const w = 15 / cores.length;
+    return ICONE(cores.map((cor, i) => `<rect x="${1.5 + w * i}" y="1.5" width="${w}" height="11" fill="${cor}"/>`).join('')
+        + '<rect x="1.5" y="1.5" width="15" height="11" fill="none" stroke="#475569" stroke-width=".8"/>');
 }
 
 /* =========================================================
    CAMADAS NO MAPA
    ========================================================= */
-const camadasMapa = {};                    // chave -> { c, grupo (no mapa quando ligada), passes, vistos, pedidos }
-const CHAVE_LIGADAS = 'up-camadas-ligadas';
+const camadasMapa = {};                    // chave -> { c, grupo (no mapa quando visível), passes, vistos, pedidos }
+// Como no QGIS: a caixa da camada a marca; a do grupo liga/desliga o grupo inteiro sem mexer nas marcadas dele.
+// No mapa: marcada e com todos os grupos acima ligados. Os dois ficam lembrados neste navegador
+const marcadas = new Set(), gruposDesligados = new Set(), gruposDe = {};      // gruposDe: chave -> nomes dos grupos acima
+const CHAVE_LIGADAS = 'up-camadas-ligadas', CHAVE_GRUPOS = 'up-camadas-grupos-desligados';
 const camadasLigadas = () => listaCamadas().filter(c => camadasMapa[c.chave] && map.hasLayer(camadasMapa[c.chave].grupo));
+const lerLista = chave => { try { return JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { return []; } };
 
 async function initCamadas() {
     if (!map) return;
+    montarPainelCamadas();
     try { await carregarScript(pastaCamadas() + 'indice.js'); }
-    catch (e) { insercao = { estado: 'erro' }; return renderInsercao(); }
+    catch (e) { txt('camadas-arvore', 'Camadas da cidade não encontradas (pasta camadas/).'); insercao = { estado: 'erro' }; return renderInsercao(); }
     // abaixo do terreno e das medições (overlayPane = 400); canvas: milhares de feições sem travar
     map.createPane('camadasCidade').style.zIndex = 350;
     map.createPane('camadasPontos').style.zIndex = 360;
+    map.createPane('camadasDestaque').style.zIndex = 390;               // feição clicada, abaixo do terreno (400)
+    map.getPane('camadasDestaque').style.pointerEvents = 'none';
+    map.on('popupclose', () => destacarFeicao(null));
     const renderer = L.canvas({ pane: 'camadasCidade', padding: 0.3 });
     listaCamadas().forEach(c => { camadasMapa[c.chave] = montarCamada(c, renderer); });
-    montarPainelCamadas();
-    let salvas = [];
-    try { salvas = JSON.parse(localStorage.getItem(CHAVE_LIGADAS) || '[]'); } catch (e) {}
-    salvas.forEach(ch => camadasMapa[ch] && ligarCamada(ch, true, false));
+    const acima = (itens, nomes) => itens.forEach(it => it.grupo ? acima(it.itens, [...nomes, it.grupo]) : it.conjunto ? acima(it.itens, nomes) : (gruposDe[it.chave] = nomes));
+    acima(CAMADAS_ARVORE, []);
+    lerLista(CHAVE_LIGADAS).forEach(ch => camadasMapa[ch] && marcadas.add(ch));
+    lerLista(CHAVE_GRUPOS).forEach(g => gruposDesligados.add(g));
+    html('camadas-arvore', htmlArvore(CAMADAS_ARVORE) + '<p class="camadas-vazio" hidden>Nenhuma camada com esse nome.</p>');
+    aplicarVisibilidade(false);
     map.on('moveend', carregarLadrilhosVisiveis);
     map.on('zoomend', atualizarPainelCamadas);
     renderInsercao();
@@ -154,7 +185,8 @@ function montarCamada(c, renderer) {
                 if (k !== regraDe(f).simbolos.length - 1) { l.options.interactive = false; return; }
                 l.on('click', e => {
                     if (ferramentaAtiva() || modoApagar) return;       // o clique é da ferramenta de medição
-                    L.popup({ maxWidth: 360 }).setLatLng(e.latlng).setContent(popupFeicao(c, f)).openOn(map);
+                    L.popup({ maxWidth: 380 }).setLatLng(e.latlng).setContent(popupFeicao(c, f)).openOn(map);
+                    destacarFeicao(f);
                 });
             }
         });
@@ -163,31 +195,105 @@ function montarCamada(c, renderer) {
     });
     return { c, grupo, passes, vistos: new Set(), pedidos: {} };
 }
+/* Dados da feição (todos os campos, como na tabela de atributos do QGIS). Lote do cadastro: botões para analisá-lo */
 function popupFeicao(c, f) {
     const regra = c.regras.length > 1 ? c.regras[f.properties.s || 0].titulo : '';
     const linhas = (f.properties.a || []).map((v, i) => v ? `<tr><td>${escHtml(c.campos[i])}</td><td>${escHtml(v)}</td></tr>` : '').join('');
-    return `<div class="camada-popup"><b>${escHtml(c.rotulo)}</b>${regra ? `<div>${escHtml(regra)}</div>` : ''}${linhas ? `<table>${linhas}</table>` : ''}</div>`;
+    const el = document.createElement('div');
+    el.className = 'camada-popup';
+    el.innerHTML = `<b>${escHtml(c.rotulo)}</b>${regra ? `<div>${escHtml(regra)}</div>` : ''}${linhas ? `<div class="camada-popup-dados"><table>${linhas}</table></div>` : ''}`
+        + (CAMADAS_DE_LOTE.includes(c.chave) ? `<div class="camada-popup-acoes"><button type="button" data-acao="so"><i class="fa-solid fa-star"></i> Analisar este lote</button>`
+            + `<button type="button" data-acao="juntar" title="Soma ao lote em análise (remembramento)"><i class="fa-solid fa-plus"></i> Juntar ao lote em análise</button></div>` : '');
+    el.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => analisarLoteDoCadastro(c, f, b.dataset.acao === 'juntar'));
+    return el;
+}
+
+/* =========================================================
+   LOTE DO CADASTRO -> TERRENO EM ANÁLISE (aba Imóvel)
+   ========================================================= */
+const CAMADAS_DE_LOTE = ['LIM_LOTES', 'LIM_IMOVEIS'];
+const valorDoCampo = (c, f, nome) => { const i = c.campos.indexOf(nome); return i < 0 ? '' : (f.properties.a || [])[i] || ''; };
+/* O lote clicado vira um terreno (origem "Cadastro") da tabela TERRENOS: só ele em análise, ou somado ao lote em análise.
+   Só ele: a ficha recebe inscrição, endereço, quadra, lote e bairro do cadastro (os que o cadastro tem) */
+function analisarLoteDoCadastro(c, f, juntar) {
+    map.closePopup();
+    const v = n => valorDoCampo(c, f, n), q = v('QUADRA'), l = v('LOTE');
+    const nome = [q && 'QD ' + q, l && 'LT ' + l].filter(Boolean).join(' ');
+    const g = f.geometry, assinatura = JSON.stringify(g.coordinates);
+    let t = terrenos.find(x => x.cadastro === assinatura);
+    if (!t) {
+        const ll = L.GeoJSON.coordsToLatLngs(g.coordinates, g.type === 'MultiPolygon' ? 2 : 1);
+        t = adicionarTerreno(L.polygon(ll), 'cadastro', { nome: nome && !terrenos.some(x => x.nome === nome) ? nome : '', silencioso: true });
+        t.cadastro = assinatura;
+        mapaVer++; verificarAlteracao();
+    }
+    if (juntar) { if (!t.analise) alternarAnalise(t); }
+    else {
+        definirAnalise([t]);
+        [['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))], ['inp-endereco', v('ENDERECO')], ['inp-quadra', q], ['inp-lote', l],
+         ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))]].filter(([, valor]) => valor).forEach(([id, valor]) => preencherCampo(id, valor, true));
+    }
+    if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
+}
+
+/* Destaque da feição clicada (opção "Destacar a feição clicada" do painel): contorno ciano por cima de tudo, até fechar o popup */
+let destaque = null, destacarClicada = true;
+try { destacarClicada = localStorage.getItem('up-camadas-destacar') !== '0'; } catch (e) {}
+function destacarFeicao(f) {
+    if (destaque) { map.removeLayer(destaque); destaque = null; }
+    if (!destacarClicada || !f) return;
+    destaque = L.geoJSON(f, {
+        pane: 'camadasDestaque', interactive: false, pmIgnore: true, snapIgnore: true,
+        style: { color: '#00E5FF', weight: 5, opacity: 1, fillColor: '#00E5FF', fillOpacity: 0.15 },
+        pointToLayer: (ft, ll) => L.circleMarker(ll, { pane: 'camadasDestaque', interactive: false, radius: 12, color: '#00E5FF', weight: 4, fill: false })
+    }).addTo(map);
 }
 function adicionarFeicoes(cm, features) {
     const novas = features.filter(f => f.properties.k == null || !cm.vistos.has(f.properties.k) && cm.vistos.add(f.properties.k));
-    if (novas.length) cm.passes.forEach(p => p.addData({ type: 'FeatureCollection', features: novas }));
+    if (!novas.length) return;
+    cm.passes.forEach(p => p.addData({ type: 'FeatureCollection', features: novas }));
+    if (cm.c.tipo !== 'ponto') pontosPorCima();
+}
+/* Pontos por cima das áreas e linhas: no canvas, o desenhado por último fica por cima e é o que recebe o clique */
+let timerPontos = 0;
+function pontosPorCima() {
+    clearTimeout(timerPontos);
+    timerPontos = setTimeout(() => camadasLigadas().filter(c => c.tipo === 'ponto')
+        .forEach(c => camadasMapa[c.chave].passes.forEach(p => p.eachLayer(l => l.bringToFront && l.bringToFront()))), 50);
 }
 
+/* Marca/desmarca a camada (caixa dela na árvore) */
 function ligarCamada(chave, ligar, lembrar = true) {
-    const cm = camadasMapa[chave];
-    if (ligar) {
+    chave.split(',').forEach(ch => { if (ligar) marcadas.add(ch); else marcadas.delete(ch); });
+    aplicarVisibilidade(lembrar);
+}
+/* Liga/desliga o grupo inteiro: as camadas marcadas dele somem do mapa e voltam ao religar */
+function ligarGrupo(nome, ligar) {
+    if (ligar) gruposDesligados.delete(nome); else gruposDesligados.add(nome);
+    aplicarVisibilidade(true);
+}
+/* Põe no mapa as camadas marcadas com os grupos ligados e tira as outras; carrega o que faltar */
+function aplicarVisibilidade(lembrar) {
+    listaCamadas().forEach(c => {
+        const cm = camadasMapa[c.chave], ver = marcadas.has(c.chave) && !gruposDe[c.chave].some(g => gruposDesligados.has(g));
+        if (ver === map.hasLayer(cm.grupo)) return;
+        if (!ver) return map.removeLayer(cm.grupo);
         cm.grupo.addTo(map);
-        if (!cm.c.ladrilhos && !cm.pedidos.tudo) {
-            cm.pedidos.tudo = feicoesDaCamada(cm.c).then(fs => { adicionarFeicoes(cm, fs); atualizarPainelCamadas(); })
-                .catch(() => { delete cm.pedidos.tudo; aviso('Não foi possível carregar a camada ' + cm.c.rotulo + '.'); });
+        if (c.tipo !== 'ponto') pontosPorCima();
+        if (!c.ladrilhos && !cm.pedidos.tudo) {
+            cm.pedidos.tudo = feicoesDaCamada(c).then(fs => { adicionarFeicoes(cm, fs); atualizarPainelCamadas(); })
+                .catch(() => { delete cm.pedidos.tudo; aviso('Não foi possível carregar a camada ' + c.rotulo + '.'); });
         }
-        carregarLadrilhosVisiveis();
-    } else map.removeLayer(cm.grupo);
+    });
+    carregarLadrilhosVisiveis();
     if (lembrar) {
-        try { localStorage.setItem(CHAVE_LIGADAS, JSON.stringify(camadasLigadas().map(c => c.chave))); } catch (e) {}
+        try {
+            localStorage.setItem(CHAVE_LIGADAS, JSON.stringify([...marcadas]));
+            localStorage.setItem(CHAVE_GRUPOS, JSON.stringify([...gruposDesligados]));
+        } catch (e) {}
         preencherImpressao();                                  // legenda do mapa impresso
     }
-    atualizarPainelCamadas();
+    if ($('camadas-so-ligadas') && $('camadas-so-ligadas').checked) filtrarCamadas(); else atualizarPainelCamadas();
 }
 /* Ladrilhos da área visível das camadas ligadas, a partir do zoom de cada uma */
 function carregarLadrilhosVisiveis() {
@@ -201,14 +307,21 @@ function carregarLadrilhosVisiveis() {
     });
 }
 
-/* Árvore de camadas: botão no canto do mapa que abre o painel */
+/* Painel CAMADAS (canto do mapa): mapa base, filtro e a árvore do QGIS, tudo junto */
 function montarPainelCamadas() {
     const Controle = L.Control.extend({
         options: { position: 'topright' },
         onAdd() {
             const el = L.DomUtil.create('div', 'leaflet-bar camadas-controle');
-            el.innerHTML = `<button type="button" class="camadas-botao" title="Camadas da cidade"><i class="fa-solid fa-layer-group"></i> CAMADAS</button>
-                <div class="camadas-painel hidden" id="camadas-painel"></div>`;
+            el.innerHTML = `<button type="button" class="camadas-botao" title="Mapa base e camadas da cidade"><i class="fa-solid fa-layer-group"></i> CAMADAS <span id="camadas-qtd"></span></button>
+                <div class="camadas-painel hidden" id="camadas-painel">
+                    <div class="camadas-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="camadas-filtro" placeholder="Filtrar camadas..." autocomplete="off">
+                        <label title="Mostrar só as camadas no mapa"><input type="checkbox" id="camadas-so-ligadas"> no mapa</label></div>
+                    <label class="camadas-opcao"><input type="checkbox" id="camadas-destacar"${destacarClicada ? ' checked' : ''}> Destacar a feição clicada no mapa</label>
+                    <div class="camadas-grupo aberto"><div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span><span class="camadas-rotulo camadas-titulo"><span></span><span class="camadas-nome">MAPA BASE</span></span></div>
+                        <div class="camadas-filhos">${basesMapa.map((b, i) => `<div class="camadas-linha"><span class="camadas-seta"></span><label class="camadas-rotulo camadas-titulo camadas-base"><input type="radio" name="camadas-base" value="${i}"${map.hasLayer(b.camada) ? ' checked' : ''}><span class="camadas-nome">${escHtml(b.nome)}</span></label></div>`).join('')}</div></div>
+                    <div id="camadas-arvore"><p class="camadas-vazio">Carregando as camadas...</p></div>
+                </div>`;
             L.DomEvent.disableClickPropagation(el);
             L.DomEvent.disableScrollPropagation(el);
             el.querySelector('.camadas-botao').onclick = () => el.querySelector('.camadas-painel').classList.toggle('hidden');
@@ -217,47 +330,83 @@ function montarPainelCamadas() {
     });
     new Controle().addTo(map);
     const painel = $('camadas-painel');
-    painel.innerHTML = htmlArvore(CAMADAS_ARVORE);
     painel.addEventListener('change', e => {
-        const ch = e.target.dataset.camada, gr = e.target.closest('.camadas-grupo');
-        if (ch) return ligarCamada(ch, e.target.checked);
-        if (e.target.dataset.grupo != null && gr)               // grupo: liga/desliga todas as camadas dele
-            gr.querySelectorAll('input[data-camada]').forEach(i => { if (i.checked !== e.target.checked) ligarCamada(i.dataset.camada, e.target.checked); });
+        const alvo = e.target;
+        if (alvo.name === 'camadas-base') return trocarBase(+alvo.value);
+        if (alvo.id === 'camadas-so-ligadas') return filtrarCamadas();
+        if (alvo.id === 'camadas-destacar') {
+            destacarClicada = alvo.checked;
+            try { localStorage.setItem('up-camadas-destacar', alvo.checked ? '1' : '0'); } catch (e) {}
+            if (!alvo.checked) destacarFeicao(null);
+            return;
+        }
+        if (alvo.dataset.camada) return ligarCamada(alvo.dataset.camada, alvo.checked);
+        if (alvo.dataset.grupo) ligarGrupo(alvo.dataset.grupo, alvo.checked);
     });
     painel.addEventListener('click', e => {
         const seta = e.target.closest('[data-abrir]');
-        if (seta) seta.parentElement.parentElement.classList.toggle('aberto');
+        if (seta) seta.closest('.camadas-grupo, .camadas-item').classList.toggle('aberto');
     });
+    $('camadas-filtro').addEventListener('input', filtrarCamadas);
 }
-function htmlArvore(itens) {
+/* Árvore: cada item guarda o texto da busca (nome dele e dos grupos acima) e o das classes */
+const textoBusca = s => semAcento(s).toLowerCase();                  // semAcento: nucleo/utilidades.js
+function htmlArvore(itens, acima = '') {
     return itens.map(it => {
-        if (it.grupo) return `<div class="camadas-grupo"><div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
-            + `<label><input type="checkbox" data-grupo> <b>${escHtml(it.grupo)}</b></label></div><div class="camadas-filhos">${htmlArvore(it.itens)}</div></div>`;
+        if (it.grupo) return `<div class="camadas-grupo" data-nome="${escHtml(it.grupo)}"><div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
+            + `<label class="camadas-rotulo camadas-titulo"><input type="checkbox" data-grupo="${escHtml(it.grupo)}"><span class="camadas-nome">${escHtml(it.grupo)}</span></label></div>`
+            + `<div class="camadas-filhos">${htmlArvore(it.itens, acima + ' ' + it.grupo)}</div></div>`;
+        if (it.conjunto) return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.conjunto + ' ' + it.itens.map(c => c.rotulo).join(' ')))}" data-classes="">`
+            + `<div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
+            + `<label class="camadas-rotulo" title="${escHtml(it.conjunto)}"><input type="checkbox" data-camada="${it.itens.map(c => c.chave).join(',')}">`
+            + ICONE(it.itens.map(c => amostraCamada(c).replace(/^<svg[^>]*>|<\/svg>$/g, '')).join('')) + `<span class="camadas-nome">${escHtml(it.conjunto)}</span></label>`
+            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span></div>`
+            + `<div class="camadas-filhos camadas-classes">${it.itens.map(c => `<div class="camadas-classe">${amostraCamada(c)}<span>${escHtml(c.rotulo)}</span></div>`).join('')}</div></div>`;
         const varias = it.regras.length > 1;
-        return `<div class="camadas-item"><div class="camadas-linha">${varias ? '<span class="camadas-seta" data-abrir>▸</span>' : '<span class="camadas-seta"></span>'}`
-            + `<label><input type="checkbox" data-camada="${it.chave}"> ${varias ? '' : amostraRegra(it.regras[0], it.tipo)}${escHtml(it.rotulo)}</label>`
+        return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.rotulo))}" data-classes="${escHtml(textoBusca(it.regras.map(r => r.titulo).join(' | ')))}">`
+            + `<div class="camadas-linha"><span class="camadas-seta"${varias ? ' data-abrir>▸' : '>'}</span>`
+            + `<label class="camadas-rotulo" title="${escHtml(it.rotulo)}"><input type="checkbox" data-camada="${it.chave}">${amostraCamada(it)}<span class="camadas-nome">${escHtml(it.rotulo)}</span></label>`
             + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span></div>`
-            + (varias ? `<div class="camadas-filhos camadas-classes">${it.regras.map(r => `<div>${amostraRegra(r, it.tipo)}${escHtml(r.titulo)}</div>`).join('')}</div>` : '')
+            + (varias ? `<div class="camadas-filhos camadas-classes">${it.regras.map(r => `<div class="camadas-classe">${amostraRegra(r, it.tipo)}<span>${escHtml(r.titulo)}</span></div>`).join('')}</div>` : '')
             + '</div>';
     }).join('');
 }
+/* Filtro: pelo nome da camada, do grupo ou de uma classe (sem acento); "no mapa": só as que estão no mapa. Filtrando, os grupos abrem */
+function filtrarCamadas() {
+    const arvore = $('camadas-arvore');
+    if (!arvore || !CAMADAS_ARVORE.length) return;
+    const termo = textoBusca($('camadas-filtro').value.trim()), so = $('camadas-so-ligadas').checked;
+    arvore.classList.toggle('filtrando', !!termo || so);
+    arvore.querySelectorAll('.camadas-item').forEach(el => {
+        const nome = el.dataset.busca.includes(termo), classe = !!termo && !nome && el.dataset.classes.includes(termo);
+        const chaves = el.querySelector('input[data-camada]').dataset.camada.split(',');
+        el.hidden = !(nome || classe) || (so && !chaves.some(ch => map.hasLayer(camadasMapa[ch].grupo)));
+        el.classList.toggle('por-classe', classe);
+    });
+    arvore.querySelectorAll('.camadas-grupo').forEach(g => { g.hidden = !g.querySelector('.camadas-item:not([hidden])'); });
+    arvore.querySelector('.camadas-vazio').hidden = !!arvore.querySelector('.camadas-item:not([hidden])');
+    atualizarPainelCamadas();
+}
 function atualizarPainelCamadas() {
     const painel = $('camadas-painel');
-    if (!painel) return;
+    if (!painel || !CAMADAS_ARVORE.length) return;
+    painel.querySelectorAll('input[data-camada]').forEach(caixa => { caixa.checked = caixa.dataset.camada.split(',').every(ch => marcadas.has(ch)); });
     listaCamadas().forEach(c => {
-        const cm = camadasMapa[c.chave], ligada = map.hasLayer(cm.grupo);
-        const caixa = painel.querySelector(`input[data-camada="${c.chave}"]`);
-        if (caixa) caixa.checked = ligada;
-        const longe = ligada && c.ladrilhos && map.getZoom() < c.ladrilhos.zoom;
-        const carregando = ligada && !longe && Object.values(cm.pedidos).length && !cm.passes[0].getLayers().length && !cm.vistos.size;
-        txt('camada-estado-' + c.chave, longe ? 'aproxime o mapa' : carregando ? '...' : '');
+        const cm = camadasMapa[c.chave], visivel = map.hasLayer(cm.grupo);
+        const longe = visivel && c.ladrilhos && map.getZoom() < c.ladrilhos.zoom;
+        const carregando = visivel && !longe && Object.values(cm.pedidos).length && !cm.passes[0].getLayers().length && !cm.vistos.size;
+        const estado = $('camada-estado-' + c.chave);
+        if (!estado) return;                                   // parte de um conjunto: o estado fica na primeira
+        estado.textContent = longe ? 'aproxime' : carregando ? '...' : '';
+        estado.title = longe ? `Aparece a partir do zoom ${c.ladrilhos.zoom}` : '';
     });
-    painel.querySelectorAll('.camadas-grupo').forEach(g => {
-        const cs = [...g.querySelectorAll('input[data-camada]')], n = cs.filter(i => i.checked).length;
-        const caixa = g.querySelector('input[data-grupo]');
-        caixa.checked = n > 0 && n === cs.length;
-        caixa.indeterminate = n > 0 && n < cs.length;
+    painel.querySelectorAll('#camadas-arvore .camadas-grupo').forEach(g => {
+        const desligado = gruposDesligados.has(g.dataset.nome);
+        g.querySelector('input[data-grupo]').checked = !desligado;
+        g.classList.toggle('desligado', desligado);
     });
+    const n = camadasLigadas().length;
+    txt('camadas-qtd', n ? `(${n})` : '');
 }
 
 /* =========================================================

@@ -131,26 +131,42 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .campo-prefixo span { font-size: 10px; font-weight: 800; color: #334155; flex: none; }
 /* campo ainda sem conteúdo (ex.: REGIÃO URBANA) */
 
-/* CAMADAS da cidade (camadas.js): botão e árvore no canto do mapa; dados da feição no clique */
+/* CAMADAS da cidade (camadas.js): botão e painel no canto do mapa (mapa base, filtro, árvore); dados da feição no clique */
 .camadas-controle { background: #fff; font: 12px/1.3 Inter, sans-serif; }
-.camadas-botao { padding: 6px 10px; font-weight: 800; color: #1B2E24; font-size: 11px; }
+.camadas-botao { padding: 6px 10px; font-weight: 800; color: #1B2E24; font-size: 11px; width: 100%; text-align: left; }
 .camadas-botao:hover { background: #F1F5F9; }
-.camadas-painel { width: 330px; max-height: min(60vh, calc(var(--mapa-a, 480px) - 80px)); overflow: auto; padding: 4px 8px 8px; border-top: 1px solid #E2E8F0; }
-.camadas-linha { display: flex; align-items: center; gap: 2px; padding: 1px 0; }
-.camadas-linha label { display: flex; align-items: center; gap: 5px; cursor: pointer; flex: 1; min-width: 0; }
-.camadas-linha input { margin: 0; flex: none; }
-.camadas-seta { width: 14px; flex: none; cursor: pointer; color: #64748B; transition: transform .15s; text-align: center; }
+.camadas-painel { width: 340px; max-height: min(65vh, calc(var(--mapa-a, 480px) - 70px)); overflow: auto; padding: 0 8px 8px; border-top: 1px solid #E2E8F0; }
+.camadas-busca { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #E2E8F0; margin-bottom: 4px; }
+.camadas-busca > i { color: #94A3B8; font-size: 11px; }
+.camadas-busca input[type=search] { flex: 1; min-width: 0; border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
+.camadas-busca label { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #475569; cursor: pointer; white-space: nowrap; }
+.camadas-opcao { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #475569; padding: 2px 0 4px; border-bottom: 1px solid #E2E8F0; margin-bottom: 4px; cursor: pointer; }
+.camadas-linha { display: flex; align-items: flex-start; gap: 2px; padding: 1px 0; }
+.camadas-seta { width: 14px; flex: none; cursor: pointer; color: #64748B; transition: transform .15s; text-align: center; line-height: 16px; }
+/* caixa | ícone | nome: o ícone fica sempre no mesmo lugar, alinhado à primeira linha do nome */
+.camadas-rotulo { display: grid; grid-template-columns: 16px 20px 1fr; align-items: start; column-gap: 3px; cursor: pointer; flex: 1; min-width: 0; }
+.camadas-rotulo input { margin: 2px 0 0; }
+.camadas-rotulo .camadas-amostra { margin-top: 1px; }
+.camadas-titulo { grid-template-columns: 16px 1fr; font-weight: 800; color: #1B2E24; }
+.camadas-base { font-weight: 400; color: inherit; }
+.camadas-nome { line-height: 16px; }
 .camadas-filhos { display: none; padding-left: 14px; }
-.aberto > .camadas-filhos { display: block; }
-.aberto > .camadas-linha > .camadas-seta { transform: rotate(90deg); }
-.camadas-grupo > .camadas-linha b { font-weight: 800; color: #1B2E24; }
-.camadas-classes > div { display: flex; align-items: center; gap: 5px; padding: 1px 0 1px 20px; color: #475569; font-size: 11px; }
-.camadas-amostra { flex: none; }
-.camadas-estado { font-size: 10px; color: #EA580C; white-space: nowrap; }
+.aberto > .camadas-filhos, .filtrando .camadas-grupo > .camadas-filhos, .camadas-item.por-classe > .camadas-filhos { display: block; }
+.aberto > .camadas-linha > .camadas-seta, .filtrando .camadas-grupo > .camadas-linha > .camadas-seta { transform: rotate(90deg); }
+.camadas-grupo.desligado > .camadas-filhos { opacity: .5; }              /* grupo desligado: as marcadas ficam, mas fora do mapa */
+.camadas-classe { display: grid; grid-template-columns: 20px 1fr; column-gap: 3px; align-items: start; padding: 1px 0 1px 35px; color: #475569; font-size: 11px; line-height: 14px; }
+.camadas-amostra { flex: none; display: block; }
+.camadas-estado { font-size: 10px; color: #EA580C; white-space: nowrap; line-height: 16px; }
+.camadas-vazio { color: #64748B; font-size: 11px; padding: 6px 2px; }
 .camada-icone { background: none; border: none; }
+.camada-popup-dados { max-height: 260px; overflow: auto; }
 .camada-popup table { margin-top: 4px; border-collapse: collapse; font-size: 11px; }
 .camada-popup td { padding: 1px 6px 1px 0; vertical-align: top; }
 .camada-popup td:first-child { color: #64748B; font-weight: 600; white-space: nowrap; }
+.camada-popup-acoes { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.camada-popup-acoes button { flex: 1; padding: 5px 8px; border-radius: 6px; font: 700 11px Inter, sans-serif; color: #fff; background: #2E7D32; white-space: nowrap; }
+.camada-popup-acoes button[data-acao=juntar] { background: #fff; color: #2E7D32; border: 1px solid #2E7D32; }
+.camada-popup-acoes button:hover { filter: brightness(1.1); }
 @media print { .camadas-controle { display: none !important; } }
 /* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
 .ins-sim td { background: #FFFBEB; }

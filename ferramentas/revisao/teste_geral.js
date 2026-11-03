@@ -38,18 +38,43 @@ const espera = setInterval(async () => {
         alternarVisivel(t3);
         ok(!t3.visivel, 't3 oculto');
         ok($('inp-area-lote').value === MASKS.area(loteUniao.area), 'ÁREA DO LOTE=' + $('inp-area-lote').value);
+        marcadas.clear(); gruposDesligados.clear(); aplicarVisibilidade(true);
         // camadas da cidade (camadas.js): árvore do QGIS, camada inteira e em ladrilhos; quadro INSERÇÃO DO IMÓVEL pelo lote em análise
         for (let i = 0; i < 40 && insercao.estado !== 'pronto'; i++) await dorme(150);
         const linhasIns = [...document.querySelectorAll('#tb-insercao tr')];
         ok(insercao.estado === 'pronto' && linhasIns.length === camadasDoQuadro().length && /MACROZONA SEDE/.test($('tb-insercao').textContent),
             'inserção do imóvel: ' + linhasIns.length + ' camadas, ' + document.querySelectorAll('#tb-insercao tr.ins-sim').length + ' com o lote (' + insercao.estado + ')');
         const grupos = CAMADAS_ARVORE.filter(g => g.grupo).map(g => g.grupo);
-        ok(['LIMITES', 'LOUOS + PLANO DIRETOR', 'MOBILIDADE', 'EQUIPAMENTOS', 'SANEAMENTO'].every(g => grupos.includes(g)) && document.querySelectorAll('#camadas-painel input[data-camada]').length === listaCamadas().length,
+        ok(['LIMITES', 'LOUOS + PLANO DIRETOR', 'MOBILIDADE', 'EQUIPAMENTOS', 'SANEAMENTO'].every(g => grupos.includes(g)) && [...document.querySelectorAll('#camadas-painel input[data-camada]')].flatMap(i => i.dataset.camada.split(',')).length === listaCamadas().length,
             'árvore de camadas do QGIS: ' + grupos.join(', ') + ' (' + listaCamadas().length + ' camadas)');
         ligarCamada('LIM_BAIRROS', true); ligarCamada('LIM_LOTES', true); ligarCamada('EQP_SAUDE', true);
         for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
         ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && /Bairros/.test($('map-caption').textContent),
             'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[1].getLayers().length);
+        // lote do cadastro (popup de Lotes): vira terreno "Cadastro" e pode ser somado ao lote em análise
+        const lotes = camadasMapa.LIM_LOTES.c, fLote = camadasMapa.LIM_LOTES.passes[0].getLayers()[0].feature, nTer = terrenos.length;
+        analisarLoteDoCadastro(lotes, fLote, true); await dorme(50);
+        const tLote = terrenos[terrenos.length - 1];
+        ok(terrenos.length === nTer + 1 && tLote.origem === 'cadastro' && tLote.analise && emAnalise().length === 3 && /Cadastro/.test($('lista-terrenos').textContent),
+            'lote do cadastro juntado ao lote em análise (' + tLote.nome + ', ' + emAnalise().length + ' em análise)');
+        analisarLoteDoCadastro(lotes, fLote, true);
+        ok(terrenos.length === nTer + 1, 'o mesmo lote do cadastro não entra duas vezes');
+        alternarAnalise(tLote); terrenos.splice(terrenos.indexOf(tLote), 1); grupoTerrenos.removeLayer(tLote.layer); if (tLote.rotulo) rotulosTerrenos.removeLayer(tLote.rotulo); recompor(); renderTerrenos();
+        // grupo como no QGIS: desligar tira do mapa sem desmarcar; religar traz de volta só as marcadas
+        ligarGrupo('LIMITES', false);
+        const foraDoMapa = !map.hasLayer(camadasMapa.LIM_BAIRROS.grupo) && marcadas.has('LIM_BAIRROS') && !marcadas.has('LIM_DISTRITOS');
+        ligarGrupo('LIMITES', true);
+        ok(foraDoMapa && map.hasLayer(camadasMapa.LIM_BAIRROS.grupo) && !map.hasLayer(camadasMapa.LIM_DISTRITOS.grupo), 'grupo LIMITES desliga e religa só as marcadas');
+        // filtro (sem acento, pelo nome, grupo ou classe), mapa base no painel e conjunto TDC (polígonos + pontos numa linha)
+        const visiveis = () => [...document.querySelectorAll('#camadas-arvore .camadas-item:not([hidden])')].length;
+        $('camadas-filtro').value = 'saude'; filtrarCamadas(); const nSaude = visiveis();
+        $('camadas-filtro').value = 'arterial'; filtrarCamadas(); const nClasse = visiveis();
+        $('camadas-filtro').value = ''; filtrarCamadas();
+        ok(nSaude === 1 && nClasse === 1 && visiveis() === document.querySelectorAll('#camadas-arvore .camadas-item').length, 'filtro de camadas (saúde=' + nSaude + ', classe arterial=' + nClasse + ')');
+        trocarBase(1); const sat = baseMapa === 'Google Satélite' && map.hasLayer(basesMapa[1].camada) && !map.hasLayer(basesMapa[0].camada); trocarBase(0);
+        ok(sat && !document.querySelector('.leaflet-control-layers'), 'mapa base no painel CAMADAS');
+        const tdc = document.querySelector('#camadas-arvore input[data-camada*=","]');
+        ok(tdc && tdc.dataset.camada.split(',').length === 2, 'TDC (Transferir): polígonos e pontos numa linha só');
         ['LIM_BAIRROS', 'LIM_LOTES', 'EQP_SAUDE'].forEach(ch => ligarCamada(ch, false));
         // 4) visualizador e volta
         openTab('tab-visualizador'); await dorme(150);

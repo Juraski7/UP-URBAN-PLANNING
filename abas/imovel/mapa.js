@@ -6,6 +6,7 @@
    ========================================================= */
 let map = null, currentLayer = null;
 let baseMapa = 'Google Híbrido';          // camada de fundo ativa (vai na legenda do mapa impresso)
+let basesMapa = [];                       // [{ nome, legenda, camada }]: o seletor fica no painel CAMADAS (camadas.js)
 
 function initMap() {
     if (typeof L === 'undefined') return;
@@ -21,13 +22,19 @@ function initMap() {
     const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19, attribution: '© OpenStreetMap'
     });
-    const bases = { 'Híbrido (Google)': hybrid, 'Satélite (Google)': satellite, 'Ruas (OSM)': streets };
-    const legenda = { 'Híbrido (Google)': 'Google Híbrido', 'Satélite (Google)': 'Google Satélite', 'Ruas (OSM)': 'OpenStreetMap' };
-    L.control.layers(bases).addTo(map);
-    map.on('baselayerchange', e => { baseMapa = legenda[e.name] || e.name; preencherImpressao(); });
+    basesMapa = [{ nome: 'Híbrido (Google)', legenda: 'Google Híbrido', camada: hybrid },
+                 { nome: 'Satélite (Google)', legenda: 'Google Satélite', camada: satellite },
+                 { nome: 'Ruas (OSM)', legenda: 'OpenStreetMap', camada: streets }];
     L.control.scale({ imperial: false }).addTo(map);
     arrastarComBotaoDoMeio();
     setTimeout(() => map.invalidateSize(), 300);
+}
+
+/* Troca a camada de fundo (painel CAMADAS) */
+function trocarBase(i) {
+    basesMapa.forEach((b, j) => { if (j === i) b.camada.addTo(map); else map.removeLayer(b.camada); });
+    baseMapa = basesMapa[i].legenda;
+    preencherImpressao();
 }
 
 /* Botão do meio (roda) pressionado arrasta só o mapa: sem isso o navegador liga a rolagem automática da página.

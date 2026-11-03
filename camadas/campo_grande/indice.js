@@ -241,13 +241,33 @@ CAMADAS_ARVORE = [
     ],
     "campos": [
      "ENDERECO",
+     "BAIRRO",
+     "REG_URB",
+     "TIPO_IMOVE",
+     "USOIMOVEL",
+     "COMPLEMENT",
      "QUADRA",
      "LOTE",
      "PARCEL",
-     "BAIRRO",
+     "A_TERRENO",
      "A_LOTE",
      "TESTADA",
-     "USOIMOVEL"
+     "NRTESTADA",
+     "TOPOGRAFIA",
+     "PEDOLOGIA",
+     "TIPOLOTE",
+     "CARACTLIMI",
+     "LIMPEZA",
+     "PAVIMENTAC",
+     "REDEELETRI",
+     "COLETIVO",
+     "MEIOFIO",
+     "COLETALIXO",
+     "AGUA",
+     "ESGOTO",
+     "ILUMPUBLIC",
+     "CALCADA",
+     "REDETELEFO"
     ],
     "ladrilhos": {
      "passo": 0.01,
@@ -1220,17 +1240,57 @@ CAMADAS_ARVORE = [
      }
     ],
     "campos": [
-     "INSCRICAO",
      "CODLOTE",
+     "INSCRICAO",
+     "INSC_ANT",
+     "INSC_PROV",
+     "INSC_NIVEL",
+     "SITUACAO",
+     "CONFERIR",
+     "MOTIVO",
+     "PROPRIETAR",
+     "PATRIMONIO",
+     "TIPO_IMOVE",
+     "USOIMOVEL",
      "ENDERECO",
+     "COMPLEMENT",
      "QUADRA",
      "LOTE",
-     "PARCELAMEN",
      "BAIRRO",
+     "PARCELAMEN",
+     "REGIAO",
+     "ZONA_URBAN",
      "A_TERRENO",
+     "A_LOTE",
      "A_EDIFICAD",
-     "TIPO_IMOVE",
-     "USOIMOVEL"
+     "FRACAO_IDE",
+     "VR_VENAL",
+     "VR_CONST",
+     "VR_AVAL",
+     "CARNE",
+     "IPTU_TOT",
+     "DATAALTERA",
+     "END_CORRES",
+     "TESTADA",
+     "NRTESTADA",
+     "TOPOGRAFIA",
+     "PEDOLOGIA",
+     "TIPOLOTE",
+     "CARACTLIMI",
+     "LIMPEZA",
+     "PAVIMENTAC",
+     "REDEELETRI",
+     "COLETIVO",
+     "MEIOFIO",
+     "COLETALIXO",
+     "AGUA",
+     "ESGOTO",
+     "ILUMPUBLIC",
+     "CALCADA",
+     "REDETELEFO",
+     "NOME",
+     "REG_URB",
+     "LEGISLACAO"
     ],
     "ladrilhos": {
      "passo": 0.01,
@@ -6116,62 +6176,67 @@ CAMADAS_ARVORE = [
     "quadro": true
    },
    {
-    "chave": "PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO",
-    "rotulo": "Transferência do Direito de Construir (Transferir)",
-    "tipo": "poligono",
-    "opacidade": 0.5,
-    "regras": [
+    "conjunto": "Transferência do Direito de Construir (Transferir)",
+    "itens": [
      {
-      "titulo": "Single symbol",
-      "simbolos": [
+      "chave": "PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO",
+      "rotulo": "Transferência do Direito de Construir (Transferir)",
+      "tipo": "poligono",
+      "opacidade": 0.5,
+      "regras": [
        {
-        "t": "area",
-        "preench": "#ffaa00",
-        "contorno": {
-         "cor": "#232323",
-         "larg": 1.0
-        }
+        "titulo": "Single symbol",
+        "simbolos": [
+         {
+          "t": "area",
+          "preench": "#ffaa00",
+          "contorno": {
+           "cor": "#232323",
+           "larg": 1.0
+          }
+         }
+        ]
        }
-      ]
-     }
-    ],
-    "campos": [
-     "NOME",
-     "BAIRRO",
-     "REG_URB",
-     "LEGISLACAO"
-    ],
-    "quadro": true
-   },
-   {
-    "chave": "PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS",
-    "rotulo": "Transferência do Direito de Construir (Transferir) - Pontos",
-    "tipo": "ponto",
-    "opacidade": 1.0,
-    "regras": [
+      ],
+      "campos": [
+       "NOME",
+       "BAIRRO",
+       "REG_URB",
+       "LEGISLACAO"
+      ],
+      "quadro": true
+     },
      {
-      "titulo": "Single symbol",
-      "simbolos": [
+      "chave": "PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS",
+      "rotulo": "Transferência do Direito de Construir (Transferir) - Pontos",
+      "tipo": "ponto",
+      "opacidade": 1.0,
+      "regras": [
        {
-        "t": "ponto",
-        "forma": "circle",
-        "preench": "#ffaa00",
-        "cor": "#232323",
-        "larg": 4.0,
-        "tam": 7.0
+        "titulo": "Single symbol",
+        "simbolos": [
+         {
+          "t": "ponto",
+          "forma": "circle",
+          "preench": "#ffaa00",
+          "cor": "#232323",
+          "larg": 4.0,
+          "tam": 7.0
+         }
+        ]
        }
-      ]
+      ],
+      "campos": [
+       "NOME",
+       "BAIRRO",
+       "REG_URB",
+       "LOCAL",
+       "FICHA",
+       "LEGISLACAO"
+      ],
+      "quadro": true
      }
-    ],
-    "campos": [
-     "NOME",
-     "BAIRRO",
-     "REG_URB",
-     "LOCAL",
-     "FICHA",
-     "LEGISLACAO"
-    ],
-    "quadro": true
+    ]
    },
    {
     "chave": "PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_RECEBER",
@@ -6423,7 +6488,11 @@ CAMADAS_ARVORE = [
      "LOGRADOURO",
      "PAVIMENTAC",
      "D_MEDIA",
-     "BAIRRO"
+     "D_INICIO",
+     "D_MEIO",
+     "D_FIM",
+     "BAIRRO",
+     "REG_URB"
     ],
     "ladrilhos": {
      "passo": 0.02,
@@ -6584,6 +6653,7 @@ CAMADAS_ARVORE = [
      "Name",
      "Tipo",
      "Situacao",
+     "compriment",
      "NOME",
      "BAIRRO",
      "REG_URB",
@@ -6708,6 +6778,8 @@ CAMADAS_ARVORE = [
      "PARCEL",
      "BAIRRO",
      "REG_URB",
+     "X",
+     "Y",
      "DT_INAUG",
      "LEGISLACAO"
     ]
@@ -6747,6 +6819,8 @@ CAMADAS_ARVORE = [
      "PARCEL",
      "BAIRRO",
      "REG_URB",
+     "X",
+     "Y",
      "DT_INAUG",
      "LEGISLACAO"
     ]
@@ -6777,6 +6851,8 @@ CAMADAS_ARVORE = [
      "PARCEL",
      "BAIRRO",
      "REG_URB",
+     "X",
+     "Y",
      "DT_INAUG",
      "LEGISLACAO"
     ]
@@ -6808,6 +6884,8 @@ CAMADAS_ARVORE = [
      "PARCEL",
      "BAIRRO",
      "REG_URB",
+     "X",
+     "Y",
      "DT_INAUG",
      "LEGISLACAO"
     ]
@@ -6837,7 +6915,9 @@ CAMADAS_ARVORE = [
      "ENDERECO",
      "PARCEL",
      "BAIRRO",
-     "REG_URB"
+     "REG_URB",
+     "X",
+     "Y"
     ]
    },
    {
@@ -6866,6 +6946,8 @@ CAMADAS_ARVORE = [
      "PARCEL",
      "BAIRRO",
      "REG_URB",
+     "X",
+     "Y",
      "DT_INAUG",
      "LEGISLACAO"
     ]

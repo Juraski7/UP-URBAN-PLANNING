@@ -21,7 +21,7 @@ const ESTILO_TERRENO = {
     analise: { color: '#000000', weight: 3, opacity: 1, dashArray: null, fillColor: '#22C55E', fillOpacity: 0.18 },
     outro:   { color: '#000000', weight: 4, opacity: 1, dashArray: '10 7', fillColor: '#94A3B8', fillOpacity: 0.12 }
 };
-const ORIGEM_TERRENO = { kml: 'Arquivo', desenho: 'Desenhado', descricao: 'Descrição' };
+const ORIGEM_TERRENO = { kml: 'Arquivo', desenho: 'Desenhado', descricao: 'Descrição', cadastro: 'Cadastro' };
 let terrenos = [], grupoTerrenos = null, rotulosTerrenos = null, seqTerreno = 0;
 let loteUniao = null;               // { layer (fora do mapa), area, perimetro, partes, soma } do lote em análise
 let rotuloUniao = null;
@@ -57,7 +57,7 @@ function nomeLivre() {
     return 'Terreno ' + n;
 }
 
-/* origem: 'kml' | 'desenho' | 'descricao'; grupo: onde o polígono do arquivo está (para apagá-lo de lá) */
+/* origem: 'kml' | 'desenho' | 'descricao' | 'cadastro' (lote das camadas Lotes / Imóveis, camadas.js); grupo: onde o polígono do arquivo está (para apagá-lo de lá) */
 function adicionarTerreno(layer, origem, { nome = '', grupo = null, silencioso = false } = {}) {
     const t = { id: ++seqTerreno, layer, origem, grupo, nome: nome || nomeLivre(), area: 0, perimetro: 0, analise: false, visivel: true };
     if (origem !== 'kml') grupoTerrenos.addLayer(layer);
