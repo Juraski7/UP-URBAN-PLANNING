@@ -75,6 +75,8 @@ $('sig-b-ident').onclick = () => painelSig('ident', $('sig-ident').hidden);
 $('sig-fechar-ident').onclick = () => { painelSig('ident', false); destacarFeicao(null); };
 // os botões da faixa de título do mapa (escondida aqui): carregar arquivo e layout de impressão
 $('sig-b-arquivo').onclick = () => $('map-file-upload').click();
+$('sig-zoom-mais').onclick = () => map.zoomIn();
+$('sig-zoom-menos').onclick = () => map.zoomOut();
 $('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
 // tabela TERRENOS: gaveta embaixo do mapa (o título abre e fecha; os botões dele continuam funcionando)
 $('terrenos-bloco').addEventListener('click', e => {

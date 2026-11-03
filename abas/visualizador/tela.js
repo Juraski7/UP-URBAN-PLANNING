@@ -23,20 +23,26 @@ TELA('visualizador', `
                     <button type="button" class="sig-x" id="sig-fechar-camadas" aria-label="Fechar camadas"><i class="fa-solid fa-xmark"></i></button></div>
                 <div id="sig-lugar-camadas" class="sig-painel-corpo"></div>
             </aside>
-            <div class="sig-mapa"><div id="lugar-mapa-visualizador"></div></div>
+            <div class="sig-mapa">
+                <button type="button" id="sig-b-camadas" class="sig-b-camadas" aria-pressed="true" title="Mostrar ou esconder as camadas"><i class="fa-solid fa-layer-group"></i> Camadas</button>
+                <div id="lugar-mapa-visualizador"></div>
+            </div>
             <aside id="sig-ident" class="sig-painel sig-dir" aria-label="Identificar" hidden>
                 <div class="sig-cab"><i class="fa-solid fa-location-dot" aria-hidden="true"></i><h2>Identificar</h2>
                     <button type="button" class="sig-x" id="sig-fechar-ident" aria-label="Fechar identificar"><i class="fa-solid fa-xmark"></i></button></div>
                 <div id="sig-ident-corpo" class="sig-painel-corpo"></div>
             </aside>
             <nav class="sig-trilho" aria-label="Ferramentas do mapa">
-                <button type="button" id="sig-b-camadas" aria-pressed="true" title="Camadas"><i class="fa-solid fa-layer-group"></i></button>
                 <button type="button" id="sig-b-ident" aria-pressed="false" title="Identificar (clique no mapa)"><i class="fa-solid fa-circle-info"></i></button>
                 <hr>
                 <div id="sig-grupos" class="sig-grupos"></div>
                 <hr>
                 <button type="button" id="sig-b-arquivo" title="Carregar KML / KMZ / ZIP (SHP)"><i class="fa-solid fa-upload"></i></button>
                 <button type="button" id="sig-b-previa" aria-pressed="false" title="Layout de impressão: o mapa no tamanho e enquadramento do papel"><i class="fa-solid fa-print"></i></button>
+                <div class="sig-zoom">
+                    <button type="button" id="sig-zoom-mais" aria-label="Aproximar" title="Aproximar"><i class="fa-solid fa-plus"></i></button>
+                    <button type="button" id="sig-zoom-menos" aria-label="Afastar" title="Afastar"><i class="fa-solid fa-minus"></i></button>
+                </div>
             </nav>
         </div>
         <footer class="sig-rodape">

@@ -53,7 +53,7 @@ body.modo-sig #terrenos-bloco.aberto .terrenos-titulo::after { content: '▾ fec
 #sig-camadas .camadas-painel { width: auto; max-height: none; border-top: 0; padding: 0 10px 10px; font: inherit; }
 #sig-ident-corpo { overflow-x: hidden; }
 #sig-ident-corpo .ficha { font-size: 12px; line-height: 1.35; }
-body.modo-sig .camadas-controle, body.modo-sig .medir-bar { display: none !important; }      /* camadas e ferramentas estão nas colunas */
+body.modo-sig .camadas-controle, body.modo-sig .medir-bar, body.modo-sig .leaflet-control-zoom { display: none !important; }      /* camadas e ferramentas estão nas colunas */
 body.modo-sig [data-acao-camada=opac] { display: none; }
 
 /* identificar */
@@ -101,3 +101,12 @@ body.modo-sig [data-acao-camada=opac] { display: none; }
 .sig-trilho .sig-ferramentas button:hover { background: #ECFDF5; }
 .sig-trilho .sig-ferramentas button.ativo { background: #EA580C; color: #fff; }
 .sig-trilho .sig-ferramentas button.desligado { color: #94A3B8; }
+
+/* botão CAMADAS no canto do mapa (onde fica o zoom no Imóvel) e o zoom no pé do trilho */
+.sig-mapa { position: relative; }
+.sig-b-camadas { position: absolute; top: 10px; left: 10px; z-index: 1100; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px;
+    border-radius: 8px; background: #fff; color: #1B2E24; font-size: 12px; font-weight: 800; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+.sig-b-camadas:hover { background: #F1F5F9; }
+.sig-b-camadas[aria-pressed="true"] { background: #2E7D32; color: #fff; }
+.sig-trilho { padding-bottom: 8px; }
+.sig-zoom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid #DDE3DE; }
