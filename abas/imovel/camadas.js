@@ -407,6 +407,13 @@ function ligarCamada(chave, ligar, lembrar = true) {
     chave.split(',').forEach(ch => { if (ligar) marcadas.add(ch); else marcadas.delete(ch); });
     aplicarVisibilidade(lembrar);
 }
+/* Põe a camada no mapa: marca e liga os grupos acima dela (resultado da busca do Visualizador) */
+function mostrarCamada(chave) {
+    if (!camadasMapa[chave]) return;
+    marcadas.add(chave);
+    (gruposDe[chave] || []).forEach(g => gruposDesligados.delete(g));
+    aplicarVisibilidade(true);
+}
 /* Liga/desliga o grupo inteiro: as camadas marcadas dele somem do mapa e voltam ao religar */
 function ligarGrupo(nome, ligar) {
     if (ligar) gruposDesligados.delete(nome); else gruposDesligados.add(nome);

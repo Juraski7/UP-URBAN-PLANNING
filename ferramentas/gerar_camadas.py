@@ -514,7 +514,7 @@ def juntar_conjuntos(itens):
 
 
 # BUSCA do Visualizador: nomes que dá para procurar na cidade inteira, sem baixar as camadas (camadas/<cidade>/busca.js):
-# [nome, tipo, oeste, sul, leste, norte]. Logradouros por nome + bairro (os trechos juntos), bairros, loteamentos, equipamentos
+# [nome, tipo, oeste, sul, leste, norte, camada]. Logradouros por nome + bairro (os trechos juntos), bairros, loteamentos, equipamentos
 BUSCA = [('LIM_LOGRADOUROS', 'Logradouro', ['LOGRADOURO'], 'BAIRRO'), ('LIM_BAIRROS', 'Bairro', ['BAIRRO'], None),
          ('LIM_LOTEAMENTOS', 'Loteamento', ['LOTEAMENTO'], 'BAIRRO'), ('EQP_SAUDE', 'Saúde', ['NOME_POP', 'NOME_OF'], 'BAIRRO'),
          ('EQP_ESCOLA_MUNICIPAL', 'Escola municipal', ['NOME_POP', 'NOME_OF'], 'BAIRRO'), ('EQP_EMEIs', 'EMEI', ['NOME'], 'BAIRRO'),
@@ -549,11 +549,11 @@ def gerar_busca():
                     if isinstance(co[0], (int, float)): xs.append(co[0]); ys.append(co[1])
                     else: [v(x) for x in co]
                 v(f['geometry']['coordinates'])
-                k = (nome, tipo, bairro)
+                k = (nome, tipo, bairro, chave)
                 b = nomes.get(k)
                 nomes[k] = [min(xs), min(ys), max(xs), max(ys)] if not b else [min(b[0], min(xs)), min(b[1], min(ys)), max(b[2], max(xs)), max(b[3], max(ys))]
-    lista = [[n, tp + (' · ' + br if br else ''), *[round(x, 5) for x in b]] for (n, tp, br), b in sorted(nomes.items())]
-    (DESTINO / 'busca.js').write_text(CABECALHO.format(detalhe='Índice de busca do Visualizador: [nome, tipo, oeste, sul, leste, norte].')
+    lista = [[n, tp + (' · ' + br if br else ''), *[round(x, 5) for x in b], ch] for (n, tp, br, ch), b in sorted(nomes.items())]
+    (DESTINO / 'busca.js').write_text(CABECALHO.format(detalhe='Índice de busca do Visualizador: [nome, tipo, oeste, sul, leste, norte, camada].')
                                       + 'CAMADAS_BUSCA = ' + json.dumps(lista, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8', newline='\n')
     print(f'ok: busca.js ({len(lista)} nomes)')
 

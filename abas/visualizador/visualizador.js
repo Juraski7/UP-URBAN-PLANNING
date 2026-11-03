@@ -119,7 +119,7 @@ $('sig-ident-corpo').addEventListener('click', e => {
     if (nav) { const n = identSig.achados[identCamada].fs.length; identFeicao = (identFeicao + +nav.dataset.nav + n) % n; renderIdentificar(); }
 });
 
-/* ---------- BUSCA (camadas/<cidade>/busca.js: [nome, tipo, oeste, sul, leste, norte]) ---------- */
+/* ---------- BUSCA (camadas/<cidade>/busca.js: [nome, tipo, oeste, sul, leste, norte, camada]); o resultado liga a camada dele ---------- */
 let CAMADAS_BUSCA = null, buscaAchados = [], buscaAtivo = 0;
 const textoBuscaSig = s => semAcento(s).toLowerCase();
 async function prepararBusca() {
@@ -142,6 +142,7 @@ async function renderBusca() {
 function irParaBusca(x) {
     $('sig-busca-res').hidden = true;
     $('sig-busca').value = x[0];
+    if (x[6]) mostrarCamada(x[6]);                              // ex.: uma USF liga a camada Saúde
     const b = L.latLngBounds([x[3], x[2]], [x[5], x[4]]);
     if (b.getNorthEast().equals(b.getSouthWest())) map.setView(b.getCenter(), 18);
     else map.fitBounds(b, { padding: [40, 40], maxZoom: 18 });

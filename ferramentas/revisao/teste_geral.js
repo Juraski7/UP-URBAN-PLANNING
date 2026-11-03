@@ -122,6 +122,10 @@ const espera = setInterval(async () => {
         ok(gruposSig.join(',') === 'MEDIR,TERRENO,EDITAR' && linhaAberta && emUso && !map.pm.globalDrawModeEnabled(), 'trilho: ' + gruposSig.join(', ') + ' (linha abre, ferramenta em uso marcada)');
         await prepararBusca(); $('sig-busca').value = 'joel dibo'; await renderBusca();
         ok(CAMADAS_BUSCA.length > 1000 && buscaAchados.length && /JOEL DIBO/.test(buscaAchados[0][0]), 'busca: ' + CAMADAS_BUSCA.length + ' nomes; ' + (buscaAchados[0] || []).slice(0, 2).join(' · '));
+        $('sig-busca').value = 'usf ana maria do couto'; await renderBusca(); const usf = buscaAchados[0];
+        irParaBusca(usf); await dorme(50);
+        ok(usf && usf[6] === 'EQP_SAUDE' && marcadas.has('EQP_SAUDE') && map.hasLayer(camadasMapa.EQP_SAUDE.grupo), 'busca liga a camada do resultado: ' + (usf ? usf[0] + ' → ' + usf[6] : 'nada'));
+        ligarCamada('EQP_SAUDE', false);
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
         openTab('tab-basico'); await dorme(150);
         ok($('bloco-mapa').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('modo-sig') && $('camadas-painel').closest('.camadas-controle'), 'mapa e camadas de volta no imóvel');
