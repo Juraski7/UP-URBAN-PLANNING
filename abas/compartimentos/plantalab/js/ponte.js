@@ -34,26 +34,44 @@ function blocoAbrigo(r){
     <div class="abTipos" role="group" aria-label="Tipo do compartimento">${TIPOS_ABRIGO.map(([v, t]) => `<button type="button" data-ab-tipo="${v}" class="${v}${v === k ? ' on' : ''}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>
     <div class="small" style="margin-top:4px">Uso deste compartimento (também pelo botão direito). Dois do mesmo uso somam as áreas.</div>`;
 }
-// o uso de cada compartimento é do usuário: escolhido na barra antes de desenhar (nasce assim), no painel ou no botão direito
+// o uso de cada compartimento é do usuário. Barra "Resíduo: Orgânicos | Recicláveis": com um compartimento selecionado, muda o
+// uso dele; sem seleção, começa a desenhar um novo daquele uso. Também no painel e no botão direito.
 let TIPO_ATIVO = 'org';
 const NOME_ABRIGO = { org: 'Orgânicos', rec: 'Recicláveis' };
 const nomePadraoAbrigo = n => /^(Cômodo \d+|Orgânicos|Recicláveis)( \d+)?$/.test(n);
-function nomeLivreAbrigo(k){ const base = NOME_ABRIGO[k], usados = new Set(S.rooms.map(r => r.name)); if (!usados.has(base)) return base; let i = 2; while (usados.has(`${base} ${i}`)) i++; return `${base} ${i}`; }
-function definirTipoAbrigo(r, k){ r.abrigo = k; if (nomePadraoAbrigo(r.name)) r.name = nomeLivreAbrigo(k); }
-function aoCriarComodo(r){ if (SIMPLES) { r.abrigo = TIPO_ATIVO; r.name = nomeLivreAbrigo(TIPO_ATIVO); } }
+/* nomes padrão sem número quando há um só do uso; com dois ou mais, numerados (Orgânicos 1, Orgânicos 2...) */
+function renumerarAbrigo(){
+  ['org', 'rec'].forEach(k => {
+    const rs = S.rooms.filter(r => tipoAbrigoDe(r) === k), padrao = rs.filter(r => nomePadraoAbrigo(r.name));
+    padrao.forEach((r, i) => { r.name = rs.length > 1 ? `${NOME_ABRIGO[k]} ${rs.indexOf(r) + 1}` : NOME_ABRIGO[k]; });
+  });
+}
+function definirTipoAbrigo(r, k){ r.abrigo = k; }
+function aoCriarComodo(r){ if (SIMPLES) { r.abrigo = TIPO_ATIVO; r.name = NOME_ABRIGO[TIPO_ATIVO]; } }
 function ligarAbrigo(r){ document.querySelectorAll('#side [data-ab-tipo]').forEach(b => b.onclick = () => { snapshot(); definirTipoAbrigo(r, b.dataset.abTipo); render(); }); }
-if (SIMPLES) {                                       // barra: "Desenhar: Orgânicos | Recicláveis" logo depois de Selecionar
+function marcarBarraAbrigo(){                            // aceso: o uso do compartimento selecionado (sem seleção: o do próximo desenho)
+  const r = sel && sel.kind === 'room' && room(sel.id), k = r ? tipoAbrigoDe(r) : TIPO_ATIVO;
+  document.querySelectorAll('#tools [data-ab-ativo]').forEach(b => b.classList.toggle('on', b.dataset.abAtivo === k));
+}
+if (SIMPLES) {
   const buildToolsCompleto = buildTools;
   buildTools = () => {
     buildToolsCompleto();
     const sel1 = $('tools').querySelector('.sep');
-    sel1.insertAdjacentHTML('afterend', `<span class="lbl">Desenhar:</span><div class="abTipos mini" role="group" aria-label="Uso dos próximos compartimentos">${TIPOS_ABRIGO.map(([v, t]) =>
-      `<button type="button" data-ab-ativo="${v}" class="${v}${v === TIPO_ATIVO ? ' on' : ''}" title="Os próximos compartimentos desenhados serão de ${t.toLowerCase()}">${t}</button>`).join('')}</div><div class="sep"></div>`);
-    $('tools').querySelectorAll('[data-ab-ativo]').forEach(b => b.onclick = () => { TIPO_ATIVO = b.dataset.abAtivo; buildTools(); });
+    sel1.insertAdjacentHTML('afterend', `<span class="lbl">Resíduo:</span><div class="abTipos mini" role="group" aria-label="Uso do compartimento">${TIPOS_ABRIGO.map(([v, t]) =>
+      `<button type="button" data-ab-ativo="${v}" class="${v}" title="Com um compartimento selecionado: muda o uso dele para ${t.toLowerCase()}. Sem seleção: desenha um novo de ${t.toLowerCase()}">${t}</button>`).join('')}</div><div class="sep"></div>`);
+    $('tools').querySelectorAll('[data-ab-ativo]').forEach(b => b.onclick = () => {
+      const k = b.dataset.abAtivo, r = sel && sel.kind === 'room' && room(sel.id);
+      if (r) { snapshot(); definirTipoAbrigo(r, k); render(); return; }
+      TIPO_ATIVO = k; setTool('rect');                   // sem seleção: começa a desenhar desse uso
+    });
+    marcarBarraAbrigo();
   };
+  const renderCompleto = render;
+  render = () => { renumerarAbrigo(); renderCompleto(); marcarBarraAbrigo(); };
 }
 const AJUDA_SIMPLES = `<h3>Abrigo de resíduos</h3>
-  <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). Escolha na barra o uso (<span style="color:#16A34A;font-weight:700">Orgânicos</span> ou <span style="color:#2563EB;font-weight:700">Recicláveis</span>) e desenhe: o compartimento já nasce assim. Para trocar: botão direito nele, ou o painel.</p>
+  <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). Clique em <span style="color:#16A34A;font-weight:700">Orgânicos</span> ou <span style="color:#2563EB;font-weight:700">Recicláveis</span> na barra e desenhe. Para mudar o uso: clique no compartimento e depois no botão da barra (ou botão direito, ou o painel).</p>
   <p class="small"><b>Medidas:</b> arraste as paredes ou clique numa cota para digitar.</p>
   <p class="small"><b>Porta:</b> clique perto da parede; selecionada, as 4 bolinhas trocam o lado de abertura.</p>
   <p class="small"><b>Janela:</b> é a abertura telada de ventilação (largura × altura).</p>

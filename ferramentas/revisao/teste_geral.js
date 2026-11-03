@@ -125,11 +125,16 @@ const espera = setInterval(async () => {
         ok(verde && /^2,20 m².*2 compartimentos/.test(comoOrg) && /^6,00 m².*2 compartimentos/.test($('calc-res-rec-area').textContent) && aw.eval('corVerificacao')('c3') === '#2563EB',
             'abrigo: compartimento novo conta como orgânicos (' + comoOrg + '); trocado para Recicláveis, soma (' + $('calc-res-rec-area').textContent + ')');
         aw.eval("S.rooms=S.rooms.filter(r=>r.id!=='c3'); sel=null; render()"); await dorme(1500);
-        // uso escolhido antes de desenhar: "Desenhar: Recicláveis" na barra; o compartimento nasce assim (nome e cor)
-        aw.document.querySelector('[data-ab-ativo="rec"]').click();
-        const novo = aw.eval("(() => { const r = {id:'c4', name:'Cômodo 9', pts:[], floor:'liso', h:2.8}; aoCriarComodo(r); return r; })()");
+        // barra "Resíduo": sem seleção, começa a desenhar daquele uso; com seleção, muda o uso do compartimento; numeração dos nomes
+        aw.eval("sel=null; render()"); aw.document.querySelector('[data-ab-ativo="rec"]').click();
+        const ferramenta = aw.eval('tool');
+        aw.eval("(() => { const r = {id:'c4', name:'Cômodo 9', pts:[{x:9,y:0},{x:10.15,y:0},{x:10.15,y:1.15},{x:9,y:1.15}], floor:'liso', h:2.8}; aoCriarComodo(r); S.rooms.push(r); setTool('select'); sel={kind:'room',id:'c4'}; render(); })()");
+        const nomesRec = AS().rooms.filter(r => aw.eval('tipoAbrigoDe')(r) === 'rec').map(r => r.name).join(',');
         aw.document.querySelector('[data-ab-ativo="org"]').click();
-        ok(novo.abrigo === 'rec' && novo.name === 'Recicláveis 2' && aw.document.querySelectorAll('#tools [data-ab-ativo]').length === 2, 'abrigo: uso escolhido na barra antes de desenhar (nasce "' + novo.name + '")');
+        const nomesDepois = AS().rooms.map(r => r.name).join(',');
+        aw.eval("S.rooms=S.rooms.filter(r=>r.id!=='c4'); sel=null; render()"); await dorme(1500);
+        ok(ferramenta === 'rect' && nomesRec === 'Recicláveis 1,Recicláveis 2' && nomesDepois === 'Orgânicos 1,Recicláveis,Orgânicos 2' && AS().rooms.map(r => r.name).join(',') === 'Orgânicos,Recicláveis',
+            'abrigo: barra desenha / muda o uso e numera só quando há dois (' + nomesRec + ' → ' + nomesDepois + ')');
         ok($('res-planta-abrigo').querySelector('svg') && /CORTE AA/.test($('res-desenho').textContent) && !/PLANTA/.test($('res-desenho').textContent), 'abrigo: planta desenhada no relatório e cortes gerados');
         const projAbrigo = JSON.stringify(montarProjeto());
         await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);
