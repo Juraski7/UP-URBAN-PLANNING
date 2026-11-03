@@ -110,7 +110,8 @@ svg.addEventListener('pointerup',e=>{
   drag=null; render();
 });
 function renderAll(){ renderRooms(); renderOpenings(); renderText(); }
-svg.addEventListener('contextmenu',e=>e.preventDefault());
+// botão direito: só o menu do PlantaLab (o do navegador aparecia por cima, ao soltar o botão sobre o menu); campos de texto mantêm o do navegador
+document.addEventListener('contextmenu',e=>{ if(!e.target.closest('input,textarea,select')) e.preventDefault(); });
 svg.addEventListener('dblclick',e=>{ if(tool==='poly'&&draft){ draft.pts.pop(); closeDraft(); } });
 // botão do meio (roda): só move o desenho; sem isso o navegador liga a rolagem automática, que dentro do UP rola a página inteira
 document.addEventListener('mousedown',e=>{ if(e.button===1) e.preventDefault(); });

@@ -125,6 +125,9 @@ const espera = setInterval(async () => {
         ok(verde && /^2,20 m².*2 compartimentos/.test(comoOrg) && /^6,00 m².*2 compartimentos/.test($('calc-res-rec-area').textContent) && aw.eval('corVerificacao')('c3') === '#2563EB',
             'abrigo: compartimento novo conta como orgânicos (' + comoOrg + '); trocado para Recicláveis, soma (' + $('calc-res-rec-area').textContent + ')');
         aw.eval("S.rooms=S.rooms.filter(r=>r.id!=='c3'); sel=null; render()"); await dorme(1500);
+        // botão direito no editor: o navegador não abre o menu dele (nem sobre o menu do PlantaLab)
+        const evCtx = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); aw.document.getElementById('ctxMenu').dispatchEvent(evCtx);
+        ok(evCtx.defaultPrevented, 'PlantaLab: botão direito sem o menu do navegador');
         // barra "Resíduo": sem seleção, começa a desenhar daquele uso; com seleção, muda o uso do compartimento; numeração dos nomes
         aw.eval("sel=null; render()"); aw.document.querySelector('[data-ab-ativo="rec"]').click();
         const ferramenta = aw.eval('tool');
