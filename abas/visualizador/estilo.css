@@ -53,7 +53,7 @@ body.modo-sig #terrenos-bloco.aberto .terrenos-titulo::after { content: '▾ fec
 #sig-camadas .camadas-painel { width: auto; max-height: none; border-top: 0; padding: 0 10px 10px; font: inherit; }
 #sig-ident-corpo { overflow-x: hidden; }
 #sig-ident-corpo .ficha { font-size: 12px; line-height: 1.35; }
-body.modo-sig .camadas-controle { display: none !important; }
+body.modo-sig .camadas-controle, body.modo-sig .medir-bar { display: none !important; }      /* camadas e ferramentas estão nas colunas */
 body.modo-sig [data-acao-camada=opac] { display: none; }
 
 /* identificar */
@@ -83,3 +83,21 @@ body.modo-sig [data-acao-camada=opac] { display: none; }
     .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100vw - 70px)); }
     .sig-dica, .sig-some { display: none; }
 }
+
+/* ferramentas do mapa no trilho: botão do grupo (ícone + nome) e a linha das ferramentas, aberta à esquerda */
+.sig-grupos { display: flex; flex-direction: column; gap: 4px; }
+.sig-grupo { position: relative; }
+.sig-trilho .sig-grupo-botao { width: 40px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sig-grupo-botao span { font-size: 7.5px; font-weight: 800; letter-spacing: .03em; }
+.sig-trilho .sig-grupo-botao[aria-expanded="true"] { background: #1B2E24; color: #fff; }
+.sig-grupo.em-uso .sig-grupo-botao { box-shadow: inset 0 0 0 2px #EA580C; color: #EA580C; }
+.sig-grupo.em-uso .sig-grupo-botao[aria-expanded="true"] { color: #fff; }
+.sig-ferramentas { position: absolute; right: calc(100% + 8px); top: 0; z-index: 2500; display: flex; gap: 4px; padding: 5px; background: #fff;
+    border: 1px solid #CBD5E1; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.sig-ferramentas[hidden] { display: none; }
+.sig-trilho .sig-ferramentas button { width: 66px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border-radius: 8px; color: #1B2E24; font-size: 15px; }
+.sig-ferramentas button span { font-size: 9.5px; font-weight: 600; line-height: 1.1; text-align: center; white-space: normal; }
+.sig-trilho .sig-ferramentas button:hover { background: #ECFDF5; }
+.sig-trilho .sig-ferramentas button.ativo { background: #EA580C; color: #fff; }
+.sig-trilho .sig-ferramentas button.desligado { color: #94A3B8; }

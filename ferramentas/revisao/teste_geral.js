@@ -112,6 +112,14 @@ const espera = setInterval(async () => {
         abrirIdentificar(loteUniao.layer.getBounds().getCenter()); await dorme(50);
         ok(!$('sig-ident').hidden && identSig.achados.some(a => a.c.chave === 'LIM_BAIRROS') && $('sig-ident-corpo').querySelector('.ficha'),
             'identificar: ' + identSig.achados.map(a => a.c.rotulo).join(', '));
+        // ferramentas no trilho: MEDIR, TERRENO e EDITAR; o grupo abre a linha das ferramentas e elas funcionam como na barra do mapa
+        const gruposSig = [...document.querySelectorAll('#sig-grupos .sig-grupo-botao')].map(b => b.textContent.trim());
+        document.querySelector('#sig-grupos .sig-grupo-botao').click();
+        const linhaAberta = !document.querySelector('#sig-grupos .sig-ferramentas').hidden;
+        document.querySelector('#sig-grupos [data-ferramenta=dist]').click();
+        const emUso = document.querySelector('#sig-grupos [data-ferramenta=dist]').classList.contains('ativo') && document.querySelector('.sig-grupo').classList.contains('em-uso');
+        document.querySelector('#sig-grupos [data-ferramenta=dist]').click();          // de novo: conclui/cancela o desenho
+        ok(gruposSig.join(',') === 'MEDIR,TERRENO,EDITAR' && linhaAberta && emUso && !map.pm.globalDrawModeEnabled(), 'trilho: ' + gruposSig.join(', ') + ' (linha abre, ferramenta em uso marcada)');
         await prepararBusca(); $('sig-busca').value = 'joel dibo'; await renderBusca();
         ok(CAMADAS_BUSCA.length > 1000 && buscaAchados.length && /JOEL DIBO/.test(buscaAchados[0][0]), 'busca: ' + CAMADAS_BUSCA.length + ' nomes; ' + (buscaAchados[0] || []).slice(0, 2).join(' · '));
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);

@@ -299,7 +299,7 @@ const GRUPOS_FERRAMENTAS = [
         ['terreno', 'fa-vector-square', 'Desenhar um terreno (clique nos vértices; clique no 1º ponto para fechar). Ele entra na tabela TERRENOS'],
         ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM'],
         ['centralizar', 'fa-crosshairs', 'Centralizar o lote em análise no mapa']] },
-    { titulo: '', cls: 'medir-acoes', itens: [
+    { titulo: 'EDITAR', cls: 'medir-acoes', itens: [
         ['rotulos', 'fa-tag', 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)'],
         ['apagar', 'fa-eraser', 'Apagar feição: clique aqui e depois na feição (Esc sai)'],
         ['limpar', 'fa-trash-can', 'Apagar todas as medições'],
@@ -307,10 +307,11 @@ const GRUPOS_FERRAMENTAS = [
 ];
 // só a ferramenta em uso fica destacada
 function marcarBotoes() {
-    document.querySelectorAll('.medir-bar [data-ferramenta]').forEach(a => {
+    document.querySelectorAll('.medir-bar [data-ferramenta], .sig-ferramentas [data-ferramenta]').forEach(a => {   // também no trilho do Visualizador
         const f = a.dataset.ferramenta;
         a.classList.toggle('ativo', f === modoMedida || (f === 'apagar' && modoApagar));
     });
+    document.querySelectorAll('.sig-grupo').forEach(g => g.classList.toggle('em-uso', !!g.querySelector('[data-ferramenta].ativo')));
 }
 /* Ferramenta de desenho em uso (ou escolha de ponto no mapa): os lados e as medidas não recebem clique (classe .desenhando) */
 const ferramentaAtiva = () => !!map && (map.pm.globalDrawModeEnabled() || map.getContainer().classList.contains('desenhando'));
@@ -345,10 +346,11 @@ let rotulosOcultos = false;
 function alternarRotulos() {
     rotulosOcultos = !rotulosOcultos;
     map.getContainer().classList.toggle('sem-rotulos', rotulosOcultos);
-    const a = document.querySelector('.medir-bar [data-ferramenta=rotulos]');
-    a.classList.toggle('desligado', rotulosOcultos);
-    a.querySelector('i').className = 'fa-solid ' + (rotulosOcultos ? 'fa-eye-slash' : 'fa-tag');
-    a.title = rotulosOcultos ? 'Mostrar as cotas e áreas do mapa' : 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)';
+    document.querySelectorAll('[data-ferramenta=rotulos]').forEach(a => {                 // barra do mapa e trilho do Visualizador
+        a.classList.toggle('desligado', rotulosOcultos);
+        a.querySelector('i').className = 'fa-solid ' + (rotulosOcultos ? 'fa-eye-slash' : 'fa-tag');
+        a.title = rotulosOcultos ? 'Mostrar as cotas e áreas do mapa' : 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)';
+    });
     aviso(rotulosOcultos ? 'Cotas e áreas ocultas (o botão mostra de novo).' : 'Cotas e áreas visíveis.');
 }
 

@@ -33,7 +33,8 @@ TELA('visualizador', `
                 <button type="button" id="sig-b-camadas" aria-pressed="true" title="Camadas"><i class="fa-solid fa-layer-group"></i></button>
                 <button type="button" id="sig-b-ident" aria-pressed="false" title="Identificar (clique no mapa)"><i class="fa-solid fa-circle-info"></i></button>
                 <hr>
-                <button type="button" id="sig-b-lote" title="Enquadrar o lote em análise"><i class="fa-solid fa-crosshairs"></i></button>
+                <div id="sig-grupos" class="sig-grupos"></div>
+                <hr>
                 <button type="button" id="sig-b-arquivo" title="Carregar KML / KMZ / ZIP (SHP)"><i class="fa-solid fa-upload"></i></button>
                 <button type="button" id="sig-b-previa" aria-pressed="false" title="Layout de impressão: o mapa no tamanho e enquadramento do papel"><i class="fa-solid fa-print"></i></button>
             </nav>

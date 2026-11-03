@@ -21,6 +21,7 @@ function entrarNoSig() {
             txt('sig-e', fmt(u.e, 2)); txt('sig-n', fmt(u.n, 2)); txt('sig-ll', `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`);
         });
         renderIdentificar();
+        montarGruposSig();
     }
     document.body.classList.add('modo-sig');
     levarMapaPara('lugar-mapa-visualizador');
@@ -35,6 +36,31 @@ function sairDoSig() {
     if (typeof destacarFeicao === 'function') destacarFeicao(null);
 }
 
+/* ---------- ferramentas do mapa no trilho: MEDIR, TERRENO e EDITAR (os grupos da barra do mapa, medicao.js) ----------
+   O botão do grupo abre, à esquerda, uma linha com as ferramentas dele; elas chamam usarFerramenta, como a barra do mapa */
+const ICONE_GRUPO = { MEDIR: 'fa-ruler-combined', TERRENO: 'fa-vector-square', EDITAR: 'fa-pen-to-square' };
+const NOME_FERRAMENTA = { dist: 'Distância', area: 'Área', via: 'Largura do viário', terreno: 'Desenhar terreno', descricao: 'Por descrição / UTM',
+    centralizar: 'Centralizar lote', rotulos: 'Cotas', apagar: 'Apagar feição', limpar: 'Limpar medições', exportar: 'Exportar KML' };
+function montarGruposSig() {
+    html('sig-grupos', GRUPOS_FERRAMENTAS.map((g, i) => `<div class="sig-grupo" data-grupo="${i}">`
+        + `<button type="button" class="sig-grupo-botao" aria-expanded="false" title="${g.titulo}"><i class="fa-solid ${ICONE_GRUPO[g.titulo] || 'fa-toolbox'}"></i><span>${g.titulo}</span></button>`
+        + `<div class="sig-ferramentas" hidden>${g.itens.map(([f, ic, t]) => `<button type="button" data-ferramenta="${f}" title="${escHtml(t)}"><i class="fa-solid ${ic}"></i><span>${NOME_FERRAMENTA[f] || f}</span></button>`).join('')}</div></div>`).join(''));
+    marcarBotoes();
+}
+function abrirGrupoSig(grupo, abrir) {
+    document.querySelectorAll('.sig-grupo').forEach(g => {
+        const este = g === grupo && abrir;
+        g.querySelector('.sig-ferramentas').hidden = !este;
+        g.querySelector('.sig-grupo-botao').setAttribute('aria-expanded', este);
+    });
+}
+$('sig-grupos').addEventListener('click', e => {
+    const botao = e.target.closest('.sig-grupo-botao'), ferr = e.target.closest('[data-ferramenta]');
+    if (botao) { const g = botao.closest('.sig-grupo'); abrirGrupoSig(g, g.querySelector('.sig-ferramentas').hidden); }
+    if (ferr) usarFerramenta(ferr.dataset.ferramenta);
+});
+document.addEventListener('click', e => { if (emSig() && !e.target.closest('.sig-grupos')) abrirGrupoSig(null, false); });
+
 /* ---------- painéis e trilho ---------- */
 function painelSig(qual, abrir) {
     const p = $(qual === 'ident' ? 'sig-ident' : 'sig-camadas'), b = $(qual === 'ident' ? 'sig-b-ident' : 'sig-b-camadas');
@@ -47,7 +73,6 @@ $('sig-b-camadas').onclick = () => painelSig('camadas', $('sig-camadas').hidden)
 $('sig-fechar-camadas').onclick = () => painelSig('camadas', false);
 $('sig-b-ident').onclick = () => painelSig('ident', $('sig-ident').hidden);
 $('sig-fechar-ident').onclick = () => { painelSig('ident', false); destacarFeicao(null); };
-$('sig-b-lote').onclick = () => centralizarTerreno();
 // os botões da faixa de título do mapa (escondida aqui): carregar arquivo e layout de impressão
 $('sig-b-arquivo').onclick = () => $('map-file-upload').click();
 $('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
