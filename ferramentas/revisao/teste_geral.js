@@ -53,7 +53,7 @@ const espera = setInterval(async () => {
         ligarCamada('LIM_BAIRROS', true); ligarCamada('LIM_LOTES', true); ligarCamada('EQP_SAUDE', true);
         for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
         ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && (preencherImpressao(), /Bairros/.test($('map-legenda').textContent) && !!$('map-legenda').querySelector('svg')),
-            'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[1].getLayers().length);
+            'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[0].getLayers().length);
         // lote do cadastro (popup de Lotes): vira terreno "Cadastro" e pode ser somado ao lote em análise
         const lotes = camadasMapa.LIM_LOTES.c, fLote = camadasMapa.LIM_LOTES.passes[0].getLayers()[0].feature, nTer = terrenos.length;
         analisarLoteDoCadastro(lotes, fLote, true); await dorme(50);
@@ -126,8 +126,8 @@ const espera = setInterval(async () => {
         irParaBusca(usf); await dorme(50);
         ok(usf && usf[6] === 'EQP_SAUDE' && marcadas.has('EQP_SAUDE') && map.hasLayer(camadasMapa.EQP_SAUDE.grupo), 'busca liga a camada do resultado: ' + (usf ? usf[0] + ' → ' + usf[6] : 'nada'));
         // ícone da Saúde (marcador, não canvas): o clique nele abre o Identificar
-        for (let i = 0; i < 30 && !camadasMapa.EQP_SAUDE.passes[1].getLayers().length; i++) await dorme(150);
-        const icone = camadasMapa.EQP_SAUDE.passes[1].getLayers().find(l => l instanceof L.Marker);
+        for (let i = 0; i < 30 && !camadasMapa.EQP_SAUDE.passes[0].getLayers().length; i++) await dorme(150);
+        const icone = camadasMapa.EQP_SAUDE.passes[0].getLayers().find(l => l instanceof L.Marker);
         identSig = null; icone.fire('click', { latlng: icone.getLatLng() }); await dorme(50);
         ok(identSig && identSig.achados.some(a => a.c.chave === 'EQP_SAUDE'), 'clique no ícone da Saúde abre o Identificar: ' + (identSig ? identSig.achados.map(a => a.c.rotulo).join(', ') : 'não abriu'));
         ligarCamada('EQP_SAUDE', false);

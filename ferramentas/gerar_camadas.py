@@ -271,7 +271,16 @@ def _tdc_pontos(regras):                               # maior e com borda preta
         for s in r['simbolos']:
             if s['t'] == 'ponto':
                 s.update({'tam': 14, 'cor': '#000000', 'larg': 1.5})
-AJUSTES_SIMBOLO = {'CGR_LIM_LOGRADOUROS': _logradouros, 'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS': _tdc_pontos}
+def _icone(simbolo, cor):                              # equipamentos: círculo cheio na cor, símbolo (Font Awesome) branco, borda branca
+    def ajustar(regras):
+        for r in regras:
+            r['simbolos'] = [{'t': 'ponto', 'forma': 'icone', 'icone': simbolo, 'preench': cor, 'cor': '#ffffff', 'larg': 3, 'tam': 26}]
+    return ajustar
+AJUSTES_SIMBOLO = {'CGR_LIM_LOGRADOUROS': _logradouros, 'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS': _tdc_pontos,
+                   'CGR_EQP_SAUDE': _icone('fa-plus', '#E31A1C'), 'CGR_EQP_ESCOLA_MUNICIPAL': _icone('fa-school', '#2563EB'),
+                   'CGR_EQP_EMEIs': _icone('fa-school', '#16A34A'), 'CGR_EQP_PRACAS': _icone('fa-tree', '#166534'),
+                   'CGR_EQP_ACADEMIAS': _icone('fa-dumbbell', '#EA580C'), 'CGR_EQP_ASSISTENCIA_SOCIAL': _icone('fa-hand-holding-heart', '#DB2777'),
+                   'CGR_TRANSP_TERMINAIS': _icone('fa-bus', '#0F766E'), 'CGR_SAN_COLETA_LEV': _icone('fa-recycle', '#CA8A04')}
 
 
 def regras_sld(arquivo):

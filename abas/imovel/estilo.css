@@ -232,3 +232,9 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .nota-marca:hover { background: #FEF9C3; }
 @keyframes nota-pisca { 0%, 60% { background-color: #FDE68A; } 100% { background-color: transparent; } }
 .nota-pisca { animation: nota-pisca 1.6s ease-out; }
+
+/* ícones dos equipamentos (forma "icone" do gerador): círculo cheio na cor, símbolo branco, borda branca */
+.ic-eq { display: inline-grid; place-items: center; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 3px solid #fff; color: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.55); line-height: 1; }
+.amostra-icone { display: inline-flex; width: 18px; height: 14px; align-items: center; justify-content: center; }
+.amostra-icone .ic-eq { box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }

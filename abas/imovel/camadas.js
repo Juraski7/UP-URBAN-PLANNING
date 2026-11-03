@@ -85,8 +85,11 @@ function estiloDoSimbolo(s, op) {
     return { stroke: !!ct, color: ct ? ct.cor : '#000', weight: ct ? ct.larg : 0, opacity: op, dashArray: tracejado(ct),
              fill: !!s.preench, fillColor: s.preench || '#000', fillOpacity: op };
 }
-/* Símbolo de ponto: círculo no canvas; outra forma (ex.: cruz da Saúde), ícone SVG */
+/* Símbolo de ponto: círculo no canvas; equipamento (forma "icone"): círculo cheio com o símbolo do Font Awesome; outra forma, SVG */
+const htmlIcone = (s, tam, borda) => `<span class="ic-eq" style="--c:${s.preench};width:${tam}px;height:${tam}px;border-width:${borda}px;font-size:${Math.round(tam * 0.46)}px"><i class="fa-solid ${s.icone}"></i></span>`;
 function marcadorDoSimbolo(s, op, ll, base) {
+    if (s.forma === 'icone') return L.marker(ll, { pane: base.pane, interactive: base.interactive, keyboard: false, pmIgnore: true, snapIgnore: true, opacity: op,
+        icon: L.divIcon({ className: 'camada-icone', iconSize: [s.tam, s.tam], html: htmlIcone(s, s.tam, s.larg) }) });
     if (s.forma === 'circle') return L.circleMarker(ll, { ...base, radius: s.tam / 2, fillColor: s.preench || '#000', fill: !!s.preench,
         fillOpacity: op, color: s.cor || s.preench, weight: s.cor ? s.larg : 0, stroke: !!s.cor, opacity: op });
     const t = Math.round(s.tam);
@@ -108,6 +111,8 @@ function formaPonto(s, cx, cy, r) {
 let seqHachura = 0;
 const ICONE = (corpo, defs = '') => `<svg class="camadas-amostra" width="18" height="14" viewBox="0 0 18 14">${defs ? `<defs>${defs}</defs>` : ''}${corpo}</svg>`;
 function amostraRegra(regra, tipo) {
+    const ic = regra.simbolos.find(s => s.forma === 'icone');
+    if (ic) return `<span class="camadas-amostra amostra-icone">${htmlIcone(ic, 15, 1.5)}</span>`;     // equipamento: o próprio ícone, pequeno
     let defs = '', corpo = '';
     const maior = Math.max(1, ...regra.simbolos.filter(s => s.t === 'ponto').map(s => s.tam));
     regra.simbolos.forEach(s => {
