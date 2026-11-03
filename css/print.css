@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de Viabilidade Urbanística"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.27.2"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.27.3"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -54,7 +54,7 @@
     ::-webkit-scrollbar { display: none !important; }
     [id^="row-"], .overflow-x-auto, table, tr, #painel-resumo, .kpi, .map-block, #print-sign { break-inside: avoid !important; }
     /* tabelas longas (aba CATEGORIA DE USO) podem quebrar entre páginas: só as linhas ficam inteiras e o cabeçalho se repete */
-    #tab-categoria .overflow-x-auto, #cu-tabela, #tab-vagas .overflow-x-auto, #vg-tabela { break-inside: auto !important; }
+    #tab-categoria .overflow-x-auto, #cu-tabela, #tab-vagas .overflow-x-auto, #vg-tabela, .insercao-bloco, .insercao-bloco table { break-inside: auto !important; }
     thead { display: table-header-group; }
 
     /* campos viram texto */
@@ -84,7 +84,7 @@
     .zu-item { padding-left: 5mm !important; }
     .zu-tabela th.zu-cab { font-size: 6.4pt !important; }
     .zu-tabela .zu-usos td { font-size: 6.9pt !important; }
-    .zu-par { gap: 1.8mm !important; }
+    .zu-tabela .zu-divisa { border-left-width: .8mm !important; }
     .status-badge-fixed { width: 25mm !important; font-size: 6.5pt !important; padding: .2mm 0 !important; line-height: 1.15 !important; box-shadow: none !important; }
 
     /* cabeçalho institucional */
@@ -122,8 +122,8 @@
     #map-container { min-height: 0 !important; }
     .leaflet-control-layers, .leaflet-control-zoom, .leaflet-control-attribution { display: none !important; }
     #map-caption { font-size: 7pt; color: #475569; padding: 1mm 3mm; border-top: .3mm solid #CBD5E1; background: #F8FAFC; }
-    #map-legenda:empty { display: none !important; }
-    #map-legenda { font-size: 6.5pt; color: #334155; padding: .8mm 3mm 1.2mm; background: #F8FAFC; display: flex !important; flex-wrap: wrap; gap: .6mm 4mm; }
+    .map-legenda:not(:empty) { display: flex !important; flex-direction: column; gap: .4mm; max-width: 110mm; padding: 1mm 2mm !important;
+        border-radius: 1mm; background: rgba(255,255,255,.93) !important; font-size: 6.3pt !important; color: #1E293B; box-shadow: none !important; }
 
     /* notas e assinaturas */
     .print-obs { padding: 1.5mm 2.5mm !important; font-size: 6.6pt !important; line-height: 1.25 !important; }

@@ -23,7 +23,10 @@
 #map-container.arrastando, #map-container.arrastando * { cursor: grabbing !important; }   /* botão do meio arrastando o mapa */
 body.print-prep .map-block { width: var(--mapa-l); margin-left: auto; margin-right: auto; }
 /* prévia (botão "Layout de impressão"): legenda do PDF visível e botão destacado */
-body.print-prep #map-legenda:not(:empty) { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 10px; color: #334155; padding: 3px 12px 5px; background: #F8FAFC; }
+/* legenda das camadas: dentro do mapa, só no layout do papel e na impressão */
+.map-legenda { display: none; }
+body.print-prep .map-legenda:not(:empty) { display: flex; flex-direction: column; gap: 2px; max-width: 420px; padding: 5px 8px; border-radius: 6px;
+    background: rgba(255,255,255,.93); font-size: 10px; color: #1E293B; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .legenda-camada { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .legenda-camada b { font-weight: 700; }
 .legenda-classe { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; color: #475569; }
@@ -217,6 +220,4 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .zu-tabela .zu-titulo { background: #F1F5F9; font-weight: 700; color: #1B2E24; padding: .375rem .5rem; }
 .zu-tabela .zu-valores td { text-align: center; vertical-align: middle; }
 .zu-tabela .zu-usos td { font-size: 11px; line-height: 1.35; }
-.zu-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: start; }
-.zu-par .table-fixed-std { min-width: 0; }
-@media (max-width: 900px) { .zu-par { grid-template-columns: minmax(0, 1fr); } }
+.zu-tabela .zu-divisa { border-left: 3px solid #94A3B8 !important; }              /* lotes mínimos | recuos */

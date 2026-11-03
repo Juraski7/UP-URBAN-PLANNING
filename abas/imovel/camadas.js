@@ -154,6 +154,9 @@ const guardar = (chave, valor) => { try { localStorage.setItem(chave, JSON.strin
 async function initCamadas() {
     if (!map) return;
     montarPainelCamadas();
+    // legenda do mapa impresso: dentro do mapa (não ocupa altura na página, que já é toda do mapa)
+    const Legenda = L.Control.extend({ options: { position: 'bottomleft' }, onAdd: () => L.DomUtil.create('div', 'map-legenda') });
+    new Legenda().addTo(map).getContainer().id = 'map-legenda';
     try { await carregarScript(pastaCamadas() + 'indice.js'); }
     catch (e) { txt('camadas-arvore', 'Camadas da cidade não encontradas (pasta camadas/).'); insercao = { estado: 'erro' }; return renderInsercao(); }
     // abaixo do terreno e das medições (overlayPane = 400); canvas: milhares de feições sem travar

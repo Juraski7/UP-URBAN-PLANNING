@@ -32,7 +32,7 @@ function preencherCabecalhoImpressao() {
     $('ph-endereco').textContent = val('inp-endereco');
     $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteUniao ? ' • Lote em análise em verde' : '')
 ;
-    html('map-legenda', legendaDasCamadas());                          // camadas no mapa, com ícones e classes (camadas.js)
+    if ($('map-legenda')) html('map-legenda', legendaDasCamadas());      // camadas no mapa, com ícones e classes (camadas.js)
 }
 /* Enquadra a camada importada e os terrenos visíveis (inclusive os só desenhados ou por descrição) */
 function ajustarMapaImpressao() {

@@ -67,7 +67,6 @@ TELA('imovel', `
                     </div>
                     <div id="map-container" class="w-full relative bg-slate-100 z-10"></div>
                     <div id="map-caption" class="print-only"></div>
-                    <div id="map-legenda" class="print-only"></div>
                     <!-- TERRENOS do mapa e LOTE EM ANÁLISE (terrenos.js) -->
                     <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
                         <div class="terrenos-titulo">
@@ -107,7 +106,7 @@ TELA('imovel', `
                     <table class="table-fixed-std zu-tabela">
                         <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="5" class="p-2 text-left">ZONEAMENTO AMBIENTAL</th></tr></thead>
                         <tbody>
-                            <tr><th class="p-1.5 zu-cab">ZONA AMBIENTAL (ZA)</th><th class="p-1.5 zu-cab">TAXA DE PERMEABILIDADE MÍNIMA (%)</th><th class="p-1.5 zu-cab">TAXA DE RELEVÂNCIA AMBIENTAL (TRA)</th><th class="p-1.5 zu-cab">FATOR ALFA (α)</th><th class="p-1.5 zu-cab">FATOR BETA (β)</th></tr>
+                            <tr><th class="p-1.5 zu-cab">ZONA AMBIENTAL (ZA)</th><th class="p-1.5 zu-cab">TAXA DE PERMEABILIDADE MÍNIMA (% | m²)</th><th class="p-1.5 zu-cab">TAXA DE RELEVÂNCIA AMBIENTAL (TRA)</th><th class="p-1.5 zu-cab">FATOR ALFA (α)</th><th class="p-1.5 zu-cab">FATOR BETA (β)</th></tr>
                             <tr class="zu-valores"><td class="p-2 font-bold text-[#1B2E24]" id="txt-za">-</td><td class="p-2 font-bold text-[#2E7D32]" id="txt-taxa-perm-min">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-tra-min">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-fator-alfa">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-fator-beta">-</td></tr>
                             <tr class="bg-slate-50"><td colspan="5" class="p-1.5 text-center font-bold text-[#1B2E24]">TRA = V<sup>α</sup> × D<sup>β</sup> &nbsp;|&nbsp; V: INDICADOR DE VEGETAÇÃO E D: INDICADOR DE DRENAGEM</td></tr>
                         </tbody>
@@ -145,22 +144,14 @@ TELA('imovel', `
                             <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700" id="txt-camax">-</td><td class="p-2 font-bold" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
                         </tbody>
                     </table>
-                    <div class="zu-par">
-                        <table class="table-fixed-std zu-tabela">
-                            <tbody>
-                                <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td></tr>
-                                <tr><th class="p-1.5 zu-cab">ÁREA MÍNIMA DO LOTE</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE ESQUINA</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE MEIO DE QUADRA</th></tr>
-                                <tr class="zu-valores"><td class="p-2 font-bold" id="txt-lote-area">-</td><td class="p-2" id="txt-lote-testada-esquina">-</td><td class="p-2" id="txt-lote-testada-meio">-</td></tr>
-                            </tbody>
-                        </table>
-                        <table class="table-fixed-std zu-tabela">
-                            <tbody>
-                                <tr><td colspan="3" class="zu-titulo">RECUOS MÍNIMOS</td></tr>
-                                <tr><th class="p-1.5 zu-cab">FRENTE</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS (OODC/TDC)</th></tr>
-                                <tr class="zu-valores"><td class="p-2 whitespace-pre-line" id="txt-recuo-frente">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-lateral">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <!-- lotes mínimos e recuos numa tabela só: as linhas dos dois ficam com a mesma altura -->
+                    <table class="table-fixed-std zu-tabela">
+                        <tbody>
+                            <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td><td colspan="3" class="zu-titulo zu-divisa">RECUOS MÍNIMOS</td></tr>
+                            <tr><th class="p-1.5 zu-cab">ÁREA MÍNIMA DO LOTE</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE ESQUINA</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE MEIO DE QUADRA</th><th class="p-1.5 zu-cab zu-divisa">FRENTE</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS (OODC/TDC)</th></tr>
+                            <tr class="zu-valores"><td class="p-2 font-bold" id="txt-lote-area">-</td><td class="p-2" id="txt-lote-testada-esquina">-</td><td class="p-2" id="txt-lote-testada-meio">-</td><td class="p-2 whitespace-pre-line zu-divisa" id="txt-recuo-frente">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-lateral">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div id="box-observacoes" class="hidden text-[11px] text-slate-500 bg-slate-100 p-3 rounded-lg border border-slate-200 space-y-2 [&>div:empty]:hidden print-obs">
@@ -171,7 +162,7 @@ TELA('imovel', `
                 </div>
 
                 <!-- INSERÇÃO DO IMÓVEL: lote em análise x camadas do PDDUA + LOUOS (camadas.js) -->
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto insercao-bloco">
                     <table class="table-fixed-std">
                         <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
                         <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">INSERÇÃO DO IMÓVEL - PDDUA + LOUOS</th></tr></thead>

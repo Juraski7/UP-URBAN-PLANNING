@@ -31,7 +31,7 @@ function renderZoneamento(areaLote) {
 
     /* zoneamento ambiental */
     se(amb, 'txt-za', () => amb.za);
-    se(amb, 'txt-taxa-perm-min', () => fmt(amb.permMin) + '%');
+    se(amb, 'txt-taxa-perm-min', () => fmt(amb.permMin) + '%' + (areaLote > 0 ? ` | ${fmt(areaLote * amb.permMin / 100)} m²` : ''));   // área permeável mínima do lote
     se(amb, 'txt-tra-min', () => fmt(amb.traMin));
     se(amb, 'txt-fator-alfa', () => fmt(amb.alfa));
     se(amb, 'txt-fator-beta', () => fmt(amb.beta));
