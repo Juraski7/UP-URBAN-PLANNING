@@ -19,7 +19,7 @@ TELA('visualizador', `
                 <div class="sig-busca">
                     <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                     <label for="sig-busca" class="sr-only">Buscar no mapa</label>
-                    <input id="sig-busca" type="search" autocomplete="off" placeholder="Buscar rua, bairro, loteamento ou equipamento…" title="Clique no mapa para ver todas as camadas ligadas no ponto">
+                    <input id="sig-busca" type="search" autocomplete="off" placeholder="Buscar rua, bairro, loteamento ou equipamento…">
                     <div id="sig-busca-res" class="sig-busca-res" hidden></div>
                 </div>
                 <div id="lugar-mapa-visualizador"></div>
