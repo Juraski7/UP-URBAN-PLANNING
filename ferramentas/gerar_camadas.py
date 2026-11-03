@@ -18,6 +18,7 @@ Uso:  python ferramentas/gerar_camadas.py [pasta dos shapefiles] [--tudo]      (
 Requer: geopandas, shapely
 """
 import json
+import time
 import math
 import re
 import shutil
@@ -416,7 +417,8 @@ def gerar_camada(item, no_quadro):
             pronta['limites'] = [min(i for i, _ in ij) * p_ - 180, min(j for _, j in ij) * p_ - 90,
                                  (max(i for i, _ in ij) + 1) * p_ - 180, (max(j for _, j in ij) + 1) * p_ - 90]
         regras = [{'titulo': r['titulo'], 'simbolos': r['simbolos']} for r in regras_sld(arquivo)]
-        return ficha({**pronta, 'rotulo': item['nome'], 'opacidade': item['opacidade'], 'regras': regras})
+        versao = pronta.get('versao') or int((DESTINO / 'ladrilhos' / chave).stat().st_mtime)   # a dos ladrilhos reaproveitados
+        return ficha({**pronta, 'rotulo': item['nome'], 'opacidade': item['opacidade'], 'regras': regras, 'versao': versao})
     g = ler_shapefile(arquivo)
     regras = regras_sld(arquivo)
     colunas = {c.lower(): c for c in g.columns if c != 'geometry'}
@@ -442,7 +444,7 @@ def gerar_camada(item, no_quadro):
             p['r'] = texto(rotulo(linha)) or item['nome'].upper()
         feicoes.append((k, linha.geometry, {'type': 'Feature', 'properties': p, 'geometry': geo}))
 
-    meta = {'chave': chave, 'rotulo': item['nome'], 'tipo': tipo, 'opacidade': item['opacidade'],
+    meta = {'chave': chave, 'rotulo': item['nome'], 'tipo': tipo, 'opacidade': item['opacidade'], 'versao': int(time.time()),
             'regras': [{'titulo': r['titulo'], 'simbolos': r['simbolos']} for r in regras], 'campos': campos,
             'limites': [round(x, 5) for x in g.total_bounds]}
     ficha(meta)

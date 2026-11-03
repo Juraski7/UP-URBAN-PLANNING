@@ -39,12 +39,14 @@ function ladrilhosEm(c, [x0, y0, x1, y1]) {
             if (existe.has(i + '_' + j)) lista.push(i + '_' + j);
     return lista;
 }
-const carregarLadrilho = (c, id) => carregarScript(`${pastaCamadas()}ladrilhos/${c.chave}/${id}.js`).then(() => LADRILHOS_DADOS[c.chave][id]);
+// ?v=: versão da geração (indice.js) — o navegador não reaproveita um arquivo de uma geração anterior
+const versaoDe = c => c.versao ? '?v=' + c.versao : '';
+const carregarLadrilho = (c, id) => carregarScript(`${pastaCamadas()}ladrilhos/${c.chave}/${id}.js${versaoDe(c)}`).then(() => LADRILHOS_DADOS[c.chave][id]);
 
 /* Feições da camada: inteira, ou (em ladrilhos) as dos ladrilhos que tocam o retângulo; polígono repetido entre ladrilhos: uma vez */
 async function feicoesDaCamada(c, retangulo) {
     if (!c.ladrilhos) {
-        await carregarScript(pastaCamadas() + c.chave + '.js');
+        await carregarScript(pastaCamadas() + c.chave + '.js' + versaoDe(c));
         return CAMADAS_DADOS[c.chave].features;
     }
     const partes = await Promise.all(ladrilhosEm(c, retangulo).map(id => carregarLadrilho(c, id)));
@@ -157,7 +159,7 @@ async function initCamadas() {
     // legenda do mapa impresso: dentro do mapa (não ocupa altura na página, que já é toda do mapa)
     const Legenda = L.Control.extend({ options: { position: 'bottomleft' }, onAdd: () => L.DomUtil.create('div', 'map-legenda') });
     new Legenda().addTo(map).getContainer().id = 'map-legenda';
-    try { await carregarScript(pastaCamadas() + 'indice.js'); }
+    try { await carregarScript(pastaCamadas() + 'indice.js?v=' + Date.now()); }      // sempre o índice atual
     catch (e) { txt('camadas-arvore', 'Camadas da cidade não encontradas (pasta camadas/).'); insercao = { estado: 'erro' }; return renderInsercao(); }
     // abaixo do terreno e das medições (overlayPane = 400); canvas: milhares de feições sem travar
     map.createPane('camadasCidade').style.zIndex = 350;
