@@ -306,7 +306,7 @@ function copiarTexto(texto) {
 const CAMADAS_DE_LOTE = ['LIM_LOTES', 'LIM_IMOVEIS'];
 const valorDoCampo = (c, f, nome) => { const i = c.campos.indexOf(nome); return i < 0 ? '' : (f.properties.a || [])[i] || ''; };
 /* O lote clicado vira um terreno (origem "Cadastro") da tabela TERRENOS: só ele em análise, ou somado ao lote em análise.
-   Só ele: a ficha recebe inscrição, endereço, quadra, lote e bairro do cadastro (os que o cadastro tem) */
+   Só ele: a ficha recebe proprietário, inscrição, endereço, quadra, lote, bairro e valor do imóvel (IPTU) do cadastro (os que ele tem) */
 function analisarLoteDoCadastro(c, f, juntar) {
     map.closePopup();
     const v = n => valorDoCampo(c, f, n), q = v('QUADRA'), l = v('LOTE');
@@ -321,8 +321,10 @@ function analisarLoteDoCadastro(c, f, juntar) {
     if (juntar) { if (!t.analise) alternarAnalise(t); }
     else {
         definirAnalise([t]);
-        [['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))], ['inp-endereco', v('ENDERECO')], ['inp-quadra', q], ['inp-lote', l],
-         ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))]].filter(([, valor]) => valor).forEach(([id, valor]) => preencherCampo(id, valor, true));
+        const valorIptu = numeroDe(v('VR_AVAL'));
+        [['inp-proprietario', v('PROPRIETAR')], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))], ['inp-endereco', v('ENDERECO')],
+         ['inp-quadra', q], ['inp-lote', l], ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))],
+         ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu)]].filter(([, valor]) => valor).forEach(([id, valor]) => preencherCampo(id, valor, true));
     }
     if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
 }
