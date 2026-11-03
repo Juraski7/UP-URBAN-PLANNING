@@ -1,6 +1,8 @@
 /* UP! Urban Planning — tela (HTML) da aba VISUALIZADOR: montada na página por nucleo/carregar.js (TELA).
-   Layout de SIG: busca no topo; camadas à esquerda (o painel do mapa do Imóvel vem para cá); mapa no centro (o bloco do
-   mapa do Imóvel vem para cá); Identificar e ferramentas à direita; escala e coordenada UTM no rodapé (visualizador.js). */
+   Layout de SIG, do tamanho da janela (sem rolagem): busca no topo; camadas à esquerda (o painel do mapa do Imóvel vem
+   para cá); mapa no centro (o bloco do mapa do Imóvel vem para cá, sem a faixa de título, com a tabela TERRENOS numa gaveta
+   embaixo); Identificar e ferramentas à direita (inclusive carregar arquivo e layout de impressão); escala e coordenada UTM
+   do mouse no rodapé (visualizador.js). */
 'use strict';
 
 TELA('visualizador', `
@@ -32,6 +34,8 @@ TELA('visualizador', `
                 <button type="button" id="sig-b-ident" aria-pressed="false" title="Identificar (clique no mapa)"><i class="fa-solid fa-circle-info"></i></button>
                 <hr>
                 <button type="button" id="sig-b-lote" title="Enquadrar o lote em análise"><i class="fa-solid fa-crosshairs"></i></button>
+                <button type="button" id="sig-b-arquivo" title="Carregar KML / KMZ / ZIP (SHP)"><i class="fa-solid fa-upload"></i></button>
+                <button type="button" id="sig-b-previa" aria-pressed="false" title="Layout de impressão: o mapa no tamanho e enquadramento do papel"><i class="fa-solid fa-print"></i></button>
             </nav>
         </div>
         <footer class="sig-rodape">

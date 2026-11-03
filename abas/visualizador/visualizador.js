@@ -1,6 +1,6 @@
 /* UP! Urban Planning — aba VISUALIZADOR: o mapa do Imóvel em tela de SIG.
    • Ao abrir: o bloco do mapa (levarMapaPara, abas/imovel/imovel.js) e o painel de camadas (camadas.js) vêm para cá e a
-     página entra no modo SIG (body.modo-sig): camadas fixas à esquerda, com a opacidade de cada camada à vista; o clique no
+     página entra no modo SIG (body.modo-sig, do tamanho da janela, sem rolagem): camadas fixas à esquerda, com a opacidade de cada camada à vista; o clique no
      mapa abre o IDENTIFICAR (todas as camadas ligadas no ponto, cada uma com a sua ficha); busca no topo (camadas/<cidade>/
      busca.js, baixado na primeira busca); escala e coordenada UTM do mouse no rodapé.
    • Ao abrir o Imóvel, tudo volta para lá (sairDoSig) e o mapa é o compacto de sempre.
@@ -24,6 +24,7 @@ function entrarNoSig() {
     }
     document.body.classList.add('modo-sig');
     levarMapaPara('lugar-mapa-visualizador');
+    $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false');
     if (typeof levarPainelCamadas === 'function') levarPainelCamadas('sig-lugar-camadas');
     atualizarEscalaSig();
 }
@@ -47,13 +48,21 @@ $('sig-fechar-camadas').onclick = () => painelSig('camadas', false);
 $('sig-b-ident').onclick = () => painelSig('ident', $('sig-ident').hidden);
 $('sig-fechar-ident').onclick = () => { painelSig('ident', false); destacarFeicao(null); };
 $('sig-b-lote').onclick = () => centralizarTerreno();
+// os botões da faixa de título do mapa (escondida aqui): carregar arquivo e layout de impressão
+$('sig-b-arquivo').onclick = () => $('map-file-upload').click();
+$('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
+// tabela TERRENOS: gaveta embaixo do mapa (o título abre e fecha; os botões dele continuam funcionando)
+$('terrenos-bloco').addEventListener('click', e => {
+    if (!emSig() || !e.target.closest('.terrenos-titulo') || e.target.closest('button, input, a')) return;
+    $('terrenos-bloco').classList.toggle('aberto');
+    setTimeout(() => map.invalidateSize(), 0);
+});
 
 /* ---------- IDENTIFICAR ---------- */
 let identSig = null, identCamada = 0, identFeicao = 0;
 /* chamado pelo clique no mapa (camadas.js), só no modo SIG */
 function abrirIdentificar(ll) {
-    const u = UTM.para(ll.lat, ll.lng, FUSO_SIG);
-    identSig = { ll, e: u.e, n: u.n, ...identificarNoPonto(ll) };
+    identSig = { ll, ...identificarNoPonto(ll) };
     identCamada = 0; identFeicao = 0;
     painelSig('ident', true);
 }
@@ -64,15 +73,13 @@ function renderIdentificar() {
         return;
     }
     const r = identSig;
-    const coord = `<dl class="sig-coord"><dt>E</dt><dd>${fmt(r.e, 2)} m</dd><dt>N</dt><dd>${fmt(r.n, 2)} m</dd><dt>Lat, Long</dt><dd>${r.ll.lat.toFixed(6)}, ${r.ll.lng.toFixed(6)}</dd></dl>`;
     if (!r.achados.length) {
-        corpo.innerHTML = coord + '<p class="sig-vazio">Nenhuma camada ligada tem feição neste ponto. Ligue camadas no painel à esquerda.</p>';
+        corpo.innerHTML = '<p class="sig-vazio">Nenhuma camada ligada tem feição neste ponto. Ligue camadas no painel à esquerda.</p>';
         destacarFeicao(null);
         return;
     }
     const { c, fs } = r.achados[identCamada], f = fs[identFeicao];
-    corpo.innerHTML = coord
-        + `<div class="sig-achados" role="group" aria-label="Camadas neste ponto">${r.achados.map((x, i) =>
+    corpo.innerHTML = `<div class="sig-achados" role="group" aria-label="Camadas neste ponto">${r.achados.map((x, i) =>
             `<button type="button" data-ident="${i}" aria-pressed="${i === identCamada}">${amostraCamada(x.c)}${escHtml(x.c.rotulo)}${x.fs.length > 1 ? ` <em>${x.fs.length}</em>` : ''}</button>`).join('')}</div>`
         + (fs.length > 1 ? `<div class="sig-nav"><button type="button" data-nav="-1" aria-label="Anterior">‹</button><span>${identFeicao + 1} de ${fs.length}</span><button type="button" data-nav="1" aria-label="Próxima">›</button></div>` : '');
     corpo.appendChild(fichaFeicao(c, f));                        // a mesma ficha do clique no mapa do Imóvel (Analisar, Juntar, largura…)
