@@ -1,24 +1,11 @@
-/* UP! Urban Planning — estilos da aba VISUALIZADOR (layout de SIG): busca no topo; camadas | mapa | identificar | ferramentas;
+/* UP! Urban Planning — estilos da aba VISUALIZADOR (layout de SIG): camadas | mapa (Camadas e busca no canto) | identificar | ferramentas;
    rodapé com escala e coordenada UTM. Ocupa a altura da tela abaixo do cabeçalho; o bloco do mapa (com a tabela TERRENOS
    embaixo) rola dentro da coluna do meio. */
-.sig { height: calc(100vh - var(--hdr)); display: grid; grid-template-rows: auto 1fr 28px; grid-template-columns: minmax(0, 1fr); background: #fff; overflow: hidden; }
+.sig { height: calc(100vh - var(--hdr)); display: grid; grid-template-rows: 1fr 28px; grid-template-columns: minmax(0, 1fr); background: #fff; overflow: hidden; }
 /* a página fica do tamanho da janela: sem rolagem, sem margens e sem o rodapé do site */
 body.modo-sig { overflow: hidden; }
 body.modo-sig main { padding: 0 !important; }
 body.modo-sig footer:not(.sig-rodape) { display: none; }
-
-/* topo: busca */
-.sig-topo { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #1B2E24; color: #E8F0EA; }
-.sig-busca { position: relative; flex: 1; max-width: 560px; }
-.sig-busca > i { position: absolute; left: 11px; top: 10px; font-size: 12px; color: #8FA197; }
-.sig-busca input { width: 100%; height: 34px; border-radius: 8px; border: 1px solid #2F4A3A; background: #132219; color: #E8F0EA; padding: 0 10px 0 32px; font-size: 13px; }
-.sig-busca input::placeholder { color: #8FA197; }
-.sig-busca-res { position: absolute; top: 38px; left: 0; right: 0; z-index: 2000; background: #fff; color: #15211A; border: 1px solid #CBD5E1; border-radius: 10px;
-    box-shadow: 0 10px 28px rgba(0,0,0,.2); overflow: hidden; }
-.sig-busca-res button { display: flex; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; font-size: 13px; }
-.sig-busca-res button:hover, .sig-busca-res button.ativo { background: #ECFDF5; }
-.sig-busca-res small { margin-left: auto; color: #64748B; white-space: nowrap; font-size: 11px; }
-.sig-dica { font-size: 11.5px; color: #9DB2A5; white-space: nowrap; }
 
 /* corpo: camadas | mapa | identificar | trilho */
 .sig-corpo { display: flex; min-height: 0; position: relative; }
@@ -81,7 +68,7 @@ body.modo-sig [data-acao-camada=opac] { display: none; }
     .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
     #sig-camadas { left: 0; width: min(320px, 86vw); }
     .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100vw - 70px)); }
-    .sig-dica, .sig-some { display: none; }
+    .sig-some { display: none; }
 }
 
 /* ferramentas do mapa no trilho: botão do grupo (ícone + nome) e a linha das ferramentas, aberta à esquerda */
@@ -110,3 +97,15 @@ body.modo-sig [data-acao-camada=opac] { display: none; }
 .sig-b-camadas[aria-pressed="true"] { background: #2E7D32; color: #fff; }
 .sig-trilho { padding-bottom: 8px; }
 .sig-zoom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid #DDE3DE; }
+
+/* busca: dentro do mapa, ao lado do botão Camadas */
+.sig-busca { position: absolute; top: 10px; left: 124px; z-index: 1100; width: min(440px, calc(100% - 140px)); }
+.sig-busca > i { position: absolute; left: 12px; top: 12px; font-size: 12px; color: #64748B; z-index: 1; }
+.sig-busca input { width: 100%; height: 36px; border-radius: 8px; border: 0; background: #fff; color: #15211A; padding: 0 12px 0 34px; font-size: 13px;
+    box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+.sig-busca input::placeholder { color: #64748B; }
+.sig-busca-res { position: absolute; top: 42px; left: 0; right: 0; z-index: 2000; background: #fff; color: #15211A; border: 1px solid #CBD5E1; border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.2); overflow: hidden; }
+.sig-busca-res button { display: flex; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; font-size: 13px; }
+.sig-busca-res button:hover, .sig-busca-res button.ativo { background: #ECFDF5; }
+.sig-busca-res small { margin-left: auto; color: #64748B; white-space: nowrap; font-size: 11px; }
