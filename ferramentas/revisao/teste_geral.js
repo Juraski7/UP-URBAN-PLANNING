@@ -95,6 +95,9 @@ const espera = setInterval(async () => {
         const fLog = camadasMapa.LIM_LOGRADOUROS.passes[0].getLayers().map(l => l.feature).find(f => valorDoCampo(camadasMapa.LIM_LOGRADOUROS.c, f, 'D_MEDIA'));
         const fichaLog = fLog ? fichaFeicao(camadasMapa.LIM_LOGRADOUROS.c, fLog).textContent : '';
         ok(/Largura do viário \(muro a muro\)[\d.,]+ m/.test(fichaLog) && /Largura no fim/.test(fichaLog), 'ficha do logradouro com as larguras: ' + fichaLog.slice(0, 90));
+        fichaFeicao(camadasMapa.LIM_LOGRADOUROS.c, fLog).querySelector('[data-acao=largura]').click();
+        ok($('inp-faixa-dominio').value === fmt(numeroDe(valorDoCampo(camadasMapa.LIM_LOGRADOUROS.c, fLog, 'D_MEDIA')), 2), 'largura do logradouro vai para LARGURA DO VIÁRIO: ' + $('inp-faixa-dominio').value);
+        $('inp-faixa-dominio').value = '12,00'; schedule();
         ligarCamada('LIM_LOGRADOUROS', false);
         ['LIM_BAIRROS', 'LIM_LOTES', 'EQP_SAUDE'].forEach(ch => ligarCamada(ch, false));
         // 4) visualizador e volta

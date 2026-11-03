@@ -203,6 +203,8 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-chips .sim { background: #DCFCE7; color: #166534; }
 .ficha-chips .nao { background: #FEE2E2; color: #991B1B; }
 .ficha-vazia { color: #64748B; padding: 6px 0; }
+.ficha-nao-informada { color: #94A3B8; font-weight: 500; font-style: italic; }
+.ficha-acoes button:disabled { opacity: .45; cursor: not-allowed; }
 .ficha-acoes { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid #E2E8F0; background: #F8FAFC; }
 .ficha-acoes button { padding: 5px 9px; border-radius: 6px; font: 700 11px Inter, sans-serif; color: #2E7D32; border: 1px solid #CBD5E1; background: #fff; }
 .ficha-acoes button.principal { background: #2E7D32; color: #fff; border-color: #2E7D32; flex: 1; }
