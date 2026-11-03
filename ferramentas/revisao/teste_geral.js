@@ -125,6 +125,11 @@ const espera = setInterval(async () => {
         $('sig-busca').value = 'usf ana maria do couto'; await renderBusca(); const usf = buscaAchados[0];
         irParaBusca(usf); await dorme(50);
         ok(usf && usf[6] === 'EQP_SAUDE' && marcadas.has('EQP_SAUDE') && map.hasLayer(camadasMapa.EQP_SAUDE.grupo), 'busca liga a camada do resultado: ' + (usf ? usf[0] + ' → ' + usf[6] : 'nada'));
+        // ícone da Saúde (marcador, não canvas): o clique nele abre o Identificar
+        for (let i = 0; i < 30 && !camadasMapa.EQP_SAUDE.passes[1].getLayers().length; i++) await dorme(150);
+        const icone = camadasMapa.EQP_SAUDE.passes[1].getLayers().find(l => l instanceof L.Marker);
+        identSig = null; icone.fire('click', { latlng: icone.getLatLng() }); await dorme(50);
+        ok(identSig && identSig.achados.some(a => a.c.chave === 'EQP_SAUDE'), 'clique no ícone da Saúde abre o Identificar: ' + (identSig ? identSig.achados.map(a => a.c.rotulo).join(', ') : 'não abriu'));
         ligarCamada('EQP_SAUDE', false);
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
         openTab('tab-basico'); await dorme(150);

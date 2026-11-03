@@ -205,7 +205,12 @@ function montarCamada(c, renderer) {
                 l._passe = k;
                 if (k !== regraDe(f).simbolos.length - 1) { l.options.interactive = false; return; }
                 l.on('click', e => {
-                    if (ferramentaAtiva() || modoApagar || document.body.classList.contains('modo-sig')) return;   // medição / Identificar do Visualizador
+                    if (ferramentaAtiva() || modoApagar) return;                                  // o clique é da ferramenta de medição
+                    if (document.body.classList.contains('modo-sig')) {
+                        // Visualizador: quem responde é o Identificar. O clique num ícone (ex.: a cruz da Saúde) não chega ao mapa
+                        if (l instanceof L.Marker && typeof abrirIdentificar === 'function') abrirIdentificar(l.getLatLng());
+                        return;
+                    }
                     L.popup({ maxWidth: 360, minWidth: 300, className: 'popup-ficha' }).setLatLng(e.latlng).setContent(fichaFeicao(c, f)).openOn(map);
                     destacarFeicao(f);
                 });
