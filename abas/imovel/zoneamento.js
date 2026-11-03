@@ -139,7 +139,9 @@ function renderCompatibilidade({ usos, zona, largVia, faixaVia, faixaUH, acTotal
     if (faixaUH && faixaUH.nota) notas.add(faixaUH.nota);
     renderUsos(usos, temVia ? largVia : NaN, ctx, cat, notas, zona);
 
-    txt('txt-cl-categoria', cat ? rotuloCategoria(cat) : '-');
+    // compatibilidade locacional: sem dado, a célula mostra só o selo SEM DADOS (no lugar do "-")
+    const valorOuSelo = (id, valor) => { $(id).textContent = valor || ''; $(id).hidden = !valor; };
+    valorOuSelo('txt-cl-categoria', cat && rotuloCategoria(cat));
     const perm = cat ? permissaoNaZona(usos, cat) : null;
     const sZona = !perm ? setStatus('st-cl-zona', 'na')
         : !perm.permitida ? setStatus('st-cl-zona', 'fail', 'NÃO PERMITIDA')
@@ -148,7 +150,7 @@ function renderCompatibilidade({ usos, zona, largVia, faixaVia, faixaUH, acTotal
 
     const sv = cat ? situacaoVia(cat, largVia, ctx) : null;
     if (sv && sv.nota) notas.add(sv.nota);
-    txt('txt-cl-via', !sv ? '-'
+    valorOuSelo('txt-cl-via', !sv ? ''
         : sv.exig === 0 ? (sv.reduziu ? `DISPENSADA (NOTA (${sv.nota}))` : 'SEM EXIGÊNCIA')
         : sv.s === 'cond' ? `${fmt(sv.base)} m (VERIFICAR NOTA (${sv.nota}))`
         : `${fmt(sv.exig)} m` + (sv.reduziu ? ` (REDUZIDA PELA NOTA (${sv.nota}))` : ''));
@@ -156,7 +158,7 @@ function renderCompatibilidade({ usos, zona, largVia, faixaVia, faixaUH, acTotal
         : sv.s === 'ok' ? setStatus('st-cl-via', 'ok', 'ATENDE')
         : sv.s === 'cond' ? setStatus('st-cl-via', 'warn', `VER NOTA (${sv.nota})`)
         : setStatus('st-cl-via', 'fail', 'NÃO ATENDE');
-    txt('txt-cl-infra', sv ? (sv.infra.join(', ') || 'NENHUMA') : '-');
+    html('txt-cl-infra', sv ? escHtml(sv.infra.join(', ') || 'NENHUMA') : `<span class="status-badge-fixed ${BADGE.na[1]}">${BADGE.na[0]}</span>`);
 
     renderNotas('obs-comp-locacional', [...notas].sort().map(n => `(${n}) ${COMP_LOCACIONAL_NOTAS[n]}`));
 
