@@ -48,7 +48,6 @@ function areaDaAbertura(txt,o){ const t=String(txt??'').trim(); if(!t) return nu
   const v=n?parseFloat(n.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')):NaN; if(!Number.isFinite(v)||v<0) return NaN;
   return pct?areaTotalAbertura(o)*v/100:v; }
 const ventM2=o=>areaDaAbertura(o.vent,o);
-const ilumM2=o=>{ const v=areaDaAbertura(o.ilum,o); return v==null?(o.type==='window'?areaTotalAbertura(o):0):v; };
 const textoArea=v=>Number.isNaN(v)?'não entendi: use m² (0,60) ou % (50%)':null;
 const ventTxt=o=>{ const v=ventM2(o); return v==null?'':textoArea(v)||`= ${fmt(v)} m² de ${fmt(areaTotalAbertura(o))} m²`; };
 const ilumTxt=o=>{ const v=areaDaAbertura(o.ilum,o); return v==null?(o.type==='window'?`toda a janela: ${fmt(areaTotalAbertura(o))} m²`:'porta cega: sem iluminação')

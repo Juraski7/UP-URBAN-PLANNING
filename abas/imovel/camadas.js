@@ -293,12 +293,11 @@ function analisarLoteDoCadastro(c, f, juntar) {
     map.closePopup();
     const v = n => valorDoCampo(c, f, n), q = v('QUADRA'), l = v('LOTE');
     const nome = [q && 'QD ' + q, l && 'LT ' + l].filter(Boolean).join(' ');
-    const g = f.geometry, assinatura = JSON.stringify(g.coordinates);
-    let t = terrenos.find(x => x.cadastro === assinatura);
+    const g = f.geometry, poligono = L.polygon(L.GeoJSON.coordsToLatLngs(g.coordinates, g.type === 'MultiPolygon' ? 2 : 1));
+    const forma = l => JSON.stringify(l.toGeoJSON().geometry.coordinates);           // 6 casas, como o projeto salva
+    let t = terrenos.find(x => x.origem === 'cadastro' && forma(x.layer) === forma(poligono));
     if (!t) {
-        const ll = L.GeoJSON.coordsToLatLngs(g.coordinates, g.type === 'MultiPolygon' ? 2 : 1);
-        t = adicionarTerreno(L.polygon(ll), 'cadastro', { nome: nome && !terrenos.some(x => x.nome === nome) ? nome : '', silencioso: true });
-        t.cadastro = assinatura;
+        t = adicionarTerreno(poligono, 'cadastro', { nome: nome && !terrenos.some(x => x.nome === nome) ? nome : '', silencioso: true });
         mapaVer++; verificarAlteracao();
     }
     if (juntar) { if (!t.analise) alternarAnalise(t); }
@@ -517,14 +516,14 @@ function htmlArvore(itens, acima = '') {
             + ICONE(it.itens.map(c => amostraCamada(c).replace(/^<svg[^>]*>|<\/svg>$/g, '')).join('')) + `<span class="camadas-nome">${escHtml(it.conjunto)}</span></label>`
             + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="opac" title="Transparência"><i class="fa-solid fa-circle-half-stroke"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.itens.map(c => c.chave).join(',')}"><span></span></div>`
-            + `<div class="camadas-filhos camadas-classes">${it.itens.map(c => `<div class="camadas-classe">${amostraCamada(c)}<span>${escHtml(c.rotulo)}</span></div>`).join('')}</div></div>`;
+            + `<div class="camadas-filhos">${it.itens.map(c => `<div class="camadas-classe">${amostraCamada(c)}<span>${escHtml(c.rotulo)}</span></div>`).join('')}</div></div>`;
         const varias = it.regras.length > 1;
         return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.rotulo))}" data-classes="${escHtml(textoBusca(it.regras.map(r => r.titulo).join(' | ')))}">`
             + `<div class="camadas-linha"><span class="camadas-seta"${varias ? ' data-abrir>▸' : '>'}</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.rotulo)}"><input type="checkbox" data-camada="${it.chave}">${amostraCamada(it)}<span class="camadas-nome">${escHtml(it.rotulo)}</span></label>`
             + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="opac" title="Transparência"><i class="fa-solid fa-circle-half-stroke"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.chave}"><span></span></div>`
-            + (varias ? `<div class="camadas-filhos camadas-classes">${it.regras.map(r => `<div class="camadas-classe">${amostraRegra(r, it.tipo)}<span>${escHtml(r.titulo)}</span></div>`).join('')}</div>` : '')
+            + (varias ? `<div class="camadas-filhos">${it.regras.map(r => `<div class="camadas-classe">${amostraRegra(r, it.tipo)}<span>${escHtml(r.titulo)}</span></div>`).join('')}</div>` : '')
             + '</div>';
     }).join('');
 }

@@ -464,8 +464,7 @@ MODULO('empreendimento', {
     pronto() { initRecuos(); },
     carregarCampos(campos) {
         lerTiposRes(campos);                           // UHs por tipologia do abrigo (linhas)
-        abrigoEnviado = ''; html('res-planta-abrigo', '');      // desenho do abrigo do projeto aberto (abrigo.js)
-        if (abrigoDesenhado()) { avisarAbrigo({ tipo: 'carregar', projeto: lerJson($('inp-abrigo-desenho').value) }); avisarAbrigo({ tipo: 'svg' }); }
+        html('res-planta-abrigo', ''); recarregarAbrigo();       // desenho do abrigo do projeto aberto (abrigo.js)
         ['org', 'rec'].forEach(k => {                  // projetos antigos: só a área -> largura 1,00 m e comprimento = área
             const a = parseFloat(campos[`inp-res-${k}-proj`]);
             if (a > 0 && !(`inp-res-${k}-larg` in campos)) { $(`inp-res-${k}-larg`).value = '1'; $(`inp-res-${k}-comp`).value = String(a); }

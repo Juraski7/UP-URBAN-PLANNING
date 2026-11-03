@@ -70,13 +70,19 @@ function voltarAsMedidasDigitadas() {
     semearAbrigo(true);
     schedule();
 }
+/* Manda de novo o desenho salvo para o editor (editor recarregado ou projeto aberto); false = ainda não há desenho */
+function recarregarAbrigo() {
+    abrigoEnviado = '';
+    if (!abrigoDesenhado()) return false;
+    avisarAbrigo({ tipo: 'carregar', projeto: lerJson($('inp-abrigo-desenho').value) });
+    avisarAbrigo({ tipo: 'svg' });
+    return true;
+}
 window.addEventListener('message', e => {
     const d = e.data;
     if (!d || d.app !== 'plantalab' || e.source !== molduraAbrigo()) return;
     if (d.tipo === 'pronto') {
-        abrigoEnviado = '';
-        if (abrigoDesenhado()) { avisarAbrigo({ tipo: 'carregar', projeto: lerJson($('inp-abrigo-desenho').value) }); avisarAbrigo({ tipo: 'svg' }); }
-        else semearAbrigo(true);
+        if (!recarregarAbrigo()) semearAbrigo(true);
     }
     if (d.tipo === 'mudou') {                                 // o usuário desenhou: o desenho passa a valer
         $('inp-abrigo-desenho').value = JSON.stringify(d.projeto);
