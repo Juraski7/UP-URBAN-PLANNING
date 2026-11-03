@@ -15,12 +15,14 @@ TELA('visualizador', `
                 <div id="sig-lugar-camadas" class="sig-painel-corpo"></div>
             </aside>
             <div class="sig-mapa">
-                <button type="button" id="sig-b-camadas" class="sig-b-camadas no-print" aria-pressed="true" title="Mostrar ou esconder as camadas"><i class="fa-solid fa-layer-group"></i> Camadas <span id="camadas-qtd"></span></button>
-                <div class="sig-busca no-print">
-                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                    <label for="sig-busca" class="sr-only">Buscar no mapa</label>
-                    <input id="sig-busca" type="search" autocomplete="off" placeholder="Buscar rua, bairro, loteamento ou equipamento…">
-                    <div id="sig-busca-res" class="sig-busca-res" hidden></div>
+                <div class="sig-topo no-print">
+                    <button type="button" id="sig-b-camadas" class="sig-b-camadas" aria-pressed="true" title="Mostrar ou esconder as camadas"><i class="fa-solid fa-layer-group"></i> Camadas <span id="camadas-qtd"></span></button>
+                    <div class="sig-busca">
+                        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                        <label for="sig-busca" class="sr-only">Buscar no mapa</label>
+                        <input id="sig-busca" type="search" autocomplete="off" placeholder="Buscar rua, bairro, loteamento ou equipamento…">
+                        <div id="sig-busca-res" class="sig-busca-res" hidden></div>
+                    </div>
                 </div>
                 <div id="sig-lugar-mapa"></div>
             </div>
