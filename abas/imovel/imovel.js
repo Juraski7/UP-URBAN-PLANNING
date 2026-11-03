@@ -56,7 +56,7 @@ function aguardarTiles(timeout = 6000) {
         checa();
     });
 }
-/* Botão "Layout de impressão" do visualizador: mapa no tamanho do papel (185,5 x 146 mm), centralizado,
+/* Botão "Layout de impressão" do visualizador: mapa no tamanho do papel (185,5 x 130 mm), centralizado,
    com a legenda do PDF; serve para enquadrar o mapa exatamente como vai sair impresso */
 let previaImpressao = false;
 function alternarPreviaImpressao() {

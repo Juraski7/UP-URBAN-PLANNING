@@ -18,7 +18,7 @@
 /* Visualizador: na tela ocupa toda a largura, com a MESMA altura do mapa impresso;
    no papel a largura é a útil do A4 (185,5 mm). Ao exportar (classe print-prep), a tela assume
    a largura do papel para o fundo de satélite carregar já no tamanho da impressão. */
-:root { --mapa-l: 185.5mm; --mapa-a: 146mm; }
+:root { --mapa-l: 185.5mm; --mapa-a: 130mm; }
 #map-container { height: var(--mapa-a); flex: none; }
 #map-container.arrastando, #map-container.arrastando * { cursor: grabbing !important; }   /* botão do meio arrastando o mapa */
 body.print-prep .map-block { width: var(--mapa-l); margin-left: auto; margin-right: auto; }

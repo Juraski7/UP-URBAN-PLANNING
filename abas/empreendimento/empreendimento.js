@@ -457,12 +457,19 @@ function calcularEmpreendimento(ctx) {
     ];
 }
 
+/* NÚMERO DE UHs no Imóvel (CARACTERÍSTICAS BÁSICAS DO EMPREENDIMENTO) = UHs daqui: um preenche o outro; o projeto guarda só o daqui */
+document.addEventListener('input', e => {
+    const par = { 'inp-uhs': 'inp-uhs-imovel', 'inp-uhs-imovel': 'inp-uhs' }[e.target.id];
+    if (par) $(par).value = e.target.value;
+});
+
 MODULO('empreendimento', {
     aoAbrir: () => avisarAbrigo({ tipo: 'enquadrar' }),  // o desenho do abrigo estava oculto: reenquadra (abrigo.js)
     iniciar() { initQuadro(); padroesResiduos(); lerTiposRes(); },
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
     carregarCampos(campos) {
+        $('inp-uhs-imovel').value = $('inp-uhs').value;
         lerTiposRes(campos);                           // UHs por tipologia do abrigo (linhas)
         html('res-planta-abrigo', ''); recarregarAbrigo();       // desenho do abrigo do projeto aberto (abrigo.js)
         ['org', 'rec'].forEach(k => {                  // projetos antigos: só a área -> largura 1,00 m e comprimento = área

@@ -151,12 +151,20 @@ const espera = setInterval(async () => {
         ok(!document.body.classList.contains('sig-tela-cheia'), 'sair do visualizador para outra aba tira a tela cheia (a página rola)');
         openTab('tab-basico'); await dorme(150);
         ok($('sig').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('sig-tela-cheia'), 'mapa de volta no imóvel');
+        // NÚMERO DE UHs do Imóvel e UHs do Empreendimento: um preenche o outro
+        const uhsAntes = $('inp-uhs').value;
+        $('inp-uhs-imovel').value = '48'; $('inp-uhs-imovel').dispatchEvent(new Event('input', { bubbles: true }));
+        const uhImovelParaEmp = $('inp-uhs').value === '48';
+        $('inp-uhs').value = '52'; $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true }));
+        ok(uhImovelParaEmp && $('inp-uhs-imovel').value === '52', 'NÚMERO DE UHs: Imóvel ↔ Empreendimento');
         // 5) salvar e abrir
         const texto = JSON.stringify(montarProjeto());
         const areaAntes = loteUniao.area;
         limparTerrenos(); renderTerrenos();
         await carregarProjeto(texto, null, 'teste.jsk'); await dorme(400);
         ok(terrenos.length === 3, 'reaberto: terrenos=' + terrenos.length);
+        ok($('inp-uhs-imovel').value === '52', 'reaberto: NÚMERO DE UHs no Imóvel=' + $('inp-uhs-imovel').value);
+        $('inp-uhs').value = uhsAntes; $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true }));
         ok(emAnalise().length === 2 && Math.abs(loteUniao.area - areaAntes) < 0.01, 'reaberto: análise=' + emAnalise().length);
         ok(ladosTerreno.filter(l => l.frente).length === 1, 'reaberto: frentes=' + ladosTerreno.filter(l => l.frente).length);
         ok(terrenos.filter(t => !t.visivel).length === 1, 'reaberto: ocultos=' + terrenos.filter(t => !t.visivel).length);

@@ -41,7 +41,15 @@ TELA('imovel', `
                             <tr><td class="p-1.5 font-bold bg-white">VALOR DO IMÓVEL (IPTU)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-iptu" data-mask="iptu" class="input-yellow font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">VALOR DO IMÓVEL (VENDA)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-venda" data-mask="moeda" class="input-yellow font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">CONDIÇÕES DO NEGÓCIO</td><td class="p-1"><input type="text" id="inp-condicoes-negocio" class="input-yellow uppercase font-bold"></td></tr>
+                        </tbody>
+                        <!-- NÚMERO DE UHs: o mesmo campo UHs da aba Empreendimento (um preenche o outro, empreendimento.js) -->
+                        <tbody class="divide-y divide-slate-200 bg-slate-50/50">
+                            <tr class="bg-[#2E7D32] text-white font-bold uppercase">
+                                <th class="p-1.5 text-left">CARACTERÍSTICAS BÁSICAS DO EMPREENDIMENTO</th>
+                                <th class="p-1.5 text-center">DADOS DE ENTRADA DO PROJETO</th>
+                            </tr>
                             <tr><td class="p-1.5 font-bold bg-white">CATEGORIA DE USO</td><td class="p-1"><input type="text" id="inp-categoria-uso" placeholder="DIGITE PARA BUSCAR (EX.: R3, RESIDENCIAL)" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-categoria" class="input-yellow uppercase"><ul id="lista-categoria" role="listbox" class="ac-list no-print hidden"></ul></td></tr>
+                            <tr><td class="p-1.5 font-bold bg-white">NÚMERO DE UHs</td><td class="p-1"><input type="number" id="inp-uhs-imovel" min="0" data-nao-salvar class="input-yellow font-bold"></td></tr>
                             <tr><td class="p-1.5 font-bold bg-white">FACHADA ATIVA?</td><td class="p-1"><div data-select="inp-fachada-ativa"></div></td></tr>
                         </tbody>
                     </table>
