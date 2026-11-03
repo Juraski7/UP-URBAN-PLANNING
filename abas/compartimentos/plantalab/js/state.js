@@ -21,7 +21,7 @@ const r3=v=>Math.round(v*1000)/1000;
 // MODELOS de porta/janela: vários por tipo, com nome. S.modelos[tipo] = [{ id, nome, w, ht, sill, vent, dp, leaves }];
 // S.modeloAtivo[tipo] = id do modelo com que as novas nascem. Vão no projeto e numa biblioteca deste navegador (um projeto
 // novo começa com ela). O "padrão" das versões anteriores (S.padroes) vira o modelo "Padrão", ativo.
-const CAMPOS_MODELO=['w','ht','sill','vent','dp','leaves'];
+const CAMPOS_MODELO=['w','ht','sill','ilum','vent','dp','leaves'];
 const camposModelo=o=>Object.fromEntries(CAMPOS_MODELO.filter(k=>o[k]!=null&&o[k]!=='').map(k=>[k,o[k]]));
 const BIBLIOTECA_MODELOS='plantalab.modelos';
 function bibliotecaModelos(){ try{ return JSON.parse(localStorage.getItem(BIBLIOTECA_MODELOS)||'{}'); }catch(e){ return {}; } }
@@ -41,11 +41,18 @@ function excluirModelo(t,id){ snapshot(); S.modelos={...(S.modelos||{}),[t]:mode
 function migrarPadroes(o){ if(o.modelos||!o.padroes) return;
   Object.entries(o.padroes).forEach(([t,p])=>{ if(!p||!Object.keys(p).length) return; const id=nid();
     S.modelos={...S.modelos,[t]:[...modelosDe(t),{id,nome:'Padrão',...p}]}; S.modeloAtivo={...S.modeloAtivo,[t]:id}; }); }
-// área ventilada da janela: em m² ("0,60") ou em % da área da janela ("50%") -> m² (null = vazia, NaN = não entendida)
-function ventM2(o){ const t=String(o.vent??'').trim(); if(!t) return null; const pct=t.includes('%'), n=t.replace(/m\s*[²2]/gi,'').replace(/[^\d.,]/g,'');
+// áreas de iluminação e de ventilação de portas e janelas: em m² ("0,60") ou em % da abertura ("50%"). Janela sem
+// iluminação informada: toda a janela; porta sem iluminação: porta cega (0). Ventilação vazia: nenhuma.
+const areaTotalAbertura=o=>o.w*(o.ht??(OPEN_DEF[o.type]||OPEN_DEF.door).ht);
+function areaDaAbertura(txt,o){ const t=String(txt??'').trim(); if(!t) return null; const pct=t.includes('%'), n=t.replace(/m\s*[²2]/gi,'').replace(/[^\d.,]/g,'');
   const v=n?parseFloat(n.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')):NaN; if(!Number.isFinite(v)||v<0) return NaN;
-  return pct?o.w*(o.ht??OPEN_DEF.window.ht)*v/100:v; }
-const ventTxt=o=>{ const v=ventM2(o); return v==null?'':Number.isNaN(v)?'não entendi: use m² (0,60) ou % (50%)':`= ${fmt(v)} m² de ${fmt(o.w*(o.ht??OPEN_DEF.window.ht))} m²`; };
+  return pct?areaTotalAbertura(o)*v/100:v; }
+const ventM2=o=>areaDaAbertura(o.vent,o);
+const ilumM2=o=>{ const v=areaDaAbertura(o.ilum,o); return v==null?(o.type==='window'?areaTotalAbertura(o):0):v; };
+const textoArea=v=>Number.isNaN(v)?'não entendi: use m² (0,60) ou % (50%)':null;
+const ventTxt=o=>{ const v=ventM2(o); return v==null?'':textoArea(v)||`= ${fmt(v)} m² de ${fmt(areaTotalAbertura(o))} m²`; };
+const ilumTxt=o=>{ const v=areaDaAbertura(o.ilum,o); return v==null?(o.type==='window'?`toda a janela: ${fmt(areaTotalAbertura(o))} m²`:'porta cega: sem iluminação')
+  :textoArea(v)||`= ${fmt(v)} m² de ${fmt(areaTotalAbertura(o))} m²`; };
 const nid=()=>'i'+(uidN++)+Math.random().toString(36).slice(2,6);
 const fmt=(v,d=2)=>v.toFixed(d).replace('.',',');
 const room=id=>S.rooms.find(r=>r.id===id);

@@ -203,9 +203,11 @@ function renderSide(){
     <label>Tipo</label><select id="oT">${Object.entries(OPEN_DEF).map(([k,v])=>`<option value="${k}" ${k===t?'selected':''}>${v.name}</option>`).join('')}</select>
     <div class="row"><div><label>Largura (m)</label><input id="oW" type="number" step="0.05" value="${o.w}"></div><div><label>Altura (m)</label><input id="oH" type="number" step="0.05" value="${o.ht??D.ht}"></div></div>
     ${q?`<div class="row"><div><label>Afast. ${q.nm[0]} (m)</label><input id="oD0" type="number" step="0.05" min="0" value="${r3(q.c0-q.s0)}"></div><div><label>Afast. ${q.nm[1]} (m)</label><input id="oD1" type="number" step="0.05" min="0" value="${r3(q.s1-q.c1)}"></div></div>`:''}
-    ${t==='window'?`<label>Peitoril (m)</label><input id="oP" type="number" step="0.05" value="${o.sill??1.0}">
-      <label>Área ventilada (m² ou % da janela)</label><input id="oV" value="${esc(o.vent??'')}" placeholder="ex.: 0,60 ou 50%">
-      <div class="small" id="oVInfo">${ventTxt(o)||'Parte da janela que abre (Código de Obras, Art. 124).'}</div>`:''}
+    ${t==='window'?`<label>Peitoril (m)</label><input id="oP" type="number" step="0.05" value="${o.sill??1.0}">`:''}
+    ${t==='window'||isDoor(o)?`<label>Área de iluminação (m² ou % ${t==='window'?'da janela':'da porta'})</label><input id="oI" value="${esc(o.ilum??'')}" placeholder="${t==='window'?'vazio: toda a janela':'vazio: porta cega'}">
+      <div class="small" id="oIInfo">${ilumTxt(o)}</div>
+      <label>Área de ventilação (m² ou % ${t==='window'?'da janela':'da porta'})</label><input id="oV" value="${esc(o.vent??'')}" placeholder="ex.: 0,60 ou 50%">
+      <div class="small" id="oVInfo">${ventTxt(o)||(t==='window'?'Parte da janela que abre (Código de Obras, Art. 124).':'Porta com veneziana ou tela: a parte que ventila.')}</div>`:''}
     ${t==='pivot'?`<label>Distância batente–pivô (m)</label><input id="oDp" type="number" step="0.01" min="0.05" value="${o.dp??D.dp}">`:''}
     ${t==='slide'?`<label>Quantidade de folhas</label><input id="oLv" type="number" min="1" max="6" step="1" value="${o.leaves??D.leaves}">`:''}
     ${t==='door'||t==='pivot'?`<div class="small" style="margin-top:8px"><b>Posição de abertura:</b> clique numa das 4 bolinhas azuis no desenho.</div>
@@ -225,6 +227,8 @@ function renderSide(){
     if($('oLv')) $('oLv').onchange=e=>{snapshot();o.leaves=Math.min(6,Math.max(1,Math.round(+e.target.value)||1));render();};
     $('oCenter').onclick=()=>{snapshot();centerOpening(o);render();};
     ligarModelos(o);
+    if($('oI')){ $('oI').oninput=e=>{ $('oIInfo').textContent=ilumTxt({...o,ilum:e.target.value}); };
+      $('oI').onchange=e=>{snapshot();o.ilum=e.target.value.trim();render();}; }
     if($('oV')){ $('oV').oninput=e=>{ $('oVInfo').textContent=ventTxt({...o,vent:e.target.value}); };
       $('oV').onchange=e=>{snapshot();o.vent=e.target.value.trim();render();}; }
     if($('oFlip')) $('oFlip').onclick=()=>{snapshot();o.flip=!o.flip;render();};

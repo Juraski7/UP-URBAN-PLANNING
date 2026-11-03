@@ -139,6 +139,10 @@ const espera = setInterval(async () => {
         aw.eval("S.rooms=S.rooms.filter(r=>r.id!=='c4'); sel=null; render()"); await dorme(1500);
         ok(ferramenta === 'rect' && nomesRec === 'Recicláveis 1,Recicláveis 2' && nomesDepois === 'Orgânicos 1,Recicláveis,Orgânicos 2' && AS().rooms.map(r => r.name).join(',') === 'Orgânicos,Recicláveis',
             'abrigo: barra desenha / muda o uso e numera só quando há dois (' + nomesRec + ' → ' + nomesDepois + ')');
+        // porta com veneziana: a área de ventilação dela soma com a janela (0,30 + 0,10 = 0,40 m²)
+        aw.eval("S.openings.find(o=>o.id==='porta-org').vent='0,10'; render()"); await dorme(1500); calcularTudo();
+        ok($('inp-res-org-vent').value === '0.4', 'abrigo: porta ventilada soma na ventilação (0,30 + 0,10 = ' + $('inp-res-org-vent').value + ')');
+        aw.eval("delete S.openings.find(o=>o.id==='porta-org').vent; render()"); await dorme(1500);
         ok($('res-planta-abrigo').querySelector('svg') && /CORTE AA/.test($('res-desenho').textContent) && !/PLANTA/.test($('res-desenho').textContent), 'abrigo: planta desenhada no relatório e cortes gerados');
         const projAbrigo = JSON.stringify(montarProjeto());
         await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);
@@ -200,6 +204,12 @@ const espera = setInterval(async () => {
         const qc = daPlanta().find(c => c.nome === 'QUARTO CASAL');
         const QC = () => daPlanta().find(c => c.nome === 'QUARTO CASAL');           // a lista é recriada a cada mudança na planta
         ok(qc && QC().aberturas[0].vent === '50%', 'renomeado na planta; área ventilada vem da janela');
+        // porta de vidro (iluminação 50%): entra nas aberturas do compartimento, depois da janela, e soma na iluminação
+        const portaQ = PS().openings.find(o => o.room === salaQ1.id && o.type === 'door'); portaQ.ilum = '50%'; pw.render(); await dorme(1500);
+        const QCx = () => daPlanta().find(c => c.nome === 'QUARTO CASAL'), totIlum = avaliarAberturas(QCx()).total;
+        ok(QCx().aberturas.length === 2 && QCx().aberturas[1].tipo === 'door' && Math.abs(totIlum - (1.5 * 1.2 + 0.8 * 2.1 * 0.5)) < 0.01,
+            'porta de vidro soma na iluminação (1,80 + 0,84 = ' + fmt(totIlum) + ' m²)');
+        delete portaQ.ilum; pw.render(); await dorme(1500);
         // painel da janela: área ventilada e "Tornar padrão"; painel lateral redimensionável
         pw.eval('sel={kind:"opening",id:"' + janQ1.id + '"}'); pw.render(); await dorme(100);
         const oV = pw.document.getElementById('oV');

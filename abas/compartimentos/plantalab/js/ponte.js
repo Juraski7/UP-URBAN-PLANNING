@@ -82,7 +82,8 @@ function resumoComodos(){
   return S.rooms.filter(r=>r.floor!=='externo').map(r=>{
     const b=bbox(offsetPoly(r,WALL/2)), w=b.x1-b.x0, h=b.y1-b.y0, ops=S.openings.filter(o=>o.room===r.id);
     return { id:r.id, nome:r.name, abrigo:SIMPLES?tipoAbrigoDe(r):undefined, larg:r3(Math.min(w,h)), comp:r3(Math.max(w,h)), w:r3(w), h:r3(h), area:aUtil(r), pe:r.h||2.8, retangulo:isRect(r),
-      aberturas: ops.filter(o=>o.type==='window').map(o=>({larg:o.w, alt:o.ht??OPEN_DEF.window.ht, vent:o.vent??''})),
+      aberturas: [...ops.filter(o=>o.type==='window'), ...ops.filter(o=>isDoor(o)&&(o.ilum||o.vent))]       // janelas e portas que iluminam/ventilam
+        .map(o=>({tipo:o.type, larg:o.w, alt:o.ht??(OPEN_DEF[o.type]||OPEN_DEF.door).ht, ilum:o.ilum??'', vent:o.vent??''})),
       portas: ops.filter(o=>isDoor(o)||o.type==='opening').map(o=>({larg:o.w})) };
   });
 }

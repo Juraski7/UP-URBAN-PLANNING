@@ -82,12 +82,19 @@ function areaVentilada(txt, areaAbertura) {
 
 /* Art. 124: soma das aberturas x fração da área do compartimento (nunca menor que o mínimo da permanência)
    e área ventilada (informada por abertura) x parte da área exigida que deve ventilar */
+/* Área de iluminação de uma abertura (m² ou % dela); vazia: janela inteira, porta (tipo da planta) cega */
+function areaIluminacao(ab, totalAbertura) {
+    const v = areaVentilada(ab.ilum, totalAbertura);
+    if (v == null) return ab.tipo && ab.tipo !== 'window' ? 0 : totalAbertura;
+    return Number.isFinite(v) ? Math.min(v, totalAbertura) : 0;
+}
 function avaliarAberturas(c) {
     const R = REGRAS.CO_ABERTURAS;
-    const areas = c.aberturas.map(ab => areaDe2(ab.larg, ab.alt));
-    const vents = c.aberturas.map((ab, a) => areaVentilada(ab.vent, areas[a]));
+    const totais = c.aberturas.map(ab => areaDe2(ab.larg, ab.alt));
+    const areas = c.aberturas.map((ab, a) => areaIluminacao(ab, totais[a]));            // iluminação: janela inteira se vazia; porta cega = 0
+    const vents = c.aberturas.map((ab, a) => areaVentilada(ab.vent, totais[a]));
     const total = areas.reduce((t, x) => t + x, 0);
-    const ventTotal = vents.reduce((t, v, a) => t + (Number.isFinite(v) ? Math.min(v, areas[a] || v) : 0), 0);   // não passa da área da abertura
+    const ventTotal = vents.reduce((t, v, a) => t + (Number.isFinite(v) ? Math.min(v, totais[a] || v) : 0), 0);  // não passa da área da abertura
     const base = { total, ventTotal, vents };
     if (!R) return { ...base, s: 'na', label: pendente, exig: ['-'] };
     if (!c.perm) return { ...base, s: 'na', exig: ['-'] };
@@ -249,7 +256,7 @@ function sincronizarPlanta(lista) {
         const c = antes.get(r.id) || { ...comodoVazio(), ...sugerirClasse(r.nome) };
         return { ...c, planta: r.id, nome: String(r.nome || 'CÔMODO').toUpperCase(), larg: m(r.larg), comp: m(r.comp), pe: m(r.pe),
             areaPlanta: r.area, retangulo: r.retangulo,
-            aberturas: r.aberturas.map(a => ({ larg: m(a.larg), alt: m(a.alt), vent: a.vent || '' })),      // área ventilada: na janela da planta
+            aberturas: r.aberturas.map(a => ({ tipo: a.tipo || 'window', larg: m(a.larg), alt: m(a.alt), ilum: a.ilum || '', vent: a.vent || '' })),   // iluminação e ventilação: na planta
             portas: r.portas.map(p => ({ larg: m(p.larg) })) };
     });
     comodos = [...daPlanta, ...comodos.filter(c => !c.planta)];       // os digitados (versões anteriores) ficam depois

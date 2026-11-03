@@ -18,9 +18,9 @@ const INFORMACOES = {
     /* ---------------- aba EMPREENDIMENTO */
     'info-abrigo-aberturas': [
         { p: '<b>Aberturas do abrigo.</b> A ventilação de cada compartimento é feita por abertura telada: no mínimo 1/20 da área do piso do compartimento e nunca menos de 0,20 m², com tela de malha que impeça o acesso de vetores (mosca, barata, ratos).' },
-        { p: '<b>Janelas</b> (no desenho do abrigo): são as aberturas teladas. Clique numa janela para ajustar largura, altura e peitoril; a soma (largura × altura) das janelas de cada compartimento vai para a ventilação.' },
+        { p: '<b>Janelas</b> (no desenho do abrigo): são as aberturas teladas. Clique numa janela para ajustar largura, altura e peitoril; a janela inteira conta como ventilação, ou só a "Área de ventilação" informada (m² ou %).' },
         { p: '<b>Portas</b>: clique na porta para ajustar a largura (0,70 m nos modelos do Anexo II), centralizar na parede e trocar o lado de abertura (as 4 bolinhas). A porta abre para fora.' },
-        { p: '<b>Portas ventiladas</b> (com veneziana ou tela) também ventilam, mas ainda não entram na conta automática. Por enquanto, represente a parte ventilada da porta como uma janela no desenho, ou não desenhe janelas e digite a ventilação no campo.' },
+        { p: '<b>Portas ventiladas</b> (com veneziana ou tela): informe a "Área de ventilação" no painel da porta (m² ou % da porta); ela soma com as janelas na ventilação do compartimento.' },
         { fonte: 'TR S1002 (SEMADUR), item 5.2.6 • a validar com o TR vigente' }
     ],
     'info-lazer': [

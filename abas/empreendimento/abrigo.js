@@ -4,7 +4,7 @@
      porta de 0,70 m abrindo para fora; mudar as medidas redesenha. Campo vazio: a medida sugerida (em cinza no campo:
      orgânicos C = 1,50 m e L pela área exigida; recicláveis com o mesmo L), que só serve ao desenho e não entra na análise.
    • Desenhado (o usuário mexeu no editor): C (largura, na horizontal) e L (profundidade, na vertical) de cada compartimento
-     e a ventilação (soma das janelas: largura × altura) vêm do desenho e os campos ficam só leitura. O tipo de cada
+     e a ventilação (janelas inteiras ou a área de ventilação informada; portas com veneziana/tela) vêm do desenho e os campos ficam só leitura. O tipo de cada
      compartimento (rejeitos/orgânicos ou recicláveis) é escolhido no painel do editor. Polígono ou mais de um do mesmo
      tipo: a área é a soma das áreas; C e L são os do maior (para o corte). "Voltar às medidas
      digitadas" apaga o desenho.
@@ -47,7 +47,10 @@ function guardarMedidasAbrigo(lista) {
     const m = {};
     lista.forEach(r => {
         const k = r.abrigo === 'rec' ? 'rec' : 'org';
-        const vent = r.aberturas.reduce((s, a) => s + a.larg * a.alt, 0), area = r.area;
+        const vent = r.aberturas.reduce((s, a) => {                // ventilação informada; janela sem ela: toda a janela; porta sem ela: 0
+            const total = a.larg * a.alt, v = String(a.vent || '').trim() ? areaVentilada(a.vent, total) : (a.tipo === 'window' ? total : 0);
+            return s + (Number.isFinite(v) ? Math.min(v, total) : 0);
+        }, 0), area = r.area;
         const a = m[k] || (m[k] = { C: 0, L: 0, area: 0, vent: 0, n: 0, nome: r.nome, maior: 0, retangulo: true });
         a.area += area; a.vent += vent; a.n++; a.retangulo = a.retangulo && r.retangulo;
         if (area > a.maior) Object.assign(a, { maior: area, C: r.w, L: r.h, nome: r.nome });
