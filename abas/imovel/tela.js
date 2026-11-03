@@ -128,8 +128,7 @@ TELA('imovel', `
                             <tr><td colspan="7" class="zu-titulo">CATEGORIAS DE USO</td></tr>
                             <tr><th class="p-1.5 zu-cab whitespace-nowrap">RESIDENCIAL</th><th class="p-1.5 zu-cab whitespace-nowrap">LOTEAMENTO</th><th class="p-1.5 zu-cab">ESPECIAL</th><th class="p-1.5 zu-cab">COMÉRCIO VAREJISTA</th><th class="p-1.5 zu-cab">COMÉRCIO ATACADISTA</th><th class="p-1.5 zu-cab">SERVIÇOS</th><th class="p-1.5 zu-cab">INDUSTRIAL</th></tr>
                             <tr class="zu-valores zu-usos"><td class="p-2" id="txt-uso-residencial">-</td><td class="p-2" id="txt-uso-loteamento">-</td><td class="p-2" id="txt-uso-especial">-</td><td class="p-2" id="txt-uso-varejista">-</td><td class="p-2" id="txt-uso-atacadista">-</td><td class="p-2" id="txt-uso-servicos">-</td><td class="p-2" id="txt-uso-industrial">-</td></tr>
-                            <tr id="row-uso-legenda" class="hidden"><td colspan="7" class="p-1.5 text-center text-[10px] font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</td></tr>
-                            <tr class="zu-notas"><td colspan="7"><div id="obs-categorias"></div></td></tr>
+                            <tr class="zu-notas"><td colspan="7"><p id="row-uso-legenda" class="hidden font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</p><div id="obs-categorias"></div></td></tr>
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-tabela">
