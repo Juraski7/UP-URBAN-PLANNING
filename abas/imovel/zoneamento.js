@@ -166,6 +166,68 @@ function renderCompatibilidade({ usos, zona, largVia, faixaVia, faixaUH, acTotal
 }
 
 /* =========================================================
+   NOTAS ligadas à tabela: a marca "(5)" / "(***)" na célula leva à nota no quadro de observações e a marca da nota
+   volta às células que a citam (as duas piscam). Passar o mouse na marca da célula mostra a nota.
+   Cada grupo de notas vale só para as células da tabela dele (o "(5)" dos índices não é o "(5)" dos recuos).
+   ========================================================= */
+const MARCA_NOTA = /\((\d+|\*+)\)/g;
+const CELULAS_DAS_NOTAS = {
+    'obs-indices': ['txt-to-limite-pct', 'txt-oodc-coef', 'txt-ie-limites'],
+    'obs-recuos': ['txt-recuo-frente', 'txt-recuo-lateral', 'txt-recuo-oodc'],
+    'obs-categorias': CAMPOS_USO.map(c => 'txt-uso-' + c),
+    'obs-comp-locacional': ['st-cl-zona', 'st-cl-via']
+};
+/* Troca as marcas de nota de um texto por elementos (só nos nós de texto que ainda não foram trocados) */
+function marcarNotas(el, criar) {
+    const nos = [], andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (andar.nextNode()) if (!andar.currentNode.parentElement.closest('.nota-ref, .nota-marca')) nos.push(andar.currentNode);
+    nos.forEach(no => {
+        const t = no.textContent;
+        if (!MARCA_NOTA.test(t)) return;
+        MARCA_NOTA.lastIndex = 0;
+        const frag = document.createDocumentFragment();
+        let ult = 0;
+        t.replace(MARCA_NOTA, (m, _, i) => { frag.append(t.slice(ult, i), criar(m)); ult = i + m.length; });
+        frag.append(t.slice(ult));
+        no.replaceWith(frag);
+    });
+}
+function vincularNotas() {
+    Object.entries(CELULAS_DAS_NOTAS).forEach(([grupo, celulas]) => {
+        const notas = {};                                                  // marca -> texto da nota
+        [...$(grupo).querySelectorAll('p')].slice(1).forEach(p => {
+            const m = p.textContent.match(/^\s*(\((?:\d+|\*+)\))/);
+            if (!m) return;
+            notas[m[1]] = p.textContent.trim();
+            if (!p.querySelector('.nota-marca')) {
+                const marca = document.createElement('button');
+                marca.type = 'button'; marca.className = 'nota-marca'; marca.dataset.grupo = grupo; marca.dataset.marca = m[1];
+                marca.textContent = m[1]; marca.title = 'Mostrar na tabela';
+                p.innerHTML = p.innerHTML.replace(m[1], marca.outerHTML);
+            }
+        });
+        celulas.forEach(id => marcarNotas($(id), m => {
+            if (!notas[m]) return m;                                        // marca sem nota no quadro: fica como texto
+            const a = document.createElement('a');
+            a.href = '#'; a.className = 'nota-ref'; a.dataset.grupo = grupo; a.dataset.marca = m; a.title = notas[m]; a.textContent = m;
+            return a;
+        }));
+    });
+}
+function piscar(els) {
+    els.forEach(el => { el.classList.remove('nota-pisca'); void el.offsetWidth; el.classList.add('nota-pisca'); });
+    if (els[0]) els[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+document.addEventListener('click', e => {
+    const ref = e.target.closest('.nota-ref'), marca = e.target.closest('.nota-marca');
+    if (!ref && !marca) return;
+    e.preventDefault();
+    const { grupo, marca: m } = (ref || marca).dataset;
+    if (ref) return piscar([...$(grupo).querySelectorAll('.nota-marca')].filter(b => b.dataset.marca === m).map(b => b.closest('p')));
+    piscar([...document.querySelectorAll('.nota-ref')].filter(a => a.dataset.grupo === grupo && a.dataset.marca === m).map(a => a.closest('td') || a));
+});
+
+/* =========================================================
    CÁLCULO DA ABA (nucleo/sistema.js)
    ========================================================= */
 MODULO('imovel', {
@@ -183,6 +245,7 @@ MODULO('imovel', {
     concluir(ctx) {
         const sCL = renderCompatibilidade({ usos: ctx.usos, zona: ctx.zona, largVia: ctx.largVia, faixaVia: ctx.faixaVia, faixaUH: ctx.faixaUH ?? null,
             acTotal: ctx.acTotal ?? 0, uhs: ctx.uhs ?? 0, semUhs: ctx.semUhs ?? true });
+        vincularNotas();
         return [
             { id: 'row-comp-locacional', inp: 'inp-categoria-uso', s: sCL.zona, nome: 'Categoria de Uso na Zona', rot: 'VER NOTA' },
             { id: 'row-comp-locacional', inp: 'inp-faixa-dominio', s: sCL.via, nome: 'Compatibilidade Locacional (Via)', rot: 'VER NOTA' }

@@ -23,6 +23,9 @@ const espera = setInterval(async () => {
         $('inp-projeto').value = 'TESTE'; $('inp-faixa-dominio').value = '12,00'; schedule(); await dorme(100);
         $('inp-bairro').value = 'AMAMBAÍ'; calcularTudo();
         ok($('txt-regiao-urbana').value === 'CENTRO' && Object.keys(REGIAO_DB).length === BAIRROS.length, 'região urbana pelo bairro (Amambaí → CENTRO; ' + Object.keys(REGIAO_DB).length + ' bairros)');
+        // notas ligadas: a marca da célula leva à nota e a nota volta à célula
+        const refNota = $('txt-oodc-coef').querySelector('.nota-ref'), marcaNota = refNota && [...$('obs-indices').querySelectorAll('.nota-marca')].find(b => b.dataset.marca === refNota.dataset.marca);
+        ok(refNota && marcaNota && refNota.title.startsWith(refNota.dataset.marca), 'notas ligadas à tabela: ' + (refNota ? refNota.dataset.marca + ' → ' + refNota.title.slice(0, 40) : 'sem marca'));
         $('inp-bairro').value = ''; calcularTudo();
         // 3) dois terrenos vizinhos + um separado
         map.setView([-20.4697, -54.6201], 19, { animate: false });

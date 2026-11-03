@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de Viabilidade Urbanística"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.27.5"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.27.6"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -84,6 +84,7 @@
     .zu-item { padding-left: 5mm !important; }
     .zu-tabela th.zu-cab { font-size: 6.4pt !important; }
     .zu-tabela .zu-usos td { font-size: 6.9pt !important; }
+    .nota-ref, .nota-marca { color: inherit !important; text-decoration: none !important; font-weight: inherit; padding: 0 !important; }
     .zu-recuos col:nth-child(1) { width: 16% !important; } .zu-recuos col:nth-child(2), .zu-recuos col:nth-child(3) { width: 42% !important; }
     .zu-recuos .zu-valores td { font-size: 6.6pt !important; padding-left: 1mm !important; padding-right: 1mm !important; }
     .status-badge-fixed { width: 25mm !important; font-size: 6.5pt !important; padding: .2mm 0 !important; line-height: 1.15 !important; box-shadow: none !important; }

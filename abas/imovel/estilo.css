@@ -220,3 +220,11 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .zu-tabela .zu-titulo { background: #F1F5F9; font-weight: 700; color: #1B2E24; padding: .375rem .5rem; }
 .zu-tabela .zu-valores td { text-align: center; vertical-align: middle; }
 .zu-tabela .zu-usos td { font-size: 11px; line-height: 1.35; }
+
+/* notas ligadas à tabela (zoneamento.js): marca na célula <-> nota nas observações */
+.nota-ref { color: #1D4ED8; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+.nota-ref:hover { color: #1E3A8A; background: #FEF9C3; }
+.nota-marca { color: #1D4ED8; font-weight: 700; padding: 0 2px; border-radius: 3px; cursor: pointer; }
+.nota-marca:hover { background: #FEF9C3; }
+@keyframes nota-pisca { 0%, 60% { background-color: #FDE68A; } 100% { background-color: transparent; } }
+.nota-pisca { animation: nota-pisca 1.6s ease-out; }
