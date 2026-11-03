@@ -82,7 +82,8 @@ function floorGeo(T,rs,lod,L){ const bb=bbox(rs.flatMap(r=>r.pts)), B={}, buf=k=
           seg(cur,s1,0,Hh); }); }); });
     // escadas (só no modo completo: na fachada ficam escondidas)
     if(!facade) S.stairs.filter(s=>rs.some(r=>inside(s,r.pts))).forEach(s=>{ const n=stairN(s), ee=s.h/n, a=(s.rot||0)*Math.PI/180;
-      for(let j=0;j<n-1;j++){ const ly=s.len/2-(j+0.5)*s.p; pushBox(buf('stair'),X(s.x-ly*Math.sin(a)),L+(j+1)*ee/2,Z(s.y+ly*Math.cos(a)),s.w,(j+1)*ee,s.p,-a); } });
+      stairPlan(s).steps.forEach(st=>{ const b=bbox(st.poly), c=stairPt(s,{x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}), hh=st.lv*ee;    // leque: o bloco da caixa do piso
+        pushBox(buf('stair'),X(c.x),L+hh/2,Z(c.y),b.x1-b.x0,hh,b.y1-b.y0,-a); }); });
   }
   return {geos:toGeos(T,B),FH,X,Z,w:bb.x1-bb.x0,d:bb.y1-bb.y0}; }
 // platibanda: mureta de altura hp sobre as paredes de fachada do andar de baixo (mesma origem que floorGeo)

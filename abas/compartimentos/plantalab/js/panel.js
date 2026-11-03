@@ -136,9 +136,16 @@ function renderSide(){
     $('pDel').onclick=deleteSel; return;
   }
   if(sel&&sel.kind==='stair'){ const st=stairO(sel.id), n=stairN(st), eR=st.h/n, bl=2*eR+st.p, need=Math.max(1,n-1)*st.p, cm=v=>r3(v*100);
+    const P=stairPlan(st), f=STAIR_FORMAS[st.forma]?st.forma:'reta', vira=f==='L'||f==='U', temPat=(f==='patamar'||vira)&&!(vira&&st.leque), patV=f==='L'?st.w:(st.pat??st.w);
     const chk=(ok,txt)=>`<div class="kv"><span>${txt}</span><b style="color:${ok?'#14a37f':'#b03a2e'}">${ok?'✓':'✗'}</b></div>`, E=1e-6;
     s.innerHTML=`<h3>Escada</h3>
-    <div class="row"><div><label>Largura (cm)</label><input id="sW" type="number" step="5" min="60" value="${cm(st.w)}"></div><div><label>Comprimento (cm)</label><input id="sL" type="number" step="1" min="30" value="${cm(st.len)}"></div></div>
+    <label>Forma</label><select id="sF">${Object.entries(STAIR_FORMAS).map(([k,v])=>`<option value="${k}" ${k===f?'selected':''}>${v}</option>`).join('')}</select>
+    ${vira?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sLq" ${st.leque?'checked':''}> Degraus em leque no ${f==='L'?'canto':'giro'} (no lugar do patamar)</label>
+      <div class="row"><button class="btn act${st.giro==='esq'?' on':''}" id="sGe">↰ Vira à esquerda</button><button class="btn act${st.giro!=='esq'?' on':''}" id="sGd">↱ Vira à direita</button></div>`:''}
+    <div class="row"><div><label>Largura (cm)</label><input id="sW" type="number" step="5" min="60" value="${cm(st.w)}"></div>
+      ${f==='reta'?`<div><label>Comprimento (cm)</label><input id="sL" type="number" step="1" min="30" value="${cm(st.len)}"></div>`
+        :`<div><label title="Quantos espelhos (degraus) antes do patamar ou do leque">Espelhos no 1º lance</label><input id="sN1" type="number" step="1" min="1" max="${n-1}" value="${P.t1+1}"></div>`}</div>
+    ${f==='patamar'||f==='U'?`<div class="row">${temPat?`<div><label>Patamar (cm)</label><input id="sPt" type="number" step="5" min="30" value="${cm(patV)}"></div>`:''}${f==='U'?`<div><label>Vão entre lances (cm)</label><input id="sV" type="number" step="1" min="0" value="${cm(st.vao??0.10)}"></div>`:''}</div>`:''}
     <label>Altura entre pisos (cm)</label><input id="sH" type="number" step="1" min="10" value="${cm(st.h)}">
     <div class="row"><div><label title="Altura de cada degrau. NBR 9050: 16 a 18 cm">Espelho (cm) ℹ</label><input id="sE" type="number" step="0.5" value="${r3(eR*100)}"></div>
     <div><label title="Profundidade de cada degrau. NBR 9050: 28 a 32 cm">Piso (cm) ℹ</label><input id="sP" type="number" step="0.5" value="${cm(st.p)}"></div></div>
@@ -146,17 +153,24 @@ function renderSide(){
     <button class="btn act on" id="sCalc">⟳ Recalcular (Blondel)</button>
     <h4>Verificação</h4>
     <div class="kv"><span>Espelhos</span><b>${n} × ${fmt(eR*100,1)} cm</b></div>
-    <div class="kv"><span>Pisos</span><b>${Math.max(1,n-1)} × ${fmt(st.p*100,1)} cm</b></div>
+    <div class="kv"><span>Pisos</span><b>${f==='reta'?`${Math.max(1,n-1)} × ${fmt(st.p*100,1)} cm`:`${P.t1} + ${P.c===1?'patamar':P.c+' em leque'} + ${P.t2}`}</b></div>
     ${chk(bl>=0.63-E&&bl<=0.65+E,`Blondel 2e+p = ${fmt(bl*100,1)} cm (63–65)`)}
     ${chk(eR>=0.16-E&&eR<=0.18+E,'Espelho 16–18 cm (NBR 9050)')}
     ${chk(st.p>=0.28-E&&st.p<=0.32+E,'Piso 28–32 cm (NBR 9050)')}
-    ${chk(st.len>=need-1e-3,`Comprimento ≥ ${fmt(need*100,0)} cm`)}
+    ${f==='reta'?chk(st.len>=need-1e-3,`Comprimento ≥ ${fmt(need*100,0)} cm`):''}
+    ${temPat?chk(patV>=st.w-E,`Patamar ≥ largura (${fmt(st.w*100,0)} cm) <span class="avalidar">A VALIDAR</span>`):''}
+    ${P.erro?`<div class="small" style="color:#b03a2e;margin-top:4px">${P.erro}</div>`:''}
     <button class="btn act" id="sRot">⟳ Girar 90° (sentido de subida)</button>
     ${MIR_BTNS}
     <button class="btn act del" id="fDel">Excluir escada</button>
-    <div class="small" style="margin-top:12px"><b>Recalcular</b>: ajusta o nº de degraus à altura mantendo o espelho perto do informado (16–18 cm), calcula o piso por Blondel (2e+p = 64 cm, 28–32 cm) e o comprimento = (n−1)·piso.<br>Arraste no desenho: a escada encaixa nas faces das paredes (🧲).</div>`;
+    <div class="small" style="margin-top:12px"><b>Recalcular</b>: ajusta o nº de degraus à altura mantendo o espelho perto do informado (16–18 cm) e calcula o piso por Blondel (2e+p = 64 cm, 28–32 cm). Com n espelhos há n−1 pisos: o patamar conta 1; o leque, 3 no L e 6 no U.<br>Arraste no desenho: a escada encaixa nas faces das paredes (🧲).</div>`;
     const num=id=>Math.max(0,+$(id).value)/100, upd=fn=>()=>{snapshot();fn();render();};
-    $('sW').onchange=upd(()=>st.w=Math.max(0.3,num('sW'))); $('sL').onchange=upd(()=>st.len=Math.max(0.3,num('sL')));
+    $('sF').onchange=upd(()=>{ st.forma=$('sF').value; if(st.forma==='reta') blondel(st); });
+    if($('sLq')) $('sLq').onchange=upd(()=>st.leque=$('sLq').checked);
+    if($('sGe')) $('sGe').onclick=upd(()=>st.giro='esq'); if($('sGd')) $('sGd').onclick=upd(()=>st.giro='dir');
+    $('sW').onchange=upd(()=>st.w=Math.max(0.3,num('sW'))); if($('sL')) $('sL').onchange=upd(()=>st.len=Math.max(0.3,num('sL')));
+    if($('sN1')) $('sN1').onchange=upd(()=>st.n1=Math.max(1,Math.round(+$('sN1').value)||1));
+    if($('sPt')) $('sPt').onchange=upd(()=>st.pat=Math.max(0.3,num('sPt'))); if($('sV')) $('sV').onchange=upd(()=>st.vao=num('sV'));
     $('sH').onchange=upd(()=>st.h=Math.max(0.1,num('sH'))); $('sE').onchange=upd(()=>st.e=Math.max(0.05,num('sE')));
     $('sP').onchange=upd(()=>st.p=Math.max(0.1,num('sP'))); $('sD').onchange=upd(()=>st.dims=$('sD').checked);
     $('sCalc').onclick=upd(()=>blondel(st)); $('sRot').onclick=rotateSel; $('fDel').onclick=deleteSel; bindMirror(); return;

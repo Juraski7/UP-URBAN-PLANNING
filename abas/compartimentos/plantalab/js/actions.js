@@ -16,7 +16,7 @@ function mirrorSel(ax){ const rs=selRoomIds().map(room).filter(Boolean), st=sel&
   const bb=bbox(st?stairCorners(st):rs.flatMap(r=>r.pts)), c2=ax==='h'?bb.x0+bb.x1:bb.y0+bb.y1;
   const f=p=>ax==='h'?{x:r3(c2-p.x),y:p.y}:{x:p.x,y:r3(c2-p.y)};
   rs.forEach(r=>r.pts=r.pts.map(f));   // ordem dos vértices mantida → portas/janelas acompanham espelhadas
-  if(st){ const q=f(st), rot=st.rot||0; st.x=q.x; st.y=q.y; if((ax==='h')===(rot%180===90)) st.rot=(rot+180)%360; }
+  if(st){ const q=f(st), rot=st.rot||0; st.x=q.x; st.y=q.y; if((ax==='h')===(rot%180===90)) st.rot=(rot+180)%360; if(st.forma==='L'||st.forma==='U') st.giro=st.giro==='esq'?'dir':'esq'; }
   render(); }
 // clique na cota da parede: digita a nova medida; a parede seguinte é deslocada
 function editDim(rid,i,L,cx,cy){ const r=room(rid); if(r) editValue(cx,cy,L,v=>{ if(v>0.1) setEdgeLen(r,i,v-L); }); }

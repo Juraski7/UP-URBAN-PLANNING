@@ -52,7 +52,8 @@ function ctxItems(w){ const k=sel&&sel.kind, I=[], add=(t,f,o={})=>I.push({t,f,.
       if(d.dp&&o.dp==null) o.dp=d.dp; if(d.leaves&&o.leaves==null) o.leaves=d.leaves; if(t==='window'&&o.sill==null) o.sill=d.sill; })));
     hr(); add('Excluir',deleteSel,{k:'Del',del:1}); }
   else if(k==='stair'){ const st=stairO(sel.id); I.push({ttl:'Escada'});
-    add('⟳ Recalcular (Blondel)',()=>{ snapshot(); blondel(st); render(); }); add('⟳ Girar 90°',rotateSel); add('⧉ Duplicar',duplicate,{k:'Ctrl+D'}); mirror();
+    add('⟳ Recalcular (Blondel)',()=>{ snapshot(); blondel(st); render(); }); add('⟳ Girar 90°',rotateSel);
+    if(st.forma==='L'||st.forma==='U') add('⇆ Inverter o lado do giro',()=>{ snapshot(); st.giro=st.giro==='esq'?'dir':'esq'; render(); }); add('⧉ Duplicar',duplicate,{k:'Ctrl+D'}); mirror();
     hr(); add('Excluir escada',deleteSel,{k:'Del',del:1}); }
   else if(k==='dim'){ I.push({ttl:'Cota'}); add('Excluir cota',deleteSel,{k:'Del',del:1}); }
   return I; }

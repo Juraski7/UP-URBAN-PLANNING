@@ -204,6 +204,15 @@ const espera = setInterval(async () => {
         const qc = daPlanta().find(c => c.nome === 'QUARTO CASAL');
         const QC = () => daPlanta().find(c => c.nome === 'QUARTO CASAL');           // a lista é recriada a cada mudança na planta
         ok(qc && QC().aberturas[0].vent === '50%', 'renomeado na planta; área ventilada vem da janela');
+        // escadas: reta, com patamar, L e U (patamar ou leque): sempre n−1 pisos; o patamar conta 1, o leque 3 (L) ou 6 (U)
+        const esc = (o) => pw.eval(`(() => { const st = blondel({ w: 1.2, h: 2.8, e: 0.175, rot: 0, x: 20, y: 5, ...${JSON.stringify(o)} }); const P = stairPlan(st);
+            return { n: stairN(st), steps: P.steps.length, c: P.c, t1: P.t1, t2: P.t2, erro: P.erro, w: P.bb.x1 - P.bb.x0, h: P.bb.y1 - P.bb.y0 }; })()`);
+        const formas = [{}, { forma: 'patamar' }, { forma: 'L' }, { forma: 'L', leque: true }, { forma: 'U' }, { forma: 'U', leque: true, giro: 'esq' }].map(esc);
+        ok(formas.every(r => r.steps === r.n - 1 && !r.erro) && formas.map(r => r.c).join(',') === '0,1,1,3,1,6' && Math.abs(formas[4].w - 2.5) < 1e-6,
+            'escadas: reta, patamar, L, L em leque, U e U em leque (' + formas.map(r => `${r.t1}+${r.c}+${r.t2}`).join(' | ') + ')');
+        pw.eval("S.stairs.push(blondel({id:'esc-t',x:20,y:5,w:1.2,h:2.8,e:0.175,rot:90,dims:true,forma:'U',leque:true})); sel={kind:'stair',id:'esc-t'}; render()");
+        ok(pw.document.querySelectorAll('[data-kind="stair"] path').length > 10 && pw.document.getElementById('sF').value === 'U' && pw.document.getElementById('sLq').checked, 'escada em U com leque desenhada e no painel');
+        pw.eval("S.stairs=S.stairs.filter(s=>s.id!=='esc-t'); sel=null; render()");
         // porta de vidro (iluminação 50%): entra nas aberturas do compartimento, depois da janela, e soma na iluminação
         const portaQ = PS().openings.find(o => o.room === salaQ1.id && o.type === 'door'); portaQ.ilum = '50%'; pw.render(); await dorme(1500);
         const QCx = () => daPlanta().find(c => c.nome === 'QUARTO CASAL'), totIlum = avaliarAberturas(QCx()).total;

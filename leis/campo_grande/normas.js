@@ -134,11 +134,13 @@ const NORMAS = [
     {
         id: 'nbr-9050', nome: 'ABNT NBR 9050 - Acessibilidade', lei: 'NBR 9050 (edição a confirmar)',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Compartimentos (planta): conferência da escada (espelho, piso e fórmula de Blondel)',
+        onde: 'Compartimentos (planta): conferência da escada (espelho, piso, fórmula de Blondel e patamar)',
         regras: [], tabelas: [],
         itens: [
             { ref: 'a identificar', texto: 'Escada: espelho de 16 a 18 cm, piso de 28 a 32 cm e fórmula de Blondel (2e + p = 64 cm)',
-              codigo: 'abas/compartimentos/plantalab/js/geometry.js (blondel)', valor: () => 'e 16–18 cm • p 28–32 cm • 2e + p = 64 cm' }
+              codigo: 'abas/compartimentos/plantalab/js/geometry.js (blondel)', valor: () => 'e 16–18 cm • p 28–32 cm • 2e + p = 64 cm' },
+            { ref: 'a identificar', texto: 'Escada com patamar (reta, L ou U): profundidade do patamar ≥ largura da escada',
+              codigo: 'abas/compartimentos/plantalab/js/panel.js (verificação da escada)', valor: () => 'patamar ≥ largura (A VALIDAR)' }
         ]
     }
 ];
