@@ -49,7 +49,7 @@ const espera = setInterval(async () => {
             'árvore de camadas do QGIS: ' + grupos.join(', ') + ' (' + listaCamadas().length + ' camadas)');
         ligarCamada('LIM_BAIRROS', true); ligarCamada('LIM_LOTES', true); ligarCamada('EQP_SAUDE', true);
         for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
-        ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && /Bairros/.test($('map-caption').textContent),
+        ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && /Bairros/.test($('map-legenda').textContent) && !!$('map-legenda').querySelector('svg'),
             'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[1].getLayers().length);
         // lote do cadastro (popup de Lotes): vira terreno "Cadastro" e pode ser somado ao lote em análise
         const lotes = camadasMapa.LIM_LOTES.c, fLote = camadasMapa.LIM_LOTES.passes[0].getLayers()[0].feature, nTer = terrenos.length;
@@ -75,6 +75,17 @@ const espera = setInterval(async () => {
         ok(sat && !document.querySelector('.leaflet-control-layers'), 'mapa base no painel CAMADAS');
         const tdc = document.querySelector('#camadas-arvore input[data-camada*=","]');
         ok(tdc && tdc.dataset.camada.split(',').length === 2, 'TDC (Transferir): polígonos e pontos numa linha só');
+        // ficha da feição por seções, transparência e rótulos no mapa
+        const fArea = camadasMapa.LIM_LOTES.passes[0].getLayers().map(l => l.feature).find(f => +valorDoCampo(lotes, f, 'A_LOTE') > 0);
+        const ficha = fichaFeicao(lotes, fArea), secoesFicha = [...ficha.querySelectorAll('.ficha-secao-titulo')].map(e => e.textContent);
+        ok(/^QD .+ LT /.test(ficha.querySelector('.ficha-topo b').textContent) && secoesFicha.length >= 3 && /m²/.test(ficha.textContent) && ficha.querySelector('[data-acao=so]'),
+            'ficha do lote: ' + ficha.querySelector('.ficha-topo b').textContent + ' (' + secoesFicha.join(', ') + ')');
+        const cmB = camadasMapa.LIM_BAIRROS; cmB.op = 0.3; cmB.reestilizar(); const opB = cmB.passes[0].getLayers()[0].options.opacity; cmB.op = cmB.c.opacidade; cmB.reestilizar();
+        ok(opB === 0.3, 'transparência da camada (bairros a 30%)');
+        const itemLotes = document.querySelector('#camadas-arvore input[data-camada="LIM_LOTES"]').closest('.camadas-item');
+        acaoDaCamada('rotulos', itemLotes); await dorme(400);
+        const nRotulos = camadaRotulos.getLayers().length; acaoDaCamada('rotulos', itemLotes);
+        ok(nRotulos > 0, 'rótulos dos lotes no mapa: ' + nRotulos);
         ['LIM_BAIRROS', 'LIM_LOTES', 'EQP_SAUDE'].forEach(ch => ligarCamada(ch, false));
         // 4) visualizador e volta
         openTab('tab-visualizador'); await dorme(150);

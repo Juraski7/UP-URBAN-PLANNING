@@ -67,6 +67,7 @@ TELA('imovel', `
                     </div>
                     <div id="map-container" class="w-full relative bg-slate-100 z-10"></div>
                     <div id="map-caption" class="print-only"></div>
+                    <div id="map-legenda" class="print-only"></div>
                     <!-- TERRENOS do mapa e LOTE EM ANÁLISE (terrenos.js) -->
                     <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
                         <div class="terrenos-titulo">

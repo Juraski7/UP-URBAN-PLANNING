@@ -62,6 +62,84 @@ NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP
 # campos de cada camada no clique (padrão: todos, como na tabela de atributos do QGIS, menos os técnicos).
 # Redes: o único campo é o mesmo nome em todas as feições (fica de fora: são 100 mil linhas)
 CAMPOS = {'CGR_SAN_REDE_AGUA': [], 'CGR_SAN_REDE_ESGOTO': []}
+# FICHA da feição (clique no mapa). Nome de cada campo na tela (o .dbf corta em 10 letras e o projeto QGIS não tem
+# apelidos); vale para todas as camadas que têm o campo. Campo sem nome aqui aparece como está no shapefile
+ROTULOS_CAMPO = {
+    'PROPRIETAR': 'Proprietário', 'D_MEDIA': 'Largura do viário (muro a muro)', 'VR_AVAL': 'Valor do imóvel (IPTU)',
+    'INSCRICAO': 'Inscrição imobiliária', 'INSC_ANT': 'Inscrição anterior', 'INSC_PROV': 'Inscrição provável',
+    'INSC_NIVEL': 'Nível da inscrição', 'CODLOTE': 'Código do lote', 'SITUACAO': 'Situação', 'CONFERIR': 'A conferir',
+    'MOTIVO': 'Motivo', 'PATRIMONIO': 'Patrimônio', 'TIPO_IMOVE': 'Tipo do imóvel', 'USOIMOVEL': 'Uso do imóvel',
+    'ENDERECO': 'Endereço', 'COMPLEMENT': 'Complemento', 'END_CORRES': 'Endereço de correspondência',
+    'QUADRA': 'Quadra', 'LOTE': 'Lote', 'BAIRRO': 'Bairro', 'REG_URB': 'Região urbana', 'REGIAO': 'Região urbana',
+    'REGIAO_URB': 'Região urbana', 'ZONA_URBAN': 'Zona urbana', 'PARCEL': 'Parcelamento', 'PARCELAMEN': 'Parcelamento',
+    'LOTEAMENTO': 'Loteamento', 'LOGRADOURO': 'Logradouro', 'PAVIMENTAC': 'Pavimentação', 'X': 'X (UTM)', 'Y': 'Y (UTM)',
+    'A_TERRENO': 'Área do terreno', 'A_LOTE': 'Área do lote', 'A_EDIFICAD': 'Área edificada', 'FRACAO_IDE': 'Fração ideal',
+    'TESTADA': 'Testada', 'NRTESTADA': 'Nº de testadas', 'D_INICIO': 'Largura no início', 'D_MEIO': 'Largura no meio',
+    'D_FIM': 'Largura no fim', 'TOPOGRAFIA': 'Topografia', 'PEDOLOGIA': 'Pedologia', 'TIPOLOTE': 'Tipo de lote',
+    'CARACTLIMI': 'Limites do lote', 'VR_VENAL': 'Valor venal', 'VR_CONST': 'Valor da construção', 'IPTU_TOT': 'IPTU total',
+    'CARNE': 'Carnê', 'DATAALTERA': 'Última alteração', 'REDEELETRI': 'Rede elétrica', 'COLETIVO': 'Transporte coletivo',
+    'MEIOFIO': 'Meio-fio', 'COLETALIXO': 'Coleta de lixo', 'AGUA': 'Água', 'ESGOTO': 'Esgoto', 'ILUMPUBLIC': 'Iluminação pública',
+    'CALCADA': 'Calçada', 'REDETELEFO': 'Rede telefônica', 'LIMPEZA': 'Limpeza',
+    'NOME': 'Nome', 'NOME_OF': 'Nome oficial', 'NOME_POP': 'Nome popular', 'nome': 'Nome', 'Name': 'Nome', 'DT_INAUG': 'Inauguração',
+    'DATA': 'Data', 'LEGISLACAO': 'Legislação', 'ELEVACAO': 'Elevação', 'CARTORIO': 'Cartório', 'CATEGORIA': 'Categoria',
+    'FICHA': 'Ficha', 'LEGENDA': 'Legenda', 'LOCAL': 'Local', 'VIA': 'Classe da via', 'Tipo': 'Tipo', 'Situacao': 'Situação',
+    'linha': 'Linha', 'tripName': 'Itinerário', 'TRECHO': 'Trecho', 'DESCRICAO': 'Descrição', 'APA': 'APA', 'ZONA': 'Zona', 'zona': 'Zona',
+    'RESIDENCIA': 'Residencial', 'VAREJISTA': 'Comércio varejista', 'ATACADISTA': 'Comércio atacadista', 'SERVICOS': 'Serviços',
+    'INDUSTRIAL': 'Industrial', 'ESPECIAL': 'Especial', 'OCUPACAO': 'Taxa de ocupação', 'CAMin': 'CA mínimo', 'CAMIN': 'CA mínimo',
+    'CABas': 'CA básico', 'CABAS': 'CA básico', 'CAMax': 'CA máximo', 'CAMAX': 'CA máximo', 'OO_T_DC': 'OODC / TDC',
+    'AREA_M2': 'Área mínima do lote', 'AREA_M²': 'Área mínima do lote', 'ESQUINA_M': 'Testada mínima de esquina',
+    'QUADRA_M': 'Testada mínima de meio de quadra', 'FRENTE': 'Recuo de frente', 'LAT_FUNDOS': 'Recuos laterais e fundos',
+    'OO_T_DC_LF': 'Recuos laterais e fundos (OODC/TDC)', 'TRA_MIN': 'TRA mínima', 'FATOR_ALFA': 'Fator alfa (α)',
+    'FATOR_BETA': 'Fator beta (β)', 'TX_PERMEAB': 'Taxa de permeabilidade mínima (%)', 'CRITICIDAD': 'Criticidade',
+    'Bacia': 'Bacia', 'BACIA': 'Bacia', 'BACIAS': 'Bacia', 'SUB_BACIAS': 'Sub-bacia', 'HIDROGRAFI': 'Hidrografia',
+    'SERV_OBRAS': 'Serviços e obras', 'PROBLEMAS': 'Problemas', 'UND_HOMOGE': 'Unidade homogênea', 'LITOLOGIA': 'Litologia',
+    'NIVEL_DAGU': "Nível d'água", 'DECLIVIDAD': 'Declividade', 'GEOTECNIA': 'Geotecnia', 'HIDROGEOLO': 'Hidrogeologia',
+    'REC_MINERA': 'Recursos minerais', 'CLASSIFICA': 'Classificação', 'compriment': 'Comprimento',
+}
+# seção da ficha de cada campo (na ordem de SECOES); campo sem seção: Outros
+SECOES = ['Identificação', 'Localização', 'Áreas e medidas', 'Valores', 'Infraestrutura', 'Parâmetros urbanísticos', 'Meio físico', 'Legislação', 'Outros']
+SECAO_CAMPO = {s: set(c.split()) for s, c in {
+    'Identificação': 'INSCRICAO INSC_ANT INSC_PROV INSC_NIVEL CODLOTE PROPRIETAR PATRIMONIO SITUACAO CONFERIR MOTIVO TIPO_IMOVE USOIMOVEL '
+                     'NOME NOME_OF NOME_POP nome Name CARTORIO CATEGORIA FICHA LEGENDA VIA CLASSIFICA Tipo Situacao linha tripName APA ZONA zona '
+                     'DESCRICAO TRECHO DT_INAUG DATA',
+    'Localização': 'ENDERECO COMPLEMENT QUADRA LOTE PARCEL PARCELAMEN LOTEAMENTO BAIRRO REG_URB REGIAO REGIAO_URB ZONA_URBAN LOCAL '
+                   'LOGRADOURO END_CORRES X Y',
+    'Áreas e medidas': 'A_TERRENO A_LOTE A_EDIFICAD FRACAO_IDE TESTADA NRTESTADA D_MEDIA D_INICIO D_MEIO D_FIM compriment ELEVACAO '
+               'TOPOGRAFIA PEDOLOGIA TIPOLOTE CARACTLIMI',
+    'Valores': 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT CARNE DATAALTERA',
+    'Infraestrutura': 'PAVIMENTAC REDEELETRI COLETIVO MEIOFIO COLETALIXO AGUA ESGOTO ILUMPUBLIC CALCADA REDETELEFO LIMPEZA',
+    'Parâmetros urbanísticos': 'RESIDENCIA VAREJISTA ATACADISTA SERVICOS INDUSTRIAL ESPECIAL OCUPACAO CAMin CAMIN CABas CABAS CAMax CAMAX '
+                               'OO_T_DC AREA_M2 AREA_M² ESQUINA_M QUADRA_M FRENTE LAT_FUNDOS OO_T_DC_LF TRA_MIN FATOR_ALFA FATOR_BETA TX_PERMEAB',
+    'Meio físico': 'CRITICIDAD Bacia BACIA BACIAS SUB_BACIAS HIDROGRAFI SERV_OBRAS PROBLEMAS UND_HOMOGE LITOLOGIA NIVEL_DAGU DECLIVIDAD '
+                   'GEOTECNIA HIDROGEOLO REC_MINERA',
+    'Legislação': 'LEGISLACAO'}.items()}
+# formato do valor: m2, m, rs (R$), sn (S/N vira ✓/✗), inscricao, data (AAAAMMDD)
+FORMATO_CAMPO = {**{c: 'm2' for c in 'A_TERRENO A_LOTE A_EDIFICAD AREA_M2 AREA_M²'.split()},
+                 **{c: 'm' for c in 'TESTADA D_MEDIA D_INICIO D_MEIO D_FIM compriment ESQUINA_M QUADRA_M'.split()},
+                 **{c: 'rs' for c in 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT'.split()},
+                 **{c: 'sn' for c in SECAO_CAMPO['Infraestrutura']},
+                 'INSCRICAO': 'inscricao', 'INSC_ANT': 'inscricao', 'INSC_PROV': 'inscricao', 'DATAALTERA': 'data'}
+# título da feição (cabeçalho da ficha e rótulo no mapa): o primeiro destes campos preenchido
+CAMPOS_TITULO = 'NOME_POP NOME_OF NOME nome Name LOGRADOURO LOTEAMENTO LEGENDA CARTORIO linha VIA ZONA zona UND_HOMOGE CRITICIDAD SUB_BACIAS BACIA CLASSIFICA ELEVACAO BAIRRO'.split()
+
+
+def ficha(meta):
+    """Nomes, seções, formatos e campos de título da ficha. Camada de zoneamento (tem RESIDENCIA): LOTEAMENTO e ELEVACAO
+    são parâmetros (categoria de uso e índice de elevação), não o nome do loteamento nem a altitude"""
+    campos = meta['campos']
+    zona = 'RESIDENCIA' in campos
+    def secao(c):
+        if zona and c in ('LOTEAMENTO', 'ELEVACAO'):
+            return 'Parâmetros urbanísticos'
+        return next((s for s in SECOES if c in SECAO_CAMPO.get(s, ())), 'Outros')
+    meta['rotulosCampos'] = [('Loteamento (categoria)' if c == 'LOTEAMENTO' else 'Índice de elevação') if zona and c in ('LOTEAMENTO', 'ELEVACAO')
+                             else ROTULOS_CAMPO.get(c, c) for c in campos]
+    meta['secoes'] = [secao(c) for c in campos]
+    meta['formatos'] = [('' if zona else 'alt') if c == 'ELEVACAO' else FORMATO_CAMPO.get(c, '') for c in campos]
+    meta['camposTitulo'] = [campos.index(c) for c in CAMPOS_TITULO if c in campos and not (zona and c in ('LOTEAMENTO', 'ELEVACAO'))]
+    return meta
+
+
 TECNICOS = re.compile(r'^(OBJECTID.*|FID|Shape_.*)$', re.I)
 
 
@@ -310,7 +388,11 @@ def gerar_camada(item, no_quadro):
     pronta = ladrilhos_atuais(arquivo, chave)
     if pronta:
         print(f'  {chave:58} ladrilhos já gerados (sem mudança no shapefile)')
-        return {**pronta, 'rotulo': item['nome'], 'opacidade': item['opacidade']}
+        if 'limites' not in pronta:                          # índices antigos: o retângulo vem dos ladrilhos
+            p_ = pronta['ladrilhos']['passo']; ij = [tuple(map(int, s.split('_'))) for s in pronta['ladrilhos']['ids']]
+            pronta['limites'] = [min(i for i, _ in ij) * p_ - 180, min(j for _, j in ij) * p_ - 90,
+                                 (max(i for i, _ in ij) + 1) * p_ - 180, (max(j for _, j in ij) + 1) * p_ - 90]
+        return ficha({**pronta, 'rotulo': item['nome'], 'opacidade': item['opacidade']})
     g = ler_shapefile(arquivo)
     regras = regras_sld(arquivo)
     colunas = {c.lower(): c for c in g.columns if c != 'geometry'}
@@ -337,7 +419,9 @@ def gerar_camada(item, no_quadro):
         feicoes.append((k, linha.geometry, {'type': 'Feature', 'properties': p, 'geometry': geo}))
 
     meta = {'chave': chave, 'rotulo': item['nome'], 'tipo': tipo, 'opacidade': item['opacidade'],
-            'regras': [{'titulo': r['titulo'], 'simbolos': r['simbolos']} for r in regras], 'campos': campos}
+            'regras': [{'titulo': r['titulo'], 'simbolos': r['simbolos']} for r in regras], 'campos': campos,
+            'limites': [round(x, 5) for x in g.total_bounds]}
+    ficha(meta)
     if no_quadro:
         meta['quadro'] = True
     tudo = {'type': 'FeatureCollection', 'features': [f for _, _, f in feicoes]}

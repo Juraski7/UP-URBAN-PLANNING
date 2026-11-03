@@ -24,6 +24,38 @@ CAMADAS_ARVORE = [
    "BAIRRO",
    "REG_URB",
    "LEGISLACAO"
+  ],
+  "limites": [
+   -54.76214,
+   -20.59094,
+   -54.5035,
+   -20.37082
+  ],
+  "rotulosCampos": [
+   "Cartório",
+   "Nome",
+   "Bairro",
+   "Região urbana",
+   "Legislação"
+  ],
+  "secoes": [
+   "Identificação",
+   "Identificação",
+   "Localização",
+   "Localização",
+   "Legislação"
+  ],
+  "formatos": [
+   "",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "camposTitulo": [
+   1,
+   0,
+   2
   ]
  },
  {
@@ -89,6 +121,84 @@ CAMADAS_ARVORE = [
      "LAT_FUNDOS",
      "OO_T_DC_LF",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.79007,
+     -20.6505,
+     -54.48499,
+     -20.33677
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Residencial",
+     "Comércio varejista",
+     "Comércio atacadista",
+     "Serviços",
+     "Industrial",
+     "Loteamento (categoria)",
+     "Especial",
+     "Taxa de ocupação",
+     "CA mínimo",
+     "CA básico",
+     "CA máximo",
+     "OODC / TDC",
+     "Índice de elevação",
+     "Área mínima do lote",
+     "Testada mínima de esquina",
+     "Testada mínima de meio de quadra",
+     "Recuo de frente",
+     "Recuos laterais e fundos",
+     "Recuos laterais e fundos (OODC/TDC)",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m",
+     "m",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -117,6 +227,27 @@ CAMADAS_ARVORE = [
     "campos": [
      "NOME",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.76208,
+     -20.59094,
+     -54.5035,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -142,6 +273,27 @@ CAMADAS_ARVORE = [
     "campos": [
      "NOME",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.59362,
+     -20.99767,
+     -54.4933,
+     -20.21709
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -168,6 +320,30 @@ CAMADAS_ARVORE = [
      "NOME",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.76214,
+     -20.59094,
+     -54.5035,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -191,6 +367,30 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "LEGISLACAO",
      "REG_URB"
+    ],
+    "limites": [
+     -54.76214,
+     -20.59094,
+     -54.5035,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Bairro",
+     "Legislação",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Localização",
+     "Legislação",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -217,6 +417,31 @@ CAMADAS_ARVORE = [
      "LOTEAMENTO",
      "BAIRRO",
      "REG_URB"
+    ],
+    "limites": [
+     -54.76205,
+     -20.58205,
+     -54.5035,
+     -20.37091
+    ],
+    "rotulosCampos": [
+     "Loteamento",
+     "Bairro",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Localização",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ]
    },
    {
@@ -1217,7 +1442,106 @@ CAMADAS_ARVORE = [
       "12635_6858",
       "12635_6859"
      ]
-    }
+    },
+    "rotulosCampos": [
+     "Endereço",
+     "Bairro",
+     "Região urbana",
+     "Tipo do imóvel",
+     "Uso do imóvel",
+     "Complemento",
+     "Quadra",
+     "Lote",
+     "Parcelamento",
+     "Área do terreno",
+     "Área do lote",
+     "Testada",
+     "Nº de testadas",
+     "Topografia",
+     "Pedologia",
+     "Tipo de lote",
+     "Limites do lote",
+     "Limpeza",
+     "Pavimentação",
+     "Rede elétrica",
+     "Transporte coletivo",
+     "Meio-fio",
+     "Coleta de lixo",
+     "Água",
+     "Esgoto",
+     "Iluminação pública",
+     "Calçada",
+     "Rede telefônica"
+    ],
+    "limites": [
+     -54.78999999999999,
+     -21.510000000000005,
+     -53.64,
+     -20.25
+    ],
+    "secoes": [
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m2",
+     "m",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn"
+    ],
+    "camposTitulo": [
+     1
+    ]
    },
    {
     "chave": "LIM_IMOVEIS",
@@ -2240,7 +2564,176 @@ CAMADAS_ARVORE = [
       "12635_6858",
       "12635_6859"
      ]
-    }
+    },
+    "rotulosCampos": [
+     "Código do lote",
+     "Inscrição imobiliária",
+     "Inscrição anterior",
+     "Inscrição provável",
+     "Nível da inscrição",
+     "Situação",
+     "A conferir",
+     "Motivo",
+     "Proprietário",
+     "Patrimônio",
+     "Tipo do imóvel",
+     "Uso do imóvel",
+     "Endereço",
+     "Complemento",
+     "Quadra",
+     "Lote",
+     "Bairro",
+     "Parcelamento",
+     "Região urbana",
+     "Zona urbana",
+     "Área do terreno",
+     "Área do lote",
+     "Área edificada",
+     "Fração ideal",
+     "Valor venal",
+     "Valor da construção",
+     "Valor do imóvel (IPTU)",
+     "Carnê",
+     "IPTU total",
+     "Última alteração",
+     "Endereço de correspondência",
+     "Testada",
+     "Nº de testadas",
+     "Topografia",
+     "Pedologia",
+     "Tipo de lote",
+     "Limites do lote",
+     "Limpeza",
+     "Pavimentação",
+     "Rede elétrica",
+     "Transporte coletivo",
+     "Meio-fio",
+     "Coleta de lixo",
+     "Água",
+     "Esgoto",
+     "Iluminação pública",
+     "Calçada",
+     "Rede telefônica",
+     "Nome",
+     "Região urbana",
+     "Legislação"
+    ],
+    "limites": [
+     -54.78999999999999,
+     -21.510000000000005,
+     -53.64,
+     -20.25
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Valores",
+     "Valores",
+     "Valores",
+     "Valores",
+     "Valores",
+     "Valores",
+     "Localização",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Infraestrutura",
+     "Identificação",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "inscricao",
+     "inscricao",
+     "inscricao",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m2",
+     "m2",
+     "",
+     "rs",
+     "rs",
+     "rs",
+     "",
+     "rs",
+     "data",
+     "",
+     "m",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "sn",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     48,
+     16
+    ]
    }
   ]
  },
@@ -2267,6 +2760,27 @@ CAMADAS_ARVORE = [
     "campos": [
      "BACIA",
      "TRECHO"
+    ],
+    "limites": [
+     -54.78937,
+     -20.62664,
+     -54.4366,
+     -20.32825
+    ],
+    "rotulosCampos": [
+     "Bacia",
+     "Trecho"
+    ],
+    "secoes": [
+     "Meio físico",
+     "Identificação"
+    ],
+    "formatos": [
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -2415,6 +2929,45 @@ CAMADAS_ARVORE = [
      "GEOTECNIA",
      "HIDROGEOLO",
      "REC_MINERA"
+    ],
+    "limites": [
+     -54.79,
+     -20.6505,
+     -54.48506,
+     -20.33682
+    ],
+    "rotulosCampos": [
+     "Unidade homogênea",
+     "Litologia",
+     "Nível d'água",
+     "Pedologia",
+     "Declividade",
+     "Geotecnia",
+     "Hidrogeologia",
+     "Recursos minerais"
+    ],
+    "secoes": [
+     "Meio físico",
+     "Meio físico",
+     "Meio físico",
+     "Áreas e medidas",
+     "Meio físico",
+     "Meio físico",
+     "Meio físico",
+     "Meio físico"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -2508,6 +3061,36 @@ CAMADAS_ARVORE = [
      "HIDROGRAFI",
      "SERV_OBRAS",
      "PROBLEMAS"
+    ],
+    "limites": [
+     -54.76203,
+     -20.58819,
+     -54.49571,
+     -20.3709
+    ],
+    "rotulosCampos": [
+     "Criticidade",
+     "Bacia",
+     "Hidrografia",
+     "Serviços e obras",
+     "Problemas"
+    ],
+    "secoes": [
+     "Meio físico",
+     "Meio físico",
+     "Meio físico",
+     "Meio físico",
+     "Meio físico"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -2743,7 +3326,25 @@ CAMADAS_ARVORE = [
       "6276_3476",
       "6276_3480"
      ]
-    }
+    },
+    "rotulosCampos": [
+     "Elevação"
+    ],
+    "limites": [
+     -54.8,
+     -20.659999999999997,
+     -54.459999999999994,
+     -20.319999999999993
+    ],
+    "secoes": [
+     "Áreas e medidas"
+    ],
+    "formatos": [
+     "alt"
+    ],
+    "camposTitulo": [
+     0
+    ]
    },
    {
     "chave": "HIPSO_CN_URB_INTERMED",
@@ -2883,7 +3484,25 @@ CAMADAS_ARVORE = [
       "6275_3451",
       "6275_3452"
      ]
-    }
+    },
+    "rotulosCampos": [
+     "Elevação"
+    ],
+    "limites": [
+     -54.78,
+     -21.0,
+     -54.480000000000004,
+     -20.200000000000003
+    ],
+    "secoes": [
+     "Áreas e medidas"
+    ],
+    "formatos": [
+     "alt"
+    ],
+    "camposTitulo": [
+     0
+    ]
    },
    {
     "chave": "HIPSO_CN_RUR",
@@ -4793,7 +5412,25 @@ CAMADAS_ARVORE = [
       "6319_3432",
       "6320_3422"
      ]
-    }
+    },
+    "rotulosCampos": [
+     "Elevação"
+    ],
+    "limites": [
+     -54.94,
+     -21.599999999999994,
+     -53.58,
+     -20.159999999999997
+    ],
+    "secoes": [
+     "Áreas e medidas"
+    ],
+    "formatos": [
+     "alt"
+    ],
+    "camposTitulo": [
+     0
+    ]
    },
    {
     "chave": "ZEE_ANEXO_II",
@@ -4963,6 +5600,34 @@ CAMADAS_ARVORE = [
      "SUB_BACIAS",
      "BACIAS",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.78565,
+     -20.64634,
+     -54.48499,
+     -20.33677
+    ],
+    "rotulosCampos": [
+     "Classificação",
+     "Sub-bacia",
+     "Bacia",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Meio físico",
+     "Meio físico",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1,
+     0
     ]
    },
    {
@@ -5042,6 +5707,34 @@ CAMADAS_ARVORE = [
      "NOME",
      "BACIAS",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.9235,
+     -21.58448,
+     -53.60022,
+     -20.16596
+    ],
+    "rotulosCampos": [
+     "Classificação",
+     "Nome",
+     "Bacia",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Meio físico",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1,
+     0
     ]
    },
    {
@@ -5126,6 +5819,30 @@ CAMADAS_ARVORE = [
      "APA",
      "ZONA",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.57522,
+     -20.54809,
+     -54.49295,
+     -20.4605
+    ],
+    "rotulosCampos": [
+     "APA",
+     "Zona",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1
     ],
     "quadro": true
    },
@@ -5219,6 +5936,30 @@ CAMADAS_ARVORE = [
      "ZONA",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.48669,
+     -20.71061,
+     -54.21722,
+     -20.49895
+    ],
+    "rotulosCampos": [
+     "APA",
+     "Zona",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1
+    ],
     "quadro": true
    },
    {
@@ -5297,6 +6038,30 @@ CAMADAS_ARVORE = [
      "zona",
      "APA",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.92282,
+     -20.47613,
+     -54.59372,
+     -20.16558
+    ],
+    "rotulosCampos": [
+     "Zona",
+     "APA",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ],
     "quadro": true
    }
@@ -5390,6 +6155,31 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB"
     ],
+    "limites": [
+     -54.76182,
+     -20.58646,
+     -54.51145,
+     -20.37187
+    ],
+    "rotulosCampos": [
+     "Classe da via",
+     "Bairro",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -5469,6 +6259,31 @@ CAMADAS_ARVORE = [
      "CLASSIFICA",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.9235,
+     -21.58448,
+     -53.60022,
+     -20.16596
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Classificação",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -5513,6 +6328,34 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.76214,
+     -20.59094,
+     -54.5035,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ]
    },
    {
@@ -5596,6 +6439,91 @@ CAMADAS_ARVORE = [
      "LAT_FUNDOS",
      "OO_T_DC_LF",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.76214,
+     -20.59094,
+     -54.5035,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Residencial",
+     "Comércio varejista",
+     "Comércio atacadista",
+     "Serviços",
+     "Industrial",
+     "Loteamento (categoria)",
+     "Especial",
+     "Taxa de ocupação",
+     "CA mínimo",
+     "CA básico",
+     "CA máximo",
+     "OODC / TDC",
+     "Índice de elevação",
+     "Área mínima do lote",
+     "Testada mínima de esquina",
+     "Testada mínima de meio de quadra",
+     "Recuo de frente",
+     "Recuos laterais e fundos",
+     "Recuos laterais e fundos (OODC/TDC)",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m",
+     "m",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ]
    },
    {
@@ -5679,6 +6607,46 @@ CAMADAS_ARVORE = [
      "FATOR_BETA",
      "TX_PERMEAB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.76214,
+     -20.59094,
+     -54.5035,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "TRA mínima",
+     "Fator alfa (α)",
+     "Fator beta (β)",
+     "Taxa de permeabilidade mínima (%)",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ]
    },
    {
@@ -5707,6 +6675,27 @@ CAMADAS_ARVORE = [
     "campos": [
      "NOME",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.72351,
+     -20.52287,
+     -54.62831,
+     -20.42725
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ],
     "quadro": true
    },
@@ -5749,6 +6738,34 @@ CAMADAS_ARVORE = [
      "REG_URB",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.74403,
+     -20.5647,
+     -54.53128,
+     -20.3708
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -5776,6 +6793,34 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.74199,
+     -20.55553,
+     -54.55943,
+     -20.40886
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    },
@@ -5893,6 +6938,43 @@ CAMADAS_ARVORE = [
        "FICHA",
        "LEGISLACAO"
       ],
+      "limites": [
+       -54.65417,
+       -20.53611,
+       -54.53127,
+       -20.36743
+      ],
+      "rotulosCampos": [
+       "Nome",
+       "Endereço",
+       "Bairro",
+       "Região urbana",
+       "Local",
+       "Ficha",
+       "Legislação"
+      ],
+      "secoes": [
+       "Identificação",
+       "Localização",
+       "Localização",
+       "Localização",
+       "Localização",
+       "Identificação",
+       "Legislação"
+      ],
+      "formatos": [
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "camposTitulo": [
+       0,
+       2
+      ],
       "quadro": true
      },
      {
@@ -5936,6 +7018,43 @@ CAMADAS_ARVORE = [
        "LOCAL",
        "FICHA",
        "LEGISLACAO"
+      ],
+      "limites": [
+       -54.76166,
+       -20.97685,
+       -54.29565,
+       -20.42464
+      ],
+      "rotulosCampos": [
+       "Nome",
+       "Endereço",
+       "Bairro",
+       "Região urbana",
+       "Local",
+       "Ficha",
+       "Legislação"
+      ],
+      "secoes": [
+       "Identificação",
+       "Localização",
+       "Localização",
+       "Localização",
+       "Localização",
+       "Identificação",
+       "Legislação"
+      ],
+      "formatos": [
+       "",
+       "",
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "camposTitulo": [
+       0,
+       2
       ],
       "quadro": true
      }
@@ -5983,6 +7102,91 @@ CAMADAS_ARVORE = [
      "OO_T_DC_LF",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.75577,
+     -20.57979,
+     -54.5341,
+     -20.37762
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Residencial",
+     "Comércio varejista",
+     "Comércio atacadista",
+     "Serviços",
+     "Industrial",
+     "Loteamento (categoria)",
+     "Especial",
+     "Taxa de ocupação",
+     "CA mínimo",
+     "CA básico",
+     "CA máximo",
+     "OODC / TDC",
+     "Índice de elevação",
+     "Área mínima do lote",
+     "Testada mínima de esquina",
+     "Testada mínima de meio de quadra",
+     "Recuo de frente",
+     "Recuos laterais e fundos",
+     "Recuos laterais e fundos (OODC/TDC)",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m",
+     "m",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -6027,6 +7231,91 @@ CAMADAS_ARVORE = [
      "LAT_FUNDOS",
      "OO_T_DC_LF",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.67397,
+     -20.53273,
+     -54.55195,
+     -20.40587
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Residencial",
+     "Comércio varejista",
+     "Comércio atacadista",
+     "Serviços",
+     "Industrial",
+     "Loteamento (categoria)",
+     "Especial",
+     "Taxa de ocupação",
+     "CA mínimo",
+     "CA básico",
+     "CA máximo",
+     "OODC / TDC",
+     "Índice de elevação",
+     "Área mínima do lote",
+     "Testada mínima de esquina",
+     "Testada mínima de meio de quadra",
+     "Recuo de frente",
+     "Recuos laterais e fundos",
+     "Recuos laterais e fundos (OODC/TDC)",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m",
+     "m",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    },
@@ -6091,6 +7380,91 @@ CAMADAS_ARVORE = [
      "LAT_FUNDOS",
      "OO_T_DC_LF",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.76191,
+     -20.58646,
+     -54.51142,
+     -20.37762
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Residencial",
+     "Comércio varejista",
+     "Comércio atacadista",
+     "Serviços",
+     "Industrial",
+     "Loteamento (categoria)",
+     "Especial",
+     "Taxa de ocupação",
+     "CA mínimo",
+     "CA básico",
+     "CA máximo",
+     "OODC / TDC",
+     "Índice de elevação",
+     "Área mínima do lote",
+     "Testada mínima de esquina",
+     "Testada mínima de meio de quadra",
+     "Recuo de frente",
+     "Recuos laterais e fundos",
+     "Recuos laterais e fundos (OODC/TDC)",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Parâmetros urbanísticos",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "m2",
+     "m",
+     "m",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    },
@@ -6173,6 +7547,38 @@ CAMADAS_ARVORE = [
      "LEGENDA",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.74014,
+     -20.59094,
+     -54.5035,
+     -20.37552
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legenda",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     3,
+     1
+    ],
     "quadro": true
    },
    {
@@ -6204,6 +7610,34 @@ CAMADAS_ARVORE = [
        "REG_URB",
        "LEGISLACAO"
       ],
+      "limites": [
+       -54.74403,
+       -20.59094,
+       -54.5035,
+       -20.36743
+      ],
+      "rotulosCampos": [
+       "Nome",
+       "Bairro",
+       "Região urbana",
+       "Legislação"
+      ],
+      "secoes": [
+       "Identificação",
+       "Localização",
+       "Localização",
+       "Legislação"
+      ],
+      "formatos": [
+       "",
+       "",
+       "",
+       ""
+      ],
+      "camposTitulo": [
+       0,
+       1
+      ],
       "quadro": true
      },
      {
@@ -6233,6 +7667,40 @@ CAMADAS_ARVORE = [
        "LOCAL",
        "FICHA",
        "LEGISLACAO"
+      ],
+      "limites": [
+       -54.76166,
+       -20.97685,
+       -54.29565,
+       -20.45394
+      ],
+      "rotulosCampos": [
+       "Nome",
+       "Bairro",
+       "Região urbana",
+       "Local",
+       "Ficha",
+       "Legislação"
+      ],
+      "secoes": [
+       "Identificação",
+       "Localização",
+       "Localização",
+       "Localização",
+       "Identificação",
+       "Legislação"
+      ],
+      "formatos": [
+       "",
+       "",
+       "",
+       "",
+       "",
+       ""
+      ],
+      "camposTitulo": [
+       0,
+       1
       ],
       "quadro": true
      }
@@ -6264,6 +7732,34 @@ CAMADAS_ARVORE = [
      "REG_URB",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.71553,
+     -20.58704,
+     -54.50799,
+     -20.37082
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -6291,6 +7787,34 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.79007,
+     -20.6505,
+     -54.48499,
+     -20.33677
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    },
@@ -6320,6 +7844,34 @@ CAMADAS_ARVORE = [
      "REG_URB",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.79007,
+     -20.6505,
+     -54.48499,
+     -20.33677
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -6347,6 +7899,34 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.71553,
+     -20.58646,
+     -54.5401,
+     -20.39051
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    },
@@ -6376,6 +7956,34 @@ CAMADAS_ARVORE = [
      "REG_URB",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.66169,
+     -20.53512,
+     -54.5401,
+     -20.41038
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -6403,6 +8011,34 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.66169,
+     -20.53512,
+     -54.5401,
+     -20.41038
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    },
@@ -6432,6 +8068,34 @@ CAMADAS_ARVORE = [
      "REG_URB",
      "LEGISLACAO"
     ],
+    "limites": [
+     -54.76214,
+     -20.59094,
+     -54.5035,
+     -20.38039
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
+    ],
     "quadro": true
    },
    {
@@ -6459,6 +8123,34 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.762,
+     -20.58704,
+     -54.50352,
+     -20.36748
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ],
     "quadro": true
    }
@@ -6625,7 +8317,47 @@ CAMADAS_ARVORE = [
       "6277_3475",
       "6278_3475"
      ]
-    }
+    },
+    "rotulosCampos": [
+     "Logradouro",
+     "Pavimentação",
+     "Largura do viário (muro a muro)",
+     "Largura no início",
+     "Largura no meio",
+     "Largura no fim",
+     "Bairro",
+     "Região urbana"
+    ],
+    "limites": [
+     -54.78,
+     -21.0,
+     -54.42,
+     -20.36
+    ],
+    "secoes": [
+     "Localização",
+     "Infraestrutura",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Áreas e medidas",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "sn",
+     "m",
+     "m",
+     "m",
+     "m",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     6
+    ]
    },
    {
     "chave": "LIM_CICLOVIAS",
@@ -6658,6 +8390,47 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.75013,
+     -20.55652,
+     -54.52934,
+     -20.38001
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Tipo",
+     "Situação",
+     "Comprimento",
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Identificação",
+     "Áreas e medidas",
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "m",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     4,
+     0,
+     5
     ]
    },
    {
@@ -6682,6 +8455,34 @@ CAMADAS_ARVORE = [
      "linha",
      "BAIRRO",
      "REG_URB"
+    ],
+    "limites": [
+     -54.76092,
+     -20.99295,
+     -54.48264,
+     -20.22326
+    ],
+    "rotulosCampos": [
+     "Itinerário",
+     "Linha",
+     "Bairro",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1,
+     2
     ]
    },
    {
@@ -6708,6 +8509,31 @@ CAMADAS_ARVORE = [
      "nome",
      "BAIRRO",
      "REG_URB"
+    ],
+    "limites": [
+     -54.76091,
+     -20.99255,
+     -54.48412,
+     -20.22391
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ]
    },
    {
@@ -6744,6 +8570,37 @@ CAMADAS_ARVORE = [
      "BAIRRO",
      "REG_URB",
      "CATEGORIA"
+    ],
+    "limites": [
+     -54.66553,
+     -20.55418,
+     -54.57332,
+     -20.41139
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Endereço",
+     "Bairro",
+     "Região urbana",
+     "Categoria"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     2
     ]
    }
   ]
@@ -6782,6 +8639,53 @@ CAMADAS_ARVORE = [
      "Y",
      "DT_INAUG",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.74689,
+     -20.97679,
+     -54.50373,
+     -20.22364
+    ],
+    "rotulosCampos": [
+     "Nome oficial",
+     "Nome popular",
+     "Endereço",
+     "Parcelamento",
+     "Bairro",
+     "Região urbana",
+     "X (UTM)",
+     "Y (UTM)",
+     "Inauguração",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1,
+     0,
+     4
     ]
    },
    {
@@ -6823,6 +8727,53 @@ CAMADAS_ARVORE = [
      "Y",
      "DT_INAUG",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.78941,
+     -20.98702,
+     -54.50951,
+     -20.22559
+    ],
+    "rotulosCampos": [
+     "Nome oficial",
+     "Nome popular",
+     "Endereço",
+     "Parcelamento",
+     "Bairro",
+     "Região urbana",
+     "X (UTM)",
+     "Y (UTM)",
+     "Inauguração",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1,
+     0,
+     4
     ]
    },
    {
@@ -6855,6 +8806,49 @@ CAMADAS_ARVORE = [
      "Y",
      "DT_INAUG",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.68461,
+     -20.98379,
+     -54.50377,
+     -20.3822
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Endereço",
+     "Parcelamento",
+     "Bairro",
+     "Região urbana",
+     "X (UTM)",
+     "Y (UTM)",
+     "Inauguração",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     3
     ]
    },
    {
@@ -6888,6 +8882,53 @@ CAMADAS_ARVORE = [
      "Y",
      "DT_INAUG",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.70367,
+     -20.55953,
+     -54.53057,
+     -20.37266
+    ],
+    "rotulosCampos": [
+     "Nome oficial",
+     "Nome popular",
+     "Endereço",
+     "Parcelamento",
+     "Bairro",
+     "Região urbana",
+     "X (UTM)",
+     "Y (UTM)",
+     "Inauguração",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     1,
+     0,
+     4
     ]
    },
    {
@@ -6918,6 +8959,43 @@ CAMADAS_ARVORE = [
      "REG_URB",
      "X",
      "Y"
+    ],
+    "limites": [
+     -54.75319,
+     -20.98543,
+     -54.50447,
+     -20.37565
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Endereço",
+     "Parcelamento",
+     "Bairro",
+     "Região urbana",
+     "X (UTM)",
+     "Y (UTM)"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     3
     ]
    },
    {
@@ -6950,6 +9028,49 @@ CAMADAS_ARVORE = [
      "Y",
      "DT_INAUG",
      "LEGISLACAO"
+    ],
+    "limites": [
+     -54.75515,
+     -20.98056,
+     -54.49847,
+     -20.38217
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Endereço",
+     "Parcelamento",
+     "Bairro",
+     "Região urbana",
+     "X (UTM)",
+     "Y (UTM)",
+     "Inauguração",
+     "Legislação"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Localização",
+     "Identificação",
+     "Legislação"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     3
     ]
    },
    {
@@ -6979,6 +9100,40 @@ CAMADAS_ARVORE = [
      "LEGISLACAO",
      "DATA",
      "REG_URB"
+    ],
+    "limites": [
+     -54.70511,
+     -20.5647,
+     -54.55081,
+     -20.38107
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Bairro",
+     "Região urbana",
+     "Legislação",
+     "Data",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Legislação",
+     "Identificação",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     1
     ]
    }
   ]
@@ -7092,7 +9247,17 @@ CAMADAS_ARVORE = [
       "6273_3477",
       "6273_3478"
      ]
-    }
+    },
+    "rotulosCampos": [],
+    "limites": [
+     -54.75999999999999,
+     -20.58,
+     -54.519999999999996,
+     -20.36
+    ],
+    "secoes": [],
+    "formatos": [],
+    "camposTitulo": []
    },
    {
     "chave": "SAN_REDE_AGUA",
@@ -7237,7 +9402,17 @@ CAMADAS_ARVORE = [
       "6286_3474",
       "6287_3474"
      ]
-    }
+    },
+    "rotulosCampos": [],
+    "limites": [
+     -54.78,
+     -21.0,
+     -54.239999999999995,
+     -20.200000000000003
+    ],
+    "secoes": [],
+    "formatos": [],
+    "camposTitulo": []
    },
    {
     "chave": "SAN_COLETA_DOMICILIAR",
@@ -7314,6 +9489,27 @@ CAMADAS_ARVORE = [
     "campos": [
      "NOME",
      "DESCRICAO"
+    ],
+    "limites": [
+     -54.77681,
+     -20.58351,
+     -54.50633,
+     -20.36942
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Descrição"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação"
+    ],
+    "formatos": [
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -7586,6 +9782,27 @@ CAMADAS_ARVORE = [
     "campos": [
      "NOME",
      "DESCRICAO"
+    ],
+    "limites": [
+     -54.69017,
+     -20.56004,
+     -54.54976,
+     -20.41036
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Descrição"
+    ],
+    "secoes": [
+     "Identificação",
+     "Identificação"
+    ],
+    "formatos": [
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0
     ]
    },
    {
@@ -7613,6 +9830,34 @@ CAMADAS_ARVORE = [
      "ENDERECO",
      "BAIRRO",
      "REG_URB"
+    ],
+    "limites": [
+     -54.76908,
+     -20.62668,
+     -54.52542,
+     -20.3726
+    ],
+    "rotulosCampos": [
+     "Nome",
+     "Endereço",
+     "Bairro",
+     "Região urbana"
+    ],
+    "secoes": [
+     "Identificação",
+     "Localização",
+     "Localização",
+     "Localização"
+    ],
+    "formatos": [
+     "",
+     "",
+     "",
+     ""
+    ],
+    "camposTitulo": [
+     0,
+     2
     ]
    }
   ]
