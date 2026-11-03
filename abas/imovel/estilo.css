@@ -11,6 +11,9 @@
 .uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
 /* Zoneamento urbano: cada grupo (categorias, compatibilidade, índices, lotes, recuos) é uma tabela, com afastamento */
 
+/* compatibilidade locacional: valor e selo lado a lado */
+.cl-valor { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
 /* Zoneamento urbano: itens recuados sob o título de cada grupo */
 .zu-item { padding-left: 1.5rem !important; }
 

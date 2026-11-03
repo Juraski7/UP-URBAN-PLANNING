@@ -151,7 +151,7 @@ TELA('imovel', `
                         <tbody>
                             <tr id="row-comp-locacional"><td colspan="3" class="zu-titulo">COMPATIBILIDADE LOCACIONAL</td></tr>
                             <tr><th class="p-1.5 zu-cab">CATEGORIA DO EMPREENDIMENTO</th><th class="p-1.5 zu-cab">VIA MÍNIMA EXIGIDA</th><th class="p-1.5 zu-cab">INFRAESTRUTURA EXIGIDA</th></tr>
-                            <tr class="zu-valores"><td class="p-2"><div class="font-bold text-[#1B2E24]" id="txt-cl-categoria">-</div><span id="st-cl-zona" class="status-badge-fixed mt-1"></span></td><td class="p-2"><div class="font-bold text-[#1B2E24]" id="txt-cl-via">-</div><span id="st-cl-via" class="status-badge-fixed mt-1"></span></td><td class="p-2" id="txt-cl-infra">-</td></tr>
+                            <tr class="zu-valores"><td class="p-2"><div class="cl-valor"><div class="font-bold text-[#1B2E24]" id="txt-cl-categoria"></div><span id="st-cl-zona" class="status-badge-fixed"></span></div></td><td class="p-2"><div class="cl-valor"><div class="font-bold text-[#1B2E24]" id="txt-cl-via"></div><span id="st-cl-via" class="status-badge-fixed"></span></div></td><td class="p-2" id="txt-cl-infra">-</td></tr>
                             <tr class="zu-notas"><td colspan="3"><div id="obs-comp-locacional"></div></td></tr>
                         </tbody>
                     </table>
