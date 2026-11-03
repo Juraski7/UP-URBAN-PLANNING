@@ -50,12 +50,12 @@ $('sideGrip').addEventListener('pointerdown',e=>{ e.preventDefault(); const g=$(
   const mover=ev=>setSideW(right-ev.clientX), soltar=()=>{ g.classList.remove('on'); g.removeEventListener('pointermove',mover); g.removeEventListener('pointerup',soltar); };
   g.addEventListener('pointermove',mover); g.addEventListener('pointerup',soltar); });
 $('sideGrip').ondblclick=e=>{ if(!e.target.closest('#sideToggle')) setSideW(SIDE_W); };
-// o botão na alça fecha / abre o painel (o desenho ocupa a largura toda)
-function toggleSide(fechar=!$('side').hidden){ $('side').hidden=fechar; $('sideToggle').textContent=fechar?'‹':'›'; $('sideToggle').title=fechar?'Abrir o painel':'Fechar o painel';
-  try{ localStorage.setItem('plantalab.painelFechado',fechar?'1':'0'); }catch(e){} }
+// o botão na alça fecha / abre o painel (o desenho ocupa a largura toda); o painel sempre começa aberto
+function toggleSide(fechar=!$('side').hidden){ $('side').hidden=fechar; $('sideToggle').textContent=fechar?'‹':'›'; $('sideToggle').title=fechar?'Abrir o painel':'Fechar o painel'; }
 $('sideToggle').addEventListener('pointerdown',e=>e.stopPropagation());
 $('sideToggle').onclick=()=>toggleSide();
-{ let f='0'; try{ f=localStorage.getItem('plantalab.painelFechado')||'0'; }catch(e){} toggleSide(f==='1'); }
+toggleSide(false);
+try{ localStorage.removeItem('plantalab.painelFechado'); }catch(e){}       // versões anteriores guardavam o painel fechado
 
 // ajuda e tela inicial
 function openHelp(){ $('help').hidden=false; }
