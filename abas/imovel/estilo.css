@@ -10,7 +10,6 @@
 .uso-cond { color: #b45309; text-decoration: underline dotted; cursor: help; }
 .uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
 /* Zoneamento urbano: cada grupo (categorias, compatibilidade, índices, lotes, recuos) é uma tabela, com afastamento */
-.zu-grupo { margin-top: .75rem; }
 
 /* Zoneamento urbano: itens recuados sob o título de cada grupo */
 .zu-item { padding-left: 1.5rem !important; }
@@ -212,3 +211,12 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ins-sim td { background: #FFFBEB; }
 .ins-sim td:first-child { color: #92400E; }
 .ins-parte { font-weight: 500; color: #475569; }
+
+/* ZONEAMENTO em tabelas horizontais (títulos em colunas, valores embaixo); a INSERÇÃO DO IMÓVEL continua linha a linha */
+.zu-tabela th.zu-cab { background: #F1F5F9; color: #1B2E24; font-size: 10px; font-weight: 700; text-align: center; vertical-align: middle; line-height: 1.2; }
+.zu-tabela .zu-titulo { background: #F1F5F9; font-weight: 700; color: #1B2E24; padding: .375rem .5rem; }
+.zu-tabela .zu-valores td { text-align: center; vertical-align: middle; }
+.zu-tabela .zu-usos td { font-size: 11px; line-height: 1.35; }
+.zu-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; align-items: start; }
+.zu-par .table-fixed-std { min-width: 0; }
+@media (max-width: 900px) { .zu-par { grid-template-columns: minmax(0, 1fr); } }

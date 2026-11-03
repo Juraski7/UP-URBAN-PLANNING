@@ -102,85 +102,65 @@ TELA('imovel', `
             </div>
 
             <div class="print-page-2 space-y-3">
+                <!-- ZONEAMENTO em tabelas horizontais: títulos em colunas, valores embaixo (zoneamento.js preenche pelos ids) -->
                 <div class="overflow-x-auto">
-                    <table class="table-fixed-std">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">ZONEAMENTO AMBIENTAL</th></tr></thead>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr class="bg-slate-50"><td class="p-2.5 font-bold">ZONA AMBIENTAL (ZA)</td><td class="p-2.5 font-bold text-center text-[#1B2E24]" id="txt-za">-</td></tr>
-                            <tr><td class="p-2.5 font-bold">TAXA DE PERMEABILIDADE MÍNIMA (%)</td><td class="p-2.5 font-bold text-center text-[#2E7D32]" id="txt-taxa-perm-min">-</td></tr>
-                            <tr><td class="p-2.5 font-bold">TAXA DE RELEVÂNCIA AMBIENTAL (TRA)</td><td class="p-2.5 font-bold text-center text-[#1B2E24]" id="txt-tra-min">-</td></tr>
-                            <tr><td class="p-2.5 font-bold">FATOR ALFA (α)</td><td class="p-2.5 font-bold text-center text-[#1B2E24]" id="txt-fator-alfa">-</td></tr>
-                            <tr><td class="p-2.5 font-bold">FATOR BETA (β)</td><td class="p-2.5 font-bold text-center text-[#1B2E24]" id="txt-fator-beta">-</td></tr>
-                            <tr class="bg-slate-50"><td colspan="2" class="p-2.5 text-center font-bold text-[#1B2E24]">TRA = V<sup>α</sup> × D<sup>β</sup> &nbsp;|&nbsp; V: INDICADOR DE VEGETAÇÃO E D: INDICADOR DE DRENAGEM</td></tr>
+                    <table class="table-fixed-std zu-tabela">
+                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="5" class="p-2 text-left">ZONEAMENTO AMBIENTAL</th></tr></thead>
+                        <tbody>
+                            <tr><th class="p-1.5 zu-cab">ZONA AMBIENTAL (ZA)</th><th class="p-1.5 zu-cab">TAXA DE PERMEABILIDADE MÍNIMA (%)</th><th class="p-1.5 zu-cab">TAXA DE RELEVÂNCIA AMBIENTAL (TRA)</th><th class="p-1.5 zu-cab">FATOR ALFA (α)</th><th class="p-1.5 zu-cab">FATOR BETA (β)</th></tr>
+                            <tr class="zu-valores"><td class="p-2 font-bold text-[#1B2E24]" id="txt-za">-</td><td class="p-2 font-bold text-[#2E7D32]" id="txt-taxa-perm-min">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-tra-min">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-fator-alfa">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-fator-beta">-</td></tr>
+                            <tr class="bg-slate-50"><td colspan="5" class="p-1.5 text-center font-bold text-[#1B2E24]">TRA = V<sup>α</sup> × D<sup>β</sup> &nbsp;|&nbsp; V: INDICADOR DE VEGETAÇÃO E D: INDICADOR DE DRENAGEM</td></tr>
                         </tbody>
                     </table>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="table-fixed-std">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
+                <div class="overflow-x-auto space-y-2">
+                    <table class="table-fixed-std zu-tabela">
                         <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">ZONEAMENTO URBANO</th></tr></thead>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr class="bg-slate-100 font-bold"><td colspan="2" class="p-1.5 text-[#1B2E24]">ENQUADRAMENTO</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">MACROZONA URBANA (MZ)</td><td class="p-2 text-center font-bold text-[#1B2E24]" id="txt-macrozona">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">ZONA URBANA (Z)</td><td class="p-2 text-center font-bold text-[#1B2E24]" id="txt-zona-urbana">-</td></tr>
+                        <tbody>
+                            <tr><td colspan="2" class="zu-titulo">ENQUADRAMENTO</td></tr>
+                            <tr><th class="p-1.5 zu-cab">MACROZONA URBANA (MZ)</th><th class="p-1.5 zu-cab">ZONA URBANA (Z)</th></tr>
+                            <tr class="zu-valores"><td class="p-2 font-bold text-[#1B2E24]" id="txt-macrozona">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-zona-urbana">-</td></tr>
                         </tbody>
                     </table>
-                    <table class="table-fixed-std zu-grupo">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr class="bg-slate-100 font-bold"><td colspan="2" class="p-1.5 text-[#1B2E24]">CATEGORIAS DE USO</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">RESIDENCIAL</td><td class="p-2 text-center" id="txt-uso-residencial">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">COMÉRCIO VAREJISTA</td><td class="p-2 text-center" id="txt-uso-varejista">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">COMÉRCIO ATACADISTA</td><td class="p-2 text-center" id="txt-uso-atacadista">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">SERVIÇOS</td><td class="p-2 text-center" id="txt-uso-servicos">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">INDUSTRIAL</td><td class="p-2 text-center" id="txt-uso-industrial">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">LOTEAMENTO</td><td class="p-2 text-center" id="txt-uso-loteamento">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">ESPECIAL</td><td class="p-2 text-center" id="txt-uso-especial">-</td></tr>
-                            <tr id="row-uso-legenda" class="hidden"><td colspan="2" class="p-1.5 text-center text-[10px] font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</td></tr>
+                    <table class="table-fixed-std zu-tabela">
+                        <tbody>
+                            <tr><td colspan="7" class="zu-titulo">CATEGORIAS DE USO</td></tr>
+                            <tr><th class="p-1.5 zu-cab">RESIDENCIAL</th><th class="p-1.5 zu-cab">COMÉRCIO VAREJISTA</th><th class="p-1.5 zu-cab">COMÉRCIO ATACADISTA</th><th class="p-1.5 zu-cab">SERVIÇOS</th><th class="p-1.5 zu-cab">INDUSTRIAL</th><th class="p-1.5 zu-cab">LOTEAMENTO</th><th class="p-1.5 zu-cab">ESPECIAL</th></tr>
+                            <tr class="zu-valores zu-usos"><td class="p-2" id="txt-uso-residencial">-</td><td class="p-2" id="txt-uso-varejista">-</td><td class="p-2" id="txt-uso-atacadista">-</td><td class="p-2" id="txt-uso-servicos">-</td><td class="p-2" id="txt-uso-industrial">-</td><td class="p-2" id="txt-uso-loteamento">-</td><td class="p-2" id="txt-uso-especial">-</td></tr>
+                            <tr id="row-uso-legenda" class="hidden"><td colspan="7" class="p-1.5 text-center text-[10px] font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</td></tr>
                         </tbody>
                     </table>
-                    <table class="table-fixed-std zu-grupo">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr id="row-comp-locacional" class="bg-slate-100 font-bold"><td colspan="2" class="p-1.5 text-[#1B2E24]">COMPATIBILIDADE LOCACIONAL</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">CATEGORIA DO EMPREENDIMENTO</td><td class="p-0"><div class="grid grid-cols-2 h-full"><div class="p-2 text-center font-bold text-[#1B2E24] border-r border-slate-300 flex items-center justify-center" id="txt-cl-categoria">-</div><div class="p-2 text-center flex items-center justify-center"><span id="st-cl-zona" class="status-badge-fixed"></span></div></div></td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">VIA MÍNIMA EXIGIDA</td><td class="p-0"><div class="grid grid-cols-2 h-full"><div class="p-2 text-center font-bold text-[#1B2E24] border-r border-slate-300 flex items-center justify-center" id="txt-cl-via">-</div><div class="p-2 text-center flex items-center justify-center"><span id="st-cl-via" class="status-badge-fixed"></span></div></div></td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">INFRAESTRUTURA EXIGIDA</td><td class="p-2 text-center" id="txt-cl-infra">-</td></tr>
+                    <table class="table-fixed-std zu-tabela">
+                        <tbody>
+                            <tr id="row-comp-locacional"><td colspan="3" class="zu-titulo">COMPATIBILIDADE LOCACIONAL</td></tr>
+                            <tr><th class="p-1.5 zu-cab">CATEGORIA DO EMPREENDIMENTO</th><th class="p-1.5 zu-cab">VIA MÍNIMA EXIGIDA</th><th class="p-1.5 zu-cab">INFRAESTRUTURA EXIGIDA</th></tr>
+                            <tr class="zu-valores"><td class="p-2"><div class="font-bold text-[#1B2E24]" id="txt-cl-categoria">-</div><span id="st-cl-zona" class="status-badge-fixed mt-1"></span></td><td class="p-2"><div class="font-bold text-[#1B2E24]" id="txt-cl-via">-</div><span id="st-cl-via" class="status-badge-fixed mt-1"></span></td><td class="p-2" id="txt-cl-infra">-</td></tr>
                         </tbody>
                     </table>
-                    <table class="table-fixed-std zu-grupo">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr class="bg-slate-100 font-bold"><td colspan="2" class="p-1.5 text-[#1B2E24]">ÍNDICES E INSTRUMENTOS URBANÍSTICOS</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">LIMITE UHs</td><td class="p-2 text-center font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">TAXA DE OCUPAÇÃO (TO)</td><td class="p-2 text-center font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">COEFICIENTE DE APROVEITAMENTO MÍNIMO (CAMin)</td><td class="p-2 text-center" id="txt-camin">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">COEFICIENTE DE APROVEITAMENTO BÁSICO (CABas)</td><td class="p-2 text-center font-bold text-emerald-700" id="txt-cabas">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">COEFICIENTE DE APROVEITAMENTO MÁXIMO (CAMax)</td><td class="p-2 text-center font-bold text-amber-700" id="txt-camax">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">OUTORGA ONEROSA / TRANSFERÊNCIA DO DIREITO DE CONSTRUIR</td><td class="p-2 text-center font-bold" id="txt-oodc-coef">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</td><td class="p-2 text-center" id="txt-ie-limites">-</td></tr>
+                    <table class="table-fixed-std zu-tabela">
+                        <tbody>
+                            <tr><td colspan="7" class="zu-titulo">ÍNDICES E INSTRUMENTOS URBANÍSTICOS</td></tr>
+                            <tr><th class="p-1.5 zu-cab">LIMITE UHs</th><th class="p-1.5 zu-cab">TAXA DE OCUPAÇÃO (TO)</th><th class="p-1.5 zu-cab">CA MÍNIMO (CAMin)</th><th class="p-1.5 zu-cab">CA BÁSICO (CABas)</th><th class="p-1.5 zu-cab">CA MÁXIMO (CAMax)</th><th class="p-1.5 zu-cab">OUTORGA ONEROSA / TDC</th><th class="p-1.5 zu-cab">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</th></tr>
+                            <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700" id="txt-camax">-</td><td class="p-2 font-bold" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
                         </tbody>
                     </table>
-                    <table class="table-fixed-std zu-grupo">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr class="bg-slate-100 font-bold"><td colspan="2" class="p-1.5 text-[#1B2E24]">LOTES MÍNIMOS</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">ÁREA MÍNIMA DO LOTE</td><td class="p-2 text-center font-bold" id="txt-lote-area">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">TESTADA MÍNIMA DE ESQUINA</td><td class="p-2 text-center" id="txt-lote-testada-esquina">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">TESTADA MÍNIMA DE MEIO DE QUADRA</td><td class="p-2 text-center" id="txt-lote-testada-meio">-</td></tr>
-                        </tbody>
-                    </table>
-                    <table class="table-fixed-std zu-grupo">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                        <tbody class="divide-y divide-slate-200">
-                            <tr class="bg-slate-100 font-bold"><td colspan="2" class="p-1.5 text-[#1B2E24]">RECUOS MÍNIMOS</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">RECUO FRENTE</td><td class="p-2 text-center whitespace-pre-line" id="txt-recuo-frente">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">RECUOS LATERAIS E FUNDOS</td><td class="p-2 text-center whitespace-pre-line" id="txt-recuo-lateral">-</td></tr>
-                            <tr><td class="p-2 zu-item font-semibold">RECUOS LATERAIS E FUNDOS (OODC/TDC)</td><td class="p-2 text-center whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
-                        </tbody>
-                    </table>
+                    <div class="zu-par">
+                        <table class="table-fixed-std zu-tabela">
+                            <tbody>
+                                <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td></tr>
+                                <tr><th class="p-1.5 zu-cab">ÁREA MÍNIMA DO LOTE</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE ESQUINA</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE MEIO DE QUADRA</th></tr>
+                                <tr class="zu-valores"><td class="p-2 font-bold" id="txt-lote-area">-</td><td class="p-2" id="txt-lote-testada-esquina">-</td><td class="p-2" id="txt-lote-testada-meio">-</td></tr>
+                            </tbody>
+                        </table>
+                        <table class="table-fixed-std zu-tabela">
+                            <tbody>
+                                <tr><td colspan="3" class="zu-titulo">RECUOS MÍNIMOS</td></tr>
+                                <tr><th class="p-1.5 zu-cab">FRENTE</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS (OODC/TDC)</th></tr>
+                                <tr class="zu-valores"><td class="p-2 whitespace-pre-line" id="txt-recuo-frente">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-lateral">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <div id="box-observacoes" class="hidden text-[11px] text-slate-500 bg-slate-100 p-3 rounded-lg border border-slate-200 space-y-2 [&>div:empty]:hidden print-obs">
