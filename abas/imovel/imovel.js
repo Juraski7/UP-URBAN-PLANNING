@@ -119,7 +119,7 @@ function levarMapaPara(idLugar) {
 
 MODULO('imovel', {
     pronto() { initMap(); initMedicao(); initCamadas(); },
-    aoAbrir() { levarMapaPara('lugar-mapa-imovel'); },
+    aoAbrir() { if (typeof sairDoSig === 'function') sairDoSig(); levarMapaPara('lugar-mapa-imovel'); },     // sai do modo SIG do Visualizador
     carregarCampos: migrarCamposImovel,
     carregarProjeto: carregarMapaDoProjeto,
     salvarProjeto(proj) {

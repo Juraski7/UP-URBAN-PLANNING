@@ -170,6 +170,10 @@ async function initCamadas() {
     map.getPane('camadasRotulos').style.pointerEvents = 'none';
     camadaRotulos = L.layerGroup().addTo(map);
     map.on('popupclose', () => destacarFeicao(null));
+    // Visualizador (modo SIG): o clique no mapa abre o IDENTIFICAR com todas as camadas ligadas no ponto (visualizador.js)
+    map.on('click', e => {
+        if (document.body.classList.contains('modo-sig') && !ferramentaAtiva() && !modoApagar && typeof abrirIdentificar === 'function') abrirIdentificar(e.latlng);
+    });
     const renderer = L.canvas({ pane: 'camadasCidade', padding: 0.3 });
     listaCamadas().forEach(c => { camadasMapa[c.chave] = montarCamada(c, renderer); });
     const acima = (itens, nomes) => itens.forEach(it => it.grupo ? acima(it.itens, [...nomes, it.grupo]) : it.conjunto ? acima(it.itens, nomes) : (gruposDe[it.chave] = nomes));
@@ -201,7 +205,7 @@ function montarCamada(c, renderer) {
                 l._passe = k;
                 if (k !== regraDe(f).simbolos.length - 1) { l.options.interactive = false; return; }
                 l.on('click', e => {
-                    if (ferramentaAtiva() || modoApagar) return;       // o clique é da ferramenta de medição
+                    if (ferramentaAtiva() || modoApagar || document.body.classList.contains('modo-sig')) return;   // medição / Identificar do Visualizador
                     L.popup({ maxWidth: 360, minWidth: 300, className: 'popup-ficha' }).setLatLng(e.latlng).setContent(fichaFeicao(c, f)).openOn(map);
                     destacarFeicao(f);
                 });
@@ -444,6 +448,16 @@ function carregarLadrilhosVisiveis() {
     });
 }
 
+let controlePainel = null;
+/* O painel vai para a coluna de camadas do Visualizador (idLugar) ou volta para o botão CAMADAS do mapa (null) */
+function levarPainelCamadas(idLugar) {
+    const painel = $('camadas-painel');
+    if (!painel || !controlePainel) return;
+    if (idLugar) { $(idLugar).appendChild(painel); painel.classList.remove('hidden'); }
+    else { controlePainel.appendChild(painel); painel.classList.add('hidden'); }
+    atualizarPainelCamadas();
+}
+
 /* Painel CAMADAS (canto do mapa): mapa base, filtro e a árvore do QGIS, tudo junto */
 function montarPainelCamadas() {
     const Controle = L.Control.extend({
@@ -465,7 +479,7 @@ function montarPainelCamadas() {
             return el;
         }
     });
-    new Controle().addTo(map);
+    controlePainel = new Controle().addTo(map).getContainer();
     const painel = $('camadas-painel');
     painel.addEventListener('change', e => {
         const alvo = e.target;
@@ -584,10 +598,53 @@ function atualizarPainelCamadas() {
     painel.querySelectorAll('#camadas-arvore .camadas-item').forEach(item => {
         const chaves = item.querySelector('input[data-camada]').dataset.camada.split(',');
         item.querySelector('[data-acao-camada=rotulos]').classList.toggle('on', chaves.every(ch => rotulosLigados.has(ch)));
-        item.classList.toggle('marcada', chaves.every(ch => marcadas.has(ch)));
+        const marcada = chaves.every(ch => marcadas.has(ch));
+        item.classList.toggle('marcada', marcada);
+        // Visualizador: a barra de opacidade de cada camada marcada fica à vista (no Imóvel ela abre pelo botão ◐)
+        const linha = item.querySelector('.camadas-opac'), faixa = linha.querySelector('input');
+        if (document.body.classList.contains('modo-sig')) linha.hidden = !marcada;
+        else if (linha.dataset.sig) linha.hidden = true;
+        linha.dataset.sig = document.body.classList.contains('modo-sig') ? '1' : '';
+        if (document.activeElement !== faixa) { faixa.value = Math.round(camadasMapa[chaves[0]].op * 100); faixa.nextElementSibling.textContent = faixa.value + '%'; }
     });
     const n = camadasLigadas().length;
     txt('camadas-qtd', n ? `(${n})` : '');
+}
+
+/* =========================================================
+   IDENTIFICAR (Visualizador): feições de todas as camadas ligadas num ponto do mapa
+   ========================================================= */
+function feicoesCarregadas(c) {
+    if (!c.ladrilhos) return (CAMADAS_DADOS[c.chave] || {}).features || [];
+    const vistos = new Set();
+    return Object.values(LADRILHOS_DADOS[c.chave] || {}).flatMap(g => g.features)
+        .filter(f => f.properties.k == null || !vistos.has(f.properties.k) && vistos.add(f.properties.k));
+}
+const distSegmentoPx = (p, a, b) => {
+    const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+};
+const pxDe = c => map.latLngToContainerPoint([c[1], c[0]]);
+/* { achados: [{ c, fs }] (pontos e linhas antes das áreas), sem: [rótulos das ligadas sem feição no ponto] } */
+function identificarNoPonto(ll) {
+    const pt = map.latLngToContainerPoint(ll), b = map.getBounds(), tol = 12 * (b.getEast() - b.getWest()) / map.getSize().x;
+    const ponto = turf.point([ll.lng, ll.lat]), ordem = { ponto: 0, linha: 1, poligono: 2 };
+    const achados = [], sem = [];
+    camadasLigadas().forEach(c => {
+        const fs = feicoesCarregadas(c).filter(f => {
+            const [x0, y0, x1, y1] = f.bbox ??= turf.bbox(f);
+            if (ll.lng < x0 - tol || ll.lng > x1 + tol || ll.lat < y0 - tol || ll.lat > y1 + tol) return false;
+            const g = f.geometry;
+            if (g.type === 'Point') return pt.distanceTo(pxDe(g.coordinates)) <= 10;
+            if (g.type === 'MultiPoint') return g.coordinates.some(co => pt.distanceTo(pxDe(co)) <= 10);
+            if (g.type.includes('LineString')) return (g.type === 'LineString' ? [g.coordinates] : g.coordinates)
+                .some(l => l.some((co, i) => i && distSegmentoPx(pt, pxDe(l[i - 1]), pxDe(co)) <= 6));
+            return turf.booleanPointInPolygon(ponto, f);
+        });
+        if (fs.length) achados.push({ c, fs }); else sem.push(c.rotulo);
+    });
+    achados.sort((p, q) => ordem[p.c.tipo] - ordem[q.c.tipo]);
+    return { achados, sem };
 }
 
 /* =========================================================

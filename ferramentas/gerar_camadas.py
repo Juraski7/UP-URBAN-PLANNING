@@ -513,6 +513,51 @@ def juntar_conjuntos(itens):
     return itens
 
 
+# BUSCA do Visualizador: nomes que dá para procurar na cidade inteira, sem baixar as camadas (camadas/<cidade>/busca.js):
+# [nome, tipo, oeste, sul, leste, norte]. Logradouros por nome + bairro (os trechos juntos), bairros, loteamentos, equipamentos
+BUSCA = [('LIM_LOGRADOUROS', 'Logradouro', ['LOGRADOURO'], 'BAIRRO'), ('LIM_BAIRROS', 'Bairro', ['BAIRRO'], None),
+         ('LIM_LOTEAMENTOS', 'Loteamento', ['LOTEAMENTO'], 'BAIRRO'), ('EQP_SAUDE', 'Saúde', ['NOME_POP', 'NOME_OF'], 'BAIRRO'),
+         ('EQP_ESCOLA_MUNICIPAL', 'Escola municipal', ['NOME_POP', 'NOME_OF'], 'BAIRRO'), ('EQP_EMEIs', 'EMEI', ['NOME'], 'BAIRRO'),
+         ('EQP_PRACAS', 'Praça', ['NOME_POP', 'NOME_OF'], 'BAIRRO'), ('EQP_PARQUES', 'Parque', ['NOME'], 'BAIRRO'),
+         ('EQP_ACADEMIAS', 'Academia ao ar livre', ['NOME'], 'BAIRRO'), ('EQP_ASSISTENCIA_SOCIAL', 'Assistência social', ['NOME'], 'BAIRRO'),
+         ('TRANSP_TERMINAIS', 'Terminal', ['NOME'], 'BAIRRO')]
+
+
+def gerar_busca():
+    def ler(arq):
+        s = arq.read_text(encoding='utf-8')
+        return json.loads(s[s.index('{'):s.rindex('}') + 1])['features']
+    indice = json.loads((DESTINO / 'indice.js').read_text(encoding='utf-8').split('CAMADAS_ARVORE =', 1)[1].rstrip().rstrip(';'))
+    def todas(it): return [x for i in it for x in (todas(i['itens']) if 'itens' in i else [i])]
+    meta = {c['chave']: c for c in todas(indice)}
+    nomes = {}
+    for chave, tipo, campos_nome, campo_bairro in BUSCA:
+        if chave not in meta:
+            continue
+        c = meta[chave]
+        arqs = sorted((DESTINO / 'ladrilhos' / chave).glob('*.js')) if 'ladrilhos' in c else [DESTINO / f'{chave}.js']
+        for arq in arqs:
+            for f in ler(arq):
+                a = f['properties'].get('a') or []
+                val = lambda campo: a[c['campos'].index(campo)] if campo in c['campos'] and c['campos'].index(campo) < len(a) else ''
+                nome = next((val(k) for k in campos_nome if val(k)), '')
+                if not nome:
+                    continue
+                bairro = val(campo_bairro) if campo_bairro else ''
+                xs, ys = [], []
+                def v(co):
+                    if isinstance(co[0], (int, float)): xs.append(co[0]); ys.append(co[1])
+                    else: [v(x) for x in co]
+                v(f['geometry']['coordinates'])
+                k = (nome, tipo, bairro)
+                b = nomes.get(k)
+                nomes[k] = [min(xs), min(ys), max(xs), max(ys)] if not b else [min(b[0], min(xs)), min(b[1], min(ys)), max(b[2], max(xs)), max(b[3], max(ys))]
+    lista = [[n, tp + (' · ' + br if br else ''), *[round(x, 5) for x in b]] for (n, tp, br), b in sorted(nomes.items())]
+    (DESTINO / 'busca.js').write_text(CABECALHO.format(detalhe='Índice de busca do Visualizador: [nome, tipo, oeste, sul, leste, norte].')
+                                      + 'CAMADAS_BUSCA = ' + json.dumps(lista, ensure_ascii=False, separators=(',', ':')) + ';\n', encoding='utf-8', newline='\n')
+    print(f'ok: busca.js ({len(lista)} nomes)')
+
+
 def main():
     DESTINO.mkdir(parents=True, exist_ok=True)
     indice = DESTINO / 'indice.js'
@@ -556,7 +601,7 @@ def main():
                 validas.add(it['chave'])
     chaves(resultado)
     for f in DESTINO.glob('*.js'):
-        if f.stem != 'indice' and f.stem not in validas:
+        if f.stem not in ('indice', 'busca') and f.stem not in validas:
             f.unlink()
     pasta = DESTINO / 'ladrilhos'
     if pasta.exists():
@@ -567,6 +612,7 @@ def main():
         CABECALHO.format(detalhe=f'Árvore de camadas do projeto QGIS {PROJETO_QGIS.name}; simbologia dos .sld.')
         + 'CAMADAS_ARVORE = ' + json.dumps(resultado, ensure_ascii=False, indent=1) + ';\n', encoding='utf-8', newline='\n')
     print('ok: indice.js')
+    gerar_busca()
 
 
 if __name__ == '__main__':

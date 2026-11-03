@@ -101,10 +101,22 @@ const espera = setInterval(async () => {
         ligarCamada('LIM_LOGRADOUROS', false);
         ['LIM_BAIRROS', 'LIM_LOTES', 'EQP_SAUDE'].forEach(ch => ligarCamada(ch, false));
         // 4) visualizador e volta
+        ligarCamada('LIM_BAIRROS', true);
         openTab('tab-visualizador'); await dorme(150);
         ok($('bloco-mapa').parentNode.id === 'lugar-mapa-visualizador', 'mapa no visualizador');
+        // Visualizador em modo SIG: painel de camadas na coluna, opacidade à vista, Identificar no ponto, busca da cidade
+        ok(document.body.classList.contains('modo-sig') && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
+            && !document.querySelector('#camadas-arvore input[data-camada="LIM_BAIRROS"]').closest('.camadas-item').querySelector('.camadas-opac').hidden,
+            'visualizador SIG: camadas na coluna, com opacidade');
+        for (let i = 0; i < 30 && !camadasMapa.LIM_BAIRROS.passes[0].getLayers().length; i++) await dorme(150);
+        abrirIdentificar(loteUniao.layer.getBounds().getCenter()); await dorme(50);
+        ok(!$('sig-ident').hidden && identSig.achados.some(a => a.c.chave === 'LIM_BAIRROS') && $('sig-ident-corpo').querySelector('.ficha'),
+            'identificar: ' + identSig.achados.map(a => a.c.rotulo).join(', '));
+        await prepararBusca(); $('sig-busca').value = 'joel dibo'; await renderBusca();
+        ok(CAMADAS_BUSCA.length > 1000 && buscaAchados.length && /JOEL DIBO/.test(buscaAchados[0][0]), 'busca: ' + CAMADAS_BUSCA.length + ' nomes; ' + (buscaAchados[0] || []).slice(0, 2).join(' · '));
+        $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
         openTab('tab-basico'); await dorme(150);
-        ok($('bloco-mapa').parentNode.id === 'lugar-mapa-imovel', 'mapa de volta no imóvel');
+        ok($('bloco-mapa').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('modo-sig') && $('camadas-painel').closest('.camadas-controle'), 'mapa e camadas de volta no imóvel');
         // 5) salvar e abrir
         const texto = JSON.stringify(montarProjeto());
         const areaAntes = loteUniao.area;

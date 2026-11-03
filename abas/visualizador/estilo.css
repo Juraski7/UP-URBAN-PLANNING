@@ -1,3 +1,77 @@
-/* UP! Urban Planning — estilos da aba VISUALIZADOR: o mapa ocupa a altura da tela (abaixo do cabeçalho);
-   a tabela TERRENOS fica logo abaixo (rolando a página) */
-#tab-visualizador #map-container { height: calc(100vh - var(--hdr) - 70px); min-height: 420px; }
+/* UP! Urban Planning — estilos da aba VISUALIZADOR (layout de SIG): busca no topo; camadas | mapa | identificar | ferramentas;
+   rodapé com escala e coordenada UTM. Ocupa a altura da tela abaixo do cabeçalho; o bloco do mapa (com a tabela TERRENOS
+   embaixo) rola dentro da coluna do meio. */
+.sig { height: calc(100vh - var(--hdr) - 16px); min-height: 520px; display: grid; grid-template-rows: auto 1fr 30px; grid-template-columns: minmax(0, 1fr);
+    background: #fff; border: 1px solid #CBD5E1; border-radius: .7rem; overflow: hidden; }
+
+/* topo: busca */
+.sig-topo { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #1B2E24; color: #E8F0EA; }
+.sig-busca { position: relative; flex: 1; max-width: 560px; }
+.sig-busca > i { position: absolute; left: 11px; top: 10px; font-size: 12px; color: #8FA197; }
+.sig-busca input { width: 100%; height: 34px; border-radius: 8px; border: 1px solid #2F4A3A; background: #132219; color: #E8F0EA; padding: 0 10px 0 32px; font-size: 13px; }
+.sig-busca input::placeholder { color: #8FA197; }
+.sig-busca-res { position: absolute; top: 38px; left: 0; right: 0; z-index: 2000; background: #fff; color: #15211A; border: 1px solid #CBD5E1; border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.2); overflow: hidden; }
+.sig-busca-res button { display: flex; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; font-size: 13px; }
+.sig-busca-res button:hover, .sig-busca-res button.ativo { background: #ECFDF5; }
+.sig-busca-res small { margin-left: auto; color: #64748B; white-space: nowrap; font-size: 11px; }
+.sig-dica { font-size: 11.5px; color: #9DB2A5; white-space: nowrap; }
+
+/* corpo: camadas | mapa | identificar | trilho */
+.sig-corpo { display: flex; min-height: 0; position: relative; }
+.sig-painel { width: 320px; flex: none; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: #fff; border-right: 1px solid #DDE3DE;
+    font-size: 12px; line-height: 1.3; }          /* o painel e a ficha tinham a fonte do mapa: aqui, a mesma */
+.sig-painel.sig-dir { width: 350px; border-right: 0; border-left: 1px solid #DDE3DE; }
+.sig-cab { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #DDE3DE; color: #1B2E24; }
+.sig-cab h2 { margin: 0; flex: 1; font-size: 13px; font-weight: 800; }
+.sig-x { width: 28px; height: 28px; border-radius: 6px; color: #56665C; }
+.sig-x:hover { background: #F1F5F9; }
+.sig-painel-corpo { flex: 1; min-height: 0; overflow: auto; }
+.sig-mapa { flex: 1; min-width: 0; overflow: auto; background: #F1F5F9; }
+.sig-mapa .map-block { border-radius: 0; border: 0; box-shadow: none; }
+.sig-trilho { width: 46px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; background: #fff; border-left: 1px solid #DDE3DE; }
+.sig-trilho button { width: 36px; height: 36px; border-radius: 9px; color: #56665C; }
+.sig-trilho button:hover { background: #F1F5F9; color: #1B2E24; }
+.sig-trilho button[aria-pressed="true"] { background: #2E7D32; color: #fff; }
+.sig-trilho hr { width: 24px; border: 0; border-top: 1px solid #DDE3DE; margin: 4px 0; }
+
+/* o mapa ocupa a coluna do meio (a tabela TERRENOS fica logo abaixo, rolando a coluna) */
+#tab-visualizador #map-container { height: calc(100vh - var(--hdr) - 16px - 52px - 30px - 54px); min-height: 380px; }
+
+/* painel de camadas dentro da coluna: largura da coluna, sem limite de altura, sem o botão ◐ (a opacidade fica à vista) */
+#sig-camadas .camadas-painel { width: auto; max-height: none; border-top: 0; padding: 0 10px 10px; font: inherit; }
+#sig-ident-corpo { overflow-x: hidden; }
+#sig-ident-corpo .ficha { font-size: 12px; line-height: 1.35; }
+body.modo-sig .camadas-controle { display: none !important; }
+body.modo-sig [data-acao-camada=opac] { display: none; }
+
+/* identificar */
+.sig-vazio { padding: 14px; color: #56665C; line-height: 1.5; font-size: 12.5px; }
+.sig-coord { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; padding: 10px 12px; border-bottom: 1px solid #DDE3DE;
+    font: 12px 'JetBrains Mono', ui-monospace, Consolas, monospace; }
+.sig-coord dt { color: #64748B; } .sig-coord dd { margin: 0; font-variant-numeric: tabular-nums; }
+.sig-achados { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 12px; border-bottom: 1px solid #DDE3DE; }
+.sig-achados button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 5px; border-radius: 999px; border: 1px solid #CBD5E1; background: #fff;
+    font-size: 12px; color: #334155; }
+.sig-achados button[aria-pressed="true"] { background: #2E7D32; border-color: #2E7D32; color: #fff; }
+.sig-achados button em { font-style: normal; font-size: 10.5px; opacity: .85; }
+.sig-achados .camadas-amostra { background: #fff; border-radius: 3px; }
+.sig-nav { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #DDE3DE; font-size: 12px; color: #56665C; }
+.sig-nav button { width: 26px; height: 24px; border-radius: 6px; border: 1px solid #CBD5E1; }
+#sig-ident-corpo .ficha .ficha-corpo { max-height: none; }
+#sig-ident-corpo .ficha { border-bottom: 1px solid #DDE3DE; }
+.sig-sem { margin: 0; padding: 10px 12px; font-size: 12px; color: #475569; background: #F0FDF4; line-height: 1.45; }
+
+/* rodapé: escala e coordenadas */
+.sig-rodape { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-top: 1px solid #DDE3DE; background: #F8FAFC;
+    font: 11.5px 'JetBrains Mono', ui-monospace, Consolas, monospace; color: #475569; white-space: nowrap; overflow: hidden; }
+.sig-rodape select { height: 22px; border-radius: 5px; border: 1px solid #CBD5E1; background: #fff; font: inherit; color: #15211A; }
+.sig-rodape b { color: #15211A; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sig-esp { flex: 1; }
+
+@media (max-width: 900px) {
+    .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+    #sig-camadas { left: 0; width: min(320px, 86vw); }
+    .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100vw - 70px)); }
+    .sig-dica, .sig-some { display: none; }
+}
