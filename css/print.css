@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de Viabilidade Urbanística"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.27.6"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.27.7"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -39,7 +39,6 @@
     .print-page-2 .table-fixed-std th { font-size: 7pt !important; }
     .print-page-2 .table-fixed-std th, .print-page-2 .table-fixed-std td,
     .print-page-2 .table-fixed-std td > .grid > div { padding-top: .6mm !important; padding-bottom: .6mm !important; }
-    .print-page-2 .print-obs { font-size: 6.8pt !important; }
     #txt-obs-to, #txt-obs-uhs, #txt-obs-aptos { margin-top: .8mm !important; padding: .8mm 2mm !important; font-size: 6.8pt !important; }
 
     /* Coluna da esquerda +10 mm (somente impressão). 10 mm = 5.3908% da largura útil (210 - 15,5 - 9 = 185,5 mm);
@@ -84,6 +83,7 @@
     .zu-item { padding-left: 5mm !important; }
     .zu-tabela th.zu-cab { font-size: 6.4pt !important; }
     .zu-tabela .zu-usos td { font-size: 6.9pt !important; }
+    .zu-notas td { font-size: 6.6pt !important; line-height: 1.25 !important; text-align: left !important; }
     .nota-ref, .nota-marca { color: inherit !important; text-decoration: none !important; font-weight: inherit; padding: 0 !important; }
     .zu-recuos col:nth-child(1) { width: 16% !important; } .zu-recuos col:nth-child(2), .zu-recuos col:nth-child(3) { width: 42% !important; }
     .zu-recuos .zu-valores td { font-size: 6.6pt !important; padding-left: 1mm !important; padding-right: 1mm !important; }
@@ -128,9 +128,6 @@
         border-radius: 1mm; background: rgba(255,255,255,.93) !important; font-size: 6.3pt !important; color: #1E293B; box-shadow: none !important; }
 
     /* notas e assinaturas */
-    .print-obs { padding: 1.5mm 2.5mm !important; font-size: 6.6pt !important; line-height: 1.25 !important; }
-    .print-obs > * + * { margin-top: 1.2mm !important; }
-    .print-obs .space-y-1 > * + * { margin-top: .3mm !important; }
     #print-sign { margin-top: 2mm; }
     .print-aviso { margin-top: 1mm; padding-top: 1.5mm; border-top: .3mm solid #CBD5E1; font-size: 7.5pt; color: #475569; text-align: center;     /* abrigo de resíduos: "192 UHs × 2 quartos" e "C × L  área" numa linha só, sem botões nem marcas */
     .input-yellow.input-auto { background: transparent !important; border: 0 !important; color: #0F172A !important; }

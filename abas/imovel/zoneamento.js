@@ -9,9 +9,9 @@ const toEmPorcentagem = texto => texto.replace(/- (0,\d+)/g, (m, v) => '- ' + fm
 const numerosDeNota = texto => [...new Set((String(texto).match(/\((\d+)\)/g) || []).map(m => +m.slice(1, -1)))];
 const crescente = (a, b) => a - b;
 
-/* Um grupo do quadro OBSERVAÇÕES: título da tabela + linhas (some quando não há linhas) */
-function renderNotas(id, titulo, linhas) {
-    html(id, linhas.length ? `<p class="font-bold text-slate-700">${titulo}:</p>` + linhas.map(l => `<p>${l}</p>`).join('') : '');
+/* Notas de uma tabela, no rodapé dela (a linha do rodapé some quando não há nota) */
+function renderNotas(id, linhas) {
+    html(id, linhas.map(l => `<p>${l}</p>`).join(''));
 }
 
 /* =========================================================
@@ -71,12 +71,12 @@ function renderZoneamento(areaLote) {
 
     /* observações: só as notas citadas pela zona */
     const citadasUso = new Set(usos ? Object.values(usos).join(' ').match(/\(\*+\)/g) : []);
-    renderNotas('obs-categorias', 'CATEGORIAS DE USO',
+    renderNotas('obs-categorias',
         CATEGORIA_USO_NOTAS.filter(n => citadasUso.has((n.match(/^\(\*+\)/) || [''])[0])).map(n => n + '.'));
-    renderNotas('obs-indices', 'ÍNDICES E INSTRUMENTOS URBANÍSTICOS',
+    renderNotas('obs-indices',
         (b ? [...new Set([...b.toNotas, ...b.oodcNotas, ...b.ieNotas])] : [])
             .filter(n => INDICES_NOTAS[n]).sort(crescente).map(n => `(${n}) ${INDICES_NOTAS[n]}.`));
-    renderNotas('obs-recuos', 'RECUOS MÍNIMOS',
+    renderNotas('obs-recuos',
         (rec ? numerosDeNota(Object.values(rec).join(' ')) : [])
             .filter(n => RECUOS_NOTAS[n]).sort(crescente).map(n => `(${n}) ${RECUOS_NOTAS[n]}.`));
     // categorias que a zona não admite: riscadas em vermelho na própria tabela CATEGORIAS DE USO (renderUsos)
@@ -156,17 +156,13 @@ function renderCompatibilidade({ usos, zona, largVia, faixaVia, faixaUH, acTotal
         : setStatus('st-cl-via', 'fail', 'NÃO ATENDE');
     txt('txt-cl-infra', sv ? (sv.infra.join(', ') || 'NENHUMA') : '-');
 
-    renderNotas('obs-comp-locacional', 'COMPATIBILIDADE LOCACIONAL',
-        [...notas].sort().map(n => `(${n}) ${COMP_LOCACIONAL_NOTAS[n]}`));
-    // o quadro de observações some quando nenhum grupo tem nota
-    $('box-observacoes').classList.toggle('hidden',
-        ['obs-categorias', 'obs-indices', 'obs-recuos', 'obs-comp-locacional'].every(id => !$(id).children.length));
+    renderNotas('obs-comp-locacional', [...notas].sort().map(n => `(${n}) ${COMP_LOCACIONAL_NOTAS[n]}`));
 
     return { zona: sZona, via: sVia };
 }
 
 /* =========================================================
-   NOTAS ligadas à tabela: a marca "(5)" / "(***)" na célula leva à nota no quadro de observações e a marca da nota
+   NOTAS ligadas à tabela: a marca "(5)" / "(***)" na célula leva à nota no rodapé da tabela e a marca da nota
    volta às células que a citam (as duas piscam). Passar o mouse na marca da célula mostra a nota.
    Cada grupo de notas vale só para as células da tabela dele (o "(5)" dos índices não é o "(5)" dos recuos).
    ========================================================= */
@@ -195,7 +191,7 @@ function marcarNotas(el, criar) {
 function vincularNotas() {
     Object.entries(CELULAS_DAS_NOTAS).forEach(([grupo, celulas]) => {
         const notas = {};                                                  // marca -> texto da nota
-        [...$(grupo).querySelectorAll('p')].slice(1).forEach(p => {
+        [...$(grupo).querySelectorAll('p')].forEach(p => {
             const m = p.textContent.match(/^\s*(\((?:\d+|\*+)\))/);
             if (!m) return;
             notas[m[1]] = p.textContent.trim();
