@@ -30,7 +30,7 @@ function abrigoPelasMedidas() {
         openings.push({ id: 'porta-' + k, type: 'door', room: id, edge: 2, t: 0.5, w: Math.min(0.7, C), ht: 2.1, flip: true });  // lado da calçada, abre para fora
         x = x1;
     });
-    return { app: 'PlantaLab', v: 1, name: 'Abrigo de resíduos', wall: E, rooms, openings, units: [], floors: [], stairs: [], dims: [], blocks: [], site: null, padroes: {} };
+    return { app: 'PlantaLab', v: 1, name: 'Abrigo de resíduos', wall: E, rooms, openings, units: [], floors: [], stairs: [], dims: [], blocks: [], site: null };
 }
 let abrigoEnviado = '';
 /* Sem desenho: manda a planta das medidas digitadas quando elas mudam */

@@ -1,8 +1,8 @@
 'use strict';
 // ================= arquivo: novo, abrir, salvar, exportar, salvamento automático =================
-const emptyProject=()=>({rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,padroes:{}});
+const emptyProject=()=>({rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,modelos:bibliotecaModelos(),modeloAtivo:{}});
 const projectData=()=>({app:'PlantaLab',v:1,name:$('projName').value,wall:WALL,...S});
-function loadProject(o){ const E=emptyProject(); S=Object.fromEntries(Object.keys(E).map(k=>[k,o[k]??E[k]]));
+function loadProject(o){ const E=emptyProject(); S=Object.fromEntries(Object.keys(E).map(k=>[k,o[k]??E[k]])); migrarPadroes(o);
   if(o.wall) WALL=o.wall; $('projName').value=o.name||'Projeto sem título'; sel=null; draft=null; buildTools(); fit(); }
 function newProject(){ if(S.rooms.length&&!confirm('Começar um projeto novo? O atual será descartado (salve antes com Ctrl+S se quiser guardar).')) return;
   snapshot(); S=emptyProject(); $('projName').value='Projeto sem título'; sel=null; fit(); }

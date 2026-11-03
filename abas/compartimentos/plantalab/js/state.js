@@ -1,6 +1,6 @@
 'use strict';
 // ================= state =================
-let S = {rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,padroes:{}};   // units = UHs, floors = pavimentos, dims = cotas, blocks = blocos/torres, site = local (lat, lon, norte)
+let S = {rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,modelos:{},modeloAtivo:{}};   // units = UHs, floors = pavimentos, dims = cotas, blocks = blocos/torres, site = local (lat, lon, norte)
 let undoStack=[], redoStack=[];
 let tool='select', sel=null;                 // sel: {kind:'room'|'opening'|'unit'|'pav'|'stair'|'dim', id} | {kind:'rooms', ids}
 let UHVIEW=false;                            // 🎨 pinta as UHs pela tipologia no desenho
@@ -18,15 +18,29 @@ function validateSel(){ if(!sel) return; const k=sel.kind;
   if(!({room,opening:op,unit,pav,stair:stairO,dim:cota,block:blk}[k](sel.id))) sel=null; }
 const sn=v=>SNAP?Math.round(v/SNAP)*SNAP:v;
 const r3=v=>Math.round(v*1000)/1000;
-// padrão de cada tipo de porta/janela ("Tornar padrão" no painel): as novas já nascem assim. Vai no projeto (S.padroes)
-// e fica lembrado neste navegador para os próximos projetos
-const CAMPOS_PADRAO=['w','ht','sill','vent','dp','leaves'];
-const _padroesNavegador=()=>{ try{ return JSON.parse(localStorage.getItem('plantalab.padroes')||'{}'); }catch(e){ return {}; } };
-const padraoAbertura=t=>(S.padroes||{})[t]||_padroesNavegador()[t]||{};
-const camposPadrao=o=>Object.fromEntries(CAMPOS_PADRAO.filter(k=>o[k]!=null&&o[k]!=='').map(k=>[k,o[k]]));
-const ehPadrao=o=>{ const p=padraoAbertura(o.type); return Object.keys(p).length>0&&JSON.stringify(p)===JSON.stringify(camposPadrao(o)); };
-function tornarPadrao(o){ snapshot(); const p=camposPadrao(o); S.padroes={...(S.padroes||{}),[o.type]:p};
-  try{ const g=_padroesNavegador(); g[o.type]=p; localStorage.setItem('plantalab.padroes',JSON.stringify(g)); }catch(e){} render(); }
+// MODELOS de porta/janela: vários por tipo, com nome. S.modelos[tipo] = [{ id, nome, w, ht, sill, vent, dp, leaves }];
+// S.modeloAtivo[tipo] = id do modelo com que as novas nascem. Vão no projeto e numa biblioteca deste navegador (um projeto
+// novo começa com ela). O "padrão" das versões anteriores (S.padroes) vira o modelo "Padrão", ativo.
+const CAMPOS_MODELO=['w','ht','sill','vent','dp','leaves'];
+const camposModelo=o=>Object.fromEntries(CAMPOS_MODELO.filter(k=>o[k]!=null&&o[k]!=='').map(k=>[k,o[k]]));
+const BIBLIOTECA_MODELOS='plantalab.modelos';
+function bibliotecaModelos(){ try{ return JSON.parse(localStorage.getItem(BIBLIOTECA_MODELOS)||'{}'); }catch(e){ return {}; } }
+function guardarNaBiblioteca(){ try{ localStorage.setItem(BIBLIOTECA_MODELOS,JSON.stringify(S.modelos||{})); }catch(e){} }
+const modelosDe=t=>(S.modelos||{})[t]||[];
+const modeloAtivo=t=>modelosDe(t).find(m=>m.id===(S.modeloAtivo||{})[t])||null;
+const camposDoModeloAtivo=t=>{ const m=modeloAtivo(t); return m?camposModelo(m):{}; };
+const modeloIgual=o=>modelosDe(o.type).find(m=>JSON.stringify(camposModelo(m))===JSON.stringify(camposModelo(o)))||null;
+const nomeSugeridoModelo=o=>`${(OPEN_DEF[o.type]||OPEN_DEF.door).name} ${fmt(o.w)} × ${fmt(o.ht??(OPEN_DEF[o.type]||OPEN_DEF.door).ht)}${o.type==='window'&&o.vent?` (${o.vent})`:''}`;
+function salvarModelo(o,nome){ snapshot(); const m={id:nid(),nome:String(nome||'').trim()||nomeSugeridoModelo(o),...camposModelo(o)};
+  S.modelos={...(S.modelos||{}),[o.type]:[...modelosDe(o.type),m]}; guardarNaBiblioteca(); render(); return m; }
+function aplicarModelo(o,id){ const m=modelosDe(o.type).find(x=>x.id===id); if(!m) return; snapshot();
+  CAMPOS_MODELO.forEach(k=>{ if(k in m) o[k]=m[k]; else if(k!=='w'&&k!=='ht') delete o[k]; }); clampT(o); render(); }
+function definirModeloAtivo(t,id){ snapshot(); S.modeloAtivo={...(S.modeloAtivo||{}),[t]:id||null}; render(); }
+function excluirModelo(t,id){ snapshot(); S.modelos={...(S.modelos||{}),[t]:modelosDe(t).filter(m=>m.id!==id)};
+  if((S.modeloAtivo||{})[t]===id) S.modeloAtivo={...S.modeloAtivo,[t]:null}; guardarNaBiblioteca(); render(); }
+function migrarPadroes(o){ if(o.modelos||!o.padroes) return;
+  Object.entries(o.padroes).forEach(([t,p])=>{ if(!p||!Object.keys(p).length) return; const id=nid();
+    S.modelos={...S.modelos,[t]:[...modelosDe(t),{id,nome:'Padrão',...p}]}; S.modeloAtivo={...S.modeloAtivo,[t]:id}; }); }
 // área ventilada da janela: em m² ("0,60") ou em % da área da janela ("50%") -> m² (null = vazia, NaN = não entendida)
 function ventM2(o){ const t=String(o.vent??'').trim(); if(!t) return null; const pct=t.includes('%'), n=t.replace(/m\s*[²2]/gi,'').replace(/[^\d.,]/g,'');
   const v=n?parseFloat(n.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')):NaN; if(!Number.isFinite(v)||v<0) return NaN;

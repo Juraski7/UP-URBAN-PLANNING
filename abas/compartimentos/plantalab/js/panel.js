@@ -1,5 +1,30 @@
 'use strict';
 // ================= side panel =================
+/* Modelos da porta/janela selecionada: aplicar, salvar (com nome, confirmado), usar nas novas e excluir (confirmado) */
+function blocoModelos(o){
+  const D=OPEN_DEF[o.type]||OPEN_DEF.door, ms=modelosDe(o.type), igual=modeloIgual(o), at=modeloAtivo(o.type);
+  return `<h4>Modelos</h4>
+    ${ms.length?`<label>Aplicar um modelo</label><select id="mSel">${igual?'':'<option value="">— medidas próprias —</option>'}${ms.map(m=>`<option value="${m.id}" ${igual&&igual.id===m.id?'selected':''}>${esc(m.nome)}${at&&at.id===m.id?' ★':''}</option>`).join('')}</select>
+      <label class="mChk"><input type="checkbox" id="mAtivo" ${igual&&at&&at.id===igual.id?'checked':''} ${igual?'':'disabled'}> ★ As novas (${esc(D.name.toLowerCase())}) nascem com este modelo</label>`
+      :`<div class="small">Nenhum modelo de ${esc(D.name.toLowerCase())} ainda.</div>`}
+    <div id="mForm" class="mForm" hidden><label>Nome do modelo</label><input id="mNome" value="${esc(nomeSugeridoModelo(o))}">
+      <div class="row"><button class="btn act on" id="mOk">Salvar modelo</button><button class="btn act" id="mNao">Cancelar</button></div></div>
+    <div id="mConf" class="mForm" hidden>Excluir o modelo “${igual?esc(igual.nome):''}”? As aberturas já desenhadas não mudam.
+      <div class="row"><button class="btn act del" id="mSim">Excluir</button><button class="btn act" id="mNaoDel">Cancelar</button></div></div>
+    <div class="row" id="mBotoes"><button class="btn act" id="mNovo">＋ Salvar como modelo…</button>${igual?'<button class="btn act del" id="mDel">Excluir modelo</button>':''}</div>`;
+}
+function ligarModelos(o){
+  const mostrar=(id,v)=>{ if($(id)) $(id).hidden=!v; };
+  if($('mSel')) $('mSel').onchange=e=>{ if(e.target.value) aplicarModelo(o,e.target.value); };
+  if($('mAtivo')) $('mAtivo').onchange=e=>{ const m=modeloIgual(o); definirModeloAtivo(o.type,e.target.checked&&m?m.id:null); };
+  $('mNovo').onclick=()=>{ mostrar('mForm',1); mostrar('mBotoes',0); $('mNome').select(); };
+  $('mNao').onclick=()=>{ mostrar('mForm',0); mostrar('mBotoes',1); };
+  $('mOk').onclick=()=>salvarModelo(o,$('mNome').value);
+  $('mNome').onkeydown=e=>{ if(e.key==='Enter') salvarModelo(o,$('mNome').value); if(e.key==='Escape') $('mNao').click(); e.stopPropagation(); };
+  if($('mDel')) $('mDel').onclick=()=>{ mostrar('mConf',1); mostrar('mBotoes',0); };
+  if($('mNaoDel')) $('mNaoDel').onclick=()=>{ mostrar('mConf',0); mostrar('mBotoes',1); };
+  if($('mSim')) $('mSim').onclick=()=>{ const m=modeloIgual(o); if(m) excluirModelo(o.type,m.id); };
+}
 function renderSide(){
   const s=$('side');
   if(typeof SIMPLES!=='undefined'&&SIMPLES&&!sel){ s.innerHTML=AJUDA_SIMPLES; return; }   // moldura do abrigo (ponte.js)
@@ -187,10 +212,10 @@ function renderSide(){
       <div class="row"><button class="btn act" id="oFlip">⇅ Inverter lado</button><button class="btn act" id="oHinge">⇆ Inverter ${t==='pivot'?'pivô':'dobradiça'}</button></div>`:''}
     ${t==='slide'?`<div class="row"><button class="btn act" id="oFlip">⇅ Inverter lado</button><button class="btn act" id="oHinge">⇆ Inverter sentido</button></div>`:''}
     <button class="btn act${isCentered(o)?' on':''}" id="oCenter" title="Mesmo afastamento dos dois lados (ao arrastar, ela gruda no centro)">⇔ ${isCentered(o)?'Centralizada na parede':'Centralizar na parede'}</button>
-    <button class="btn act${ehPadrao(o)?' on':''}" id="oPad" title="As próximas do tipo ${esc(D.name.toLowerCase())} já nascem com estas medidas${t==='window'?' e área ventilada':''} (fica lembrado neste navegador)">${ehPadrao(o)?'★ É o padrão':'☆ Tornar padrão'}: ${esc(D.name.toLowerCase())}</button>
+    ${blocoModelos(o)}
     <div class="small" style="margin-top:8px">Arraste no desenho para deslizar ao longo da parede (perto do centro, ela gruda nele), ou clique nos afastamentos azuis para digitar.</div>
     <button class="btn act del" id="fDel">Excluir</button>`;
-    $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=padraoAbertura(nt).ht??nd.ht;
+    $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=camposDoModeloAtivo(nt).ht??nd.ht;
       if(nd.dp&&o.dp==null) o.dp=nd.dp; if(nd.leaves&&o.leaves==null) o.leaves=nd.leaves; if(nt==='window'&&o.sill==null) o.sill=nd.sill; render();};
     $('oW').onchange=e=>{snapshot();o.w=Math.max(.3,+e.target.value); if(o.dp) o.dp=Math.min(o.dp,o.w/2); clampT(o);render();};
     $('oH').onchange=e=>{snapshot();o.ht=+e.target.value;renderSide();};
@@ -199,7 +224,7 @@ function renderSide(){
     if($('oDp')) $('oDp').onchange=e=>{snapshot();o.dp=Math.min(o.w/2,Math.max(0.05,+e.target.value));render();};
     if($('oLv')) $('oLv').onchange=e=>{snapshot();o.leaves=Math.min(6,Math.max(1,Math.round(+e.target.value)||1));render();};
     $('oCenter').onclick=()=>{snapshot();centerOpening(o);render();};
-    $('oPad').onclick=()=>tornarPadrao(o);
+    ligarModelos(o);
     if($('oV')){ $('oV').oninput=e=>{ $('oVInfo').textContent=ventTxt({...o,vent:e.target.value}); };
       $('oV').onchange=e=>{snapshot();o.vent=e.target.value.trim();render();}; }
     if($('oFlip')) $('oFlip').onclick=()=>{snapshot();o.flip=!o.flip;render();};

@@ -204,9 +204,19 @@ const espera = setInterval(async () => {
         pw.eval('sel={kind:"opening",id:"' + janQ1.id + '"}'); pw.render(); await dorme(100);
         const oV = pw.document.getElementById('oV');
         ok(oV && oV.value === '50%' && /= 0,90 m²/.test(pw.document.getElementById('oVInfo').textContent), 'janela: área ventilada no painel (50% de 1,50 × 1,20 = 0,90 m²)');
-        janQ1.w = 1.0; pw.document.getElementById('oPad').click(); await dorme(100);
-        const nova = pw.eval("({...OPEN_DEF.window, ...padraoAbertura('window')})");
-        ok(nova.w === 1.0 && nova.vent === '50%' && /É o padrão/.test(pw.document.getElementById('oPad').textContent), 'janela padrão: as novas nascem com 1,00 m e 50%');
+        // modelos: salvar com nome (confirmado), usar nas novas, aplicar e excluir (confirmado)
+        janQ1.w = 1.0; pw.render(); await dorme(50);
+        pw.document.getElementById('mNovo').click(); pw.document.getElementById('mNome').value = 'Janela do quarto'; pw.document.getElementById('mOk').click(); await dorme(50);
+        const mJan = pw.eval("modelosDe('window')");
+        pw.document.getElementById('mAtivo').click(); await dorme(50);
+        const nova = pw.eval("({...OPEN_DEF.window, ...camposDoModeloAtivo('window')})");
+        janQ1.w = 1.5; pw.render(); await dorme(50);
+        const proprias = pw.document.getElementById('mSel').value === '';
+        const mSel = pw.document.getElementById('mSel'); mSel.value = mJan[0].id; mSel.dispatchEvent(new Event('change')); await dorme(50);
+        const aplicado = janQ1.w === 1.0;
+        pw.document.getElementById('mDel').click(); pw.document.getElementById('mSim').click(); await dorme(50);
+        ok(mJan.length === 1 && mJan[0].nome === 'Janela do quarto' && nova.w === 1.0 && nova.vent === '50%' && proprias && aplicado && !pw.eval("modelosDe('window')").length && !pw.eval("modeloAtivo('window')"),
+            'modelos de janela: salvar com nome, nas novas, aplicar e excluir');
         janQ1.w = 1.5; pw.render();
         pw.eval('setSideW(480)'); const largura = pw.document.getElementById('side').getBoundingClientRect().width; pw.eval('setSideW(300)');
         ok(Math.abs(largura - 480) < 2, 'painel lateral alarga (480 px)');
