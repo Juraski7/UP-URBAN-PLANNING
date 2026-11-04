@@ -43,17 +43,20 @@ function ajustarMapaImpressao() {
     terrenos.filter(t => t.visivel).forEach(t => bd.extend(t.layer.getBounds()));
     if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA });
 }
-/* Aguarda todos os tiles do mapa terminarem de carregar (máx. 6 s) */
-function aguardarTiles(timeout = 6000) {
+/* Aguarda o mapa base terminar de carregar (máx. 20 s): cada camada de tiles diz se ainda está carregando; depois, o
+   tempo do fade-in dos tiles (senão o PDF sai com o fundo branco) */
+function aguardarTiles(timeout = 20000) {
     return new Promise(resolve => {
         const t0 = Date.now();
         const checa = () => {
+            const camadas = [];
+            map.eachLayer(l => { if (l instanceof L.GridLayer && l.isLoading) camadas.push(l); });
             const tiles = document.querySelectorAll('#map-container .leaflet-tile');
-            const pendentes = [...tiles].filter(t => !t.classList.contains('leaflet-tile-loaded')).length;
-            if ((tiles.length && !pendentes) || Date.now() - t0 > timeout) setTimeout(resolve, 300);
-            else setTimeout(checa, 150);
+            const pendentes = camadas.some(l => l.isLoading()) || [...tiles].some(t => !t.classList.contains('leaflet-tile-loaded'));
+            if ((tiles.length && !pendentes) || Date.now() - t0 > timeout) setTimeout(resolve, 600);
+            else setTimeout(checa, 200);
         };
-        checa();
+        setTimeout(checa, 200);                                     // dá tempo de o Leaflet pedir os tiles do novo enquadramento
     });
 }
 /* Botão "Layout de impressão" do visualizador: mapa no tamanho do papel (185,5 x 130 mm), centralizado,
