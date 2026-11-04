@@ -11,10 +11,10 @@ function loadLeaflet(){ return LEAF_P||=new Promise((res,rej)=>{
   js('lib/leaflet.js',()=>{ css('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css');
     js('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',()=>{ LEAF_P=null; rej(new Error('Não foi possível carregar o mapa (Leaflet).')); }); }); }); }
 
-// contorno de referência = pavimento de baixo do 1º bloco (o mesmo ponto que o 3D usa como âncora), senão a planta toda
+// contorno de referência = pavimento de baixo de cada bloco (onde o 3D põe cada prédio; o centro do conjunto é a âncora), senão a planta toda
 function footprintRooms(){ const keep=sel; sel=null; const st=stacks3d(); sel=keep;
-  for(const s of st) for(const f of s.floors){ const rs=f.rooms.map(room).filter(Boolean); if(rs.length&&!f.plat) return rs; }
-  return S.rooms; }
+  const rs=st.flatMap(s=>s.floors.map(f=>f.plat?[]:f.rooms.map(room).filter(Boolean)).find(x=>x.length)||[]);
+  return rs.length?rs:S.rooms; }
 // metros no desenho (relativos ao centro) → lat/lon, com o norte do desenho girado de north graus
 const M_DEG=111320;
 function drawToLL(c,north,dx,dy){ const t=north*RAD, e=dx*Math.cos(t)+dy*Math.sin(t), n=dx*Math.sin(t)-dy*Math.cos(t);

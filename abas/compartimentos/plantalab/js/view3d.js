@@ -108,16 +108,21 @@ function build3D(T){ const keepCam=V3&&V3.O; close3D(); $('v3d').hidden=false; c
   const mat=(c,o={})=>new T.MeshLambertMaterial({color:c,...o});
   const M={wall:mat(0xf3f0ea),roof:mat(0xc9ccd1),door:mat(0x9a6b43),stair:mat(0xb9a48a),glass:mat(0x7fb6e0,{transparent:true,opacity:.45,depthWrite:false}),
     floor_liso:mat(0xe9e9e9),floor_ceramica:mat(0xd6e6f2),floor_madeira:mat(0xe3c79c),floor_externo:mat(0xcadcb8)};
-  const cache={}, geos=[], solids=[], bx=new T.Box3(), m4=new T.Matrix4(); let ox=0, nU=0, calls=0, tris=0, anchor=null;
+  const cache={}, geos=[], solids=[], bx=new T.Box3(), m4=new T.Matrix4(); let ox=0, oz=0, nU=0, calls=0, tris=0;
+  // cada bloco fica onde está o pavimento de baixo dele no desenho; a origem é o canto do conjunto dos pavimentos de baixo de
+  // todos os blocos (o mesmo contorno do 🗺 Marcar no mapa), e o centro desse conjunto é a âncora do mapa de satélite
+  const R=(rs=>rs.length?bbox(rs.flatMap(r=>r.pts)):null)(footprintRooms()), anchor=R?{x:(R.x1-R.x0)/2,z:(R.y1-R.y0)/2}:null;
   // instancia a geometria g nos andares ys (lista de alturas)
   const place=(g,m,ys)=>{ if(!g||!ys.length) return; if(!geos.includes(g)) geos.push(g);
-    const im=new T.InstancedMesh(g,m,ys.length); ys.forEach((y,i)=>{ m4.makeTranslation(ox,y,0); im.setMatrixAt(i,m4); });
+    const im=new T.InstancedMesh(g,m,ys.length); ys.forEach((y,i)=>{ m4.makeTranslation(ox,y,oz); im.setMatrixAt(i,m4); });
     if(sunOn&&m!==M.glass){ im.castShadow=true; im.receiveShadow=true; } scene.add(im); calls++;
     tris+=g.attributes.position.count/3*ys.length;
-    ys.forEach(y=>bx.union(g.boundingBox.clone().translate(new T.Vector3(ox,y,0)))); };
+    ys.forEach(y=>bx.union(g.boundingBox.clone().translate(new T.Vector3(ox,y,oz)))); };
   // contornos (no plano da cena) e faixa de altura de cada trecho do prédio → mancha de sombra (site.js)
-  const solid=(rs,F,y0,y1)=>{ const dx=ox, X=x=>F.X(x)+dx; solids.push({rs,X,Z:F.Z,y0,y1}); };   // dx: ox muda depois (próxima pilha)
-  st.forEach(stk=>{ let y=0, wMax=0, prev=null;
+  const solid=(rs,F,y0,y1)=>{ const dx=ox, dz=oz, X=x=>F.X(x)+dx, Z=y=>F.Z(y)+dz; solids.push({rs,X,Z,y0,y1}); };   // ox/oz mudam na próxima pilha
+  st.forEach(stk=>{ let y=0, prev=null;
+    const base=stk.floors.map(fl=>fl.plat?[]:fl.rooms.map(room).filter(Boolean)).find(rs=>rs.length);
+    if(base&&R){ const b=bbox(base.flatMap(r=>r.pts)); ox=b.x0-R.x0; oz=b.y0-R.y0; }
     // a cobertura fecha o último andar com rooms antes de uma platibanda (ou no fim da pilha)
     const roof=()=>{ if(!prev||prev.roofed) return; prev.roofed=true; place(prev.F.geos.roof,M.roof,[prev.top]); y+=prev.L; solid(prev.rs,prev.F,prev.y0,y); };
     stk.floors.forEach(fl=>{
@@ -128,10 +133,9 @@ function build3D(T){ const keepCam=V3&&V3.O; close3D(); $('v3d').hidden=false; c
       const F=cache[fl.key]||=floorGeo(T,rs,lod,fl.laje), ys=[];
       for(let i=0;i<fl.rep;i++) ys.push(y+i*F.FH);
       for(const k in F.geos) if(k!=='roof') place(F.geos[k],M[k]||M.wall,ys);
-      anchor||={x:ox+F.w/2,z:F.d/2};
       prev={key:fl.key,rs,F,L:fl.laje,top:ys[ys.length-1],y0:y,roofed:false};
-      wMax=Math.max(wMax,F.w); nU+=fl.uh*fl.rep; y+=F.FH*fl.rep; });
-    roof(); ox+=wMax+8; });
+      nU+=fl.uh*fl.rep; y+=F.FH*fl.rep; });
+    roof(); });
   // geometrias do cache que não entraram na cena (ex.: cobertura de andar intermediário) também são liberadas ao fechar
   Object.values(cache).forEach(F=>(F.geos?Object.values(F.geos):[F]).forEach(g=>{ if(!geos.includes(g)) geos.push(g); }));
   const gGeo=new T.PlaneGeometry(4000,4000); geos.push(gGeo);
