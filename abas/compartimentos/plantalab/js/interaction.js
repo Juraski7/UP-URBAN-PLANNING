@@ -1,6 +1,11 @@
 'use strict';
 // ================= interaction =================
 let spaceDown=false, spaceUsed=false;      // Espaço: segurar+arrastar = mover tela; tocar = sair do comando
+// duplo clique: o pointerdown do navegador não conta os cliques (e.detail = 0) e o desenho é refeito entre os dois cliques,
+// então é medido aqui: dois cliques do botão esquerdo em até 450 ms e a menos de 6 px
+let ultimoToque={t:0,x:0,y:0};
+function ehDuplo(e){ if(e.button!==0) return false; const t=performance.now(), d=t-ultimoToque.t<450&&Math.hypot(e.clientX-ultimoToque.x,e.clientY-ultimoToque.y)<6;
+  ultimoToque={t:d?0:t,x:e.clientX,y:e.clientY}; return d; }
 function hitInfo(e){ let t=e.target; while(t&&t!==svg){ const d=t.dataset||{};
   if(d.vertex!==undefined) return {kind:'vertex',i:+d.vertex}; if(d.edge!==undefined) return {kind:'edge',i:+d.edge};
   if(d.doorpos) return {kind:'doorpos',v:d.doorpos}; if(d.dimtxt) return {kind:'dimtxt',v:d.dimtxt};
@@ -8,7 +13,9 @@ function hitInfo(e){ let t=e.target; while(t&&t!==svg){ const d=t.dataset||{};
   if(d.kind) return {kind:d.kind,id:d.id}; t=t.parentNode; } return null; }
 
 svg.addEventListener('pointerdown',e=>{
-  svg.setPointerCapture(e.pointerId); const w=toWorld(e); mouseW=w; const h=hitInfo(e);
+  svg.setPointerCapture(e.pointerId); const w=toWorld(e); mouseW=w; const h=hitInfo(e), duplo=ehDuplo(e);
+  // o teclado (Esc, Del, setas) passa a valer no desenho: tira o foco do campo do painel e traz para a planta (dentro do UP, a moldura)
+  if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur(); window.focus();
   if(e.button===1||e.button===2||tool==='pan'||spaceDown){ if(spaceDown) spaceUsed=true; drag={type:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,btn:e.button,h,w}; svg.style.cursor='grabbing'; return; }
   if(tool==='rect'){ guides=[]; const p0=magPoint({x:sn(w.x),y:sn(w.y)}); drag={type:'newRect',x0:p0.x,y0:p0.y,x1:p0.x,y1:p0.y}; return; }
   if(tool==='poly'){ if(!draft){ const p0=magPoint({x:sn(w.x),y:sn(w.y)}); draft={pts:[p0],alt:e.altKey}; }
@@ -26,18 +33,18 @@ svg.addEventListener('pointerdown',e=>{
   // cômodo de um grupo travado (pavimento, UH): o clique pega o grupo e o arrasto move o grupo todo; duplo clique entra nele
   const ridHit=h&&(h.kind==='room'?h.id:h.kind==='wall'||h.kind==='dimtxt'?h.v.split('|')[0]:h.kind==='opening'?(op(h.id)||{}).room:null);
   if(ridHit&&!e.ctrlKey&&travado(ridHit)){ const alvo=alvoDoComodo(ridHit);
-    if(e.detail===2){ entrarNoGrupo(alvo); return; }
+    if(duplo){ entrarNoGrupo(alvo); return; }
     if(e.shiftKey){ const ids=[...new Set([...selRoomIds(),...selRoomIdsDe(alvo)])]; sel={kind:'rooms',ids}; render(); return; }
     if(!(sel&&sel.kind===alvo.kind&&sel.id===alvo.id)) sel=alvo;
     snapshot(); const rs=selRoomIds().map(room).filter(Boolean);
     drag={type:'group',rs,hit:ridHit,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),moved:false,grupo:true}; render(); return; }
-  if(!h&&e.detail===2&&dentro){ dentro=null; sel=null; render(); return; }     // duplo clique fora: sai da edição
+  if(!h&&duplo&&dentro){ dentro=null; sel=null; render(); return; }     // duplo clique fora: sai da edição
   if(h&&h.kind==='wall'&&!e.ctrlKey&&!e.shiftKey){ const [rid,i]=h.v.split('|'); sel={kind:'room',id:rid}; snapshot(); drag=edgeDrag(room(rid),+i,w); render(); return; }
   if(e.ctrlKey||!h){ drag={type:'box',x0:w.x,y0:w.y,x1:w.x,y1:w.y,add:e.shiftKey}; return; }   // janela de seleção
   if(h.kind==='stair'){ const st=stairO(h.id); sel={kind:'stair',id:st.id}; snapshot(); drag={type:'stair',st,w0:w,x0:st.x,y0:st.y,moved:false}; render(); return; }
   if(h.kind==='dim'){ sel={kind:'dim',id:h.id}; snapshot(); drag={type:'dimoff',d:cota(h.id),off0:cota(h.id).off||0}; render(); return; }
   if(h&&(h.kind==='vertex'||h.kind==='edge')&&sel&&sel.kind==='room'){ const r=room(sel.id);
-    if(e.detail===2){ // duplo clique
+    if(duplo){ // duplo clique
       if(h.kind==='vertex'&&r.pts.length>3){ snapshot(); r.pts.splice(h.i,1); S.openings=S.openings.filter(o=>!(o.room===r.id&&(o.edge===h.i||o.edge===(h.i-1+r.pts.length+1)%(r.pts.length+1)))); S.openings.filter(o=>o.room===r.id&&o.edge>h.i).forEach(o=>o.edge--); render(); }
       else if(h.kind==='edge'){ snapshot(); const a=r.pts[h.i],b=r.pts[(h.i+1)%r.pts.length]; r.pts.splice(h.i+1,0,{x:sn((a.x+b.x)/2),y:sn((a.y+b.y)/2)}); S.openings.filter(o=>o.room===r.id&&o.edge>h.i).forEach(o=>o.edge++); S.openings.filter(o=>o.room===r.id&&o.edge===h.i).forEach(o=>{ if(o.t>0.5){o.edge++;o.t=(o.t-0.5)*2;} else o.t=o.t*2; clampT(o);}); render(); }
       return; }
@@ -146,6 +153,7 @@ window.addEventListener('keydown',e=>{
   // organizador aberto: Esc fecha (mesmo num campo); Ctrl+Z/Y continuam valendo fora dos campos
   if(!$('ed').hidden){ if(e.key==='Escape'){ closeEditor(); return; }
     if(!typing&&(e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){ e.preventDefault(); (e.key.toLowerCase()==='y'||e.shiftKey)?redo():undo(); } return; }
+  if(typing&&e.key==='Escape'&&!draft){ e.target.blur(); subirNivel(); return; }    // Esc num campo do painel: sai do campo e sobe um nível
   if(typing) return;
   if(!$('v3d').hidden){ if(e.key==='Escape') close3D(); else if(e.key.toLowerCase()==='s'&&!e.ctrlKey) openSun(); return; }
   if(!e.ctrlKey&&!e.metaKey&&e.key==='3'){ open3D(); return; }
