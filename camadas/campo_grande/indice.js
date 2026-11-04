@@ -6,7 +6,7 @@ CAMADAS_ARVORE = [
   "rotulo": "Cartórios",
   "tipo": "poligono",
   "opacidade": 1.0,
-  "versao": 1793724021,
+  "versao": 1793751109,
   "regras": [
    {
     "titulo": "Single symbol",
@@ -67,7 +67,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zona de Expansão Urbana",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724021,
+    "versao": 1793751109,
     "regras": [
      {
       "titulo": "",
@@ -208,7 +208,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Perímetro Urbano",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724021,
+    "versao": 1793751109,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -258,7 +258,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Distritos",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724021,
+    "versao": 1793751109,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -305,7 +305,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Regiões Urbanas",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724021,
+    "versao": 1793751109,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -356,7 +356,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Bairros",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724021,
+    "versao": 1793751109,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -404,7 +404,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Loteamentos",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724022,
+    "versao": 1793751110,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -2754,7 +2754,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Hidrografia",
     "tipo": "linha",
     "opacidade": 1.0,
-    "versao": 1793724022,
+    "versao": 1793751110,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -2798,7 +2798,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Carta Geotécnica",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724023,
+    "versao": 1793751111,
     "regras": [
      {
       "titulo": "I A",
@@ -2986,7 +2986,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Carta de Drenagem",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724023,
+    "versao": 1793751111,
     "regras": [
      {
       "titulo": "I",
@@ -5452,7 +5452,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Bacias Hidrográficas - ZEE (Urbana)",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724027,
+    "versao": 1793751116,
     "regras": [
      {
       "titulo": "ANHANDUI",
@@ -5651,7 +5651,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Bacias Hidrográficas - ZEE (Rural)",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724031,
+    "versao": 1793751119,
     "regras": [
      {
       "titulo": "ANHANDUÍ",
@@ -5759,7 +5759,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Apa do Lageado (Zoneamento)",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724031,
+    "versao": 1793751120,
     "regras": [
      {
       "titulo": "Zona de Conservação e Desenvolvimento das Atividades Agrícolas (ZCDAA)",
@@ -5869,7 +5869,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Apa do Guariroba (Zoneamento)",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724033,
+    "versao": 1793751122,
     "regras": [
      {
       "titulo": "Zona I - Zona de Proteção Integral e Equilíbrio Hídrico (ZPI)",
@@ -5986,7 +5986,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Apa do Ceroula (Zoneamento)",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724036,
+    "versao": 1793751125,
     "regras": [
      {
       "titulo": "Zona I – Zona de Preservação Permanente",
@@ -6095,7 +6095,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Hierarquização Viária",
     "tipo": "linha",
     "opacidade": 1.0,
-    "versao": 1793724040,
+    "versao": 1793751129,
     "regras": [
      {
       "titulo": "Via Arterial",
@@ -6208,7 +6208,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Macrozoneamento do Município",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724041,
+    "versao": 1793751130,
     "regras": [
      {
       "titulo": "Macrozona Sede - MZS",
@@ -6305,15 +6305,14 @@ CAMADAS_ARVORE = [
     "camposTitulo": [
      0,
      1
-    ],
-    "quadro": true
+    ]
    },
    {
     "chave": "PDDUA_MACROZONAS_URBANA",
     "rotulo": "Macrozonas Urbana",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724041,
+    "versao": 1793751131,
     "regras": [
      {
       "titulo": "Macrozona 1 - MZ 1",
@@ -6386,7 +6385,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zonas Urbanas",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724041,
+    "versao": 1793751131,
     "regras": [
      {
       "titulo": "Zona 1 - Z1",
@@ -6555,7 +6554,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zonas Ambientais",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724042,
+    "versao": 1793751131,
     "regras": [
      {
       "titulo": "Zonas Ambiental 1 - ZA 1",
@@ -6679,7 +6678,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zona Especial de Proteção do Aeródromo - ZEPA",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724042,
+    "versao": 1793751131,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -6730,7 +6729,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zona Especial de Interesse Social - ZEIS",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724042,
+    "versao": 1793751131,
     "regras": [
      {
       "titulo": "Zona Especial de Interesse Social 1 - ZEIS 1",
@@ -6800,7 +6799,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zona Especial de Interesse Urbanístico - ZEIU",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724042,
+    "versao": 1793751132,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -6860,7 +6859,7 @@ CAMADAS_ARVORE = [
       "rotulo": "Zona Especial de Interesse Cultural - ZEIC",
       "tipo": "poligono",
       "opacidade": 0.5,
-      "versao": 1793724043,
+      "versao": 1793751132,
       "regras": [
        {
         "titulo": "ZONA ESPECIAL DE INTERESSE CULTURAL 1 - ZEIC 1",
@@ -7011,7 +7010,7 @@ CAMADAS_ARVORE = [
       "rotulo": "Zona Especial de Interesse Cultural - Ponto",
       "tipo": "ponto",
       "opacidade": 1.0,
-      "versao": 1793724043,
+      "versao": 1793751132,
       "regras": [
        {
         "titulo": "ZEIC 1B",
@@ -7095,7 +7094,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zona Especial de Interesse Econômico - ZEIE",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724043,
+    "versao": 1793751132,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -7225,7 +7224,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zonas de Centralidades",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724043,
+    "versao": 1793751132,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -7356,7 +7355,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Eixos de Adensamento",
     "tipo": "linha",
     "opacidade": 1.0,
-    "versao": 1793724043,
+    "versao": 1793751132,
     "regras": [
      {
       "titulo": "Eixo de Adensamento 1 - EA1",
@@ -7506,7 +7505,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Zona Especial de Interesse Ambiental - ZEIA",
     "tipo": "poligono",
     "opacidade": 0.75,
-    "versao": 1793724044,
+    "versao": 1793751133,
     "regras": [
      {
       "titulo": "ZEIA 1",
@@ -7623,7 +7622,7 @@ CAMADAS_ARVORE = [
       "rotulo": "Transferência do Direito de Construir (Transferir)",
       "tipo": "poligono",
       "opacidade": 0.5,
-      "versao": 1793724044,
+      "versao": 1793751134,
       "regras": [
        {
         "titulo": "Single symbol",
@@ -7680,7 +7679,7 @@ CAMADAS_ARVORE = [
       "rotulo": "Transferência do Direito de Construir (Transferir) - Pontos",
       "tipo": "ponto",
       "opacidade": 1.0,
-      "versao": 1793724044,
+      "versao": 1793751134,
       "regras": [
        {
         "titulo": "Single symbol",
@@ -7747,7 +7746,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Transferência do Direito de Construir (Receber)",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724044,
+    "versao": 1793751134,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -7804,7 +7803,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Outorga Onerosa do Direito de Construir",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724044,
+    "versao": 1793751134,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -7861,7 +7860,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Outorga Onerosa de Alteração do Uso",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724045,
+    "versao": 1793751135,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -7918,7 +7917,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Operação Urbana Consorciada",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724045,
+    "versao": 1793751135,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -7975,7 +7974,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Parcelamento, Edificação ou Utilização Compulsória - PEUC",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724045,
+    "versao": 1793751135,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8032,7 +8031,7 @@ CAMADAS_ARVORE = [
     "rotulo": "IPTU Progressivo no Tempo",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724045,
+    "versao": 1793751135,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8089,7 +8088,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Agricultura Urbana",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724045,
+    "versao": 1793751135,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8146,7 +8145,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Vazios Urbanos",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724048,
+    "versao": 1793751139,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8409,7 +8408,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Ciclovias",
     "tipo": "linha",
     "opacidade": 1.0,
-    "versao": 1793724049,
+    "versao": 1793751140,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8484,7 +8483,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Linhas de Ônibus",
     "tipo": "linha",
     "opacidade": 1.0,
-    "versao": 1793724049,
+    "versao": 1793751140,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8537,7 +8536,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Pontos de Ônibus",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724050,
+    "versao": 1793751141,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8589,7 +8588,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Terminais",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724050,
+    "versao": 1793751141,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8655,7 +8654,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Praças",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724050,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8737,7 +8736,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Saúde",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724050,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8819,7 +8818,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Academias ao Ar Livre",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724051,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8896,7 +8895,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Escolas Municipais",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724051,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -8978,7 +8977,7 @@ CAMADAS_ARVORE = [
     "rotulo": "EMEIs",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724051,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -9047,7 +9046,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Assistência Social",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724051,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -9124,7 +9123,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Parques",
     "tipo": "poligono",
     "opacidade": 1.0,
-    "versao": 1793724051,
+    "versao": 1793751142,
     "regras": [
      {
       "titulo": "Single symbol",
@@ -9468,7 +9467,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Coleta Domiciliar",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724051,
+    "versao": 1793751143,
     "regras": [
      {
       "titulo": "Região atendida às segundas, às quartas e às sextas-feiras, no período diurno.<br>Iniciando a coleta às 7h.",
@@ -9567,7 +9566,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Coleta Seletiva",
     "tipo": "poligono",
     "opacidade": 0.5,
-    "versao": 1793724051,
+    "versao": 1793751143,
     "regras": [
      {
       "titulo": "Região atendida aos sábados, durante o período diurno.",
@@ -9861,7 +9860,7 @@ CAMADAS_ARVORE = [
     "rotulo": "Locais de Entrega Voluntária (LEV)",
     "tipo": "ponto",
     "opacidade": 1.0,
-    "versao": 1793724051,
+    "versao": 1793751143,
     "regras": [
      {
       "titulo": "Single symbol",
