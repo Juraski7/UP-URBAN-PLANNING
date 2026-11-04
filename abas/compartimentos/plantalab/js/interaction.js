@@ -23,6 +23,15 @@ svg.addEventListener('pointerdown',e=>{
   if(h&&h.kind==='doorpos'){ const o=op(sel.id), [hh,sy]=h.v.split('|').map(Number); snapshot(); o.hinge=!!hh; o.flip=sy!==inwardSign(room(o.room),o.edge); render(); return; }
   if(h&&h.kind==='dimtxt'&&!e.ctrlKey){ const [rid,i,L]=h.v.split('|'), cx=e.clientX, cy=e.clientY; setTimeout(()=>editDim(rid,+i,+L,cx,cy),0); return; }
   if(h&&h.kind==='opdim'){ const o=op(sel.id), [side,v]=h.v.split('|').map(Number), cx=e.clientX, cy=e.clientY; setTimeout(()=>editValue(cx,cy,v,nv=>setOpenDist(o,side,Math.max(0,nv))),0); return; }
+  // cômodo de um grupo travado (pavimento, UH): o clique pega o grupo e o arrasto move o grupo todo; duplo clique entra nele
+  const ridHit=h&&(h.kind==='room'?h.id:h.kind==='wall'||h.kind==='dimtxt'?h.v.split('|')[0]:h.kind==='opening'?(op(h.id)||{}).room:null);
+  if(ridHit&&!e.ctrlKey&&travado(ridHit)){ const alvo=alvoDoComodo(ridHit);
+    if(e.detail===2){ entrarNoGrupo(alvo); return; }
+    if(e.shiftKey){ const ids=[...new Set([...selRoomIds(),...selRoomIdsDe(alvo)])]; sel={kind:'rooms',ids}; render(); return; }
+    if(!(sel&&sel.kind===alvo.kind&&sel.id===alvo.id)) sel=alvo;
+    snapshot(); const rs=selRoomIds().map(room).filter(Boolean);
+    drag={type:'group',rs,hit:ridHit,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),moved:false,grupo:true}; render(); return; }
+  if(!h&&e.detail===2&&dentro){ dentro=null; sel=null; render(); return; }     // duplo clique fora: sai da edição
   if(h&&h.kind==='wall'&&!e.ctrlKey&&!e.shiftKey){ const [rid,i]=h.v.split('|'); sel={kind:'room',id:rid}; snapshot(); drag=edgeDrag(room(rid),+i,w); render(); return; }
   if(e.ctrlKey||!h){ drag={type:'box',x0:w.x,y0:w.y,x1:w.x,y1:w.y,add:e.shiftKey}; return; }   // janela de seleção
   if(h.kind==='stair'){ const st=stairO(h.id); sel={kind:'stair',id:st.id}; snapshot(); drag={type:'stair',st,w0:w,x0:st.x,y0:st.y,moved:false}; render(); return; }
@@ -103,7 +112,7 @@ svg.addEventListener('pointerup',e=>{
   if(drag.type==='box'){ const small=Math.abs(drag.x1-drag.x0)*PX*view.z<4&&Math.abs(drag.y1-drag.y0)*PX*view.z<4;
     if(small){ if(!drag.add) sel=null; }
     else { const ids=[...new Set([...(drag.add?selRoomIds():[]),...boxPick(drag)])]; sel=ids.length>1?{kind:'rooms',ids}:ids.length?{kind:'room',id:ids[0]}:(drag.add?sel:null); } }
-  if(drag.type==='group'&&!drag.moved){ undoStack.pop(); sel={kind:'room',id:drag.hit}; }
+  if(drag.type==='group'&&!drag.moved){ undoStack.pop(); if(!drag.grupo) sel={kind:'room',id:drag.hit}; }
   if(drag.type==='pan'){ svg.style.cursor=tool==='pan'?'grab':(tool==='select'?'default':'crosshair');
     // botão direito sem arrastar = menu de contexto
     if(drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){ const d=drag; drag=null; openCtx(e.clientX,e.clientY,d.h,d.w); return; } }
@@ -155,7 +164,7 @@ window.addEventListener('keydown',e=>{
   }
   // Esc / Enter saem do comando ativo (Enter fecha o contorno em desenho; Esc descarta)
   if(e.key==='Escape'||e.key==='Enter'){ e.preventDefault(); if(endCommand(e.key==='Enter')) return;
-    if(e.key==='Escape'){ sel=null; measure=null; drag=null; render(); } return; }
+    if(e.key==='Escape'){ measure=null; drag=null; subirNivel(); } return; }
   if(e.key==='Delete'||e.key==='Backspace'){deleteSel();return;}
   const step=e.shiftKey?0.5:(SNAP||0.05);
   if(e.key==='ArrowLeft'){e.preventDefault();moveSel(-step,0);return;} if(e.key==='ArrowRight'){e.preventDefault();moveSel(step,0);return;}
@@ -174,7 +183,8 @@ function endCommand(keep){ if(drag||tool==='select') return false;
 
 function updateStatus(){
   const out=' · <kbd>Esc</kbd>/<kbd>Enter</kbd>/<kbd>Espaço</kbd> sai';
-  const m={select:'Clique seleciona · <kbd>Shift</kbd>+clique ou janela = vários · <b>botão direito</b> = ações · <kbd>F1</kbd> ajuda',pan:'Arraste para mover a tela.'+out,
+  const m={select:(dentro?`<b>Editando ${esc(nomeGrupo(dentro))}</b> · <kbd>Esc</kbd> ou duplo clique fora sai · `:'Clique seleciona (pavimento › UH › cômodo) · <b>duplo clique</b> edita o que está dentro · ')
+      +'<kbd>Shift</kbd>+clique ou janela = vários · <b>botão direito</b> = ações · <kbd>F1</kbd> ajuda',pan:'Arraste para mover a tela.'+out,
     stair:'Clique para posicionar a escada.'+out,
     rect:'Arraste para desenhar um cômodo retangular.'+out,
     poly:draft?`Clique para o próximo ponto · digite o comprimento + Enter · Enter/duplo clique fecha · Backspace volta · Esc descarta${numBuf?` · <b>${numBuf} m</b>`:''}`:'Clique para iniciar o contorno do cômodo.'+out,

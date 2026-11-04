@@ -46,8 +46,8 @@ def main():
     try:
         url = f'http://127.0.0.1:{servidor.server_address[1]}{PAGINA}'
         dom = subprocess.run([edge, '--headless=new', '--disable-gpu', f'--user-data-dir={os.path.join(tmp, "edge-perfil")}',
-                              '--window-size=1400,1000', '--virtual-time-budget=40000', '--dump-dom', url],
-                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=240).stdout
+                              '--window-size=1400,1000', '--virtual-time-budget=60000', '--dump-dom', url],
+                             capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=360).stdout
     finally:
         servidor.shutdown()
 

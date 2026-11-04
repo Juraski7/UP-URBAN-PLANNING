@@ -375,6 +375,23 @@ const espera = setInterval(async () => {
         await carregarProjeto(projPlanta, null, 'planta.jsk'); await dorme(800);
         ok(PS().rooms.length === 7 && daPlanta().length === 6, 'reaberto: planta=' + PS().rooms.length + ' compartimentos=' + daPlanta().length);
         ok(!alterado, 'reaberto com planta sem "alterações não salvas"');
+        // planta: grupos travados (pavimento › UH › cômodo) e o edifício no quadro de áreas do Empreendimento
+        pw.eval(`(() => { const R = (x, y, n) => ({ id: nid(), name: n, pts: [{x, y}, {x: x + 4, y}, {x: x + 4, y: y + 5}, {x, y: y + 5}], floor: 'liso', h: 2.8 });
+            const a = R(40, 0, 'Sala'), b = R(44, 0, 'Sala'); S.rooms.push(a, b); createUnit([a.id], 'UH A'); createUnit([b.id], 'UH B');
+            createPav(S.units.slice(-2).map(u => u.id)); S.floors.at(-1).type = 'Tipo'; S.floors.at(-1).rep = 5; novoBloco([S.floors.at(-1).id]); sel = null; dentro = null; render(); })()`);
+        await dorme(1200);
+        const gA = pw.eval('S.rooms.find(r => r.name === "Sala" && r.pts[0].x === 40).id');
+        const nivel1 = pw.eval(`alvoDoComodo('${gA}').kind`), dentroPav = pw.eval(`(entrarNoGrupo(alvoDoComodo('${gA}')), alvoDoComodo('${gA}').kind)`);
+        const dentroUH = pw.eval(`(entrarNoGrupo(alvoDoComodo('${gA}')), alvoDoComodo('${gA}').kind)`); pw.eval('subirNivel(); subirNivel(); subirNivel()');
+        ok(nivel1 === 'pav' && dentroPav === 'unit' && dentroUH === 'room' && !pw.eval('dentro'), 'planta: clique pega o pavimento, depois a UH, depois o cômodo; Esc sai');
+        const edT = edificioPlanta && edificioPlanta.tipologias.find(t => t.pav === 5);
+        ok(edT && edT.aptos === 2 && edT.uhs === 10 && Math.abs(edT.acTipo - 8.15 * 5.15) < 0.02, 'edifício da planta: ' + JSON.stringify(edT));
+        const tpAntes = JSON.stringify(tipologias), uhsAntesPlanta = $('inp-uhs').value;
+        usarPlanta();
+        ok(tipologias.some(t => t.pav === '5' && t.aptos === '2') && $('inp-uhs').value === String(edificioPlanta.uhs) && /IGUAL À PLANTA/.test($('qa-planta').textContent),
+            'PREENCHER COM A PLANTA: tipologias e UHs (' + $('inp-uhs').value + ')');
+        tipologias = JSON.parse(tpAntes); renderTipologias(); $('inp-uhs').value = uhsAntesPlanta;
+        await carregarProjeto(projPlanta, null, 'planta.jsk'); await dorme(800);
         openTab('tab-basico'); await dorme(100);
         // 8) apagar tudo
         limparTerrenos(); renderTerrenos();

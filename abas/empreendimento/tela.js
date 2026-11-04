@@ -76,6 +76,8 @@ TELA('empreendimento', `
                             <th class="p-2 text-center">ÁREA CONSTRUÍDA (m²)</th>
                             <th class="p-2 text-center">ÁREA OCUPADA (AO) (m²)</th>
                         </tr></thead>
+                        <!-- o que a planta (aba COMPARTIMENTOS) tem de blocos, pavimentos e UHs: preenche as tipologias (quadro_areas.js) -->
+                        <tbody id="qa-planta" class="no-print"></tbody>
                         <!-- tipologias de bloco / torre: o usuário acrescenta e remove (quadro_areas.js) -->
                         <tbody id="qa-tipologias" class="divide-y divide-slate-200"></tbody>
                         <tbody>

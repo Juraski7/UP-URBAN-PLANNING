@@ -2,6 +2,8 @@
    • TIPOLOGIAS de bloco / torre (o usuário acrescenta ou remove): nº de blocos, pavimentos (com o térreo),
      apartamentos por pavimento, AC/AO do térreo e AC do tipo. Subtotal por tipologia:
      BLOCOS x [(PAVIMENTOS - 1) x AC TIPO + AC TÉRREO]; AO = BLOCOS x AO TÉRREO.
+   • DA PLANTA: o que a aba COMPARTIMENTOS desenhou (blocos, pavimentos, UHs e áreas, edificioPlanta) aparece acima das
+     tipologias com o botão PREENCHER COM A PLANTA; os campos continuam digitáveis (desenhar é opcional).
    • LAZER: linha fixa LAZER (AC/AO) + linhas livres que computam AC/AO ou que não computam
      (padrão: uma que não computa; o usuário edita e remove como as demais). As que computam vêm primeiro.
    • OUTRAS: linhas livres com AC e AO.
@@ -41,6 +43,45 @@ function renderTipologias() {
         <tr class="font-bold"><td class="p-2">BLOCOS / TORRES (SUBTOTAL)</td>
             <td class="p-2 text-center text-slate-900" data-sub-ac="${i}">0,00 m²</td><td class="p-2 text-center text-slate-900" data-sub-ao="${i}">0,00 m²</td></tr>`).join(''));
     $('inp-tipologias').value = JSON.stringify(tipologias);
+    renderPlantaNoQuadro();
+}
+
+/* ---------------------------------------------------------------- DA PLANTA (aba COMPARTIMENTOS) */
+const tipologiaDaPlanta = t => ({ torres: String(t.torres), pav: String(t.pav), aptos: String(t.aptos),
+    acTerreo: MASKS.area(t.acTerreo), aoTerreo: MASKS.area(t.aoTerreo), acTipo: t.acTipo ? MASKS.area(t.acTipo) : '' });
+const igualAPlanta = () => {
+    const ed = edificioPlantaAtual();
+    return !!ed && ed.tipologias.length === tipologias.length && parseInt($('inp-uhs').value, 10) === ed.uhs
+        && ed.tipologias.every((t, i) => TP_CAMPOS.every(c => (TP_AREAS.includes(c) ? tpNum(tipologias[i], c).toFixed(2) === (+t[c] || 0).toFixed(2)
+            : (parseInt(tipologias[i][c], 10) || 0) === t[c])));
+};
+const edificioPlantaAtual = () => typeof edificioPlanta !== 'undefined' && edificioPlanta && edificioPlanta.tipologias.length ? edificioPlanta : null;
+function renderPlantaNoQuadro() {
+    if (!$('qa-planta')) return;
+    const ed = edificioPlantaAtual();
+    const irPlanta = `<button type="button" class="qa-planta-ir" data-ir-planta><i class="fa-solid fa-pen-ruler mr-1"></i>${ed ? 'EDITAR A PLANTA' : 'DESENHAR NA ABA COMPARTIMENTOS'}</button>`;
+    if (!ed) return redesenhar('qa-planta', `<tr><td colspan="3" class="p-2"><div class="qa-planta">
+        <span><b>Digite os dados abaixo</b> ou desenhe a planta (UHs, pavimentos e blocos) na aba COMPARTIMENTOS para preencher este quadro.</span>${irPlanta}</div></td></tr>`);
+    const blocos = ed.tipologias.reduce((a, t) => a + t.torres, 0), ac = ed.tipologias.reduce((a, t) => a + t.torres * (t.acTerreo + t.acTipo * (t.pav - 1)), 0);
+    const igual = igualAPlanta();
+    redesenhar('qa-planta', `<tr><td colspan="3" class="p-2"><div class="qa-planta${igual ? ' igual' : ''}">
+        <span><i class="fa-solid fa-building mr-1"></i><b>DA PLANTA:</b> ${blocos} bloco(s) · ${ed.tipologias.map(t => `${t.pav} pav. × ${t.aptos} UH/pav.`).join(' · ')} · <b>${ed.uhs} UHs</b> · AC ${fmt(ac)} m²
+            ${ed.avisos.length ? `<br><small>${ed.avisos.map(escHtml).join(' · ')}</small>` : ''}</span>
+        <span class="flex gap-2 flex-none">${irPlanta}${igual ? '<span class="qa-planta-ok"><i class="fa-solid fa-check mr-1"></i>IGUAL À PLANTA</span>'
+            : '<button type="button" class="qa-planta-usar" data-usar-planta title="Troca as tipologias e o número de UHs pelos da planta"><i class="fa-solid fa-arrow-down mr-1"></i>PREENCHER COM A PLANTA</button>'}</span>
+        </div></td></tr>`);
+}
+function usarPlanta() {
+    const ed = edificioPlantaAtual();
+    if (!ed) return;
+    const digitado = tipologias.some(t => TP_CAMPOS.some(c => String(t[c]).trim()));
+    if (digitado && !confirm('Trocar as tipologias e o número de UHs pelos da planta? (os valores digitados no quadro serão substituídos)')) return;
+    tipologias = ed.tipologias.map(tipologiaDaPlanta);
+    renderTipologias();
+    $('inp-uhs').value = ed.uhs;
+    $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true }));      // UHs também no Imóvel (empreendimento.js)
+    schedule();
+    renderPlantaNoQuadro();
 }
 
 /* Subtotais (escreve na tabela) e somas de todas as tipologias. completas: todas com blocos, pavimentos e apartamentos */
@@ -159,6 +200,7 @@ function initQuadro() {
         tipologias[+el.dataset.tp][el.dataset.campo] = el.value;
         $('inp-tipologias').value = JSON.stringify(tipologias);
         schedule();                                    // campos com máscara não passam pelo recálculo automático
+        renderPlantaNoQuadro();
     };
     ['input', 'change'].forEach(ev => tp.addEventListener(ev, guardarTp));        // change: texto final da máscara
     tp.addEventListener('click', e => {
@@ -168,6 +210,11 @@ function initQuadro() {
         renderTipologias();
         schedule();
     });
+    $('qa-planta').addEventListener('click', e => {
+        if (e.target.closest('[data-usar-planta]')) usarPlanta();
+        if (e.target.closest('[data-ir-planta]')) openTab('tab-comodos');
+    });
+    $('inp-uhs').addEventListener('input', renderPlantaNoQuadro);
     $('qa-tp-acrescentar').addEventListener('click', () => {
         tipologias.push(tipologiaVazia());
         renderTipologias();

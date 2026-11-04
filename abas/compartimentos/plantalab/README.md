@@ -4,6 +4,8 @@
 > A ponte com a página é `js/ponte.js` (carregado antes de `main.js`): dentro do UP, a planta não usa o `localStorage`;
 > ela vai no projeto `.jsk` (campo `inp-planta`) e cada cômodo coberto vira um compartimento verificado no Código de Obras.
 > Mudanças de lá para cá (ou daqui para lá) são copiadas à mão, mantendo `ponte.js` e os dois pontos de `main.js` com `EMBUTIDO`.
+> Feito só aqui (ainda não levado ao `_WOCA`): grupos travados (`dentro`, `alvoDoComodo` em `state.js`), bloco no painel do pavimento,
+> "Pôr num bloco" no navegador e o resumo do edifício (`resumoEdificio` em `ponte.js`) para o quadro de áreas do Empreendimento.
 
 Editor de plantas no navegador. Abra `index.html` direto (duplo clique) — não precisa de servidor.
 
@@ -14,7 +16,7 @@ Editor de plantas no navegador. Abra `index.html` direto (duplo clique) — não
 | `index.html` | estrutura da página (barras, canvas SVG, painéis) |
 | `css/style.css` | estilos |
 | `js/config.js` | constantes: escala, grade, parede, pisos, tipos de porta (`OPEN_DEF`), ferramentas (`TOOLS`) |
-| `js/state.js` | estado do projeto `S`, desfazer/refazer, busca por id, UH / pavimento / bloco, numeração das UHs |
+| `js/state.js` | estado do projeto `S`, desfazer/refazer, busca por id, UH / pavimento / bloco, numeração das UHs, grupos travados (o clique pega pavimento › UH › cômodo; duplo clique entra, Esc sai) |
 | `js/geometry.js` | área, contorno deslocado (faces das paredes, com cache), encaixe da cota, ímã, escada (Blondel) |
 | `js/view.js` | zoom/coordenadas e barra de ferramentas (menu de cotas) |
 | `js/render.js` | desenho SVG: cômodos, paredes, portas/janelas, escadas, cotas, overlay de seleção |

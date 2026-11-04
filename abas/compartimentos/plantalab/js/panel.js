@@ -30,6 +30,16 @@ function renderSide(){
   if(typeof SIMPLES!=='undefined'&&SIMPLES&&!sel){ s.innerHTML=AJUDA_SIMPLES; return; }   // moldura do abrigo (ponte.js)
   if(sel&&sel.kind==='rooms'){ const rs=sel.ids.map(room).filter(Boolean), A=roomsArea(sel.ids);
     const inU=rs.filter(r=>unitOf(r.id)), us=[...new Set(inU.map(r=>unitOf(r.id)))], common=rs.filter(r=>!unitOf(r.id)).map(r=>r.id);
+    // só UHs inteiras (Shift+clique nas UHs): o próximo passo é o pavimento
+    const soUHs=us.length>0&&!common.length&&us.every(u=>u.rooms.every(id=>sel.ids.includes(id)));
+    if(soUHs){ s.innerHTML=`<h3>${us.length} UH(s) selecionada(s)</h3>
+    ${us.map(u=>`<div class="kv"><span><span style="color:${unitColor(u)}">■</span> ${esc(u.name)}${u.typo?` <span class="small">· ${esc(u.typo)}</span>`:''}</span><b>${fmt(unitArea(u))} m²</b></div>`).join('')}
+    <div class="kv" style="border-top:2px solid var(--line);margin-top:4px"><span><b>Total</b></span><b>${fmt(A)} m²</b></div>
+    <button class="btn act on" id="pMake2">🏢 Criar pavimento com ${us.length} UH(s)</button>
+    <div class="small" style="margin-top:8px">Depois, no painel do pavimento, escolha o tipo (Térreo, Tipo…), as repetições e o bloco.</div>
+    <h4>Editar</h4><button class="btn act" id="fDup">⧉ Duplicar seleção (Ctrl+D)</button>${MIR_BTNS}
+    <div class="small" style="margin-top:12px"><kbd>Shift</kbd>+clique adiciona/remove UHs. Arraste qualquer uma para mover todas.</div>`;
+      $('pMake2').onclick=()=>createPav(us.map(u=>u.id),[]); $('fDup').onclick=duplicate; bindMirror(); return; }
     s.innerHTML=`<h3>${rs.length} cômodos selecionados</h3>
     ${rs.map(r=>{const u=unitOf(r.id); return `<div class="kv"><span>${esc(r.name)}${u?` <span class="small">· ${esc(u.name)}</span>`:''}</span><b>${fmt(aUtil(r))} m²</b></div>`;}).join('')}
     <div class="kv" style="border-top:2px solid var(--line);margin-top:4px"><span><b>Total</b></span><b>${fmt(A)} m²</b></div>
@@ -107,8 +117,9 @@ function renderSide(){
     <div><label title="Altura livre piso → teto; muda a altura de todos os cômodos do pavimento">Pé-direito (m)</label><input id="pPD" type="number" min="1" step="0.05" value="${r3(pavPD(p))}"></div></div>
     <div class="kv"><span>Piso a piso${rep>1?` · ×${rep}`:''}</span><b>${fmt(pavStride(p))} m${rep>1?` · ${fmt(pavStride(p)*rep)} m`:''}</b></div>`}
     ${b?`<div class="kv"><span>Altura do bloco</span><b>${fmt(blockHeight(b).total)} m</b></div>`:''}
-    <div class="small" style="margin-top:8px">Bloco: ${b?`<a href="#" id="goBlk">${esc(b.name)}</a>${isPlat(p)?' · sobre a cobertura':` · ${lvTxt(pavLevels(p))} andar`}`:'— nenhum'}</div>
-    ${!b&&S.blocks.length?`<select id="pBlk" style="margin-top:6px"><option value="">Empilhar num bloco…</option>${S.blocks.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`:''}
+    <label title="O bloco (torre) empilha os pavimentos: dá a numeração das UHs (101, 201…), a altura e o 3D">Bloco / torre ${b?`<a href="#" id="goBlk" style="float:right">abrir ›</a>`:''}</label>
+    <select id="pBlk"><option value="">— nenhum —</option>${S.blocks.map(x=>`<option value="${x.id}" ${x===b?'selected':''}>🏙 ${esc(x.name)}</option>`).join('')}<option value="+">＋ Novo bloco com este pavimento</option></select>
+    ${b?`<div class="small">${isPlat(p)?'Sobre a cobertura':`${lvTxt(pavLevels(p))} andar`} do ${esc(b.name)}</div>`:'<div class="small">Sem bloco, as UHs ficam como x01, x02… (sem andar).</div>'}
     ${isPlat(p)?'':`<h4>Unidades (${us.length})${us.length?` <span class="small">· ${typoTxt(typoCount(us))}</span>`:''}</h4>
     ${us.map(u=>{ const nb=unitNums(u); return `<div class="kv" style="align-items:center;gap:2px"><span class="link" data-unit="${u.id}" style="flex:1;cursor:pointer"><span style="color:${unitColor(u)}">■</span> <b>${nb.txt}</b> ${esc(u.name)}${u.typo?` <span class="small">· ${esc(u.typo)}</span>`:''}</span>
       <span class="small">${fmt(unitArea(u))}</span><button class="btn" data-umv="${u.id}|-1" title="Antes">▲</button><button class="btn" data-umv="${u.id}|1" title="Depois">▼</button></div>`; }).join('')||'<div class="small">Nenhuma UH.</div>'}
@@ -125,7 +136,10 @@ function renderSide(){
     if($('pSort')) $('pSort').onclick=()=>sortUnitsByPos(p);
     s.querySelectorAll('[data-umv]').forEach(x=>x.onclick=()=>{ const [id,d]=x.dataset.umv.split('|'); moveInList(p.units,id,+d); });
     if($('goBlk')) $('goBlk').onclick=e=>{e.preventDefault();sel={kind:'block',id:b.id};render();};
-    if($('pBlk')) $('pBlk').onchange=e=>{ const x=blk(e.target.value); if(x) addToBlock(x,p.id); };
+    $('pBlk').onchange=e=>{ const v=e.target.value, x=blk(v);
+      if(v==='+'){ novoBloco([p.id]); sel={kind:'pav',id:p.id}; render(); }
+      else if(x) addToBlock(x,p.id);
+      else if(b){ snapshot(); b.floors=b.floors.filter(id=>id!==p.id); render(); } };
     $('pName').onfocus=snapshot; $('pName').oninput=e=>{p.name=e.target.value;renderNav();};
     $('pType').onchange=e=>{snapshot();p.type=e.target.value;render();};
     const num=(id,f)=>{ if($(id)) $(id).onchange=e=>{ const v=+e.target.value; if(!(v>=0)) return renderSide(); snapshot(); f(v); render(); }; };

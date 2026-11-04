@@ -2,7 +2,8 @@
 // ================= ponte com o UP! Urban Planning =================
 // Dentro da aba COMPARTIMENTOS (iframe), o projeto da planta é do UP: vai no .jsk, não no localStorage.
 // Mensagens (postMessage):
-//   PlantaLab → UP  {app:'plantalab', tipo:'pronto'} · {app:'plantalab', tipo:'mudou', projeto, comodos}
+//   PlantaLab → UP  {app:'plantalab', tipo:'pronto'} · {app:'plantalab', tipo:'mudou', projeto, comodos, edificio}
+//                   {app:'plantalab', tipo:'edificio', edificio}  (ao carregar: blocos e áreas para o quadro de áreas do Empreendimento)
 //                   {app:'plantalab', tipo:'co-campo', id, campo:'perm'|'classe', valor}  (escolha no bloco CÓDIGO DE OBRAS)
 //   UP → PlantaLab  {app:'up', tipo:'carregar', projeto} · {app:'up', tipo:'enquadrar'} · {app:'up', tipo:'selecionar', id}
 //                   {app:'up', tipo:'verificacao', porComodo, perms}  (resultado do Código de Obras de cada cômodo)
@@ -91,8 +92,37 @@ function enviarAoUP(){
   const projeto=projectData(), s=JSON.stringify(projeto);
   if(s===_enviado) return;
   _enviado=s;
-  parent.postMessage({app:'plantalab', inst:INST, tipo:'mudou', projeto, comodos:resumoComodos()}, '*');
+  parent.postMessage({app:'plantalab', inst:INST, tipo:'mudou', projeto, comodos:resumoComodos(), edificio:resumoEdificio()}, '*');
 }
+
+// ---- edifício para a aba EMPREENDIMENTO (quadro de áreas: uma tipologia por bloco; blocos iguais somam em BLOCOS / TORRES) ----
+// Área construída do pavimento pela face externa: área no eixo das paredes + meia parede no contorno externo
+// (a parede entre dois cômodos conta uma vez) + os cantos. A projeção (AO) é o maior pavimento do bloco.
+function sobreposicao(e,f){ if(Math.abs(e.ux*f.uy-e.uy*f.ux)>1e-6||Math.abs((f.a.x-e.a.x)*-e.uy+(f.a.y-e.a.y)*e.ux)>1e-4) return 0;
+  const t0=(f.a.x-e.a.x)*e.ux+(f.a.y-e.a.y)*e.uy, t1=(f.b.x-e.a.x)*e.ux+(f.b.y-e.a.y)*e.uy;
+  return Math.max(0,Math.min(e.L,Math.max(t0,t1))-Math.max(0,Math.min(t0,t1))); }
+function areaConstruida(ids){ const rs=ids.map(room).filter(Boolean); if(!rs.length) return 0;
+  let eixo=0, per=0, comum=0;
+  rs.forEach((r,i)=>{ eixo+=area(r.pts); per+=perim(r.pts);
+    rs.slice(i+1).forEach(o=>r.pts.forEach((_,a)=>o.pts.forEach((_,b)=>{ comum+=sobreposicao(edge(r,a),edge(o,b)); }))); });
+  return eixo+(per-2*comum)*WALL/2+WALL*WALL; }
+function resumoEdificio(){
+  const soltos=S.floors.filter(p=>!blockOf(p.id)&&!isPlat(p));
+  const grupos=[...S.blocks.map(b=>b.floors.map(pav).filter(p=>p&&!isPlat(p))), ...(soltos.length?[soltos]:[])].filter(ps=>ps.length);
+  const r2=v=>Math.round(v*100)/100, avisos=new Set();
+  const tps=[];
+  grupos.forEach(ps=>{ const ac=p=>areaConstruida(pavRooms(p));
+    const terreo=ps.find(p=>p.type==='Térreo')||ps[0], outros=ps.filter(p=>p!==terreo);
+    // o tipo: o pavimento "Tipo", senão o que mais se repete; um pavimento só que se repete é térreo e tipo ao mesmo tempo
+    const tipo=outros.find(p=>p.type==='Tipo')||[...outros].sort((a,b)=>(b.rep||1)-(a.rep||1))[0]||((terreo.rep||1)>1?terreo:null);
+    if(outros.some(p=>p!==tipo)) avisos.add('pavimentos que não são o térreo nem o tipo (cobertura, garagem…) entram como tipo no quadro');
+    const t={pav:ps.reduce((a,p)=>a+(p.rep||1),0), aptos:(tipo||terreo).units.length, acTerreo:r2(ac(terreo)), aoTerreo:r2(Math.max(...ps.map(ac))), acTipo:tipo?r2(ac(tipo)):0,
+      uhs:ps.reduce((a,p)=>a+p.units.length*(p.rep||1),0)};
+    const igual=tps.find(x=>['pav','aptos','acTerreo','aoTerreo','acTipo'].every(k=>x[k]===t[k]));
+    if(igual){ igual.torres++; igual.uhs+=t.uhs; } else tps.push({torres:1,...t}); });
+  const semPav=S.units.filter(u=>!pavOf(u.id)).length;
+  if(semPav) avisos.add(`${semPav} UH(s) sem pavimento não entram no quadro`);
+  return {tipologias:tps, uhs:tps.reduce((a,t)=>a+t.uhs,0), avisos:[...avisos]}; }
 // a moldura estava oculta (aba fechada no UP): ao ganhar tamanho, o desenho se reenquadra
 let _tamanho = 0;
 if(EMBUTIDO) window.addEventListener('resize', ()=>{ const t=svg.clientWidth*svg.clientHeight; if(_tamanho<100 && t>=100) fit(); _tamanho=t; });
@@ -104,6 +134,7 @@ if(EMBUTIDO) window.addEventListener('message', e=>{
     loadProject(m.projeto && Array.isArray(m.projeto.rooms) ? m.projeto : {...emptyProject(), name:'Planta'});
     undoStack=[]; redoStack=[];
     _enviado=JSON.stringify(projectData());          // o que veio do UP não volta para ele
+    parent.postMessage({app:'plantalab', inst:INST, tipo:'edificio', edificio:resumoEdificio()}, '*');
   }
   if(m.tipo==='enquadrar') fit();
   if(m.tipo==='verificacao'){ VERIF={porComodo:m.porComodo||{}, perms:m.perms||[], abrigos:m.abrigos||[]}; render(); }

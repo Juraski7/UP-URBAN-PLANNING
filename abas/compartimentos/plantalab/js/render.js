@@ -1,17 +1,19 @@
 'use strict';
 // ================= render =================
-function render(){ S.units||=[]; S.floors||=[]; S.stairs||=[]; S.dims||=[]; S.blocks||=[]; renderRooms(); renderStairs(); renderOpenings(); renderText(); renderDims(); renderOverlay(); renderSide(); renderNav(); renderTypoLegend(); renderEditor(); renderEmpty(); renderCompass(); updateStatus(); scheduleSave(); }
+function render(){ S.units||=[]; S.floors||=[]; S.stairs||=[]; S.dims||=[]; S.blocks||=[]; ajustarDentro(); renderDentro(); renderRooms(); renderStairs(); renderOpenings(); renderText(); renderDims(); renderOverlay(); renderSide(); renderNav(); renderTypoLegend(); renderEditor(); renderEmpty(); renderCompass(); updateStatus(); scheduleSave(); }
 
 const _fillCache=new Map(), _wallCache=new Map();
 function renderRooms(){
   const order=[...S.rooms].sort((a,b)=>area(b.pts)-area(a.pts)); // maiores atrás
   const T=roomTint(), op_=UHVIEW||sel&&['unit','pav','block'].includes(sel.kind)?.2:(VERIF||SIMPLES)?.16:.10, sl=tool==='select';
   // piso (+ destaque da seleção/tipologia)
-  keyedLayer($('lRooms'),_fillCache,order,r=>ptsKey(r)+'|'+r.floor+'|'+(T[r.id]||'')+op_+sl,(r,g)=>{ const d=polyD(r.pts);
+  keyedLayer($('lRooms'),_fillCache,order,r=>ptsKey(r)+'|'+r.floor+'|'+(T[r.id]||'')+op_+sl+foraDaEdicao(r.id),(r,g)=>{ const d=polyD(r.pts);
+    if(foraDaEdicao(r.id)) g.style.opacity=.3;                    // editando um grupo: o resto fica apagado
     el('path',{d,fill:(FLOORS[r.floor]||FLOORS.liso).fill,'data-kind':'room','data-id':r.id,style:sl?'cursor:move':''},g);
     if(T[r.id]) el('path',{d,fill:T[r.id],'fill-opacity':op_,style:'pointer-events:none'},g); });
   // paredes: traço grosso centrado no contorno + faixa invisível para arrastar a parede (e a do vizinho que a compartilha)
-  keyedLayer($('lWalls'),_wallCache,S.rooms,r=>ptsKey(r)+'|'+WALL+sl,(r,g)=>{
+  keyedLayer($('lWalls'),_wallCache,S.rooms,r=>ptsKey(r)+'|'+WALL+sl+foraDaEdicao(r.id),(r,g)=>{
+    if(foraDaEdicao(r.id)) g.style.opacity=.3;
     el('path',{d:polyD(r.pts),fill:'none',stroke:'var(--wall)','stroke-width':WALL*PX,'stroke-linejoin':'miter',style:'pointer-events:none'},g);
     if(sl) r.pts.forEach((p,i)=>{ const q=r.pts[(i+1)%r.pts.length], vt=Math.abs(p.x-q.x)<1e-6, hz=Math.abs(p.y-q.y)<1e-6;
       el('line',{x1:p.x*PX,y1:p.y*PX,x2:q.x*PX,y2:q.y*PX,stroke:'transparent','stroke-width':WALL*PX,'data-wall':`${r.id}|${i}`,style:`pointer-events:stroke;cursor:${vt?'ew-resize':hz?'ns-resize':'move'}`},g); }); });
@@ -203,3 +205,7 @@ function renderOverlay(){
 function label(g,x,y,txt,col='var(--sel)'){ const z=view.z; const t=el('text',{x,y,'text-anchor':'middle','font-size':12/z,'font-weight':600,fill:'#fff'},g); t.textContent=txt;
   const w=(txt.length*7+12)/z; g.insertBefore(el('rect',{x:x-w/2,y:y-13/z,width:w,height:18/z,rx:4/z,fill:col}),t); }
 const isSel=(k,id)=>sel&&sel.kind===k&&sel.id===id;
+// faixa no topo do desenho enquanto um grupo está aberto para edição
+function renderDentro(){ const b=$('dentroBar'); b.hidden=!dentro; if(!dentro) return;
+  b.innerHTML=`✏️ Editando ${esc(nomeGrupo(dentro))} · clique seleciona ${dentro.kind==='pav'?'as UHs':'os cômodos'} <button type="button" id="dentroSair">Sair <kbd>Esc</kbd></button>`;
+  $('dentroSair').onclick=()=>{ sel=null; dentro=null; render(); }; }

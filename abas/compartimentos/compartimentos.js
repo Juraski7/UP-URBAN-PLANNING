@@ -290,6 +290,7 @@ function campoDaPlanta({ id, campo, valor }) {
     schedule();
 }
 
+let edificioPlanta = null;                                          // { tipologias, uhs, avisos } (plantalab/js/ponte.js)
 const molduraPlanta = () => $('co-plantalab') && $('co-plantalab').contentWindow;
 const avisarPlanta = msg => { const w = molduraPlanta(); if (w) w.postMessage({ app: 'up', ...msg }, '*'); };
 const enviarPlanta = () => avisarPlanta({ tipo: 'carregar', projeto: lerJson($('inp-planta').value) });
@@ -301,6 +302,8 @@ window.addEventListener('message', e => {
         $('inp-planta').value = JSON.stringify(d.projeto);
         sincronizarPlanta(d.comodos || []);
     }
+    // blocos, pavimentos e UHs da planta: o quadro de áreas do Empreendimento oferece preencher com eles (quadro_areas.js)
+    if (d.edificio) { edificioPlanta = d.edificio; if (typeof renderPlantaNoQuadro === 'function') renderPlantaNoQuadro(); }
     if (d.tipo === 'co-campo') campoDaPlanta(d);
 });
 

@@ -10,10 +10,11 @@ function renderNav(){ const nav=$('nav'); if(nav.hidden) return; const q=$('navQ
   $('navT').innerHTML=
     (S.blocks.length?'<h5>Blocos / torres</h5>'+S.blocks.map(b=>{ const inner=[...b.floors].reverse().map(id=>pRow(pav(id))).join(''); if(q&&!inner&&!hit(b.name)) return '';
       return `<details open style="margin-left:0"><summary class="${isSel('block',b.id)?'on':''}" data-nb="${b.id}">${cr}🏙 <b>${esc(b.name)}</b><span class="ar">${blockStats(b).uh} UHs</span></summary>${inner}</details>`; }).join(''):'')
-    +(loneP.length?'<h5>Pavimentos sem bloco</h5>'+loneP.map(pRow).join(''):'')
-    +(loneU.length?'<h5>UHs sem pavimento</h5>'+loneU.map(uRow).join(''):'')
+    +(loneP.length?`<h5>Pavimentos sem bloco <button type="button" class="navAdd" id="navBloco" title="Cria um bloco (torre) e empilha estes pavimentos nele, do térreo para cima">🏙 Pôr num bloco</button></h5>`+loneP.map(pRow).join(''):'')
+    +(loneU.length?'<h5>UHs sem pavimento</h5><div class="small navDica"><kbd>Shift</kbd>+clique nas UHs → <b>Criar pavimento</b></div>'+loneU.map(uRow).join(''):'')
     +(loneR.length&&!q?`<h5>Cômodos sem UH (${loneR.length})</h5>`+loneR.map(r=>`<div class="nrow${isSel('room',r.id)?' on':''}" data-nr="${r.id}">${esc(r.name)}<span class="ar">${fmt(aUtil(r))} m²</span></div>`).join(''):'')
-    ||'<div class="small">Nada por aqui ainda. Crie UHs com <kbd>Shift</kbd>+clique nos cômodos.</div>';
+    ||'<div class="small">Nada por aqui ainda. Desenhe os cômodos, selecione-os com <kbd>Shift</kbd>+clique e crie a UH.</div>';
+  if($('navBloco')) $('navBloco').onclick=()=>novoBloco(loneP.map(p=>p.id));
   const go=(k,id)=>{ sel={kind:k,id}; if(tool!=='select') setTool('select'); zoomTo(selRoomIds()); render(); };
   $('navT').querySelectorAll('[data-tog]').forEach(t=>t.onclick=e=>{ e.preventDefault(); e.stopPropagation(); const d=t.closest('details'); d.open=!d.open; });
   $('navT').querySelectorAll('summary').forEach(s=>s.addEventListener('click',e=>e.preventDefault()));

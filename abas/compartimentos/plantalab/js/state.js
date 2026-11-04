@@ -113,3 +113,29 @@ function cleanGroups(){
   S.floors=S.floors.map(p=>({...p,units:p.units.filter(id=>unit(id)),common:(p.common||[]).filter(id=>room(id))}));
   S.blocks=(S.blocks||[]).map(b=>({...b,floors:b.floors.filter(id=>pav(id))}));
 }
+// ---- grupos travados: o clique num cômodo seleciona o grupo de cima (pavimento › UH › cômodo); duplo clique ou "Editar"
+// (botão direito) entra no grupo; Esc sobe um nível. dentro = grupo aberto ({kind:'pav'|'unit', id}) ou null
+let dentro=null;
+const pavDoComodo=rid=>{ const u=unitOf(rid); return u?pavOf(u.id):S.floors.find(p=>(p.common||[]).includes(rid)); };
+function alvoDoComodo(rid){ const u=unitOf(rid), p=pavDoComodo(rid);
+  const pAberto=!!dentro&&(dentro.kind==='pav'?dentro.id===p?.id:!!p&&pavOf(dentro.id)===p);
+  if(p&&!pAberto) return {kind:'pav',id:p.id};
+  if(u&&!(dentro&&dentro.kind==='unit'&&dentro.id===u.id)) return {kind:'unit',id:u.id};
+  return {kind:'room',id:rid}; }
+const travado=rid=>alvoDoComodo(rid).kind!=='room';
+const selRoomIdsDe=g=>g.kind==='pav'?pavRooms(pav(g.id)):g.kind==='unit'?unit(g.id).rooms:[g.id];
+function grupoAcima(s){ if(!s) return null;
+  if(s.kind==='room'){ const u=unitOf(s.id); if(u) return {kind:'unit',id:u.id}; const p=pavDoComodo(s.id); return p?{kind:'pav',id:p.id}:null; }
+  if(s.kind==='unit'){ const p=pavOf(s.id); return p?{kind:'pav',id:p.id}:null; }
+  return null; }
+// o grupo aberto acompanha a seleção (feita no desenho, no navegador ou no painel): é o grupo logo acima dela
+function ajustarDentro(){ if(dentro&&!(dentro.kind==='pav'?pav(dentro.id):unit(dentro.id))) dentro=null;
+  if(!sel||sel.kind==='rooms') return;
+  dentro=['room','unit'].includes(sel.kind)?grupoAcima(sel):null; }
+const comodosDentro=()=>!dentro?null:dentro.kind==='pav'?pavRooms(pav(dentro.id)):unit(dentro.id).rooms;
+const foraDaEdicao=rid=>{ const ids=comodosDentro(); return !!ids&&!ids.includes(rid); };
+const nomeGrupo=g=>g.kind==='pav'?`o pavimento “${pav(g.id).name}”`:(u=>{ const nb=unitNums(u); return `a UH “${nb?nb.txt+' · ':''}${u.name}”`; })(unit(g.id));
+function entrarNoGrupo(g){ if(!g) return; dentro=g; sel=null; render(); }
+// Esc: da seleção para o grupo de cima; sem seleção, sai do grupo aberto
+function subirNivel(){ if(sel){ const g=grupoAcima(sel); sel=g; if(!g) dentro=null; }
+  else if(dentro){ sel={...dentro}; } render(); }

@@ -57,7 +57,13 @@ function duplicate(){ if(!sel) return; const k=sel.kind;
 function sortUnitsByPos(p){ snapshot(); const c=id=>{ const u=unit(id), bb=bbox(u.rooms.map(room).filter(Boolean).flatMap(r=>r.pts)); return {x:(bb.x0+bb.x1)/2,y:(bb.y0+bb.y1)/2}; };
   p.units.sort((a,b)=>{ const A=c(a),B=c(b); return Math.abs(A.y-B.y)>2?A.y-B.y:A.x-B.x; }); render(); }
 function moveInList(arr,id,d){ const i=arr.indexOf(id), j=i+d; if(i<0||j<0||j>=arr.length) return; snapshot(); [arr[i],arr[j]]=[arr[j],arr[i]]; render(); }
-function createBlock(){ snapshot(); const b={id:nid(),name:'Bloco '+String.fromCharCode(65+S.blocks.length),start:1,floors:[]}; S.blocks.push(b); sel={kind:'block',id:b.id}; render(); }
+// novo bloco com os pavimentos informados (saem de outro bloco), empilhados de baixo para cima pelo tipo (subsolo … platibanda)
+const ORDEM_PAV=['Subsolo','Garagem','Térreo','Mezanino','Tipo','Lazer','Cobertura','Ático','Platibanda'];
+function novoBloco(pids=[]){ snapshot(); const b={id:nid(),name:'Bloco '+String.fromCharCode(65+S.blocks.length),start:1,floors:[]};
+  const ord=id=>{ const i=ORDEM_PAV.indexOf(pav(id).type); return i<0?4:i; };
+  S.blocks.forEach(x=>x.floors=x.floors.filter(id=>!pids.includes(id)));
+  b.floors=[...pids].sort((x,y)=>ord(x)-ord(y)); S.blocks.push(b); sel={kind:'block',id:b.id}; render(); return b; }
+const createBlock=()=>novoBloco();
 function addToBlock(b,pid){ snapshot(); S.blocks.forEach(x=>x.floors=x.floors.filter(id=>id!==pid)); b.floors.push(pid); render(); }
 // enquadra a tela nos cômodos informados
 function zoomTo(ids){ const pts=ids.map(room).filter(Boolean).flatMap(r=>r.pts); if(!pts.length) return; const bb=bbox(pts), b=svg.getBoundingClientRect();

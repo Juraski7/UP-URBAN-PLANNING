@@ -50,8 +50,9 @@
       <p>Clique seleciona · <kbd>Shift</kbd>+clique soma · arrastar no vazio faz <b>janela</b> (→ inteiros dentro, ← que tocam; <kbd>Ctrl</kbd>+arrastar começa sobre cômodos).</p>
       <p><kbd>Ctrl+D</kbd> duplica · <kbd>X</kbd> espelha ↔ · <kbd>Shift+X</kbd> espelha ↕ · setas movem · <kbd>Del</kbd> apaga · <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</p></section>
     <section><h4>6 · Edifício: UH → pavimento → bloco</h4>
+      <p><b>Grupos travados</b>: depois de criados, a UH e o pavimento andam inteiros — o clique seleciona o <b>pavimento</b>; <b>duplo clique</b> (ou botão direito → <b>Editar</b>) entra e o clique passa a pegar as <b>UHs</b>; outro duplo clique entra na UH e pega os <b>cômodos</b>. <kbd>Esc</kbd> sobe um nível; duplo clique no vazio sai.</p>
       <p><b>UH</b>: selecione os cômodos do apartamento e clique <b>Criar UH</b>. Em <b>🏢 Organizar</b> (<kbd>O</kbd>) dê a <b>tipologia</b> (Canto, Meio…) e o <b>pavimento</b> de cada UH — marque várias para fazer em lote.</p>
-      <p><b>Pavimento</b>: tipo (Térreo, Tipo…) e repetições. <b>Bloco</b>: empilha pavimentos; a numeração sai sozinha (andar × 100 + posição: 101, 102… 201…).</p>
+      <p><b>Pavimento</b>: <kbd>Shift</kbd>+clique nas UHs → <b>Criar pavimento</b>; tipo (Térreo, Tipo…) e repetições. <b>Bloco</b>: no painel do pavimento, campo <b>Bloco / torre</b> → <b>＋ Novo bloco</b> (ou 🗂 Projeto → <b>🏙 Pôr num bloco</b>); empilha pavimentos e a numeração sai sozinha (andar × 100 + posição: 101, 102… 201…).</p>
       <p><b>Alturas</b>: cada pavimento tem <b>laje</b> (padrão 12 cm) e <b>pé-direito</b>; piso a piso = laje + pé-direito. Use <b>＋ Platibanda</b> no bloco para a mureta da cobertura (padrão 1,10 m). O bloco mostra a <b>altura até a cobertura</b> e a <b>altura total</b>.</p>
       <p>🗂 <b>Projeto</b> (<kbd>N</kbd>) mostra a árvore e busca por número. 🎨 <b>Tipologias</b> (<kbd>T</kbd>) pinta as UHs no desenho. 🧊 <b>3D</b> (<kbd>3</kbd>) mostra o bloco.</p></section>
     <section><h4>7 · Local, sol, sombra e mapa</h4>
@@ -99,6 +100,7 @@
     </svg>
     <div id="zoom"><button id="zIn" title="Aproximar">+</button><button id="zOut" title="Afastar">−</button><button id="zFit" title="Enquadrar" style="font-size:13px">⤢</button></div>
     <div id="status"></div>
+    <div id="dentroBar" hidden></div>
     <div id="typoLeg" hidden></div>
     <div id="north" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16L6 6 0 2-6 6z" fill="#c0392b"/><text y="-4" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" transform="translate(0 4)">N</text></svg></div>
     <div id="empty" hidden>
