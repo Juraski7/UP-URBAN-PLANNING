@@ -61,6 +61,7 @@ function aguardarTiles(timeout = 6000) {
 let previaImpressao = false;
 function alternarPreviaImpressao() {
     previaImpressao = !previaImpressao;
+    if (typeof ampliarSig === 'function') ampliarSig(false);         // a prévia é no lugar do mapa na página
     document.body.classList.toggle('print-prep', previaImpressao);
     preencherImpressao();
     if (map) map.invalidateSize({ animate: false });
@@ -128,6 +129,7 @@ MODULO('imovel', {
     tituloImpressao: () => `Viabilidade - ${val('inp-projeto')} - ${($('inp-inscricao').value || '').trim()}`,
     async prepararImpressao() {
         if (map && $('map-container').offsetParent !== null) {      // só se a aba Imóvel estiver aberta
+            if (typeof ampliarSig === 'function') ampliarSig(false);
             document.body.classList.add('print-prep');
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             ajustarMapaImpressao();

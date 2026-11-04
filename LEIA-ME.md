@@ -39,6 +39,8 @@ ladrilhos em `camadas/<cidade>/ladrilhos/` (~500 MB): o mapa só baixa os da ár
 FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reaproveitados, `--tudo` refaz todos).
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
 (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e transparência), Identificar e ferramentas à direita.
+No Imóvel, em tela larga, o mapa fica à direita das tabelas CARACTERÍSTICAS BÁSICAS (painéis por cima do mapa); o botão ampliar do trilho
+(ou Esc) leva o mapa para a janela inteira e o devolve. Na impressão e na prévia, continua embaixo das tabelas.
 O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,
 `SECAO_CAMPO`, `FORMATO_CAMPO`); mudou um nome, rode o gerador de novo (rápido: os ladrilhos são reaproveitados).
 Nos lotes e imóveis, a ficha tem Analisar / Juntar (ou Tirar, se já está em análise): o lote vira um terreno "Cadastro" da tabela TERRENOS.

@@ -27,6 +27,7 @@ window.addEventListener('sistema-pronto', () => { if (map) montarSig(); });
 /* #sig vai para a aba aberta; no Visualizador, do tamanho da janela */
 function levarSigPara(idLugar) {
     const sig = $('sig'), lugar = $(idLugar);
+    ampliarSig(false);
     if (sig.parentNode !== lugar) lugar.appendChild(sig);
     document.body.classList.toggle('sig-tela-cheia', idLugar === 'tab-visualizador');
     $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false');
@@ -79,6 +80,18 @@ $('sig-fechar-ident').onclick = () => { painelSig('ident', false); destacarFeica
 $('sig-b-arquivo').onclick = () => $('map-file-upload').click();
 $('sig-zoom-mais').onclick = () => map.zoomIn();
 $('sig-zoom-menos').onclick = () => map.zoomOut();
+// Imóvel: o mapa sai do lado das tabelas, ocupa a janela e volta para o mesmo lugar (botão ou Esc)
+function ampliarSig(ampliar) {
+    if (document.body.classList.contains('sig-ampliado') === ampliar) return;
+    document.body.classList.toggle('sig-ampliado', ampliar);
+    const b = $('sig-b-ampliar');
+    b.setAttribute('aria-pressed', ampliar);
+    b.title = ampliar ? 'Voltar o mapa para o lado das tabelas (Esc)' : 'Ampliar o mapa (Esc volta)';
+    b.querySelector('i').className = 'fa-solid ' + (ampliar ? 'fa-compress' : 'fa-expand');
+    if (map) setTimeout(() => map.invalidateSize(), 50);
+}
+$('sig-b-ampliar').onclick = () => ampliarSig(!document.body.classList.contains('sig-ampliado'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') ampliarSig(false); });
 $('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
 // tabela TERRENOS: gaveta embaixo do mapa (o título abre e fecha; os botões dele continuam funcionando)
 $('terrenos-bloco').addEventListener('click', e => {

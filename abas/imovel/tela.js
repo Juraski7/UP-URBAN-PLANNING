@@ -13,6 +13,9 @@ TELA('imovel', `
 
         <div class="p-4 sm:p-6 mt-4 space-y-3">
             <div class="print-page-1 space-y-3">
+            <!-- tela larga: tabelas à esquerda e mapa à direita (o mapa amplia para a janela e volta); na impressão, um embaixo do outro -->
+            <div class="imovel-split">
+            <div class="imovel-dados space-y-3">
 
                 <div class="overflow-x-auto">
                     <table class="table-fixed-std">
@@ -62,6 +65,7 @@ TELA('imovel', `
                         </tbody>
                     </table>
                 </div>
+            </div>
 
                 <!-- MAPA: a interface de SIG (#sig, abas/visualizador) vem para cá com este bloco dentro; no Visualizador, vai para lá (levarSigPara) -->
                 <div id="lugar-mapa-imovel">
@@ -114,6 +118,7 @@ TELA('imovel', `
                     </div>
                 </div>
                 </div>
+            </div>
             </div>
 
             <div class="print-page-2 space-y-3">
