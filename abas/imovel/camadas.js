@@ -678,7 +678,8 @@ async function analisarInsercao(terreno) {
     if (!window.turf) { insercao = { estado: 'erro' }; return renderInsercao(); }
     insercao = { estado: 'carregando' };
     renderInsercao();
-    const [x0, y0, x1, y1] = turf.bbox(terreno), ret = [x0 - FOLGA_GRAUS, y0 - FOLGA_GRAUS, x1 + FOLGA_GRAUS, y1 + FOLGA_GRAUS];
+    const [x0, y0, x1, y1] = turf.bbox(terreno), janela = janelaMiniMapa(terreno);
+    const ret = [Math.min(x0 - FOLGA_GRAUS, janela[0]), Math.min(y0 - FOLGA_GRAUS, janela[1]), Math.max(x1 + FOLGA_GRAUS, janela[2]), Math.max(y1 + FOLGA_GRAUS, janela[3])];
     let dados;
     try { dados = await Promise.all(camadasDoQuadro().map(c => feicoesDaCamada(c, ret))); }
     catch (e) {
@@ -686,9 +687,9 @@ async function analisarInsercao(terreno) {
         return;
     }
     if (versao !== versaoInsercao) return;                     // o terreno mudou enquanto as camadas carregavam
-    const camadas = {};
-    camadasDoQuadro().forEach((c, i) => { camadas[c.chave] = insercaoNaCamada(terreno, c, dados[i]); });
-    insercao = { estado: 'pronto', ponto: terreno.geometry.type === 'MultiPoint', camadas };
+    const camadas = {}, feicoes = {};
+    camadasDoQuadro().forEach((c, i) => { camadas[c.chave] = insercaoNaCamada(terreno, c, dados[i]); feicoes[c.chave] = dados[i]; });
+    insercao = { estado: 'pronto', ponto: terreno.geometry.type === 'MultiPoint', camadas, feicoes, terreno, janela };
     renderInsercao();
 }
 
@@ -750,19 +751,54 @@ const MSG_INSERCAO = {
     pronto: `Pela localização do lote em análise no mapa sobre as camadas do PDDUA / LOUOS (LC 341/2018) e das APAs. Vias e eixos: até ${DISTANCIA_LINHA} m do terreno `
         + '(distância ao eixo da via). Avaliação preliminar: confirmar com a Prefeitura.'
 };
+/* Janela dos mini-mapas: quadrado (em metros) centrado no terreno, que ocupa ~1/3 do lado; [oeste, sul, leste, norte] */
+function janelaMiniMapa(terreno) {
+    const [x0, y0, x1, y1] = turf.bbox(terreno), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, k = Math.cos(cy * Math.PI / 180);
+    const meio = 1.5 * Math.max((x1 - x0) * k, y1 - y0, FOLGA_GRAUS);
+    return [cx - meio / k, cy - meio, cx + meio / k, cy + meio];
+}
+
+/* Mini-mapa (SVG 100 x 100) de uma linha do quadro: feições das camadas recortadas na janela (as que pegam o lote
+   mais fortes) e o terreno em vermelho por cima */
+function miniMapa(l, achados) {
+    const [x0, y0, x1, y1] = insercao.janela, kx = 100 / (x1 - x0), ky = 100 / (y1 - y0);
+    const xy = ([x, y]) => ((x - x0) * kx).toFixed(1) + ' ' + ((y1 - y) * ky).toFixed(1);
+    const caminho = g => g.type === 'Point' ? null
+        : (g.type === 'Polygon' ? g.coordinates : [g.coordinates]).map(a => 'M' + a.map(xy).join('L') + (g.type === 'Polygon' ? 'Z' : '')).join('');
+    const desenhar = (f, cor, forte, linha) => turf.flatten(f).features.map(({ geometry: g }) => {
+        if (g.type === 'Point') { const [x, y] = xy(g.coordinates).split(' '); return `<circle cx="${x}" cy="${y}" r="3" fill="${cor}" stroke="#334155" stroke-width=".6"/>`; }
+        return linha ? `<path d="${caminho(g)}" fill="none" stroke="${cor}" stroke-width="${forte ? 3 : 1.5}" stroke-opacity="${forte ? 1 : .5}"/>`
+            : `<path d="${caminho(g)}" fill="${cor}" fill-opacity="${forte ? .55 : .2}" stroke="${cor}" stroke-width=".8" fill-rule="evenodd"/>`;
+    }).join('');
+    const sim = new Set(achados.map(a => a.r));
+    const corpo = l.camadas.flatMap(c => (insercao.feicoes[c.chave] || []).map(f => {
+        const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
+        if (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0) return '';
+        try {
+            const recorte = f.geometry.type.endsWith('Point') ? f : turf.bboxClip(f, insercao.janela);
+            return desenhar(recorte, corDaRegra(c.regras[f.properties.s || 0]), sim.has(f.properties.r), c.tipo === 'linha');
+        } catch (e) { return ''; }
+    })).join('');
+    return `<svg viewBox="0 0 100 100" role="img" aria-label="${escHtml(l.rotulo)}"><rect width="100" height="100" fill="#F8FAFC"/>${corpo}`
+        + desenhar(insercao.terreno, '#DC2626', true, true) + '</svg>';
+}
+
 function renderInsercao() {
     if (!$('tb-insercao')) return;
-    const pronto = insercao.estado === 'pronto';
-    html('tb-insercao', linhasDoQuadro().map(l => {
-        const achados = pronto ? l.camadas.flatMap(c => insercao.camadas[c.chave]) : [];
-        const valor = insercao.estado === 'carregando' ? '...'
-            : !pronto || (insercao.ponto && l.camadas.every(c => c.tipo === 'ponto')) ? '-'      // ponto x ponto: não se aplica
-            : !achados.length ? 'NÃO'
-            : achados.map(a => `<b>${escHtml(a.r)}</b>`
-                + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>`
-                   : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)})</span>` : '')).join('<br>');
-        return `<tr${achados.length ? ' class="ins-sim"' : ''}><td class="p-2 zu-item font-semibold">${escHtml(l.rotulo.toUpperCase())}</td>`
-            + `<td class="p-2 text-center">${valor}</td></tr>`;
-    }).join(''));
+    if (insercao.estado !== 'pronto') { html('tb-insercao', insercao.estado === 'carregando' ? '<tr><td colspan="2" class="p-2 text-center">...</td></tr>' : ''); }
+    else {
+        // ponto x ponto: não se aplica (fica fora das duas listas)
+        const linhas = linhasDoQuadro().filter(l => !(insercao.ponto && l.camadas.every(c => c.tipo === 'ponto')))
+            .map(l => ({ l, achados: l.camadas.flatMap(c => insercao.camadas[c.chave]) }));
+        const sim = linhas.filter(x => x.achados.length), nao = linhas.filter(x => !x.achados.length);
+        const legenda = (a, i, todos) => (todos.length > 1 ? escHtml(a.r) + ': ' : '')
+            + (a.dist != null ? fmtDistancia(a.dist) : a.parte > 0 ? fmtParte(a.parte) : '');
+        html('tb-insercao', (sim.length
+            ? `<tr><td colspan="2" class="p-2"><div class="ins-minis">${sim.map(({ l, achados }) => `<div class="ins-mini">${miniMapa(l, achados)}`
+                + (valor => `<b>${valor}</b>` + (valor === escHtml(l.rotulo.toUpperCase()) ? '' : `<span>${escHtml(l.rotulo.toUpperCase())}</span>`))(achados.map(a => escHtml(a.r)).join(' · '))
+                + `<span class="ins-parte">${achados.map(legenda).join('<br>')}</span></div>`).join('')}</div></td></tr>`
+            : '<tr><td colspan="2" class="p-2 text-center font-bold">NENHUMA CAMADA INCIDE NO LOTE</td></tr>')
+            + (nao.length ? `<tr class="ins-nao"><td colspan="2" class="p-2"><b>NÃO INCIDE (${nao.length}):</b> ${nao.map(x => escHtml(x.l.rotulo)).join(' · ')}</td></tr>` : ''));
+    }
     txt('txt-insercao-msg', MSG_INSERCAO[insercao.estado]);
 }

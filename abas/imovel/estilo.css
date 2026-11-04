@@ -211,10 +211,14 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-acoes button[data-acao=juntar] { flex: 1; border-color: #2E7D32; }
 .ficha-acoes button:hover { filter: brightness(1.08); background-color: #F0FDF4; }
 .ficha-acoes button.principal:hover { background: #256B29; }
-/* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
-.ins-sim td { background: #FFFBEB; }
-.ins-sim td:first-child { color: #92400E; }
+/* quadro INSERÇÃO DO IMÓVEL: um mini-mapa por camada que pega o lote; as outras numa linha de texto */
+.ins-minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.ins-mini { display: flex; flex-direction: column; gap: 2px; break-inside: avoid; font-size: 10px; line-height: 1.3; color: #475569; }
+.ins-mini svg { width: 100%; aspect-ratio: 1; border: 1px solid #CBD5E1; border-radius: 4px; margin-bottom: 3px; }
+.ins-mini b { font-size: 12px; color: #0F172A; }
 .ins-parte { font-weight: 500; color: #475569; }
+.ins-nao td { font-size: 11px; color: #64748B; line-height: 1.5; }
+.ins-nao b { color: #334155; }
 
 /* ZONEAMENTO em tabelas horizontais (títulos em colunas, valores embaixo); a INSERÇÃO DO IMÓVEL continua linha a linha */
 .zu-tabela th.zu-cab { background: #F1F5F9; color: #1B2E24; font-size: 10px; font-weight: 700; text-align: center; vertical-align: middle; line-height: 1.2; }
