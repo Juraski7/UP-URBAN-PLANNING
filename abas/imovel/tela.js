@@ -185,7 +185,7 @@ TELA('imovel', `
                 </div>
 
 
-                <!-- INSERÇÃO DO IMÓVEL: lote em análise x camadas do PDDUA + LOUOS; mini-mapa por camada que pega o lote (camadas.js) -->
+                <!-- INSERÇÃO DO IMÓVEL: lote em análise x camadas do PDDUA + LOUOS (camadas.js) -->
                 <div class="overflow-x-auto insercao-bloco">
                     <table class="table-fixed-std">
                         <colgroup><col class="w-[50%]"><col class="w-[50%]"></colgroup>

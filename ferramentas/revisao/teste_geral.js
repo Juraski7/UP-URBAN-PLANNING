@@ -44,10 +44,9 @@ const espera = setInterval(async () => {
         marcadas.clear(); gruposDesligados.clear(); aplicarVisibilidade(true);
         // camadas da cidade (camadas.js): árvore do QGIS, camada inteira e em ladrilhos; quadro INSERÇÃO DO IMÓVEL pelo lote em análise
         for (let i = 0; i < 40 && insercao.estado !== 'pronto'; i++) await dorme(150);
-        const minis = document.querySelectorAll('#tb-insercao .ins-mini svg'), naoIns = ($('tb-insercao').textContent.match(/NÃO INCIDE \((\d+)\)/) || [])[1];
-        ok(insercao.estado === 'pronto' && minis.length > 0 && [...minis].every(s => s.querySelector('path[stroke="#DC2626"], circle')) && minis.length + +(naoIns || 0) === linhasDoQuadro().length
-            && linhasDoQuadro().length < camadasDoQuadro().length && !/MACROZONEAMENTO/i.test($('tb-insercao').textContent),
-            'inserção do imóvel: ' + minis.length + ' mini-mapas com o lote, ' + naoIns + ' não incidem (' + insercao.estado + ')');
+        const linhasIns = [...document.querySelectorAll('#tb-insercao tr')];
+        ok(insercao.estado === 'pronto' && linhasIns.length === linhasDoQuadro().length && linhasDoQuadro().length < camadasDoQuadro().length && !/MACROZONEAMENTO/i.test($('tb-insercao').textContent) && document.querySelectorAll('#tb-insercao tr.ins-sim').length > 0,
+            'inserção do imóvel: ' + linhasIns.length + ' camadas, ' + document.querySelectorAll('#tb-insercao tr.ins-sim').length + ' com o lote (' + insercao.estado + ')');
         const grupos = CAMADAS_ARVORE.filter(g => g.grupo).map(g => g.grupo);
         ok(['LIMITES', 'LOUOS + PLANO DIRETOR', 'MOBILIDADE', 'EQUIPAMENTOS', 'SANEAMENTO'].every(g => grupos.includes(g)) && [...document.querySelectorAll('#camadas-painel input[data-camada]')].flatMap(i => i.dataset.camada.split(',')).length === listaCamadas().length,
             'árvore de camadas do QGIS: ' + grupos.join(', ') + ' (' + listaCamadas().length + ' camadas)');
