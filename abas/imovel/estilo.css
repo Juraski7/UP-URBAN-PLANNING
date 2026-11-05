@@ -162,6 +162,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .camadas-titulo { grid-template-columns: 16px 1fr; font-weight: 800; color: #1B2E24; }
 .camadas-base { font-weight: 400; color: inherit; }
 .camadas-nome { line-height: 16px; }
+.camadas-qtd-grupo { font-weight: 700; color: #EA580C; white-space: nowrap; }
 .camadas-filhos { display: none; padding-left: 14px; }
 .aberto > .camadas-filhos, .filtrando .camadas-grupo > .camadas-filhos, .camadas-item.por-classe > .camadas-filhos { display: block; }
 .aberto > .camadas-linha > .camadas-seta, .filtrando .camadas-grupo > .camadas-linha > .camadas-seta { transform: rotate(90deg); }

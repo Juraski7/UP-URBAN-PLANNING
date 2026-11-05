@@ -77,6 +77,9 @@ const espera = setInterval(async () => {
         const foraDoMapa = !map.hasLayer(camadasMapa.LIM_BAIRROS.grupo) && marcadas.has('LIM_BAIRROS') && !marcadas.has('LIM_DISTRITOS');
         ligarGrupo('LIMITES', true);
         ok(foraDoMapa && map.hasLayer(camadasMapa.LIM_BAIRROS.grupo) && !map.hasLayer(camadasMapa.LIM_DISTRITOS.grupo), 'grupo LIMITES desliga e religa só as marcadas');
+        // quantidade de camadas marcadas na frente do nome do grupo
+        const gLim = document.querySelector('#camadas-arvore .camadas-grupo[data-nome="LIMITES"]'), nLim = gLim.querySelectorAll('.camadas-item.marcada').length;
+        ok(nLim > 0 && gLim.querySelector('.camadas-qtd-grupo').textContent === ` (${nLim})`, 'contagem no grupo: LIMITES' + gLim.querySelector('.camadas-qtd-grupo').textContent);
         // filtro (sem acento, pelo nome, grupo ou classe), mapa base no painel e conjunto TDC (polígonos + pontos numa linha)
         const visiveis = () => [...document.querySelectorAll('#camadas-arvore .camadas-item:not([hidden])')].length;
         $('camadas-filtro').value = 'saude'; filtrarCamadas(); const nSaude = visiveis();

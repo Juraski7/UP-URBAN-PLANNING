@@ -528,7 +528,7 @@ const textoBusca = s => semAcento(s).toLowerCase();                  // semAcent
 function htmlArvore(itens, acima = '') {
     return itens.map(it => {
         if (it.grupo) return `<div class="camadas-grupo" data-nome="${escHtml(it.grupo)}"><div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
-            + `<label class="camadas-rotulo camadas-titulo"><input type="checkbox" data-grupo="${escHtml(it.grupo)}"><span class="camadas-nome">${escHtml(it.grupo)}</span></label></div>`
+            + `<label class="camadas-rotulo camadas-titulo"><input type="checkbox" data-grupo="${escHtml(it.grupo)}"><span class="camadas-nome">${escHtml(it.grupo)}<span class="camadas-qtd-grupo"></span></span></label></div>`
             + `<div class="camadas-filhos">${htmlArvore(it.itens, acima + ' ' + it.grupo)}</div></div>`;
         if (it.conjunto) return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.conjunto + ' ' + it.itens.map(c => c.rotulo).join(' ')))}" data-classes="">`
             + `<div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
@@ -590,6 +590,11 @@ function atualizarPainelCamadas() {
         const linha = item.querySelector('.camadas-opac'), faixa = linha.querySelector('input');
         linha.hidden = !marcada;
         if (document.activeElement !== faixa) { faixa.value = Math.round(camadasMapa[chaves[0]].op * 100); faixa.nextElementSibling.textContent = faixa.value + '%'; }
+    });
+    // quantas camadas estão marcadas em cada grupo (com os subgrupos), para achar e desligar
+    painel.querySelectorAll('#camadas-arvore .camadas-grupo').forEach(g => {
+        const m = g.querySelectorAll('.camadas-item.marcada').length;
+        g.querySelector('.camadas-qtd-grupo').textContent = m ? ` (${m})` : '';
     });
     const n = camadasLigadas().length;
     txt('camadas-qtd', n ? `(${n})` : '');
