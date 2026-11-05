@@ -207,7 +207,6 @@ body.simples #side p.small{margin:6px 0}
 #passos .passo.on i{background:#1B2E24;color:#fff}
 #passos .passo.feito{color:#166534}
 #passos .passo.feito i{background:var(--accent);color:#fff}
-#passos .passo em{font-style:normal;font-size:9px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:4px;padding:1px 4px}
 #passos .sp{flex:1}
 #passos .btn.act{width:auto;margin:0}
 body.passos #main{top:142px}
@@ -259,8 +258,28 @@ body.passo-1 #nav,body.passo-3 #nav{display:none}
 .ptBotoes{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .ptBotoes .btn{width:auto;margin:0}
 hr.ptSep{border:0;border-top:2px solid var(--accent);margin:12px 0}
-#passoAviso{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:min(680px,90%);background:#fffbeb;border:1px solid #fcd34d;color:#78350f;border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.4;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.08)}
-#passoAviso b:first-child{background:#fef3c7;border-radius:4px;padding:1px 5px;margin-right:4px;font-size:11px}
+/* passo 2: corte do bloco e painel do pavimento */
+.ctPilha{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.ctPav{display:flex;flex-direction:column;justify-content:center;gap:1px;text-align:left;border:1px solid #94a3b8;border-radius:4px;background:#f1f5f9;padding:4px 7px;cursor:pointer;font:inherit}
+.ctPav:hover{border-color:var(--accent)}
+.ctPav.on{background:#eefaf5;border-color:var(--accent);box-shadow:0 0 0 2px #c8eadc}
+.ctPav.des{border-style:dashed}
+.ctPav b{font-size:12.5px} .ctPav b span{color:#0f766e;font-weight:800}
+.ctPav small{font-size:10.5px;color:var(--muted)}
+.ctPlat{height:9px;border:1px solid #94a3b8;border-bottom:0;border-radius:3px 3px 0 0;font-size:0}
+.ctChao{height:5px;margin:2px -6px 0;background:repeating-linear-gradient(135deg,#94a3b8 0 2px,transparent 2px 6px);border-top:2px solid #64748b}
+.edComp{display:flex;flex-direction:column;gap:4px}
+.edLinha{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:7px;padding:4px 6px;font-size:12px}
+.edLinha.on{border-color:#9fd8c4;background:#f3fbf7}
+.edLinha small{color:var(--muted)}
+.edNum{display:flex;align-items:center;gap:6px}
+.edNum b{min-width:18px;text-align:center;font-variant-numeric:tabular-nums}
+.edNum button{width:24px;height:24px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-weight:700}
+.edNum button:disabled{opacity:.4;cursor:default}
+.edChk{display:flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:12px}
+.edChk input{width:auto}
+em.aval{font-style:normal;font-size:9px;font-weight:800;color:#b45309;background:#fef3c7;border-radius:4px;padding:0 4px}
+body.passo-2 #nav{display:none}
 .cfItem{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border:1px solid var(--line);border-radius:8px;padding:7px 8px;margin:5px 0;font-size:12px}
 .cfItem div{display:flex;flex-direction:column;gap:2px}
 .cfItem span{color:#475569;font-size:11.5px}

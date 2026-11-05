@@ -32,7 +32,7 @@ Editor de plantas no navegador. Abra `index.html` direto (duplo clique) — não
 | `js/site.js` | local (lat/lon, norte, fuso), posição do sol (NOAA), sombras, mancha de sombra (horas de sombra no chão), mapa de satélite (Google/Esri) |
 | `lib/three.min.js` | three.js r128 (MIT) local — 3D abre offline; CDN é usado só se faltar |
 | `lib/leaflet.js` `.css` | Leaflet 1.9.4 (BSD) local, carregado só ao abrir o mapa |
-| `js/passos.js` | passo a passo do UP (1 Apartamentos · 2 Edifício · 3 Conferir): tipologias de UH, tabela de cômodos, arranjo esquemático (`arrumar`), modelos de UH; envolve `render`, `renderSide`, `buildTools`, `fit`, `ajustarDentro` e `aoCriarComodo` |
+| `js/passos.js` | passo a passo do UP (1 Apartamentos · 2 Edifício · 3 Conferir): tipologias de UH, tabela de cômodos, arranjo esquemático (`arrumar`), modelos de UH; passo Edifício: corte do bloco e pavimento por números (`p.gen`, cópias `u.de` da tipologia, corredor e núcleo gerados com `r.auto`, refeitos quando a tipologia muda); envolve `render`, `renderSide`, `buildTools`, `fit`, `ajustarDentro` e `aoCriarComodo` |
 | `js/main.js` | menu Arquivo (novo/abrir/salvar/SVG), salvamento automático, ajuda, tela inicial, exemplo |
 
 O projeto é salvo sozinho no `localStorage` do navegador (chave `plantalab.projeto`) e reaberto ao voltar.

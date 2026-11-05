@@ -80,8 +80,9 @@ const AJUDA_SIMPLES = `<h3>Abrigo de resíduos</h3>
   <p class="small">Clique num compartimento, porta ou janela para editar. <kbd>Del</kbd> apaga; <kbd>Ctrl+Z</kbd> desfaz.</p>`;
 let VERIF = null;                  // { porComodo: { idDoCômodo: { s, perm, classe, classes, itens } }, perms: [[chave, título]] }
 
-function resumoComodos(){
-  return S.rooms.filter(r=>r.floor!=='externo').map(r=>{
+// fora do Código de Obras: os cômodos das cópias de tipologia (passo Edifício: confere-se a tipologia) e o corredor e o núcleo gerados
+function resumoComodos(){ const copiados=new Set(S.units.filter(u=>u.de&&unit(u.de)).flatMap(u=>u.rooms));
+  return S.rooms.filter(r=>r.floor!=='externo'&&!r.auto&&!copiados.has(r.id)).map(r=>{
     const b=bbox(offsetPoly(r,WALL/2)), w=b.x1-b.x0, h=b.y1-b.y0, ops=S.openings.filter(o=>o.room===r.id);
     return { id:r.id, nome:r.name, abrigo:SIMPLES?tipoAbrigoDe(r):undefined, larg:r3(Math.min(w,h)), comp:r3(Math.max(w,h)), w:r3(w), h:r3(h), area:aUtil(r), pe:r.h||2.8, retangulo:isRect(r),
       aberturas: [...ops.filter(o=>o.type==='window'), ...ops.filter(o=>isDoor(o)&&(o.ilum||o.vent))]       // janelas e portas que iluminam/ventilam
@@ -121,7 +122,7 @@ function resumoEdificio(){
       uhs:ps.reduce((a,p)=>a+p.units.length*(p.rep||1),0)};
     const igual=tps.find(x=>['pav','aptos','acTerreo','aoTerreo','acTipo'].every(k=>x[k]===t[k]));
     if(igual){ igual.torres++; igual.uhs+=t.uhs; } else tps.push({torres:1,...t}); });
-  const semPav=S.units.filter(u=>!pavOf(u.id)).length;
+  const semPav=S.units.filter(u=>!pavOf(u.id)&&!S.units.some(c=>c.de===u.id)).length;     // tipologia com cópias nos pavimentos não conta
   if(semPav) avisos.add(`${semPav} UH(s) sem pavimento não entram no quadro`);
   return {tipologias:tps, uhs:tps.reduce((a,t)=>a+t.uhs,0), avisos:[...avisos]}; }
 // a moldura estava oculta (aba fechada no UP): ao ganhar tamanho, o desenho se reenquadra
@@ -161,6 +162,22 @@ function blocoCodigoObras(r){
       <input class="coSel" data-vent="${k}" value="${esc(o.vent??'')}" placeholder="0,60 ou 50%"><em>${esc(ventTxt(o))}</em></div>`).join(''):''}`;
 }
 const janelasDe=r=>S.openings.filter(o=>o.room===r.id&&o.type==='window');
+// círculo mínimo (Art. 113) no cômodo selecionado: no ponto mais longe das paredes (face interna); verde atende, vermelho não
+function distBorda(p,pts){ let d=Infinity; pts.forEach((a,i)=>{ const b=pts[(i+1)%pts.length], dx=b.x-a.x, dy=b.y-a.y, L=dx*dx+dy*dy;
+  const t=L?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/L)):0; d=Math.min(d,Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)); }); return d; }
+function centroLivre(pts){ const b=bbox(pts); let best={x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}, bd=inside(best,pts)?distBorda(best,pts):-1;
+  let cx=best.x, cy=best.y, w=b.x1-b.x0, h=b.y1-b.y0;
+  for(let passo=0;passo<3;passo++){ const n=16;                     // grade, depois refina em volta do melhor ponto
+    for(let i=0;i<=n;i++) for(let j=0;j<=n;j++){ const p={x:cx-w/2+w*i/n,y:cy-h/2+h*j/n}; if(!inside(p,pts)) continue;
+      const d=distBorda(p,pts); if(d>bd+1e-9){ bd=d; best=p; } }
+    cx=best.x; cy=best.y; w/=4; h/=4; }
+  return best; }
+function desenharCirculo(r,g,z){ const c=r&&VERIF&&VERIF.porComodo[r.id]&&VERIF.porComodo[r.id].circulo; if(!c) return;
+  const pts=offsetPoly(r,WALL/2), o=isRect(r)?(b=>({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}))(bbox(pts)):centroLivre(pts), R=c.d/2, cor=c.s==='ok'?'#16A34A':'#DC2626';
+  el('circle',{cx:o.x*PX,cy:o.y*PX,r:R*PX,fill:cor,'fill-opacity':.1,stroke:cor,'stroke-width':1.5/z,'stroke-dasharray':`${5/z} ${3/z}`,style:'pointer-events:none'},g);
+  el('line',{x1:(o.x-R)*PX,y1:o.y*PX,x2:(o.x+R)*PX,y2:o.y*PX,stroke:cor,'stroke-width':1/z,style:'pointer-events:none'},g);
+  const t=el('text',{x:o.x*PX,y:o.y*PX-4/z,'text-anchor':'middle','font-size':11/z,'font-weight':700,fill:cor,stroke:'#fff','stroke-width':3/z,'paint-order':'stroke',style:'pointer-events:none'},g);
+  t.textContent=`Ø ${fmt(c.d)} m · Art. 113`; }
 function ligarCodigoObras(r){
   const enviar=(campo,valor)=>parent.postMessage({app:'plantalab', inst:INST, tipo:'co-campo', id:r.id, campo, valor}, '*');
   if($('coPerm')) $('coPerm').onchange=e=>enviar('perm',e.target.value);

@@ -4,22 +4,28 @@
 //   janela) e no desenho, que mostra só aquela UH, com 5 ferramentas ("Mais ferramentas" traz as outras).
 //   UH digitada é ESQUEMÁTICA: os cômodos se arrumam sozinhos em fileiras (u.esq). Mexeu no desenho (parede, vértice,
 //   cômodo novo), ela passa a ser DESENHADA (o desenho manda) e o arranjo automático para.
-// 2 Edifício: por enquanto, o editor completo (pavimentos e blocos pelo desenho); EM CRIAÇÃO.
+// 2 Edifício: o corte do bloco e cada pavimento montado por números (UHs de cada tipologia, corredor, núcleo); ver abaixo.
 // 3 Conferir: o que não atende o Código de Obras, o que falta e o resumo do edifício; leva ao Empreendimento.
 // 0 = desenho completo (o editor de antes, com todas as ferramentas).
 const PASSOS_ATIVOS = EMBUTIDO && INST === 'compartimentos';
 const NOMES_PASSO = { 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferir' };
 let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
-const FERR_PASSO1 = ['select', 'rect', 'poly', 'door', 'window'];
+const FERR_PASSO = { 1: ['select', 'rect', 'poly', 'door', 'window'], 2: ['select'] };
 
 // ---- tipologias: as UHs; cópias iguais (mesmo nome e mesmo desenho) aparecem uma vez, com a quantidade ----
 const QUARTO = /quarto|su[ií]te|dormit/i;
 function assinaturaUH(u){ const rs = u.rooms.map(room).filter(Boolean); if (!rs.length) return '';
   const b = bbox(rs.flatMap(r => r.pts));
   return u.name + '|' + rs.map(r => r.name + ':' + r.pts.map(p => r3(p.x - b.x0) + ',' + r3(p.y - b.y0)).join(';')).sort().join('/'); }
-function tipologias(){ const vistos = new Map();
-  S.units.forEach(u => { const k = assinaturaUH(u); if (!k) return; const t = vistos.get(k); if (t) t.copias++; else vistos.set(k, { u, copias: 1 }); });
+// cópia feita pelo passo Edifício: u.de = id da tipologia de origem
+const ehCopia = u => !!u.de && !!unit(u.de);
+// representante de cada grupo: de preferência a UH que não está num pavimento (a tipologia de origem)
+function tipologias(){ const vistos = new Map(), chave = new Map();
+  const ord = S.units.filter(u => !ehCopia(u)).sort((a, b) => !!pavOf(a.id) - !!pavOf(b.id));
+  ord.forEach(u => { const k = assinaturaUH(u); if (!k) return; chave.set(u.id, k); const t = vistos.get(k); if (t) { t.copias++; t.ids.push(u.id); } else vistos.set(k, { u, copias: 1, ids: [u.id] }); });
+  S.units.filter(ehCopia).forEach(u => { const t = vistos.get(chave.get(u.de)); if (t) { t.copias++; t.ids.push(u.id); } });
   return [...vistos.values()]; }
+const noEdificio = t => S.floors.reduce((a, p) => a + p.units.filter(id => t.ids.includes(id)).length * (isPlat(p) ? 0 : p.rep || 1), 0);
 const soltos = () => S.rooms.filter(r => !unitOf(r.id) && !S.floors.some(p => (p.common || []).includes(r.id)));
 const idsDoTipo = () => TIPO_SEL === 'soltos' ? soltos().map(r => r.id) : (unit(TIPO_SEL) || { rooms: [] }).rooms;
 const proximaLetra = () => { const usados = new Set(S.units.map(u => u.name));
@@ -77,7 +83,7 @@ function novaTipologia(modelo){ snapshot();
 function duplicarTipologia(u){ snapshot(); const map = cloneRooms(u.rooms, spanX(u.rooms) + 1.5);
   const n = { id: nid(), name: proximaLetra(), rooms: u.rooms.map(id => map[id]), ...(u.esq ? { esq: true } : {}) };
   S.units.push(n); if (n.esq) n.esqSig = assinaturaDesenho(n); TIPO_SEL = n.id; sel = null; render(); zoomTo(n.rooms); }
-function excluirTipologia(u){ if (!confirm(`Excluir a tipologia ${u.name} e os cômodos dela?`)) return; snapshot();
+function excluirTipologia(u){ if (!confirm(`Excluir a tipologia ${u.name} e os cômodos dela?${S.units.some(c => c.de === u.id) ? ' As cópias dela nos pavimentos também saem.' : ''}`)) return; snapshot();
   S.rooms = S.rooms.filter(r => !u.rooms.includes(r.id)); S.openings = S.openings.filter(o => room(o.room));
   cleanGroups(); TIPO_SEL = null; sel = null; render(); fit(); }
 
@@ -121,7 +127,7 @@ function croquiMini(ids){ const rs = ids.map(room).filter(Boolean); if (!rs.leng
 function renderBarraPassos(){ const b = $('passos'); b.hidden = !PASSO; if (!PASSO) return;
   const feito = { 1: tipologias().length > 0, 2: S.floors.some(p => !isPlat(p) && p.units.length), 3: false };
   b.innerHTML = [1, 2, 3].map(n => `<button type="button" class="passo${PASSO === n ? ' on' : ''}${feito[n] && PASSO !== n ? ' feito' : ''}" data-passo="${n}">
-      <i>${feito[n] && PASSO !== n ? '✓' : n}</i>${NOMES_PASSO[n]}${n === 2 ? ' <em>EM CRIAÇÃO</em>' : ''}</button>`).join('')
+      <i>${feito[n] && PASSO !== n ? '✓' : n}</i>${NOMES_PASSO[n]}</button>`).join('')
     + `<span class="sp"></span>${PASSO < 3 ? `<button type="button" class="btn act on" id="passoProx">Próximo: ${NOMES_PASSO[PASSO + 1]} →</button>` : ''}
       <button type="button" class="btn" id="passoCompleto" title="O editor completo, com todas as ferramentas, o navegador e o organizador">✏️ Desenho completo</button>`;
   b.querySelectorAll('[data-passo]').forEach(x => x.onclick = () => irPasso(+x.dataset.passo));
@@ -129,9 +135,9 @@ function renderBarraPassos(){ const b = $('passos'); b.hidden = !PASSO; if (!PAS
   $('passoCompleto').onclick = () => irPasso(0); }
 function renderTipos(){ const L = $('passoTipos'); L.hidden = PASSO !== 1; if (L.hidden) return;
   const ts = tipologias(), ss = soltos();
-  L.innerHTML = `<h5>Tipologias de UH</h5>` + ts.map(({ u, copias }) => { const [s, txt] = situacaoUH(u.rooms), q = u.rooms.map(room).filter(r => r && QUARTO.test(r.name)).length;
+  L.innerHTML = `<h5>Tipologias de UH</h5>` + ts.map(t => { const u = t.u, n = noEdificio(t), [s, txt] = situacaoUH(u.rooms), q = u.rooms.map(room).filter(r => r && QUARTO.test(r.name)).length;
       return `<div class="ptCard${u.id === TIPO_SEL ? ' on' : ''}" data-tp="${u.id}" title="Clique para editar esta tipologia">${croquiMini(u.rooms)}
-        <div><b>${esc(u.name)}</b><span>${q ? q + (q > 1 ? ' quartos' : ' quarto') + ' · ' : ''}${fmt(unitArea(u))} m²${copias > 1 ? ` · ×${copias} no projeto` : ''}</span>
+        <div><b>${esc(u.name)}</b><span>${q ? q + (q > 1 ? ' quartos' : ' quarto') + ' · ' : ''}${fmt(unitArea(u))} m²${n ? ` · ${n} no edifício` : ''}</span>
         ${s ? `<em class="${s}">${SELO[s]} ${txt}</em>` : ''}<small>${u.esq ? 'esquemática' : 'desenhada'}</small></div>
         <span class="ptAcoes"><button type="button" data-dup="${u.id}" title="Duplicar como nova tipologia">⧉</button><button type="button" data-del="${u.id}" title="Excluir">🗑</button></span></div>`; }).join('')
     + (ss.length ? `<div class="ptCard soltos${TIPO_SEL === 'soltos' ? ' on' : ''}" data-tp="soltos"><div><b>Cômodos sem UH</b><span>${ss.length} cômodo(s)</span></div></div>` : '')
@@ -201,13 +207,151 @@ function ligarConferir(){
   $('side').querySelectorAll('[data-corrigir]').forEach(b => b.onclick = () => { const [u, r] = b.dataset.corrigir.split('|'); TIPO_SEL = u; irPasso(1); sel = { kind: 'room', id: r }; render(); });
   $('cfLevar').onclick = () => parent.postMessage({ app: 'plantalab', inst: INST, tipo: 'ir-empreendimento' }, '*'); }
 
+// ================= passo 2: Edifício =================
+// Pavimento montado por números (p.gen): quantas UHs de cada tipologia, a largura do corredor e o núcleo (escada + elevador).
+// As UHs do pavimento são cópias da tipologia (u.de = id dela, typo = nome) e se refazem quando ela muda no passo 1.
+// Arranjo: UHs em duas fileiras, uma de cada lado do corredor; o núcleo na ponta do corredor. O corredor e o núcleo são a
+// área comum do pavimento (p.common, r.auto). Mexeu no desenho do pavimento: ele passa a ser desenhado (o desenho manda).
+const CORREDOR_PADRAO = 1.5, NUCLEO_PADRAO = { w: 3.0, d: 6.0 };     // m, face interna; A VALIDAR (norma 'planilha')
+let PAV_SEL = null, BLOCO_SEL = null;
+const sigTipo = u => assinaturaUH(u) + '#' + u.rooms.map(id => { const r = room(id); return r ? (r.h || 2.8) + r.floor : ''; }).join(',')
+  + '#' + S.openings.filter(o => u.rooms.includes(o.room)).map(o => [u.rooms.indexOf(o.room), o.type, o.edge, o.t, o.w, o.ht, o.sill, o.vent].join(',')).join(';');
+const sigGen = p => JSON.stringify([p.gen.comp, p.gen.corr, p.gen.nucleo]) + p.gen.comp.map(c => unit(c.t) ? sigTipo(unit(c.t)) : 'x').join('|');
+const desenhoSig = p => pavRooms(p).map(id => { const r = room(id); return r ? ptsKey(r) : ''; }).join('/');
+const caixaDe = ids => bbox(ids.map(room).filter(Boolean).flatMap(r => r.pts));
+function gerarPavimento(p){ const g = p.gen, velhos = new Set(pavRooms(p)), uhsVelhas = new Set(p.units);
+  S.rooms = S.rooms.filter(r => !velhos.has(r.id)); S.openings = S.openings.filter(o => !velhos.has(o.room)); S.units = S.units.filter(u => !uhsVelhas.has(u.id));
+  g.comp = g.comp.filter(c => unit(c.t) && c.n > 0);
+  const inst = g.comp.flatMap(c => Array(c.n).fill(unit(c.t))), nA = Math.ceil(inst.length / 2), filas = [inst.slice(0, nA), inst.slice(nA)];
+  const ca = g.corr + WALL, novos = [], uhs = [];
+  // monta com o corredor começando em (0,0); depois leva tudo para o lugar
+  const larguras = filas.map((f, k) => { let x = 0;
+    f.forEach(src => { const b = caixaDe(src.rooms), dx = x - b.x0, dy = k ? ca - b.y0 : -b.y1, map = {};
+      src.rooms.map(room).filter(Boolean).forEach(r => { const n = { ...r, id: nid(), pts: r.pts.map(q => ({ x: q.x + dx, y: q.y + dy })) }; delete n.auto; map[r.id] = n.id; novos.push(n); });
+      S.openings.filter(o => map[o.room]).forEach(o => S.openings.push({ ...o, id: nid(), room: map[o.room] }));
+      uhs.push({ id: nid(), name: src.name, typo: src.name, de: src.id, rooms: src.rooms.filter(id => map[id]).map(id => map[id]) });
+      x += b.x1 - b.x0; });
+    return x; });
+  const L = Math.max(...larguras, 2 + WALL), pe = novos.length ? Math.max(...novos.map(r => r.h || 2.8)) : 2.8;
+  const corr = { id: nid(), name: 'Circulação', pts: [], floor: 'liso', h: pe, auto: true }; retangulo(corr, 0, 0, L - WALL, g.corr);
+  const comuns = [corr];
+  if (g.nucleo) { const nu = { id: nid(), name: 'Escada / Elevador', pts: [], floor: 'liso', h: pe, auto: true };
+    retangulo(nu, L, ca / 2 - (g.nucleo.d + WALL) / 2, g.nucleo.w, g.nucleo.d); comuns.push(nu); }
+  const todos = [...novos, ...comuns], b = bbox(todos.flatMap(r => r.pts));
+  // lugar: o de antes, se não cair em cima de outro desenho; senão, à direita de tudo
+  const outros = S.rooms.map(r => bbox(r.pts)), bate = (tx, ty) => outros.some(o => o.x0 < b.x1 + tx - 1e-3 && o.x1 > b.x0 + tx + 1e-3 && o.y0 < b.y1 + ty - 1e-3 && o.y1 > b.y0 + ty + 1e-3);
+  let tx = g.x0, ty = g.y0;
+  if (tx === undefined || bate(tx, ty)) { const bo = outros.length ? { x1: Math.max(...outros.map(o => o.x1)), y0: Math.min(...outros.map(o => o.y0)) } : { x1: -4, y0: b.y0 };
+    tx = r3(bo.x1 + 4 - b.x0); ty = r3(bo.y0 - b.y0); }
+  todos.forEach(r => r.pts = r.pts.map(q => ({ x: r3(q.x + tx), y: r3(q.y + ty) })));
+  S.rooms.push(...todos); S.units.push(...uhs);
+  p.units = uhs.map(u => u.id); p.common = comuns.map(r => r.id); g.x0 = tx; g.y0 = ty;
+  g.sig = sigGen(p); g.des = desenhoSig(p); }
+// confere os pavimentos montados por números: tipologia mudou, refaz; desenho mexido, passa a ser desenhado
+function conferirPavimentos(){ S.floors.forEach(p => { if (!p.gen) return;
+  if (p.gen.des !== desenhoSig(p)) { delete p.gen; p.units.forEach(id => { const u = unit(id); if (u) delete u.de; }); }
+  else if (p.gen.sig !== sigGen(p)) gerarPavimento(p); }); }
+
+const blocoAtual = () => { if (!blk(BLOCO_SEL)) BLOCO_SEL = S.blocks.length ? S.blocks[0].id : null; return blk(BLOCO_SEL); };
+const andaresDo = b => b ? b.floors.map(pav).filter(p => p && !isPlat(p)) : [];
+function validarPavSel(){ const p = pav(PAV_SEL); if (p && !isPlat(p)) { const b = blockOf(p.id); if (b) BLOCO_SEL = b.id; return; }
+  const b = blocoAtual(), q = andaresDo(b)[0] || S.floors.find(x => !isPlat(x)); PAV_SEL = q ? q.id : null; }
+function novoPavimento(){ const ts = tipologias(); snapshot();
+  let b = blocoAtual(); if (!b) { b = { id: nid(), name: 'Bloco A', start: 1, floors: [] }; S.blocks.push(b); BLOCO_SEL = b.id; }
+  const andares = andaresDo(b), topo = andares[andares.length - 1];
+  const gen = topo && topo.gen ? { ...topo.gen, comp: topo.gen.comp.map(c => ({ ...c })), x0: undefined, y0: undefined }
+    : { comp: ts.length ? [{ t: ts[0].u.id, n: 2 }] : [], corr: CORREDOR_PADRAO, nucleo: { ...NUCLEO_PADRAO } };
+  const p = { id: nid(), name: andares.length ? 'Tipo' + (andares.length > 1 ? ' ' + andares.length : '') : 'Térreo', type: andares.length ? 'Tipo' : 'Térreo', rep: 1, units: [], common: [], gen };
+  S.floors.push(p); const iPlat = b.floors.findIndex(id => isPlat(pav(id)));
+  if (iPlat >= 0) b.floors.splice(iPlat, 0, p.id); else b.floors.push(p.id);
+  gerarPavimento(p); PAV_SEL = p.id; sel = null; render(); fit(); }
+function duplicarPavimento(p){ snapshot(); const b = blockOf(p.id);
+  const n = { ...p, id: nid(), name: p.name + ' (cópia)', units: [], common: [], gen: p.gen ? { ...p.gen, comp: p.gen.comp.map(c => ({ ...c })), x0: undefined, y0: undefined } : undefined };
+  S.floors.push(n); if (b) b.floors.splice(b.floors.indexOf(p.id) + 1, 0, n.id);
+  if (n.gen) gerarPavimento(n); else { delete n.gen; Object.assign(n, clonePavContent(p)); }
+  PAV_SEL = n.id; render(); fit(); }
+function excluirPavimento(p){ if (!confirm(`Excluir o pavimento ${p.name}?${p.gen ? ' As UHs e o corredor dele saem do desenho.' : ' As UHs dele continuam no desenho, sem pavimento.'}`)) return; snapshot();
+  if (p.gen) { const ids = new Set(pavRooms(p)); S.rooms = S.rooms.filter(r => !ids.has(r.id)); S.openings = S.openings.filter(o => room(o.room)); }
+  S.floors = S.floors.filter(x => x !== p); cleanGroups(); PAV_SEL = null; render(); fit(); }
+// pavimento desenhado (ou de projeto antigo) passa a ser montado por números: a composição sai das UHs dele
+function montarPorNumeros(p){ if (!confirm('Montar este pavimento pelos números? O desenho dele é refeito: UHs em fileiras dos dois lados do corredor, e os cômodos de área comum desenhados saem.')) return;
+  snapshot(); const comp = [];
+  tipologias().forEach(t => { let n = p.units.filter(id => t.ids.includes(id)).length; if (!n) return; let src = t.u;
+    if (p.units.includes(src.id)) {                                   // a tipologia só existe neste pavimento: guarda uma cópia dela fora dele
+      const bAll = bbox(S.rooms.flatMap(r => r.pts)), bu = caixaDe(src.rooms), map = cloneRooms(src.rooms, r3(bAll.x0 - 3 - bu.x1));
+      src = { id: nid(), name: src.name, typo: src.typo, rooms: src.rooms.map(id => map[id]) }; S.units.push(src); }
+    comp.push({ t: src.id, n }); });
+  p.gen = { comp, corr: CORREDOR_PADRAO, nucleo: { ...NUCLEO_PADRAO } }; gerarPavimento(p); render(); fit(); }
+
+function areasPav(p){ const priv = p.units.reduce((a, id) => a + (unit(id) ? unitArea(unit(id)) : 0), 0), com = roomsArea(p.common || []);
+  return { priv, com, cons: areaConstruida(pavRooms(p)), efic: priv + com ? priv / (priv + com) : 0 }; }
+const pct1 = v => fmt(v * 100, 1) + '%';
+const compTxt = p => Object.entries(typoCount(p.units.map(unit).filter(Boolean))).map(([k, v]) => `${v} ${k}`).join(' + ');
+function renderCorte(){ const L = $('passoTipos'); if (PASSO !== 2) return; L.hidden = false;
+  const b = blocoAtual(), ps = b ? [...b.floors].reverse().map(pav).filter(Boolean) : [], soltos = S.floors.filter(p => !blockOf(p.id) && !isPlat(p));
+  const barra = p => { if (isPlat(p)) return `<div class="ctPlat">Platibanda</div>`;
+    const lv = pavLevels(p), rep = p.rep || 1;
+    return `<button type="button" class="ctPav${p.id === PAV_SEL ? ' on' : ''}${p.gen ? '' : ' des'}" data-pv="${p.id}" style="min-height:${30 + Math.min(rep - 1, 5) * 9}px" title="Clique para editar este pavimento">
+      <b>${esc(p.name)}${rep > 1 ? ` <span>×${rep}</span>` : ''}</b><small>${lv ? lvTxt(lv) + ' · ' : ''}${p.units.length ? `${p.units.length} UH · ${esc(compTxt(p))}` : 'sem UH'}</small></button>`; };
+  L.innerHTML = `<h5>Corte${S.blocks.length > 1 ? '' : b ? ' · ' + esc(b.name) : ''}</h5>
+    ${S.blocks.length > 1 ? `<select id="ctBloco">${S.blocks.map(x => `<option value="${x.id}" ${x === b ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}
+    <button type="button" class="btn act on ptNovo" id="ctNovo" ${tipologias().length ? '' : 'disabled'}>＋ Pavimento</button>
+    <div class="ctPilha">${ps.map(barra).join('')}<div class="ctChao"></div></div>
+    ${!tipologias().length ? '<div class="small ptVazio">Crie as tipologias de UH no passo 1 antes de montar os pavimentos.</div>' : !ps.length ? '<div class="small ptVazio">Clique em <b>＋ Pavimento</b>: ele começa com 2 UHs e o corredor; ajuste os números à direita.</div>' : ''}
+    ${soltos.length ? `<h5>Fora do bloco</h5>${soltos.map(barra).join('')}` : ''}`;
+  L.querySelectorAll('[data-pv]').forEach(x => x.onclick = () => { PAV_SEL = x.dataset.pv; sel = null; render(); fit(); });
+  if ($('ctBloco')) $('ctBloco').onchange = e => { BLOCO_SEL = e.target.value; PAV_SEL = null; validarPavSel(); render(); fit(); };
+  $('ctNovo').onclick = novoPavimento; }
+function painelEdificio(){ const p = pav(PAV_SEL), b = blocoAtual(), ts = tipologias();
+  const kv = (k, v, t = '') => `<div class="kv"${t ? ` title="${esc(t)}"` : ''}><span>${k}</span><b>${v}</b></div>`;
+  let h = '<h3>Edifício</h3>';
+  if (!p) return h + '<div class="small">Monte o primeiro pavimento em <b>＋ Pavimento</b>, à esquerda.</div>';
+  const a = areasPav(p), rep = p.rep || 1, g = p.gen;
+  h += `<label>Pavimento</label><input id="edNome" value="${esc(p.name)}">
+    <div class="row"><div><label>Tipo</label><select id="edTipo">${PAV_TYPES.filter(t => t !== 'Platibanda').map(t => `<option ${t === p.type ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div><label title="Quantos andares iguais a este">Repetições</label><input id="edRep" type="number" min="1" step="1" value="${rep}"></div></div>`;
+  if (g) h += `<h4>UHs neste andar</h4>
+    <div class="edComp">${ts.map(t => { const c = g.comp.find(c => t.ids.includes(c.t) || c.t === t.u.id), n = c ? c.n : 0;
+        return `<div class="edLinha${n ? ' on' : ''}"><span><b>${esc(t.u.name)}</b> <small>${fmt(unitArea(t.u))} m²</small></span>
+          <span class="edNum"><button type="button" data-n="${t.u.id}|-1" ${n ? '' : 'disabled'}>−</button><b>${n}</b><button type="button" data-n="${t.u.id}|1">＋</button></span></div>`; }).join('')}</div>
+    <h4>Área comum</h4>
+    <label title="Largura do corredor na face interna (m)">Largura do corredor (m) <em class="aval">A VALIDAR</em></label><input id="edCorr" value="${fmt(g.corr)}" style="width:96px">
+    <label class="edChk"><input type="checkbox" id="edNuc" ${g.nucleo ? 'checked' : ''}> Escada / elevador na ponta do corredor</label>
+    ${g.nucleo ? `<div class="row"><div><label>Largura (m)</label><input id="edNucW" value="${fmt(g.nucleo.w)}"></div><div><label>Profundidade (m)</label><input id="edNucD" value="${fmt(g.nucleo.d)}"></div></div>
+      <div class="small">Medidas de estimativa (A VALIDAR): confira a escada e o elevador no projeto.</div>` : ''}`;
+  else h += `<div class="ptModo">✏️ <b>Desenhado</b>: este pavimento foi montado ou mexido no desenho; as UHs e as áreas vêm do desenho${p.units.length ? ` (${p.units.length} UH: ${esc(compTxt(p))})` : ''}.</div>
+    <div class="ptBotoes"><button type="button" class="btn act" id="edMontar">▦ Montar pelos números</button></div>`;
+  h += `<h4>Áreas do pavimento ${rep > 1 ? `<small>(cada andar · ×${rep})</small>` : ''}</h4>
+    ${kv('Privativa (UHs)', fmt(a.priv) + ' m²')}${kv('Comum (corredor, núcleo)', fmt(a.com) + ' m²')}
+    ${kv('Eficiência', a.priv + a.com ? pct1(a.efic) : '—', 'Privativa ÷ (privativa + comum), na área útil')}${kv('Área construída', fmt(a.cons) + ' m²', 'Pela face externa das paredes')}`;
+  if (b) { const fs = andaresDo(b), soma = k => fs.reduce((s, q) => s + areasPav(q)[k] * (q.rep || 1), 0), pr = soma('priv'), co = soma('com'), st = blockStats(b), H = blockHeight(b);
+    h += `<h4>${esc(b.name)}</h4>${kv('Andares', st.floors)}${kv('UHs', st.uh)}${kv('Privativa', fmt(pr) + ' m²')}${kv('Comum', fmt(co) + ' m²')}
+      ${kv('Eficiência', pr + co ? pct1(pr / (pr + co)) : '—')}${kv('Área construída', fmt(soma('cons')) + ' m²')}${H.total ? kv('Altura', fmt(H.total) + ' m') : ''}`; }
+  h += `<div class="small" style="margin-top:6px">Privativa e comum como na NBR 12721 (a revisar), aqui medidas na área útil (face interna). Os cômodos das cópias seguem a tipologia: o Código de Obras confere cada tipologia uma vez, no passo 1.</div>
+    <div class="ptBotoes"><button type="button" class="btn act" id="edDup">⧉ Duplicar pavimento</button><button type="button" class="btn act" id="edDel">🗑 Excluir</button></div>`;
+  return h; }
+function ligarEdificio(){ const p = pav(PAV_SEL); if (!p) return; const g = p.gen, num = v => parseFloat(String(v).replace(',', '.'));
+  const muda = (fn, refaz = true) => { snapshot(); fn(); if (refaz && p.gen) gerarPavimento(p); render(); };
+  $('edNome').onchange = e => muda(() => p.name = e.target.value.trim() || p.name, false);
+  $('edTipo').onchange = e => muda(() => p.type = e.target.value, false);
+  $('edRep').onchange = e => muda(() => p.rep = Math.max(1, Math.round(+e.target.value) || 1), false);
+  $('edDup').onclick = () => duplicarPavimento(p); $('edDel').onclick = () => excluirPavimento(p);
+  if ($('edMontar')) $('edMontar').onclick = () => montarPorNumeros(p);
+  if (!g) return;
+  $('side').querySelectorAll('[data-n]').forEach(x => x.onclick = () => { const [t, d] = x.dataset.n.split('|'), ids = tipologias().find(k => k.u.id === t).ids;
+    muda(() => { const c = g.comp.find(c => ids.includes(c.t)); if (c) { c.t = t; c.n = Math.max(0, c.n + +d); } else if (+d > 0) g.comp.push({ t, n: 1 }); }); fit(); });
+  $('edCorr').onchange = e => { const v = num(e.target.value); if (v >= 0.6) muda(() => g.corr = r3(v)); else render(); };
+  $('edNuc').onchange = e => muda(() => g.nucleo = e.target.checked ? { ...NUCLEO_PADRAO } : null);
+  const nuc = (id, k) => { if ($(id)) $(id).onchange = e => { const v = num(e.target.value); if (v >= 0.6) muda(() => g.nucleo[k] = r3(v)); else render(); }; };
+  nuc('edNucW', 'w'); nuc('edNucD', 'd'); }
+
 // ---- trocar de passo ----
 function larguraPainel(){ let w = SIDE_W; try { w = +localStorage.getItem('plantalab.painel') || SIDE_W; } catch (e) {}
   $('side').style.width = Math.min(640, Math.max(240, PASSO === 1 ? Math.max(w, 470) : w)) + 'px'; }
 function irPasso(n){ PASSO = n; MAIS_FERR = false; sel = null; draft = null; if (n !== 1) dentro = null;
   try { localStorage.setItem('plantalab.passo', String(n)); } catch (e) {}
   document.body.classList.toggle('passos', n > 0); [1, 2, 3].forEach(k => document.body.classList.toggle('passo-' + k, n === k));
-  if (n === 1) validarTipoSel();
+  if (n === 1) validarTipoSel(); if (n === 2) validarPavSel();
   larguraPainel(); if (tool !== 'select') setTool('select'); else { buildTools(); render(); }
   fit(); }
 
@@ -228,26 +372,28 @@ if (PASSOS_ATIVOS) {
   render = () => {
     // esquemática que foi mexida no desenho passa a ser desenhada
     S.units.forEach(u => { if (u.esq && u.esqSig !== assinaturaDesenho(u)) { delete u.esq; delete u.esqSig; } });
-    if (PASSO === 1) validarTipoSel();
-    _visiveis = PASSO === 1 ? new Set(idsDoTipo()) : null;
-    renderOriginal(); renderBarraPassos(); renderTipos();
-    $('passoAviso').hidden = PASSO !== 2; };
+    conferirPavimentos();
+    if (PASSO === 1) validarTipoSel(); if (PASSO === 2) validarPavSel();
+    _visiveis = PASSO === 1 ? new Set(idsDoTipo()) : PASSO === 2 ? new Set(pav(PAV_SEL) ? pavRooms(pav(PAV_SEL)) : []) : null;
+    renderOriginal(); renderBarraPassos(); renderTipos(); renderCorte(); };
   const renderSideOriginal = renderSide;
   renderSide = () => { const s = $('side');
     if (PASSO === 3) { s.innerHTML = conferir(); ligarConferir(); return; }
+    if (PASSO === 2) { s.innerHTML = painelEdificio(); ligarEdificio(); return; }
     renderSideOriginal(); if (PASSO !== 1) return;
     if (!(sel && ['room', 'opening', 'rooms'].includes(sel.kind))) s.innerHTML = '';
     s.insertAdjacentHTML('afterbegin', tabelaTipo()); ligarTabela(); };
   const buildToolsOriginal = buildTools;
   buildTools = () => {
-    if (PASSO === 1 && !MAIS_FERR) { const todos = TOOLS.splice(0);
-      todos.filter(o => !o.id || FERR_PASSO1.includes(o.id)).forEach((o, i, a) => { if (!o.sep || (TOOLS.length && !TOOLS[TOOLS.length - 1].sep && i < a.length - 1)) TOOLS.push(o); });
+    if (FERR_PASSO[PASSO] && !MAIS_FERR) { const todos = TOOLS.splice(0);
+      todos.filter(o => !o.id || FERR_PASSO[PASSO].includes(o.id)).forEach((o, i, a) => { if (!o.sep || (TOOLS.length && !TOOLS[TOOLS.length - 1].sep && i < a.length - 1)) TOOLS.push(o); });
       try { buildToolsOriginal(); } finally { TOOLS.splice(0, TOOLS.length, ...todos); } }
     else buildToolsOriginal();
-    if (PASSO === 1) { $('tools').insertAdjacentHTML('beforeend', `<button type="button" class="btn ptMais" id="ptMais">${MAIS_FERR ? '− Menos ferramentas' : '＋ Mais ferramentas'}</button>`);
+    if (FERR_PASSO[PASSO]) { $('tools').insertAdjacentHTML('beforeend', `<button type="button" class="btn ptMais" id="ptMais">${MAIS_FERR ? '− Menos ferramentas' : '＋ Mais ferramentas'}</button>`);
       $('ptMais').onclick = () => { MAIS_FERR = !MAIS_FERR; buildTools(); }; } };
   const fitOriginal = fit;
-  fit = () => { if (PASSO === 1 && idsDoTipo().length) { zoomTo(idsDoTipo()); render(); return; } fitOriginal(); };
+  fit = () => { const ids = PASSO === 1 ? idsDoTipo() : PASSO === 2 && pav(PAV_SEL) ? pavRooms(pav(PAV_SEL)) : [];
+    if (PASSO && PASSO < 3 && ids.length) { zoomTo(ids); render(); return; } fitOriginal(); };
   let inicial = 1; try { const v = localStorage.getItem('plantalab.passo'); if (v !== null && NOMES_PASSO[+v] !== undefined || v === '0') inicial = +v; } catch (e) {}
   PASSO = inicial; document.body.classList.toggle('passos', PASSO > 0); [1, 2, 3].forEach(k => document.body.classList.toggle('passo-' + k, PASSO === k));
 }

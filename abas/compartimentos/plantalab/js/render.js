@@ -146,6 +146,7 @@ function renderOverlay(){
   const seen=new Set(); guides.forEach(gd=>{ const k=gd.x!==undefined?'x'+gd.x:'y'+gd.y; if(seen.has(k)) return; seen.add(k);
     if(gd.x!==undefined) el('line',{x1:gd.x*PX,y1:-8000,x2:gd.x*PX,y2:8000,stroke:'#e0338a','stroke-width':1/z,'stroke-dasharray':`${6/z} ${4/z}`},g);
     else el('line',{x1:-8000,y1:gd.y*PX,x2:8000,y2:gd.y*PX,stroke:'#e0338a','stroke-width':1/z,'stroke-dasharray':`${6/z} ${4/z}`},g); });
+  if(sel&&sel.kind==='room') desenharCirculo(room(sel.id),g,z);   // círculo mínimo do Código de Obras (ponte.js)
   // handles da seleção
   if(sel&&sel.kind==='room'&&tool==='select'){ const r=room(sel.id); if(r){
     el('path',{d:polyD(r.pts),fill:'none',stroke:'var(--sel)','stroke-width':1.5/z,'stroke-dasharray':`${6/z} ${4/z}`},g);

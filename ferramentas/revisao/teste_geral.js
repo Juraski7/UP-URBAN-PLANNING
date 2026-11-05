@@ -304,6 +304,20 @@ const espera = setInterval(async () => {
             ok(Math.abs(E(`Math.min(medidasInt(room('${q2}')).w, medidasInt(room('${q2}')).h)`) - 2) < 1e-6 && E('S.units[0].esq') === true, 'largura pela tabela refaz o arranjo');
             E(`(() => { const r = room(S.units[0].rooms[0]); snapshot(); r.pts[1].x += 0.5; r.pts[2].x += 0.5; render(); })()`);
             ok(!E('S.units[0].esq'), 'mexeu no desenho: a tipologia passa a ser desenhada');
+            for (let k = 0; k < 60 && !E('VERIF&&VERIF.porComodo[S.units[0].rooms[0]]'); k++) await dorme(150);
+            E('sel={kind:"room",id:S.units[0].rooms[0]}; render()');
+            ok(pd.querySelectorAll('#lOverlay circle').length === (E('VERIF.porComodo[S.units[0].rooms[0]].circulo') ? 1 : 0), 'círculo mínimo (Art. 113) no cômodo selecionado');
+            // passo 2 (Edifício): pavimento por números, cópias da tipologia, corredor e núcleo; tipo ×3
+            E('irPasso(2)'); pd.getElementById('ctNovo').click(); await dorme(200);
+            const tA = E('tipologias()[0].u.id');
+            pd.querySelector(`[data-n="${tA}|1"]`).click(); await dorme(200);
+            pd.getElementById('ctNovo').click(); await dorme(200);
+            const rp = pd.getElementById('edRep'); rp.value = '3'; rp.dispatchEvent(new Event('change')); await dorme(200);
+            ok(E('S.floors.length') === 2 && E('S.floors.every(p => p.gen && p.units.length === 3 && p.common.length === 2)') && E('resumoEdificio().uhs') === 12,
+                'passo 2: térreo + tipo ×3 com 3 UHs, corredor e núcleo (12 UHs no quadro)');
+            ok(E('resumoComodos().length') === 6, 'Código de Obras só da tipologia (as cópias ficam fora)');
+            E(`(() => { snapshot(); alterarComodo(room('${q2}'), 'comp', '3,50'); render(); })()`);
+            ok(E(`S.floors[1].units.map(unit).every(u => Math.abs(unitArea(u) - unitArea(unit('${tA}'))) < 1e-6)`), 'cópias acompanham a tipologia');
             E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
             E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length > 8, 'desenho completo: todas as ferramentas');
         }

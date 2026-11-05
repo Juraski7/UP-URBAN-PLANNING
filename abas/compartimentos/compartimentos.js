@@ -271,7 +271,9 @@ function enviarVerificacao() {
     const porComodo = {};
     comodos.filter(c => c.planta).forEach(c => {
         const v = verificar(c);
+        const g = v.itens[0].r;                                          // Art. 113: a planta desenha o círculo no cômodo
         porComodo[c.planta] = { s: v.s, perm: c.perm, classe: c.classe, classes: c.perm ? CO_COMPARTIMENTOS[c.perm].itens : [],
+            circulo: g.regra && g.regra.diametro ? { d: g.regra.diametro, s: g.s } : null,
             itens: v.itens.map(x => ({ nome: x.nome, s: x.r.s, rotulo: `${ICON[x.r.s]} ${rotuloVerif(x.r)}`.trim(), texto: textoVerif(x.r) })) };
     });
     const abrigos = Object.values(lerJson($('inp-abrigo-planta').value) || {}).map(a => a.id);

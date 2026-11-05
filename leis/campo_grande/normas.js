@@ -128,7 +128,9 @@ const NORMAS = [
             { ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
               valor: () => `${fmt(regraEm('BACIA.coeficiente'), 3)} × TO × ${regraEm('BACIA.multiplicador')} (+ compensação da permeabilidade)` },
             { ref: 'a identificar', texto: 'Estudo de massa (Implantação): vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',
-              valor: () => `vaga ${fmt(regraEm('IMPLANTACAO.vaga.largura'))} × ${fmt(regraEm('IMPLANTACAO.vaga.comprimento'))} m • via ${fmt(regraEm('IMPLANTACAO.via'))} m • entre blocos ${fmt(regraEm('IMPLANTACAO.afastamentoBlocos'))} m • divisa ≥ ${fmt(regraEm('IMPLANTACAO.afastamentoDivisaMin'))} m` }
+              valor: () => `vaga ${fmt(regraEm('IMPLANTACAO.vaga.largura'))} × ${fmt(regraEm('IMPLANTACAO.vaga.comprimento'))} m • via ${fmt(regraEm('IMPLANTACAO.via'))} m • entre blocos ${fmt(regraEm('IMPLANTACAO.afastamentoBlocos'))} m • divisa ≥ ${fmt(regraEm('IMPLANTACAO.afastamentoDivisaMin'))} m` },
+            { ref: 'a identificar', texto: 'Compartimentos, passo Edifício: largura do corredor e medidas do núcleo (escada + elevador) que entram em cada pavimento novo; são estimativas, editáveis',
+              codigo: 'abas/compartimentos/plantalab/js/passos.js (CORREDOR_PADRAO, NUCLEO_PADRAO)', valor: () => 'corredor 1,50 m • núcleo 3,00 × 6,00 m (face interna)' }
         ]
     },
     {
@@ -141,6 +143,19 @@ const NORMAS = [
               codigo: 'abas/compartimentos/plantalab/js/geometry.js (blondel)', valor: () => 'e 16–18 cm • p 28–32 cm • 2e + p = 64 cm' },
             { ref: 'a identificar', texto: 'Escada com patamar (reta, L ou U): profundidade do patamar ≥ largura da escada',
               codigo: 'abas/compartimentos/plantalab/js/panel.js (verificação da escada)', valor: () => 'patamar ≥ largura (A VALIDAR)' }
+        ]
+    },
+    {
+        id: 'nbr-12721', nome: 'ABNT NBR 12721 - Avaliação de custos e áreas de incorporação imobiliária', lei: 'NBR 12721 (edição a confirmar)',
+        situacao: 'a revisar', revisadaEm: '', revisor: '',
+        onde: 'Compartimentos (planta), passo Edifício: área privativa, área comum e eficiência de cada pavimento e do bloco',
+        obs: 'A norma mede a área real (com as paredes); a planta, por enquanto, mostra a área útil (face interna). Fração ideal, área equivalente e custo pelo CUB ainda não entraram.',
+        regras: [], tabelas: [],
+        itens: [
+            { ref: 'a identificar', texto: 'Área privativa = área das UHs; área comum = corredor, escada e elevador do pavimento',
+              codigo: 'abas/compartimentos/plantalab/js/passos.js (areasPav)', valor: () => 'na área útil (A VALIDAR: a norma usa a área real)' },
+            { ref: 'não é da norma', texto: 'Eficiência = privativa ÷ (privativa + comum)',
+              codigo: 'abas/compartimentos/plantalab/js/passos.js (areasPav)', valor: () => 'privativa ÷ (privativa + comum)' }
         ]
     }
 ];
