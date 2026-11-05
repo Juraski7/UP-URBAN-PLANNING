@@ -116,6 +116,8 @@ function cleanGroups(){
 // ---- grupos travados: o clique num cômodo seleciona o grupo de cima (pavimento › UH › cômodo); duplo clique ou "Editar"
 // (botão direito) entra no grupo; Esc sobe um nível. dentro = grupo aberto ({kind:'pav'|'unit', id}) ou null
 let dentro=null;
+// item fora da vista (o passo a passo, passos.js, mostra só a tipologia aberta): cômodo (it.pts) ou porta/janela (it.room)
+let ocultoItem=()=>false;
 const pavDoComodo=rid=>{ const u=unitOf(rid); return u?pavOf(u.id):S.floors.find(p=>(p.common||[]).includes(rid)); };
 function alvoDoComodo(rid){ const u=unitOf(rid), p=pavDoComodo(rid);
   const pAberto=!!dentro&&(dentro.kind==='pav'?dentro.id===p?.id:!!p&&pavOf(dentro.id)===p);

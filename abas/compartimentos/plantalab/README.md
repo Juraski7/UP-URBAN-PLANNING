@@ -5,7 +5,8 @@
 > ela vai no projeto `.jsk` (campo `inp-planta`) e cada cômodo coberto vira um compartimento verificado no Código de Obras.
 > Mudanças de lá para cá (ou daqui para lá) são copiadas à mão, mantendo `ponte.js` e os dois pontos de `main.js` com `EMBUTIDO`.
 > Feito só aqui (ainda não levado ao `_WOCA`): grupos travados (`dentro`, `alvoDoComodo` em `state.js`), bloco no painel do pavimento,
-> "Pôr num bloco" no navegador e o resumo do edifício (`resumoEdificio` em `ponte.js`) para o quadro de áreas do Empreendimento.
+> "Pôr num bloco" no navegador e o resumo do edifício (`resumoEdificio` em `ponte.js`) para o quadro de áreas do Empreendimento;
+> o passo a passo (`js/passos.js`, só com `?inst=compartimentos` dentro do UP) e o filtro `ocultoItem` (state.js, usado em `keyedLayer` e `boxPick`).
 
 Editor de plantas no navegador. Abra `index.html` direto (duplo clique) — não precisa de servidor.
 
@@ -31,6 +32,7 @@ Editor de plantas no navegador. Abra `index.html` direto (duplo clique) — não
 | `js/site.js` | local (lat/lon, norte, fuso), posição do sol (NOAA), sombras, mancha de sombra (horas de sombra no chão), mapa de satélite (Google/Esri) |
 | `lib/three.min.js` | three.js r128 (MIT) local — 3D abre offline; CDN é usado só se faltar |
 | `lib/leaflet.js` `.css` | Leaflet 1.9.4 (BSD) local, carregado só ao abrir o mapa |
+| `js/passos.js` | passo a passo do UP (1 Apartamentos · 2 Edifício · 3 Conferir): tipologias de UH, tabela de cômodos, arranjo esquemático (`arrumar`), modelos de UH; envolve `render`, `renderSide`, `buildTools`, `fit`, `ajustarDentro` e `aoCriarComodo` |
 | `js/main.js` | menu Arquivo (novo/abrir/salvar/SVG), salvamento automático, ajuda, tela inicial, exemplo |
 
 O projeto é salvo sozinho no `localStorage` do navegador (chave `plantalab.projeto`) e reaberto ao voltar.

@@ -253,7 +253,8 @@ function sincronizarPlanta(lista) {
     const antes = new Map(comodos.filter(c => c.planta).map(c => [c.planta, c]));
     const m = v => fmt(v);
     const daPlanta = lista.map(r => {
-        const c = antes.get(r.id) || { ...comodoVazio(), ...sugerirClasse(r.nome) };
+        // sem permanência escolhida (ex.: renomeado na tabela da planta), a sugestão pelo nome vale de novo
+        const c0 = antes.get(r.id), c = !c0 ? { ...comodoVazio(), ...sugerirClasse(r.nome) } : !c0.perm && !c0.classe ? { ...c0, ...sugerirClasse(r.nome) } : c0;
         return { ...c, planta: r.id, nome: String(r.nome || 'CÔMODO').toUpperCase(), larg: m(r.larg), comp: m(r.comp), pe: m(r.pe),
             areaPlanta: r.area, retangulo: r.retangulo,
             aberturas: r.aberturas.map(a => ({ tipo: a.tipo || 'window', larg: m(a.larg), alt: m(a.alt), ilum: a.ilum || '', vent: a.vent || '' })),   // iluminação e ventilação: na planta
@@ -305,6 +306,10 @@ window.addEventListener('message', e => {
     // blocos, pavimentos e UHs da planta: o quadro de áreas do Empreendimento oferece preencher com eles (quadro_areas.js)
     if (d.edificio) { edificioPlanta = d.edificio; if (typeof renderPlantaNoQuadro === 'function') renderPlantaNoQuadro(); }
     if (d.tipo === 'co-campo') campoDaPlanta(d);
+    if (d.tipo === 'ir-empreendimento') {                          // passo Conferir da planta: o quadro de áreas, com PREENCHER COM A PLANTA
+        openTab('tab-empreendimento');
+        setTimeout(() => { const alvo = $('qa-planta') && $('qa-planta').closest('table'); if (alvo) scrollCentro(alvo); }, 150);
+    }
 });
 
 /* =========================================================

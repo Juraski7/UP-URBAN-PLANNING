@@ -75,6 +75,7 @@
   <div id="mpInfo" class="small"></div>
 </div></div>
 <div id="tools"></div>
+<div id="passos" hidden></div>
 <div id="dimMenu" class="ddm" hidden></div>
 <div id="ed" hidden><div class="edBox">
   <div class="edHead"><b>🏢 Organizar edifício</b>
@@ -83,6 +84,7 @@
   <div id="edBody"></div>
 </div></div>
 <div id="main">
+  <div id="passoTipos" hidden></div>
   <div id="nav" hidden><input id="navQ" placeholder="🔎 Buscar UH, nº, pavimento…"><div id="navT"></div></div>
   <div id="stage">
     <svg id="svg" xmlns="http://www.w3.org/2000/svg">
@@ -101,6 +103,7 @@
     <div id="zoom"><button id="zIn" title="Aproximar">+</button><button id="zOut" title="Afastar">−</button><button id="zFit" title="Enquadrar" style="font-size:13px">⤢</button></div>
     <div id="status"></div>
     <div id="dentroBar" hidden></div>
+    <div id="passoAviso" hidden><b>EM CRIAÇÃO</b> O passo Edifício (corte do prédio e andares por números) vem na próxima versão. Por enquanto, monte pelo desenho: <kbd>Shift</kbd>+clique nas UHs → <b>Criar pavimento</b>; no painel do pavimento, <b>Bloco</b>.</div>
     <div id="typoLeg" hidden></div>
     <div id="north" hidden><svg viewBox="-20 -20 40 40"><path d="M0-16L6 6 0 2-6 6z" fill="#c0392b"/><text y="-4" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" transform="translate(0 4)">N</text></svg></div>
     <div id="empty" hidden>
@@ -151,6 +154,7 @@
 <script src="js/editor.js"></script>
 <script src="js/contextmenu.js"></script>
 <script src="js/ponte.js"></script>
+<script src="js/passos.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

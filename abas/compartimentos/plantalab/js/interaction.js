@@ -74,7 +74,7 @@ function segX(a,b,c,d){ const cr=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x
 // cômodos pegos pela janela: inteiros dentro (→) ou que tocam (←)
 function boxPick(d){ const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1), cross=d.x1<d.x0;
   const inB=p=>p.x>=x0-1e-9&&p.x<=x1+1e-9&&p.y>=y0-1e-9&&p.y<=y1+1e-9, B=[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
-  return S.rooms.filter(r=>{ if(!cross) return r.pts.every(inB);
+  return S.rooms.filter(r=>{ if(ocultoItem(r)) return false; if(!cross) return r.pts.every(inB);
     if(r.pts.some(inB)||B.some(c=>inside(c,r.pts))) return true;
     return r.pts.some((p,i)=>{ const q=r.pts[(i+1)%r.pts.length]; return B.some((c,k)=>segX(p,q,c,B[(k+1)%4])); }); }).map(r=>r.id); }
 // o mouse pode disparar centenas de eventos/s: processa só o último de cada quadro de tela
@@ -191,7 +191,7 @@ function endCommand(keep){ if(drag||tool==='select') return false;
 
 function updateStatus(){
   const out=' · <kbd>Esc</kbd>/<kbd>Enter</kbd>/<kbd>Espaço</kbd> sai';
-  const m={select:(dentro?`<b>Editando ${esc(nomeGrupo(dentro))}</b> · <kbd>Esc</kbd> ou duplo clique fora sai · `:'Clique seleciona (pavimento › UH › cômodo) · <b>duplo clique</b> edita o que está dentro · ')
+  const m={select:(PASSO===1?'Clique num cômodo para editar · arraste uma parede para mudar a medida · ':dentro?`<b>Editando ${esc(nomeGrupo(dentro))}</b> · <kbd>Esc</kbd> ou duplo clique fora sai · `:'Clique seleciona (pavimento › UH › cômodo) · <b>duplo clique</b> edita o que está dentro · ')
       +'<kbd>Shift</kbd>+clique ou janela = vários · <b>botão direito</b> = ações · <kbd>F1</kbd> ajuda',pan:'Arraste para mover a tela.'+out,
     stair:'Clique para posicionar a escada.'+out,
     rect:'Arraste para desenhar um cômodo retangular.'+out,

@@ -55,6 +55,7 @@ function toggleSide(fechar=!$('side').hidden){ $('side').hidden=fechar; $('sideT
 $('sideToggle').addEventListener('pointerdown',e=>e.stopPropagation());
 $('sideToggle').onclick=()=>toggleSide();
 toggleSide(false);
+if(PASSOS_ATIVOS) larguraPainel();                     // passo a passo (passos.js): a tabela do passo 1 pede um painel mais largo
 try{ localStorage.removeItem('plantalab.painelFechado'); }catch(e){}       // versões anteriores guardavam o painel fechado
 
 // ajuda e tela inicial

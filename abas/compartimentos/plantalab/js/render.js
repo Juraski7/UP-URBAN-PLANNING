@@ -87,7 +87,8 @@ function drawOpening(o,g,ghost){
 const ptsKey=r=>r.pts.map(p=>p.x+','+p.y).join(';');
 function keyedLayer(g,cache,items,sigOf,build){ const nodes=[], live=new Set();
   items.forEach(it=>{ const sig=sigOf(it); let c=cache.get(it.id); live.add(it.id);
-    if(!c||c.sig!==sig){ const n=document.createElementNS(NS,'g'); build(it,n); c={sig,n}; cache.set(it.id,c); } nodes.push(c.n); });
+    if(!c||c.sig!==sig){ const n=document.createElementNS(NS,'g'); build(it,n); c={sig,n}; cache.set(it.id,c); }
+    c.n.style.display=ocultoItem(it)?'none':''; nodes.push(c.n); });
   for(const k of cache.keys()) if(!live.has(k)) cache.delete(k);
   g.replaceChildren(...nodes); }
 const _openCache=new Map(), _textCache=new Map();

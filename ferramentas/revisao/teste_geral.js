@@ -291,6 +291,22 @@ const espera = setInterval(async () => {
         const PS = () => pw.eval('S');                                          // S é let: não fica em window
         for (let k = 0; k < 50 && !(typeof pw.loadDemo === 'function' && pw.document.readyState === 'complete'); k++) await dorme(100);
         pw.addEventListener('error', e => erros.push('PLANTA ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
+        // passo a passo (plantalab/js/passos.js): abre em Apartamentos; tipologia pela tabela, esquemática até mexer no desenho
+        {
+            const pd = pw.document, E = s => pw.eval(s);
+            ok(E('PASSO') === 1 && !pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length === 5, 'planta abre no passo 1 (Apartamentos), com 5 ferramentas');
+            E("novaTipologia('2 quartos')"); await dorme(300);
+            const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
+                if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6) n++; })); return n; })()`);
+            ok(E('S.units[0].esq') === true && E('S.units[0].rooms.length') === 6 && sobre === 0 && pd.querySelectorAll('#side [data-linha]').length === 6, 'tipologia 2 quartos: 6 cômodos esquemáticos, sem sobreposição, na tabela');
+            const q2 = E("S.rooms.find(r => r.name === 'Quarto 2').id"), li = pd.querySelector(`[data-k="${q2}|larg"]`);
+            li.value = '2,00'; li.dispatchEvent(new Event('change')); await dorme(200);
+            ok(Math.abs(E(`Math.min(medidasInt(room('${q2}')).w, medidasInt(room('${q2}')).h)`) - 2) < 1e-6 && E('S.units[0].esq') === true, 'largura pela tabela refaz o arranjo');
+            E(`(() => { const r = room(S.units[0].rooms[0]); snapshot(); r.pts[1].x += 0.5; r.pts[2].x += 0.5; render(); })()`);
+            ok(!E('S.units[0].esq'), 'mexeu no desenho: a tipologia passa a ser desenhada');
+            E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
+            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length > 8, 'desenho completo: todas as ferramentas');
+        }
         pw.loadDemo(); await dorme(1200);                                       // exemplo: 7 cômodos, 1 varanda (área externa)
         // porta: o clique no meio da folha (dentro do cômodo) é do cômodo; só a faixa da parede pega a porta
         const PX = pw.eval('PX'), tela = (x, y) => { const m = pw.document.getElementById('world').getScreenCTM(); return { x: m.a * x * PX + m.c * y * PX + m.e, y: m.b * x * PX + m.d * y * PX + m.f }; };

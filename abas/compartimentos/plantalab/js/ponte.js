@@ -5,6 +5,7 @@
 //   PlantaLab → UP  {app:'plantalab', tipo:'pronto'} · {app:'plantalab', tipo:'mudou', projeto, comodos, edificio}
 //                   {app:'plantalab', tipo:'edificio', edificio}  (ao carregar: blocos e áreas para o quadro de áreas do Empreendimento)
 //                   {app:'plantalab', tipo:'co-campo', id, campo:'perm'|'classe', valor}  (escolha no bloco CÓDIGO DE OBRAS)
+//                   {app:'plantalab', tipo:'ir-empreendimento'}  (passo Conferir, js/passos.js: abre o quadro de áreas do Empreendimento)
 //   UP → PlantaLab  {app:'up', tipo:'carregar', projeto} · {app:'up', tipo:'enquadrar'} · {app:'up', tipo:'selecionar', id}
 //                   {app:'up', tipo:'verificacao', porComodo, perms}  (resultado do Código de Obras de cada cômodo)
 //                   {app:'up', tipo:'svg'} -> {app:'plantalab', tipo:'svg', svg}  (a planta para o relatório)
