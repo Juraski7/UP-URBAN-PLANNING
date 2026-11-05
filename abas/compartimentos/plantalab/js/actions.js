@@ -48,7 +48,7 @@ function clonePavContent(p){ const ids=pavRooms(p), x0=bbox(ids.map(room).filter
   return {units,common:(p.common||[]).map(id=>map[id])}; }
 // duplica o pavimento inteiro — ex.: tipo → térreo
 function dupPav(){ if(!sel||sel.kind!=='pav') return; const p=pav(sel.id); if(!p||isPlat(p)) return; snapshot();
-  const n={...p,id:nid(),name:p.name+' (cópia)',rep:1,...clonePavContent(p)}; S.floors.push(n); sel={kind:'pav',id:n.id}; render(); }
+  const n={...p,id:nid(),name:p.name+' (cópia)',rep:1,...clonePavContent(p)}; delete n.gen; S.floors.push(n); sel={kind:'pav',id:n.id}; render(); }   // a cópia é desenhada (passos.js)
 // pavimento vazio recebe uma cópia das UHs de outro (ex.: tipo igual ao térreo)
 function copyPavInto(src,p){ if(!src||!p||src===p||isPlat(p)) return; snapshot(); Object.assign(p,clonePavContent(src)); ED.open=p.id; render(); }
 function duplicate(){ if(!sel) return; const k=sel.kind;

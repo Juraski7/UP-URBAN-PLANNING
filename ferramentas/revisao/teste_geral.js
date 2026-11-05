@@ -318,6 +318,7 @@ const espera = setInterval(async () => {
             ok(E('resumoComodos().length') === 6, 'Código de Obras só da tipologia (as cópias ficam fora)');
             E(`(() => { snapshot(); alterarComodo(room('${q2}'), 'comp', '3,50'); render(); })()`);
             ok(E(`S.floors[1].units.map(unit).every(u => Math.abs(unitArea(u) - unitArea(unit('${tA}'))) < 1e-6)`), 'cópias acompanham a tipologia');
+            ok(!/display:\s*none/.test(E('svgDaPlanta()')) && pd.querySelector('#lRooms > g[style*="none"]'), 'relatório no passo a passo: a planta inteira (a tela continua só com o pavimento)');
             E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
             E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length > 8, 'desenho completo: todas as ferramentas');
         }

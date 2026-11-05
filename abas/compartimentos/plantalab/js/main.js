@@ -12,7 +12,7 @@ function openFile(){ $('fileIn').click(); }
 $('fileIn').onchange=e=>{ const f=e.target.files[0]; if(!f) return;
   f.text().then(t=>{ try{ const o=JSON.parse(t); if(!Array.isArray(o.rooms)) throw 0; snapshot(); loadProject(o); }catch(err){ alert('Arquivo inválido: não é um projeto do PlantaLab.'); } }); e.target.value=''; };
 // planta em SVG, recortada no desenho (sem a grade e a seleção): exportar e levar ao relatório do UP (ponte.js)
-function svgDaPlanta(margem=1.0){ const keepSel=sel, keepT=UHVIEW; sel=null; render(); const c=svg.cloneNode(true); c.querySelector('#lOverlay').innerHTML='';
+function svgDaPlanta(margem=1.0){ const keepSel=sel, keepT=UHVIEW, keepO=ocultoItem; sel=null; ocultoItem=()=>false; render(); ocultoItem=keepO;   /* o relatório leva o desenho inteiro, mesmo no passo a passo */ const c=svg.cloneNode(true); c.querySelector('#lOverlay').innerHTML='';
   const w=c.querySelector('#world'); w.removeAttribute('transform'); const grade=w.querySelector('rect'); if(grade) grade.remove();
   const pts=S.rooms.flatMap(r=>r.pts); if(pts.length){ const b=bbox(pts), m=margem; c.setAttribute('viewBox',`${(b.x0-m)*PX} ${(b.y0-m)*PX} ${(b.x1-b.x0+2*m)*PX} ${(b.y1-b.y0+2*m)*PX}`); }
   c.removeAttribute('id'); c.setAttribute('width','100%'); c.removeAttribute('height');
