@@ -41,11 +41,16 @@ const spanX=ids=>{ const bb=bbox(ids.map(room).filter(Boolean).flatMap(r=>r.pts)
 function dupUnit(){ if(!sel||sel.kind!=='unit') return; const u=unit(sel.id); if(!u) return; snapshot();
   const map=cloneRooms(u.rooms,spanX(u.rooms)+0.5), n={id:nid(),name:u.name+' (cópia)',typo:u.typo,rooms:Object.values(map)};
   S.units.push(n); sel={kind:'unit',id:n.id}; render(); }
-// duplica o pavimento inteiro (UHs, áreas comuns, aberturas, escadas) — ex.: tipo → térreo
-function dupPav(){ if(!sel||sel.kind!=='pav') return; const p=pav(sel.id); if(!p||isPlat(p)) return; snapshot();
-  const map=cloneRooms(pavRooms(p),spanX(pavRooms(p))+2);
+// copia o conteúdo de um pavimento (UHs, áreas comuns, aberturas, escadas) à direita de todo o desenho
+function clonePavContent(p){ const ids=pavRooms(p), x0=bbox(ids.map(room).filter(Boolean).flatMap(r=>r.pts)).x0,
+    x1=bbox(S.rooms.flatMap(r=>r.pts)).x1, map=cloneRooms(ids,r3(x1-x0+2));
   const units=p.units.map(unit).filter(Boolean).map(u=>{ const n={id:nid(),name:u.name,typo:u.typo,rooms:u.rooms.map(id=>map[id])}; S.units.push(n); return n.id; });
-  const n={...p,id:nid(),name:p.name+' (cópia)',rep:1,units,common:(p.common||[]).map(id=>map[id])}; S.floors.push(n); sel={kind:'pav',id:n.id}; render(); }
+  return {units,common:(p.common||[]).map(id=>map[id])}; }
+// duplica o pavimento inteiro — ex.: tipo → térreo
+function dupPav(){ if(!sel||sel.kind!=='pav') return; const p=pav(sel.id); if(!p||isPlat(p)) return; snapshot();
+  const n={...p,id:nid(),name:p.name+' (cópia)',rep:1,...clonePavContent(p)}; S.floors.push(n); sel={kind:'pav',id:n.id}; render(); }
+// pavimento vazio recebe uma cópia das UHs de outro (ex.: tipo igual ao térreo)
+function copyPavInto(src,p){ if(!src||!p||src===p||isPlat(p)) return; snapshot(); Object.assign(p,clonePavContent(src)); ED.open=p.id; render(); }
 function duplicate(){ if(!sel) return; const k=sel.kind;
   if(k==='unit') return dupUnit(); if(k==='pav') return dupPav();
   if(k==='stair'){ snapshot(); const st=stairO(sel.id), n={...st,id:nid(),x:r3(st.x+(st.rot%180?st.len:st.w)+0.5)}; S.stairs.push(n); sel={kind:'stair',id:n.id}; render(); return; }

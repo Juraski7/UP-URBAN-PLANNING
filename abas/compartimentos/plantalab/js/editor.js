@@ -47,6 +47,8 @@ function edUH(b){ ED.pick.forEach(id=>{ if(!unit(id)) ED.pick.delete(id); });
     q('[data-a=del]').onclick=()=>{ snapshot(); S.units=S.units.filter(x=>x!==u); cleanGroups(); validateSel(); render(); }; }); }
 
 // ---------- aba Pavimentos ----------
+// pavimento vazio: escolher de qual pavimento copiar as UHs
+const copySelect=p=>{ const fs=S.floors.filter(q=>q!==p&&q.units.length); return fs.length?`<select data-f="copy" title="Copia as UHs (e áreas comuns) de outro pavimento para este" style="width:auto"><option value="">⧉ copiar UHs de…</option>${fs.map(q=>`<option value="${q.id}">${esc(q.name)}</option>`).join('')}</select>`:''; };
 function newPav(){ snapshot(); const p={id:nid(),name:'Pavimento '+(S.floors.length+1),type:S.floors.length?'Tipo':'Térreo',rep:1,units:[],common:[]}; S.floors.push(p); ED.open=p.id; render(); }
 function edPav(b){ const loose=S.units.filter(u=>!pavOf(u.id));
   b.innerHTML=`<div class="edBar"><button class="pri" id="edNP">＋ Novo pavimento</button>
@@ -61,7 +63,7 @@ function edPav(b){ const loose=S.units.filter(u=>!pavOf(u.id));
           <td>${isPlat(p)?`<input data-f="hp" type="number" min="0.2" step="0.05" value="${p.hp??PLAT_H}" title="Altura da platibanda" style="width:64px">`:`<input data-f="pd" type="number" min="1" step="0.05" value="${r3(pavPD(p))}" style="width:64px">`}</td>
           <td><select data-f="blk"><option value="">—</option>${S.blocks.map(x=>`<option value="${x.id}" ${bk===x?'selected':''}>${esc(x.name)}</option>`).join('')}</select></td>
           <td>${lvTxt(pavLevels(p))||'—'}</td><td class="r">${us.length}${rep>1?` <span class="small">×${rep}</span>`:''}</td>
-          <td>${countChips(typoCount(us))}</td><td class="r">${fmt(pavArea(p)*rep)} m²</td>
+          <td>${us.length||isPlat(p)?countChips(typoCount(us)):copySelect(p)}</td><td class="r">${fmt(pavArea(p)*rep)} m²</td>
           <td class="act"><button data-a="loc" title="Mostrar no desenho">🔎</button><button data-a="dup" title="Duplicar pavimento">⧉</button><button data-a="3d" title="Ver em 3D">🧊</button><button data-a="del" title="Excluir pavimento (mantém as UHs)">✕</button></td></tr>
         ${open?`<tr class="edSub"><td></td><td colspan="11"><b>Ordem das UHs = numeração</b> ${us.length>1?`<button data-a="sort">↯ Numerar pela posição no desenho</button>`:''}
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${us.map(u=>`<span class="chip" style="--c:${typoColor(u.typo)}"><i></i><b>${unitNums(u).txt}</b> ${esc(u.name)}
@@ -82,6 +84,7 @@ function edPav(b){ const loose=S.units.filter(u=>!pavOf(u.id));
     q('[data-a=dup]').onclick=()=>{ sel={kind:'pav',id:p.id}; dupPav(); };
     q('[data-a="3d"]').onclick=()=>{ sel={kind:'pav',id:p.id}; closeEditor(); render(); open3D(); };
     q('[data-a=del]').onclick=()=>{ snapshot(); S.floors=S.floors.filter(x=>x!==p); cleanGroups(); validateSel(); render(); };
+    if(q('[data-f=copy]')) q('[data-f=copy]').onchange=e=>copyPavInto(pav(e.target.value),p);
     if(sub){ sub.querySelectorAll('[data-umv]').forEach(x=>x.onclick=()=>{ const [id,d]=x.dataset.umv.split('|'); moveInList(p.units,id,+d); });
       sub.querySelectorAll('[data-add]').forEach(x=>x.onclick=()=>{ snapshot(); setUnitPav(x.dataset.add,p.id); render(); });
       const so=sub.querySelector('[data-a=sort]'); if(so) so.onclick=()=>sortUnitsByPos(p); } }); }
