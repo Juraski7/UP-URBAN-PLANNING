@@ -396,7 +396,7 @@ function desenharRotulos() {
    ========================================================= */
 function legendaDasCamadas() {
     const ligadas = CAMADAS_ARVORE.length ? camadasLigadas() : [];
-    return ligadas.map(c => `<span class="legenda-camada">${amostraCamada(c)}<b>${escHtml(c.rotulo)}</b>`
+    return ligadas.map(c => `<span class="legenda-camada"><span class="legenda-titulo">${amostraCamada(c)}<b>${escHtml(c.rotulo)}</b></span>`
         + (c.regras.length > 1 && c.regras.length <= 8 ? c.regras.map(r => `<span class="legenda-classe">${amostraRegra(r, c.tipo)}${escHtml(r.titulo)}</span>`).join('') : '')
         + '</span>').join('');
 }

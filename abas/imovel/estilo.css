@@ -32,9 +32,14 @@ body.print-prep .map-block { width: var(--mapa-l); margin-left: auto; margin-rig
 .map-legenda { display: none; }
 body.print-prep .map-legenda:not(:empty) { display: flex; flex-direction: column; gap: 2px; max-width: 420px; padding: 5px 8px; border-radius: 6px;
     background: rgba(255,255,255,.93); font-size: 10px; color: #1E293B; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
-.legenda-camada { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+/* uma linha por camada e, embaixo dela, uma por classe (Via Arterial, Via Coletora...) */
+.legenda-camada { display: flex; flex-direction: column; gap: 1px; }
+.legenda-camada + .legenda-camada { margin-top: 3px; }
+.legenda-titulo { display: flex; align-items: center; gap: 4px; }
 .legenda-camada b { font-weight: 700; }
-.legenda-classe { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; color: #475569; }
+.legenda-classe { display: flex; align-items: center; gap: 4px; margin-left: 18px; color: #475569; }
+/* impressão: o canvas das camadas vira imagem (imovel.js, canvasParaImagem); na tela, a imagem não aparece */
+.canvas-impresso { display: none; }
 .legenda-classe .camadas-amostra, .legenda-camada .camadas-amostra { width: 14px; height: 11px; }
 body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; padding: 4px 12px; border-top: 1px solid #CBD5E1; background: #F8FAFC; }
 #btn-previa-mapa.previa-ativa { background: #FEF08A; color: #92400E; border-color: #FACC15; }

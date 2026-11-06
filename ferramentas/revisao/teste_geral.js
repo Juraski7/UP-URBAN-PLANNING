@@ -278,7 +278,10 @@ const espera = setInterval(async () => {
         preencherImpressao(); chamar('ajustarImpressao');
         const b = map.getBounds();
         ok(b.contains(loteUniao.layer.getBounds()), 'impressão enquadra o lote (só desenhado, sem KML)');
+        const nCanvas = document.querySelectorAll('#map-container .leaflet-pane > canvas').length;
+        ok(document.querySelectorAll('#map-container .canvas-impresso').length === nCanvas, 'impressão: canvas das camadas vira imagem (senão o mapa base sai branco): ' + nCanvas);
         chamar('aposImpressao');
+        ok(!document.querySelector('#map-container .canvas-impresso, #map-container .canvas-trocado'), 'depois da impressão: o canvas volta');
         window.baixarArquivo = () => log.push('kml baixado');
         exportarKml();
         // 7) desenho por descrição

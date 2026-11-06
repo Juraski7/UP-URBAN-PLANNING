@@ -43,6 +43,26 @@ function ajustarMapaImpressao() {
     terrenos.filter(t => t.visivel).forEach(t => bd.extend(t.layer.getBounds()));
     if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA });
 }
+/* Na impressão, o navegador descarta o mapa base quando o canvas das camadas está por cima (o PDF saía com o fundo
+   branco). Ao imprimir, cada canvas vira uma imagem igual, no mesmo lugar (só aparece no papel: print.css), e sai depois */
+function canvasParaImagem() {
+    voltarCanvas();
+    if (!map) return;
+    map.eachLayer(l => { if (l instanceof L.Canvas && l._redrawRequest) {      // redesenho pendente do enquadramento: agora
+        L.Util.cancelAnimFrame(l._redrawRequest); l._redrawRequest = null; l._redraw(); } });
+    document.querySelectorAll('#map-container .leaflet-pane > canvas').forEach(cv => {
+        const im = new Image();
+        im.src = cv.toDataURL();
+        im.className = 'canvas-impresso';
+        im.style.cssText = cv.style.cssText + ';position:absolute;left:0;top:0;max-width:none;pointer-events:none';
+        cv.after(im);
+        cv.classList.add('canvas-trocado');
+    });
+}
+function voltarCanvas() {
+    document.querySelectorAll('#map-container .canvas-impresso').forEach(im => im.remove());
+    document.querySelectorAll('#map-container .canvas-trocado').forEach(cv => cv.classList.remove('canvas-trocado'));
+}
 /* Aguarda o mapa base terminar de carregar (máx. 20 s): cada camada de tiles diz se ainda está carregando; depois, o
    tempo do fade-in dos tiles (senão o PDF sai com o fundo branco) */
 function aguardarTiles(timeout = 20000) {
@@ -139,8 +159,9 @@ MODULO('imovel', {
             await aguardarTiles();
         }
     },
-    ajustarImpressao: ajustarMapaImpressao,
+    ajustarImpressao() { ajustarMapaImpressao(); canvasParaImagem(); },
     aposImpressao() {
+        voltarCanvas();
         if (!previaImpressao) document.body.classList.remove('print-prep');      // em prévia, continua no layout do papel
         setTimeout(ajustarMapaImpressao, 50);
     }
