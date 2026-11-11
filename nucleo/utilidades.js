@@ -5,7 +5,8 @@
    DOM
    ========================================================= */
 const cache = new Map();
-const $ = id => { let el = cache.get(id); if (!el) { el = document.getElementById(id); cache.set(id, el); } return el; };
+// elemento recriado por innerHTML (linhas do quadro de áreas, do quadro dos compartimentos...): o guardado ficou solto, busca de novo
+const $ = id => { let el = cache.get(id); if (!el || !el.isConnected) { el = document.getElementById(id); cache.set(id, el); } return el; };
 const num = id => parseFloat($(id).value) || 0;
 const int = id => parseInt($(id).value, 10) || 0;
 const vazio = id => $(id).value.trim() === '';

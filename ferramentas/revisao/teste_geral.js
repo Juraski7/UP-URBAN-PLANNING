@@ -319,8 +319,12 @@ const espera = setInterval(async () => {
             ok(E('S.floors.length') === 2 && E('S.floors.every(p => p.gen && p.units.length === 3 && p.common.length === 2)') && E('resumoEdificio().uhs') === 12,
                 'passo 2: térreo + tipo ×3 com 3 UHs, corredor e núcleo (12 UHs no quadro)');
             ok(E('resumoComodos().length') === 6, 'Código de Obras só da tipologia (as cópias ficam fora)');
+            // $() não pode devolver um elemento solto depois que o quadro foi remontado por innerHTML (destino das pendências)
+            await dorme(300); const l1 = $('co-linha-1'); $('co-quadro').innerHTML += ''; renderQuadro();
+            ok(l1 && !l1.isConnected && $('co-linha-1') && $('co-linha-1').isConnected, '$(): elemento recriado pelo quadro é buscado de novo');
             E(`(() => { snapshot(); alterarComodo(room('${q2}'), 'comp', '3,50'); render(); })()`);
             ok(E(`S.floors[1].units.map(unit).every(u => Math.abs(unitArea(u) - unitArea(unit('${tA}'))) < 1e-6)`), 'cópias acompanham a tipologia');
+            E('render(); render()'); ok(E('S.floors.every(p => p.gen)'), 'pavimentos refeitos continuam montados por números nos redesenhos seguintes');
             ok(!/display:\s*none/.test(E('svgDaPlanta()')) && pd.querySelector('#lRooms > g[style*="none"]'), 'relatório no passo a passo: a planta inteira (a tela continua só com o pavimento)');
             E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
             E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length > 8, 'desenho completo: todas as ferramentas');

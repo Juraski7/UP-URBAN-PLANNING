@@ -64,7 +64,7 @@ function atualizarPendencias(itens) {
             : `<div class="p-4 text-center text-emerald-700 font-semibold bg-emerald-50"><i class="fa-solid fa-circle-check text-lg mb-1 block"></i>Nenhuma pendência encontrada!</div>`)
         : pend.map(p => `
             <button type="button" data-goto="${p.id}" data-input="${p.inp}" class="w-full grid grid-cols-2 items-center p-2.5 hover:bg-slate-50 transition text-center group">
-                <span class="font-bold text-slate-800 group-hover:text-[#8D4222] px-1">${p.nome}</span>
+                <span class="font-bold text-slate-800 group-hover:text-[#8D4222] px-1">${escHtml(p.nome)}</span>
                 <div class="flex justify-center items-center"><span class="status-badge-fixed st-${p.s}" style="font-size:10px">${ICON[p.s]} ${rotuloPendencia(p)}</span></div>
             </button>`).join('');
     chamar('aoAtualizarPendencias', itens);

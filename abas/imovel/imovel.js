@@ -48,7 +48,7 @@ function ajustarMapaImpressao() {
 function canvasParaImagem() {
     voltarCanvas();
     if (!map) return;
-    map.eachLayer(l => { if (l instanceof L.Canvas && l._redrawRequest) {      // redesenho pendente do enquadramento: agora
+    map.eachLayer(l => { if (l instanceof L.Canvas && l._redrawRequest && typeof l._redraw === 'function') {   // redesenho pendente do enquadramento: agora (internos do Leaflet 1.x)
         L.Util.cancelAnimFrame(l._redrawRequest); l._redrawRequest = null; l._redraw(); } });
     document.querySelectorAll('#map-container .leaflet-pane > canvas').forEach(cv => {
         const im = new Image();
