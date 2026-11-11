@@ -21,7 +21,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 #hdr-aba { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; color: #E2E8F0; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr-acoes { flex: none; display: flex; align-items: center; gap: 6px; }
 #jsk-status { font-size: 11px; color: #94A3B8; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hdr-btn { width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #E2E8F0;
+.hdr-btn { position: relative; width: 34px; height: 34px; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #E2E8F0;
     background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); transition: background-color .15s; }
 .hdr-btn:hover { background: rgba(255,255,255,.18); }
 .hdr-pend { height: 30px; padding: 0 10px; border-radius: 999px; display: flex; align-items: center; gap: 6px; background: #FDE68A; color: #78350F;
