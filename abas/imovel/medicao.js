@@ -357,8 +357,8 @@ function alternarRotulos() {
 /* Conclui o desenho em andamento (botão da ferramenta clicado de novo); sem pontos suficientes, cancela */
 function terminarDesenho() {
     const shape = POLIGONO[modoMedida] ? 'Polygon' : 'Line', draw = map.pm.Draw[shape];
-    const n = draw && draw._layer ? draw._layer.getLatLngs().length : 0;
-    if (n >= (shape === 'Polygon' ? 3 : 2)) draw._finishShape();
+    const n = draw && draw._layer ? draw._layer.getLatLngs().length : 0;                 // internos do Geoman 2.17 (lib/leaflet-geoman.js)
+    if (n >= (shape === 'Polygon' ? 3 : 2) && typeof draw._finishShape === 'function') draw._finishShape();
     else { map.pm.disableDraw(); aviso('Desenho cancelado: faltaram pontos.'); }
 }
 /* O duplo clique que conclui o desenho também marca o mesmo ponto 2 vezes: tira os vértices repetidos (< 1 cm) */
@@ -437,7 +437,7 @@ function initMedicao() {
     map.on('pm:drawstart', medidaAoVivo);
     map.on('pm:drawstart', ({ workingLayer }) => {
         workingLayer.on('pm:vertexadded', () => {
-            if (modoMedida === 'via' && workingLayer.getLatLngs().length >= 2) map.pm.Draw.Line._finishShape();
+            if (modoMedida === 'via' && workingLayer.getLatLngs().length >= 2 && map.pm.Draw.Line._finishShape) map.pm.Draw.Line._finishShape();
         });
     });
     map.on('pm:create', ({ layer }) => { tirarRepetidos(layer); registrarMedida(layer, modoMedida || 'dist'); });

@@ -1,6 +1,8 @@
 'use strict';
 // ================= render =================
-function render(){ S.units||=[]; S.floors||=[]; S.stairs||=[]; S.dims||=[]; S.blocks||=[]; ajustarDentro(); renderDentro(); renderRooms(); renderStairs(); renderOpenings(); renderText(); renderDims(); renderOverlay(); renderSide(); renderNav(); renderTypoLegend(); renderEditor(); renderEmpty(); renderCompass(); updateStatus(); scheduleSave(); }
+function render(){ S.units||=[]; S.floors||=[]; S.stairs||=[]; S.dims||=[]; S.blocks||=[]; ajustarDentro();
+  comIndices(()=>{ renderDentro(); renderRooms(); renderStairs(); renderOpenings(); renderText(); renderDims(); renderOverlay(); renderSide(); renderNav(); renderTypoLegend(); renderEditor(); renderEmpty(); renderCompass(); updateStatus(); });   // índice cômodo→UH→pavimento (state.js)
+  scheduleSave(); }
 
 const _fillCache=new Map(), _wallCache=new Map();
 function renderRooms(){

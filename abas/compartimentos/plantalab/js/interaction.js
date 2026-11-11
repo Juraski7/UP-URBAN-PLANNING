@@ -125,7 +125,7 @@ svg.addEventListener('pointerup',e=>{
     if(drag.btn===2&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<5){ const d=drag; drag=null; openCtx(e.clientX,e.clientY,d.h,d.w); return; } }
   drag=null; render();
 });
-function renderAll(){ renderRooms(); renderOpenings(); renderText(); }
+function renderAll(){ comIndices(()=>{ renderRooms(); renderOpenings(); renderText(); }); }   // arrasto: com o índice dos grupos (state.js)
 // botão direito: só o menu do PlantaLab (o do navegador aparecia por cima, ao soltar o botão sobre o menu); campos de texto mantêm o do navegador
 document.addEventListener('contextmenu',e=>{ if(!e.target.closest('input,textarea,select')) e.preventDefault(); });
 svg.addEventListener('dblclick',e=>{ if(tool==='poly'&&draft){ draft.pts.pop(); closeDraft(); } });

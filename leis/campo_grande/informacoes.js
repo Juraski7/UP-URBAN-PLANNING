@@ -36,17 +36,17 @@ const INFORMACOES = {
     ],
     'info-to': [
         { p: '<b>Taxa de ocupação (TO)</b> é a relação entre a Área Ocupada (AO) e a Área do Terreno (AT), sendo: <b>TO = AO/AT</b>;' },
-        { img: 'img/TAXA_OCUPACAO.png', alt: 'TAXA DE OCUPAÇÃO (TO)' },
+        { img: 'img/TAXA_OCUPACAO.webp', alt: 'TAXA DE OCUPAÇÃO (TO)' },
         { fonte: 'PDDUA e suas alterações, Anexo 1 - Definições' }
     ],
     'info-ca': [
         { p: '<b>Coeficiente de aproveitamento (CA)</b> é a relação entre a área construída (AC) e área do terreno (AT): <b>CA = AC/AT</b>.' },
-        { img: 'img/COEFICIENTE_APROVEITAMENTO.png', alt: 'COEFICIENTE DE APROVEITAMENTO (CA)' },
+        { img: 'img/COEFICIENTE_APROVEITAMENTO.webp', alt: 'COEFICIENTE DE APROVEITAMENTO (CA)' },
         { fonte: 'PDDUA e suas alterações, Anexo 1 - Definições' }
     ],
     'info-ie': [
         { p: '<b>Índice de elevação (IE)</b> - é a relação entre a área construída (AC) e a área ocupada (AO) de uma edificação: <b>IE = AC/AO</b>;' },
-        { img: 'img/INDICE_ELEVACAO.png', alt: 'ÍNDICE DE ELEVAÇÃO (IE)' },
+        { img: 'img/INDICE_ELEVACAO.webp', alt: 'ÍNDICE DE ELEVAÇÃO (IE)' },
         { fonte: 'PDDUA e suas alterações, Anexo 1 - Definições' }
     ],
     'info-recuos': [

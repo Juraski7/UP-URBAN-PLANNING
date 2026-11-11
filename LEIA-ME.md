@@ -113,8 +113,19 @@ Ao encerrar a sessão, o Claude faz a revisão descrita em `CLAUDE.md`. À mão:
 ```bash
 python ferramentas/revisao/revisar_codigo.py                       # duplicações, sobras, ids, CSS sem uso
 python ferramentas/revisao/rodar_teste.py C:/Temp/teste_up         # teste geral no Edge (pasta FORA do projeto)
+python ferramentas/revisao/teste_passos.py C:/Temp/teste_up/p.png  # passo 1 da planta (Apartamentos): 20 verificações + captura
+python ferramentas/revisao/teste_edificio.py C:/Temp/teste_up/e.png  # passo 2 (Edifício) e círculo do Art. 113: 17 verificações
+python ferramentas/revisao/bench_planta.py C:/Temp/teste_up/b.png  # trabalho de um redesenho da planta num cenário grande
 ```
 
+## Bibliotecas (lib/)
+As bibliotecas do mapa são cópias locais em `lib/`, com versão fixa: Leaflet 1.9.4, Leaflet-Geoman 2.17.0, shpjs 4.0.4, JSZip 3.10.1,
+Leaflet-Omnivore 0.3.4 e Turf 6.5.0 (o PlantaLab tem as dele em `abas/compartimentos/plantalab/lib`). Ficam na internet só
+o Tailwind (CDN, compila o CSS ao abrir; para produção, compilar com a CLI do Tailwind), a Font Awesome e a fonte Inter.
+Ao trocar a versão do Leaflet ou do Geoman, conferir os internos usados: `map._rawPanBy` (`abas/imovel/mapa.js`),
+`_redraw` / `_redrawRequest` do renderer (`abas/imovel/imovel.js`, impressão) e `map.pm.Draw[forma]._finishShape` /
+`_layer` / `_hintMarker` (`abas/imovel/medicao.js`).
+
 ## Publicar (GitHub Pages)
-Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `camadas` (com os ladrilhos), `abas`, `css` e `img`.
+Envie `index.html`, `VALIDADOR_R08.html` e as pastas `cliente`, `nucleo`, `leis`, `dados`, `camadas` (com os ladrilhos), `abas`, `css`, `img` e `lib`.
 `_apoio` e `ferramentas` não são usadas pelo site. `VALIDADOR_R08.html` só redireciona para `index.html` (links antigos continuam funcionando).

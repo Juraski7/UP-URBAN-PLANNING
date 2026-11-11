@@ -10,7 +10,9 @@ let uidN=1;
 const $=id=>document.getElementById(id);
 const svg=$('svg'), world=$('world'), NS='http://www.w3.org/2000/svg';
 
-function snapshot(){ undoStack.push(JSON.stringify(S)); if(undoStack.length>100) undoStack.shift(); redoStack=[]; }
+// desfazer: até 100 passos e até ~60 MB de texto (planta grande: cada passo guarda o projeto inteiro)
+const UNDO_MAX_BYTES=60e6, undoBytes=()=>undoStack.reduce((a,s)=>a+s.length,0);
+function snapshot(){ undoStack.push(JSON.stringify(S)); while(undoStack.length>100||(undoStack.length>1&&undoBytes()>UNDO_MAX_BYTES)) undoStack.shift(); redoStack=[]; }
 function undo(){ if(!undoStack.length) return; redoStack.push(JSON.stringify(S)); S=JSON.parse(undoStack.pop()); validateSel(); render(); }
 function redo(){ if(!redoStack.length) return; undoStack.push(JSON.stringify(S)); S=JSON.parse(redoStack.pop()); validateSel(); render(); }
 function validateSel(){ if(!sel) return; const k=sel.kind;
@@ -60,8 +62,16 @@ const unit=id=>S.units.find(u=>u.id===id);
 const pav=id=>S.floors.find(p=>p.id===id);
 const stairO=id=>S.stairs.find(s=>s.id===id);
 const cota=id=>S.dims.find(d=>d.id===id);
-const unitOf=rid=>S.units.find(u=>u.rooms.includes(rid));
-const pavOf=uid=>S.floors.find(p=>p.units.includes(uid));
+// ---- índice cômodo -> UH -> pavimento: montado uma vez por redesenho (render e renderAll, em comIndices); fora dele,
+// _idx é null e vale a busca nas listas, que sempre vê o estado atual. Quem mudar S dentro de comIndices precisa refazer o índice ----
+let _idx=null;
+function indicesGrupos(){ const unitDe=new Map(), pavDe=new Map(), pavComum=new Map();
+  S.units.forEach(u=>u.rooms.forEach(id=>unitDe.set(id,u)));
+  S.floors.forEach(p=>{ p.units.forEach(id=>pavDe.set(id,p)); (p.common||[]).forEach(id=>pavComum.set(id,p)); });
+  const ids=comodosDentro(); return {unitDe,pavDe,pavComum,dentro:ids?new Set(ids):null}; }
+function comIndices(fn){ const tinha=_idx; _idx=indicesGrupos(); try{ return fn(); } finally{ _idx=tinha; } }
+const unitOf=rid=>_idx?_idx.unitDe.get(rid):S.units.find(u=>u.rooms.includes(rid));
+const pavOf=uid=>_idx?_idx.pavDe.get(uid):S.floors.find(p=>p.units.includes(uid));
 const unitColor=u=>UH_COLORS[Math.max(0,S.units.indexOf(u))%UH_COLORS.length];
 const roomsArea=ids=>ids.reduce((a,id)=>{const r=room(id); return a+(r?aUtil(r):0);},0);
 const unitArea=u=>roomsArea(u.rooms);
@@ -118,7 +128,7 @@ function cleanGroups(){
 let dentro=null;
 // item fora da vista (o passo a passo, passos.js, mostra só a tipologia aberta): cômodo (it.pts) ou porta/janela (it.room)
 let ocultoItem=()=>false;
-const pavDoComodo=rid=>{ const u=unitOf(rid); return u?pavOf(u.id):S.floors.find(p=>(p.common||[]).includes(rid)); };
+const pavDoComodo=rid=>{ const u=unitOf(rid); return u?pavOf(u.id):_idx?_idx.pavComum.get(rid):S.floors.find(p=>(p.common||[]).includes(rid)); };
 function alvoDoComodo(rid){ const u=unitOf(rid), p=pavDoComodo(rid);
   const pAberto=!!dentro&&(dentro.kind==='pav'?dentro.id===p?.id:!!p&&pavOf(dentro.id)===p);
   if(p&&!pAberto) return {kind:'pav',id:p.id};
@@ -135,7 +145,7 @@ function ajustarDentro(){ if(dentro&&!(dentro.kind==='pav'?pav(dentro.id):unit(d
   if(!sel||sel.kind==='rooms') return;
   dentro=['room','unit'].includes(sel.kind)?grupoAcima(sel):null; }
 const comodosDentro=()=>!dentro?null:dentro.kind==='pav'?pavRooms(pav(dentro.id)):unit(dentro.id).rooms;
-const foraDaEdicao=rid=>{ const ids=comodosDentro(); return !!ids&&!ids.includes(rid); };
+const foraDaEdicao=rid=>{ if(_idx) return !!_idx.dentro&&!_idx.dentro.has(rid); const ids=comodosDentro(); return !!ids&&!ids.includes(rid); };
 const nomeGrupo=g=>g.kind==='pav'?`o pavimento “${pav(g.id).name}”`:(u=>{ const nb=unitNums(u); return `a UH “${nb?nb.txt+' · ':''}${u.name}”`; })(unit(g.id));
 function entrarNoGrupo(g){ if(!g) return; dentro=g; sel=null; render(); }
 // Esc: da seleção para o grupo de cima; sem seleção, sai do grupo aberto

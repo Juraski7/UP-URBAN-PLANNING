@@ -42,6 +42,7 @@ function ladrilhosEm(c, [x0, y0, x1, y1]) {
 }
 // ?v=: versão da geração (indice.js) — o navegador não reaproveita um arquivo de uma geração anterior
 const versaoDe = c => c.versao ? '?v=' + c.versao : '';
+const versaoCamadas = () => Math.max(0, ...listaCamadas().map(c => c.versao || 0)) || Date.now();   // a geração mais nova (busca.js)
 const carregarLadrilho = (c, id) => carregarScript(`${pastaCamadas()}ladrilhos/${c.chave}/${id}.js${versaoDe(c)}`).then(() => LADRILHOS_DADOS[c.chave][id]);
 
 /* Feições da camada: inteira, ou (em ladrilhos) as dos ladrilhos que tocam o retângulo; polígono repetido entre ladrilhos: uma vez */

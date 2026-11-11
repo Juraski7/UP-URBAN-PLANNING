@@ -139,7 +139,8 @@ let CAMADAS_BUSCA = null, buscaAchados = [], buscaAtivo = 0;
 const textoBuscaSig = s => semAcento(s).toLowerCase();
 async function prepararBusca() {
     if (CAMADAS_BUSCA) return;
-    try { await carregarScript(pastaCamadas() + 'busca.js?v=' + Date.now()); CAMADAS_BUSCA.forEach(x => { x.t = textoBuscaSig(x[0] + ' ' + x[1]); }); }
+    // ?v= da geração mais nova das camadas (camadas.js): o navegador reaproveita o arquivo entre aberturas
+    try { await carregarScript(pastaCamadas() + 'busca.js?v=' + versaoCamadas()); CAMADAS_BUSCA.forEach(x => { x.t = textoBuscaSig(x[0] + ' ' + x[1]); }); }
     catch (e) { CAMADAS_BUSCA = []; }
 }
 async function renderBusca() {

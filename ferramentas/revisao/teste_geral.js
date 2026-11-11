@@ -307,7 +307,7 @@ const espera = setInterval(async () => {
             ok(Math.abs(E(`Math.min(medidasInt(room('${q2}')).w, medidasInt(room('${q2}')).h)`) - 2) < 1e-6 && E('S.units[0].esq') === true, 'largura pela tabela refaz o arranjo');
             E(`(() => { const r = room(S.units[0].rooms[0]); snapshot(); r.pts[1].x += 0.5; r.pts[2].x += 0.5; render(); })()`);
             ok(!E('S.units[0].esq'), 'mexeu no desenho: a tipologia passa a ser desenhada');
-            for (let k = 0; k < 60 && !E('VERIF&&VERIF.porComodo[S.units[0].rooms[0]]'); k++) await dorme(150);
+            for (let k = 0; k < 60 && !E('VERIF&&VERIF.porComodo[S.units[0].rooms[0]]'); k++) { if (pending) { pending = false; calcularTudo(); verificarAlteracao(); } await dorme(150); }   // rAF pode ficar parado no Edge sem janela
             E('sel={kind:"room",id:S.units[0].rooms[0]}; render()');
             ok(pd.querySelectorAll('#lOverlay circle').length === (E('VERIF.porComodo[S.units[0].rooms[0]].circulo') ? 1 : 0), 'círculo mínimo (Art. 113) no cômodo selecionado');
             // passo 2 (Edifício): pavimento por números, cópias da tipologia, corredor e núcleo; tipo ×3

@@ -167,7 +167,7 @@ function renderQuadro() {
         html('co-quadro', '<p class="co-vazio">Desenhe os cômodos na planta acima: cada cômodo coberto aparece aqui, verificado no Código de Obras.</p>');
         return;
     }
-    const vs = comodos.map(verificar);
+    const vs = comodos.map(verificado);
     const linhas = comodos.map((c, i) => `<tr id="${idLinha(i)}" data-co-linha="${i}" class="${vs[i].s === 'fail' ? 'co-reprovado' : ''}${c.planta ? ' co-clicavel' : ''}">
             <td class="p-1.5 text-center">${nCo(i)}</td>
             <td class="p-1.5 font-bold">${escHtml(c.nome)}${c.planta ? '' : ' <span class="co-digitado" title="Compartimento digitado numa versão anterior: para alterá-lo, desenhe o cômodo na planta">digitado</span>'}</td>
@@ -200,14 +200,18 @@ function renderQuadro() {
         ${obs.length ? `<div class="space-y-1 mt-2">${obs.join('')}</div>` : ''}`);
 }
 
-/* Recalcula: quadro na página e verificação no painel da planta */
+/* Recalcula: quadro na página e verificação no painel da planta. As três leituras do mesmo recálculo (quadro, painel da
+   planta e pendências) usam uma verificação só de cada compartimento (verificado); o cache zera a cada recálculo */
+let _verificados = null;
+const verificado = c => { if (_verificados && _verificados.has(c)) return _verificados.get(c); const v = verificar(c); if (_verificados) _verificados.set(c, v); return v; };
 function calcularComodos() {
+    _verificados = new Map();
     renderQuadro();
     enviarVerificacao();
 }
 
 /* Pendências (menu do cabeçalho): só os compartimentos reprovados; levam à linha do quadro */
-const pendenciasComodos = () => comodos.flatMap((c, i) => verificar(c).itens.filter(x => x.r.s === 'fail')
+const pendenciasComodos = () => comodos.flatMap((c, i) => verificado(c).itens.filter(x => x.r.s === 'fail')
     .map(x => ({ id: 'tab-comodos', inp: idLinha(i), s: 'fail', nome: `Compartimento ${nCo(i)} - ${c.nome || 'sem nome'} (${x.curto})` })));
 
 /* =========================================================
@@ -270,7 +274,7 @@ let verificacaoEnviada = '';
 function enviarVerificacao() {
     const porComodo = {};
     comodos.filter(c => c.planta).forEach(c => {
-        const v = verificar(c);
+        const v = verificado(c);
         const g = v.itens[0].r;                                          // Art. 113: a planta desenha o círculo no cômodo
         porComodo[c.planta] = { s: v.s, perm: c.perm, classe: c.classe, classes: c.perm ? CO_COMPARTIMENTOS[c.perm].itens : [],
             circulo: g.regra && g.regra.diametro ? { d: g.regra.diametro, s: g.s } : null,

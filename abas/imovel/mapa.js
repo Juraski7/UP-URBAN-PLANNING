@@ -41,6 +41,7 @@ function trocarBase(i) {
    Como no arraste do Leaflet: o deslocamento é aplicado uma vez por quadro de tela (requestAnimationFrame) e o
    "fim do movimento" (que recarrega as imagens e os rótulos) só ao soltar o botão — por isso fica fluido. */
 function arrastarComBotaoDoMeio() {
+    if (typeof map._rawPanBy !== 'function') return;          // interno do Leaflet 1.9 (lib/leaflet.js): sem ele, o botão do meio não arrasta
     const el = map.getContainer();
     el.addEventListener('mousedown', e => {
         if (e.button !== 1) return;
