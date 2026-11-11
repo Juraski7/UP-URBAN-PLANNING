@@ -1,8 +1,10 @@
 /* UP! Urban Planning — EXPORTAR uma camada do mapa (Visualizador e Imóvel): SHP (ZIP), KML, KMZ ou DXF
    • Qual camada: a do botão de exportar da linha da camada (painel CAMADAS); pelo botão do trilho, a da feição aberta no
      IDENTIFICAR ou, sem ela, a última camada ligada. Na janela dá para trocar por qualquer camada que está no mapa.
-   • Área: a visível no mapa (feições que tocam a tela) ou a camada inteira. Camada grande (em ladrilhos: lotes, imóveis,
-     curvas, redes) só pela área visível, e com o mapa aproximado o bastante (até LIMITE_LADRILHOS ladrilhos).
+   • Área: a visível no mapa (feições que tocam a tela), a camada inteira ou só a feição aberta no IDENTIFICAR. Camada
+     grande (em ladrilhos: lotes, imóveis, curvas, redes): a inteira baixa todos os ladrilhos (com aviso do tamanho e
+     progresso) e depois os solta da memória, menos os que o mapa está mostrando.
+   • Listas grandes (milhares de feições): nada de Math.min(...lista) ou push(...lista), que estouram a pilha do navegador.
    • Atributos: os campos da camada, com os nomes originais do shapefile (+ CLASSE, quando a camada tem classes).
    • Formatos (tudo gerado no navegador, sem servidor):
      SHP: ZIP com .shp/.shx/.dbf/.prj/.cpg em WGS84 (EPSG:4326); um shapefile por tipo de geometria quando a camada mistura.
@@ -10,7 +12,7 @@
      DXF: R12 em SIRGAS 2000 / UTM 21S (metros, como o CAD espera); um layer por classe e os rótulos num layer próprio. */
 'use strict';
 
-const LIMITE_LADRILHOS = 80;
+const LIMITE_LADRILHOS = 80, LOTE_LADRILHOS = 8;            // área visível: até 80 ladrilhos; baixados de 8 em 8
 const FORMATOS_EXPORTACAO = [['shp', 'SHP (ZIP)'], ['kml', 'KML'], ['kmz', 'KMZ'], ['dxf', 'DXF (CAD)']];
 
 /* =========================================================
@@ -18,13 +20,39 @@ const FORMATOS_EXPORTACAO = [['shp', 'SHP (ZIP)'], ['kml', 'KML'], ['kmz', 'KMZ'
    ========================================================= */
 const retanguloDaTela = () => { const b = map.getBounds(); return [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]; };
 const tocaRetangulo = (f, [x0, y0, x1, y1]) => { const [a, b, c, d] = f.bbox ??= turf.bbox(f); return a <= x1 && c >= x0 && b <= y1 && d >= y0; };
-/* { feicoes, erro }: area = 'tela' | 'tudo' */
-async function feicoesParaExportar(c, area) {
-    if (c.ladrilhos && area === 'tudo') return { erro: 'Camada grande: exporte pela área visível do mapa.' };
+/* Feição aberta no IDENTIFICAR, se for desta camada */
+const feicaoIdentificada = c => { const a = typeof identSig !== 'undefined' && identSig && identSig.achados[identCamada];
+    return a && a.c.chave === c.chave ? a.fs[identFeicao] || null : null; };
+/* Todos os ladrilhos de uma camada grande, de LOTE_LADRILHOS em LOTE_LADRILHOS (progresso(feitos, total)); polígono repetido
+   entre ladrilhos sai uma vez. Depois solta da memória os ladrilhos que o mapa não está usando */
+async function todasAsFeicoes(c, progresso) {
+    const ids = c.ladrilhos.ids, vistos = new Set(), saida = [], cm = camadasMapa[c.chave];
+    for (let i = 0; i < ids.length; i += LOTE_LADRILHOS) {
+        const partes = await Promise.all(ids.slice(i, i + LOTE_LADRILHOS).map(id => carregarLadrilho(c, id)));
+        partes.forEach(gj => gj.features.forEach(f => { const k = f.properties.k; if (k == null || !vistos.has(k)) { if (k != null) vistos.add(k); saida.push(f); } }));
+        if (progresso) progresso(Math.min(i + LOTE_LADRILHOS, ids.length), ids.length);
+    }
+    ids.forEach(id => { if (cm.pedidos[id]) return;
+        delete LADRILHOS_DADOS[c.chave][id];
+        delete scriptsPedidos[`${pastaCamadas()}ladrilhos/${c.chave}/${id}.js${versaoDe(c)}`]; });
+    return saida;
+}
+/* { feicoes, erro }: area = 'tela' | 'tudo' | 'feicao' */
+async function feicoesParaExportar(c, area, progresso) {
+    if (area === 'feicao') { const f = feicaoIdentificada(c); return f ? { feicoes: [f] } : { erro: 'Nenhuma feição desta camada aberta no IDENTIFICAR: clique nela no mapa.' }; }
+    if (area === 'tudo') {
+        const fs = c.ladrilhos ? await todasAsFeicoes(c, progresso) : await feicoesDaCamada(c);
+        return { feicoes: fs.filter(f => f && f.geometry) };
+    }
     const ret = retanguloDaTela();
-    if (c.ladrilhos && ladrilhosEm(c, ret).length > LIMITE_LADRILHOS) return { erro: 'Área grande demais para esta camada: aproxime o mapa e exporte de novo.' };
-    const fs = (await feicoesDaCamada(c, ret)).filter(f => f && f.geometry);
-    return { feicoes: area === 'tela' ? fs.filter(f => tocaRetangulo(f, ret)) : fs };
+    if (c.ladrilhos && ladrilhosEm(c, ret).length > LIMITE_LADRILHOS) return { erro: 'Área visível grande demais para esta camada: aproxime o mapa ou escolha "Camada inteira".' };
+    return { feicoes: (await feicoesDaCamada(c, ret)).filter(f => f && f.geometry && tocaRetangulo(f, ret)) };
+}
+/* Caixa [x0, y0, x1, y1] de uma lista de pontos, por laço (sem estourar a pilha com listas grandes) */
+function caixaDosPontos(pts) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[0] > x1) x1 = p[0]; if (p[1] > y1) y1 = p[1]; }
+    return pts.length ? [x0, y0, x1, y1] : [0, 0, 0, 0];
 }
 
 /* Tabela de atributos: [{ nome, valor(f) }] com os campos da camada e a classe */
@@ -63,8 +91,8 @@ function escreverShp(tipo, geoms) {
     });
     const total = 100 + conteudo.reduce((s, n) => s + 8 + n, 0);
     const shp = new DataView(new ArrayBuffer(total)), shx = new DataView(new ArrayBuffer(100 + 8 * geoms.length));
-    const todos = geoms.flatMap(g => partesShp(g).flat());
-    const caixa = todos.length ? [Math.min(...todos.map(p => p[0])), Math.min(...todos.map(p => p[1])), Math.max(...todos.map(p => p[0])), Math.max(...todos.map(p => p[1]))] : [0, 0, 0, 0];
+    const caixas = geoms.map(g => caixaDosPontos(partesShp(g).flat())), caixa = caixas.length ? caixas.reduce((a, b) =>
+        [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]) : [0, 0, 0, 0];
     [[shp, total], [shx, 100 + 8 * geoms.length]].forEach(([v, bytes]) => {
         v.setInt32(0, 9994); v.setInt32(24, bytes / 2); v.setInt32(28, 1000, true); v.setInt32(32, tipo, true);
         caixa.forEach((n, i) => v.setFloat64(36 + 8 * i, n, true));
@@ -76,8 +104,7 @@ function escreverShp(tipo, geoms) {
         const partes = partesShp(g), pts = partes.flat();
         shp.setInt32(o, tipo, true); o += 4;
         if (tipo === 1) { shp.setFloat64(o, pts[0][0], true); shp.setFloat64(o + 8, pts[0][1], true); o += 16; return; }
-        [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))]
-            .forEach(n => { shp.setFloat64(o, n, true); o += 8; });
+        caixas[r].forEach(n => { shp.setFloat64(o, n, true); o += 8; });
         if (tipo !== 8) { shp.setInt32(o, partes.length, true); o += 4; }
         shp.setInt32(o, pts.length, true); o += 4;
         if (tipo !== 8) { let k = 0; partes.forEach(p => { shp.setInt32(o, k, true); o += 4; k += p.length; }); }
@@ -106,7 +133,7 @@ function bytesAte(texto, n) {
 function escreverDbf(cols, feicoes) {
     const nomes = nomesDbf(cols.map(c => c.nome));
     const valores = feicoes.map(f => cols.map(c => bytesAte(c.valor(f), 254)));
-    const larg = cols.map((_, i) => Math.max(1, ...valores.map(v => v[i].length)));
+    const larg = cols.map((_, i) => valores.reduce((m, v) => Math.max(m, v[i].length), 1));
     const cab = 32 + 32 * cols.length + 1, reg = 1 + larg.reduce((s, n) => s + n, 0);
     const buf = new Uint8Array(cab + reg * feicoes.length + 1), v = new DataView(buf.buffer), d = new Date();
     buf[0] = 3; buf[1] = d.getFullYear() - 1900; buf[2] = d.getMonth() + 1; buf[3] = d.getDate();
@@ -130,7 +157,7 @@ async function arquivoShp(c, feicoes, base) {
     const zip = new JSZip(), cols = atributosDaCamada(c), grupos = new Map();
     feicoes.forEach(f => { const t = TIPO_SHP[f.geometry.type]; if (t) (grupos.get(t) || grupos.set(t, []).get(t)).push(f); });
     // pontos simples e múltiplos no mesmo arquivo: todos como multiponto
-    if (grupos.has(1) && grupos.has(8)) { grupos.get(8).push(...grupos.get(1)); grupos.delete(1); }
+    if (grupos.has(1) && grupos.has(8)) { grupos.set(8, grupos.get(8).concat(grupos.get(1))); grupos.delete(1); }
     grupos.forEach((fs, tipo) => {
         const nome = grupos.size > 1 ? `${base}_${NOME_TIPO_SHP[tipo]}` : base, { shp, shx } = escreverShp(tipo, fs.map(f => f.geometry));
         zip.file(nome + '.shp', shp); zip.file(nome + '.shx', shx); zip.file(nome + '.dbf', escreverDbf(cols, fs));
@@ -222,8 +249,8 @@ function textoDxf(c, feicoes) {
         '0', 'TABLE', '2', 'LTYPE', '70', '1', '0', 'LTYPE', '2', 'CONTINUOUS', '70', '0', '3', 'Solid line', '72', '65', '73', '0', '40', '0.0', '0', 'ENDTAB',
         '0', 'TABLE', '2', 'LAYER', '70', String(usados.size));
     usados.forEach((cor, nome) => linhas.push('0', 'LAYER', '2', nome, '70', '0', '62', String(cor), '6', 'CONTINUOUS'));
-    linhas.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', ...ent, '0', 'ENDSEC', '0', 'EOF');
-    return linhas.join('\r\n') + '\r\n';
+    linhas.push('0', 'ENDTAB', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES');
+    return linhas.concat(ent, ['0', 'ENDSEC', '0', 'EOF']).join('\r\n') + '\r\n';
 }
 /* DXF R12 é texto ANSI (Windows-1252): caractere fora dele vira '?' */
 function bytesAnsi(texto) {
@@ -237,14 +264,14 @@ function bytesAnsi(texto) {
 /* =========================================================
    GERAR O ARQUIVO (devolve { blob, nome, n } ou { erro })
    ========================================================= */
-async function exportarCamada(chave, formato, area) {
+async function exportarCamada(chave, formato, area, progresso) {
     const cm = camadasMapa[chave];
     if (!cm) return { erro: 'Camada não encontrada.' };
     if (!window.turf || ((formato === 'shp' || formato === 'kmz') && !window.JSZip)) return { erro: 'Bibliotecas do mapa não carregadas (pasta lib/).' };
-    const c = cm.c, { feicoes, erro } = await feicoesParaExportar(c, area);
+    const c = cm.c, { feicoes, erro } = await feicoesParaExportar(c, area, progresso);
     if (erro) return { erro };
     if (!feicoes.length) return { erro: area === 'tela' ? 'Nenhuma feição desta camada na área visível do mapa.' : 'A camada não tem feições.' };
-    const base = nomeLayerDxf(c.chave) + (area === 'tela' ? '_AREA_VISIVEL' : '');
+    const base = nomeLayerDxf(c.chave) + (area === 'tela' ? '_AREA_VISIVEL' : area === 'feicao' ? '_' + nomeLayerDxf(tituloFeicao(c, feicoes[0]) || 'FEICAO') : '');
     let blob;
     if (formato === 'shp') blob = await arquivoShp(c, feicoes, base);
     else if (formato === 'kml') blob = new Blob([textoKml(c, feicoes)], { type: 'application/vnd.google-earth.kml+xml' });
@@ -273,7 +300,8 @@ function criarDialogoExportar() {
         <label class="exp-campo"><span>Camada</span><select id="exp-camada"></select></label>
         <fieldset class="exp-campo"><legend>Área</legend>
             <label><input type="radio" name="exp-area" value="tela" checked> Área visível do mapa</label>
-            <label><input type="radio" name="exp-area" value="tudo"> Camada inteira</label></fieldset>
+            <label><input type="radio" name="exp-area" value="tudo"> Camada inteira</label>
+            <label><input type="radio" name="exp-area" value="feicao"> Feição do Identificar</label></fieldset>
         <fieldset class="exp-campo"><legend>Formato</legend>
             ${FORMATOS_EXPORTACAO.map(([v, t], i) => `<label><input type="radio" name="exp-formato" value="${v}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</fieldset>
         <p class="exp-nota" id="exp-nota"></p>
@@ -286,9 +314,12 @@ function criarDialogoExportar() {
         if (e.target === dlgExportar || (b && b.dataset.exp === 'fechar')) return dlgExportar.close();
         if (!b || b.dataset.exp !== 'exportar') return;
         const chave = $('exp-camada').value, formato = dlgExportar.querySelector('[name=exp-formato]:checked').value, area = dlgExportar.querySelector('[name=exp-area]:checked').value;
+        const c = camadasMapa[chave].c;
+        if (area === 'tudo' && c.ladrilhos && !confirm(`${c.rotulo} é uma camada grande (${c.ladrilhos.ids.length} ladrilhos): exportar a cidade inteira pode levar alguns minutos e gerar um arquivo grande. Continuar?`)) return;
         b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gerando...';
+        const progresso = (feitos, total) => { $('exp-nota').classList.remove('erro'); $('exp-nota').textContent = `Baixando a camada: ${feitos} de ${total} ladrilhos...`; };
         try {
-            const r = await exportarCamada(chave, formato, area);
+            const r = await exportarCamada(chave, formato, area, progresso);
             if (r.erro) { $('exp-nota').textContent = r.erro; $('exp-nota').classList.add('erro'); return; }
             baixarArquivo(r.blob, r.nome);
             aviso(`Camada exportada: ${r.nome} (${r.n} feiç${r.n === 1 ? 'ão' : 'ões'})`, 4000);
@@ -303,11 +334,12 @@ function criarDialogoExportar() {
 function notaExportar() {
     const cm = camadasMapa[$('exp-camada').value], c = cm && cm.c, nota = $('exp-nota');
     nota.classList.remove('erro');
-    const tudo = dlgExportar.querySelector('[name=exp-area][value=tudo]');
-    tudo.disabled = !!(c && c.ladrilhos);
-    if (tudo.disabled && tudo.checked) dlgExportar.querySelector('[name=exp-area][value=tela]').checked = true;
-    const formato = dlgExportar.querySelector('[name=exp-formato]:checked').value;
-    nota.textContent = [c && c.ladrilhos ? 'Camada grande: sai só a área visível do mapa.' : '',
+    const feicao = dlgExportar.querySelector('[name=exp-area][value=feicao]'), f = c && feicaoIdentificada(c);
+    feicao.disabled = !f;
+    feicao.parentElement.title = f ? `${tituloFeicao(c, f)} (aberta no Identificar)` : 'Clique numa feição desta camada no mapa (Identificar) para exportar só ela';
+    if (feicao.disabled && feicao.checked) dlgExportar.querySelector('[name=exp-area][value=tela]').checked = true;
+    const formato = dlgExportar.querySelector('[name=exp-formato]:checked').value, area = dlgExportar.querySelector('[name=exp-area]:checked').value;
+    nota.textContent = [c && c.ladrilhos && area === 'tudo' ? `Camada grande: baixa os ${c.ladrilhos.ids.length} ladrilhos da cidade (pode levar alguns minutos).` : '',
         formato === 'dxf' ? `DXF em SIRGAS 2000 / UTM ${FUSO_SIG}S (metros), um layer por classe e os rótulos num layer próprio.`
             : formato === 'shp' ? 'ZIP com o shapefile (.shp, .shx, .dbf, .prj) em WGS84; os campos com os nomes do cadastro.'
             : 'WGS84, com os campos da camada em cada feição.'].filter(Boolean).join(' ');

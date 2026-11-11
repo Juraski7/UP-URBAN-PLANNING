@@ -11,7 +11,8 @@ function ABA(def) { ABAS_CADASTRO.push(def); }
 let DADOS_INDICE = [];                                  // arquivos de dados/<cidade>/ (definido em dados/<cidade>/indice.js)
 
 /* Tela da aba (abas/<aba>/tela.js): botão no menu lateral e seção no corpo da página.
-   O botão fica na ordem do cliente (CLIENTE.abas); a primeira carregada (o Imóvel) começa aberta. */
+   O botão fica na ordem do cliente (CLIENTE.abas); a primeira carregada (o Imóvel) começa aberta, e nucleo/iniciar.js
+   troca para CLIENTE.abaInicial, quando há. */
 function TELA(chave, html) {
     const aba = ABAS_CADASTRO.find(a => a.chave === chave);
     const primeira = ABAS_CADASTRO[0] === aba;

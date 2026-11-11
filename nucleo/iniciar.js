@@ -8,6 +8,9 @@ initCombos();
 chamar('iniciar');
 calcularTudo();
 chamar('pronto');
+// aba em que o site abre (cliente/cliente.js, abaInicial); a primeira carregada (o Imóvel) já está aberta
+const abaInicial = ABAS_CADASTRO.find(a => a.chave === CLIENTE.abaInicial);
+if (abaInicial && abaInicial !== ABAS_CADASTRO[0]) openTab(abaInicial.id);
 ready = true;
 preencherImpressao();
 snapshotSalvo = snapshotAtual();

@@ -12,6 +12,10 @@ const espera = setInterval(async () => {
     const dorme = ms => new Promise(r => setTimeout(r, ms));
     const ok = (cond, msg) => log.push((cond ? 'ok ' : 'FALHOU ') + msg);
     try {
+        // 0) o site abre na aba do cliente (CLIENTE.abaInicial: Visualizador)
+        const abertaNoInicio = document.querySelector('.tab-content:not(.hidden)').id;
+        ok(abertaNoInicio === (ABAS_CADASTRO.find(a => a.chave === CLIENTE.abaInicial) || ABAS_CADASTRO[0]).id && $('sig').parentNode.id === abertaNoInicio,
+            'abre na aba inicial do cliente: ' + abertaNoInicio);
         // 1) todas as abas
         for (const a of ABAS_CADASTRO) { openTab(a.id); await dorme(80); calcularTudo(); }
         ok(true, 'abas=' + ABAS_CADASTRO.map(a => a.chave).join(','));
@@ -70,8 +74,27 @@ const espera = setInterval(async () => {
                 && xs.length && xs.every(([x, y]) => x > 700000 && x < 800000 && y > 7700000 && y < 7800000), 'exportar DXF: polilinhas em UTM 21S e rótulos');
             const pts = await exportarCamada('EQP_SAUDE', 'shp', 'tudo'), gjPts = await shp(await pts.blob.arrayBuffer());
             ok(gjPts.features.length === pts.n && gjPts.features.every(f => /Point/.test(f.geometry.type)), 'exportar SHP de pontos (Saúde): ' + pts.n);
-            const lotesTudo = await exportarCamada('LIM_LOTES', 'shp', 'tudo'), lotesTela = await exportarCamada('LIM_LOTES', 'kml', 'tela');
-            ok(/área visível/.test(lotesTudo.erro || '') && (lotesTela.n > 0 || /aproxime|Nenhuma/.test(lotesTela.erro || '')), 'camada grande: só pela área visível (' + (lotesTela.n || lotesTela.erro) + ')');
+            const lotesTela = await exportarCamada('LIM_LOTES', 'kml', 'tela');
+            ok(lotesTela.n > 0 || /aproxime|Nenhuma/.test(lotesTela.erro || ''), 'camada grande pela área visível (' + (lotesTela.n || lotesTela.erro) + ')');
+            // listas enormes (Imóveis da cidade): sem estourar a pilha do navegador em nenhum formato
+            const muitas = Array.from({ length: 200000 }, (_, i) => ({ type: 'Feature', properties: { a: ['L' + i] },
+                geometry: { type: 'Polygon', coordinates: [[[-54.6 + i * 1e-6, -20.4], [-54.6 + i * 1e-6, -20.39], [-54.59 + i * 1e-6, -20.39], [-54.6 + i * 1e-6, -20.4]]] } }));
+            const cFake = { chave: 'TESTE', rotulo: 'Teste', campos: ['NOME'], regras: camadasMapa.LIM_BAIRROS.c.regras.slice(0, 1) };
+            let semEstouro = true;
+            try { escreverShp(5, muitas.map(f => f.geometry)); escreverDbf(atributosDaCamada(cFake), muitas); textoDxf(cFake, muitas.slice(0, 60000)); } catch (e) { semEstouro = e.message; }
+            ok(semEstouro === true, 'exportar 200 mil feições sem estourar a pilha (SHP, DBF, DXF): ' + semEstouro);
+            // camada grande inteira: baixa todos os ladrilhos e depois solta os que o mapa não usa
+            const pequena = listaCamadas().filter(c => c.ladrilhos).sort((a, b) => a.ladrilhos.ids.length - b.ladrilhos.ids.length)[0];
+            const antesLad = Object.keys(LADRILHOS_DADOS[pequena.chave] || {}).length; let passos = 0;
+            const inteira = await exportarCamada(pequena.chave, 'kml', 'tudo', () => passos++);
+            ok(inteira.n > 0 && passos >= 1 && Object.keys(LADRILHOS_DADOS[pequena.chave] || {}).length <= antesLad + Object.keys(camadasMapa[pequena.chave].pedidos).length,
+                `camada grande inteira (${pequena.rotulo}, ${pequena.ladrilhos.ids.length} ladrilhos): ${inteira.n || inteira.erro} feições, memória solta depois`);
+            // só a feição aberta no Identificar
+            abrirIdentificar(L.latLng(-20.4697, -54.6201)); await dorme(50);
+            const achado = identSig.achados.find(a => a.c.chave === 'LIM_BAIRROS');
+            if (achado) identCamada = identSig.achados.indexOf(achado);
+            const umaSo = await exportarCamada('LIM_BAIRROS', 'shp', 'feicao');
+            ok(achado && umaSo.n === 1 && /^LIM_BAIRROS_.+\.zip$/.test(umaSo.nome), 'exportar só a feição do Identificar: ' + (umaSo.nome || umaSo.erro));
             abrirExportar(); await dorme(50);
             ok(document.querySelector('.dlg-exportar').open && $('exp-camada').options.length >= 3 && $('sig-b-arquivo').querySelector('.fa-file-import') && $('sig-b-exportar').querySelector('.fa-file-export'),
                 'janela exportar: camadas do mapa; ícones importar (seta para dentro) e exportar (seta para fora)');

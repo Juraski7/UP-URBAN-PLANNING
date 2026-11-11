@@ -26,7 +26,8 @@ CLAUDE.md                     instruções para o Claude: versionar e revisão d
 
 ## Outro cliente
 Edite `cliente/cliente.js`: `abas` lista as abas que ele recebe, na ordem da tela
-(`visualizador`, `imovel`, `compartimentos`, `empreendimento`, `implantacao`, `categoria`, `vagas`). A aba Imóvel é obrigatória: é carregada primeiro e o sistema abre nela, em qualquer posição do menu.
+(`visualizador`, `imovel`, `compartimentos`, `empreendimento`, `implantacao`, `categoria`, `vagas`). A aba Imóvel é obrigatória: é carregada primeiro, em qualquer posição do menu.
+`abaInicial` diz em que aba o site abre (Campo Grande: `visualizador`); sem ela, abre no Imóvel.
 A aba `visualizador` é o mapa do Imóvel em tela de SIG: busca da cidade no topo, camadas fixas à esquerda (opacidade à vista), clique no mapa = IDENTIFICAR todas as camadas ligadas no ponto, escala e coordenada UTM no rodapé. É o mesmo mapa (ele muda de aba), então o que se faz numa aparece na outra.
 A aba `compartimentos` traz o editor de plantas PlantaLab (`abas/compartimentos/plantalab/`, cópia de `_WOCA/plantalab` com a ponte `js/ponte.js`): os cômodos desenhados viram os compartimentos verificados no Código de Obras.
 A aba `implantacao` (estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
