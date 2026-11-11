@@ -16,6 +16,38 @@ const espera = setInterval(async () => {
         const abertaNoInicio = document.querySelector('.tab-content:not(.hidden)').id;
         ok(abertaNoInicio === (ABAS_CADASTRO.find(a => a.chave === CLIENTE.abaInicial) || ABAS_CADASTRO[0]).id && $('sig').parentNode.id === abertaNoInicio,
             'abre na aba inicial do cliente: ' + abertaNoInicio);
+        // modo REVISÃO DE NORMAS (nucleo/revisao_normas.js): selos, ficha, conferir, ligar e o texto do vinculos.js
+        {
+            try { localStorage.removeItem(CHAVE_RASCUNHO_VINCULOS); } catch (e) {}
+            openTab('tab-empreendimento'); ativarModoNormas(true);
+            $('calc-lazer-exigida').scrollIntoView({ block: 'center' }); await dorme(250);     // os selos são só dos campos à vista
+            const selos = [...document.querySelectorAll('#nrm-camada .nrm-selo:not(.nrm-livre)')], doLazer = document.querySelector('#nrm-camada [data-nrm="calc-lazer-exigida"]');
+            const rl = $('calc-lazer-exigida').getBoundingClientRect(), rs = doLazer && doLazer.getBoundingClientRect();
+            ok(document.body.classList.contains('modo-normas') && selos.length >= 3 && rs && Math.abs(rs.top - rl.top) < 12 && Math.abs(rs.right - rl.right) < 14
+                && !$('nrm-barra').hidden && /REVISÃO DE NORMAS/.test($('nrm-barra').textContent) && /campo\(s\)/.test($('nrm-barra').textContent),
+                'modo revisão de normas: ' + selos.length + ' selos à vista, o do lazer no canto do campo');
+            const semElemento = Object.keys(VINCULOS).filter(id => !document.getElementById(id));
+            ok(!semElemento.length, 'todo campo de vinculos.js existe na tela' + (semElemento.length ? ': faltam ' + semElemento.join(', ') : ''));
+            abrirFichaNorma('calc-lazer-exigida'); await dorme(50);
+            ok(dlgNorma.open && /Art\. 50, II, i/.test(dlgNorma.textContent) && /regras\.js: LAZER/.test(dlgNorma.textContent), 'ficha do campo: artigo, valor aplicado e de onde vem');
+            const sit = dlgNorma.querySelector('[data-k="0"] [data-campo="situacao"]'); sit.value = 'conferido'; sit.dispatchEvent(new Event('change', { bubbles: true }));
+            const nota = dlgNorma.querySelector('[data-k="0"] [data-campo="anotacao"]'); nota.value = 'conferido no teste'; nota.dispatchEvent(new Event('change', { bubbles: true }));
+            ok(vinculos['calc-lazer-exigida'].revisao['louos.lazer'].situacao === 'conferido' && /conferido no teste/.test(localStorage.getItem(CHAVE_RASCUNHO_VINCULOS) || ''),
+                'conferir um item: fica no rascunho deste navegador');
+            dlgNorma.close();
+            abrirFichaNorma('calc-uh-fracao'); await dorme(50);                       // campo sem norma: ligar a uma referência nova
+            $('nrm-norma').value = 'louos'; $('nrm-norma').dispatchEvent(new Event('change', { bubbles: true }));
+            $('nrm-item').value = 'nova'; $('nrm-item').dispatchEvent(new Event('change', { bubbles: true }));
+            $('nrm-nova-ref').value = 'Art. 99'; $('nrm-nova-texto').value = 'teste'; dlgNorma.querySelector('[data-nrm-acao="ligar"]').click();
+            const texto = textoVinculos(), lido = new Function(texto.replace("'use strict';", '') + '; return VINCULOS;')();
+            ok(lido['calc-uh-fracao'].itens[0].ref === 'Art. 99' && lido['calc-lazer-exigida'].revisao['louos.lazer'].anotacao === 'conferido no teste'
+                && Object.keys(lido).length === Object.keys(vinculos).length, 'ligar campo a uma referência nova; vinculos.js gerado e lido de volta');
+            dlgNorma.querySelector('[data-nrm-tirar="0"]').click();
+            ok(!vinculos['calc-uh-fracao'], 'tirar o item: o campo volta a ficar sem norma');
+            dlgNorma.close();
+            vinculos = JSON.parse(vinculosDoArquivo); guardarRascunho(); ativarModoNormas(false);
+            ok(!document.body.classList.contains('modo-normas') && $('nrm-barra').hidden && !localStorage.getItem(CHAVE_RASCUNHO_VINCULOS), 'desligar o modo; rascunho limpo');
+        }
         // 1) todas as abas
         for (const a of ABAS_CADASTRO) { openTab(a.id); await dorme(80); calcularTudo(); }
         ok(true, 'abas=' + ABAS_CADASTRO.map(a => a.chave).join(','));

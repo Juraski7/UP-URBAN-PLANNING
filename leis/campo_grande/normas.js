@@ -3,7 +3,8 @@
      regras:  blocos de leis/campo_grande/regras.js (os números verificados)
      tabelas: abas da planilha _apoio/TABELAS.xlsx (geradas em dados/campo_grande/ por ferramentas/gerar_dados.py)
      onde:    telas e verificações que usam a norma
-     itens:   as regras, uma a uma: { ref: artigo/anexo/item, texto: o que diz, regra: caminho em REGRAS (ou tabela: aba
+     itens:   as regras, uma a uma: { id (fixo: os campos da tela se ligam a "norma.id" em vinculos.js, nesta pasta),
+              ref: artigo/anexo/item, texto: o que diz, regra: caminho em REGRAS (ou tabela: aba
               da planilha, ou codigo: arquivo), valor: () => o valor aplicado hoje (lido do código, nunca digitado aqui) }
    Mudou uma norma? Abra a entrada dela aqui, atualize os itens (regras.js e planilha), e então marque
    situacao: 'conferida', revisadaEm: 'AAAA-MM-DD' e quem revisou. Enquanto a situação for 'a revisar', o sistema avisa
@@ -24,16 +25,16 @@ const NORMAS = [
         tabelas: ['BAIRROS', 'PDDUA_A52_MACROZONA_URBANA', 'PDDUA_A6_ZONAS_URBANAS', 'PDDUA_A7_ZONAS_AMBIENTAIS', 'PDDUA_A71_TRA', 'PDDUA_A81_CATEGORIA_USO',
                   'PDDUA_A82_INDICES_URBANISTICOS', 'PDDUA_A82_LOTES_MINIMOS', 'PDDUA_A82_RECUOS_MINIMOS', 'REFERENCIAS'],
         itens: [
-            { ref: 'a identificar', texto: 'Região urbana de cada bairro', tabela: 'BAIRROS', valor: () => `${Object.keys(REGIAO_DB).length} bairros` },
-            { ref: 'Anexo 5.2', texto: 'Macrozona urbana de cada bairro', tabela: 'PDDUA_A52_MACROZONA_URBANA' },
-            { ref: 'Anexo 6', texto: 'Zona urbana de cada bairro', tabela: 'PDDUA_A6_ZONAS_URBANAS' },
-            { ref: 'Anexo 7', texto: 'Zona ambiental de cada bairro e taxa mínima de permeabilidade por zona ambiental', tabela: 'PDDUA_A7_ZONAS_AMBIENTAIS',
+            { id: 'regiao', ref: 'a identificar', texto: 'Região urbana de cada bairro', tabela: 'BAIRROS', valor: () => `${Object.keys(REGIAO_DB).length} bairros` },
+            { id: 'macrozona', ref: 'Anexo 5.2', texto: 'Macrozona urbana de cada bairro', tabela: 'PDDUA_A52_MACROZONA_URBANA' },
+            { id: 'zona-urbana', ref: 'Anexo 6', texto: 'Zona urbana de cada bairro', tabela: 'PDDUA_A6_ZONAS_URBANAS' },
+            { id: 'zona-ambiental', ref: 'Anexo 7', texto: 'Zona ambiental de cada bairro e taxa mínima de permeabilidade por zona ambiental', tabela: 'PDDUA_A7_ZONAS_AMBIENTAIS',
               regra: 'PERMEABILIDADE.minimoPorZA', valor: () => lista(regraEm('PERMEABILIDADE.minimoPorZA'), ([z, v]) => `${z}: ${v}%`) },
-            { ref: 'Anexo 7.1', texto: 'Taxa de relevância ambiental (TRA) e fatores alfa e beta por bairro', tabela: 'PDDUA_A71_TRA' },
-            { ref: 'Anexo 8.1', texto: 'Categorias de uso permitidas em cada zona', tabela: 'PDDUA_A81_CATEGORIA_USO' },
-            { ref: 'Anexo 8.2', texto: 'Índices urbanísticos (TO, CA mínimo/básico/máximo, IE), lotes mínimos e recuos mínimos por zona',
+            { id: 'tra', ref: 'Anexo 7.1', texto: 'Taxa de relevância ambiental (TRA) e fatores alfa e beta por bairro', tabela: 'PDDUA_A71_TRA' },
+            { id: 'categorias-zona', ref: 'Anexo 8.1', texto: 'Categorias de uso permitidas em cada zona', tabela: 'PDDUA_A81_CATEGORIA_USO' },
+            { id: 'indices', ref: 'Anexo 8.2', texto: 'Índices urbanísticos (TO, CA mínimo/básico/máximo, IE), lotes mínimos e recuos mínimos por zona',
               tabela: 'PDDUA_A82_INDICES_URBANISTICOS • PDDUA_A82_LOTES_MINIMOS • PDDUA_A82_RECUOS_MINIMOS' },
-            { ref: 'Art. 38, § 1º', texto: 'Altura da edificação: do piso do térreo até a laje do piso do último pavimento, mais um acréscimo',
+            { id: 'altura', ref: 'Art. 38, § 1º', texto: 'Altura da edificação: do piso do térreo até a laje do piso do último pavimento, mais um acréscimo',
               regra: 'ALTURA', valor: () => `+ ${fmt(regraEm('ALTURA.acrescimo'))} m (sem altura informada: ${fmt(regraEm('ALTURA.peDireitoEstimado'))} m por pavimento)` }
         ]
     },
@@ -44,19 +45,19 @@ const NORMAS = [
         regras: ['UHS_VIA', 'VIA_MINIMA', 'LAZER', 'PERMEABILIDADE'],
         tabelas: ['LOUOS_AIV_CAT_USO', 'LOUOS_AV_COMP_LOCACIONAL', 'LOUOS_AVI_VAGAS'],
         itens: [
-            { ref: 'Anexo IV', texto: 'Categorias de uso (código, descrição e porte)', tabela: 'LOUOS_AIV_CAT_USO' },
-            { ref: 'Anexo V', texto: 'Compatibilidade locacional: largura mínima do viário por categoria de uso', tabela: 'LOUOS_AV_COMP_LOCACIONAL' },
-            { ref: 'Anexo V, notas 4 e 5', texto: 'Limite de UHs pela largura do viário (muro a muro)', regra: 'UHS_VIA.faixas',
+            { id: 'categorias', ref: 'Anexo IV', texto: 'Categorias de uso (código, descrição e porte)', tabela: 'LOUOS_AIV_CAT_USO' },
+            { id: 'comp-locacional', ref: 'Anexo V', texto: 'Compatibilidade locacional: largura mínima do viário por categoria de uso', tabela: 'LOUOS_AV_COMP_LOCACIONAL' },
+            { id: 'uhs-via', ref: 'Anexo V, notas 4 e 5', texto: 'Limite de UHs pela largura do viário (muro a muro)', regra: 'UHS_VIA.faixas',
               valor: () => regraEm('UHS_VIA.faixas').map(f => `${Number.isFinite(f.maxUH) ? 'até ' + f.maxUH : 'acima de 250'} UHs: ${f.viaMin ? 'via ≥ ' + f.viaMin + ' m' : 'sem exigência'}`).join(' • ') },
-            { ref: 'Anexo V, notas 1 a 5', texto: 'Reduções da via mínima', regra: 'VIA_MINIMA.reducoes',
+            { id: 'via-reducoes', ref: 'Anexo V, notas 1 a 5', texto: 'Reduções da via mínima', regra: 'VIA_MINIMA.reducoes',
               valor: () => lista(regraEm('VIA_MINIMA.reducoes'), ([n, r]) => `nota ${n}: ${r.via ? r.via + ' m' : 'dispensada'} (${r.quando})`) },
-            { ref: 'Art. 50, II, i', texto: 'Área de lazer exigida', regra: 'LAZER',
+            { id: 'lazer', ref: 'Art. 50, II, i', texto: 'Área de lazer exigida', regra: 'LAZER',
               valor: () => `a partir de ${regraEm('LAZER.aPartirDeUHs')} UHs: ${fmt(regraEm('LAZER.m2PorUH'))} m² por UH` },
-            { ref: 'Art. 50, II, j', texto: 'Redução da área de lazer com lazer nas unidades privativas', regra: 'LAZER.reducaoPrivativa',
+            { id: 'lazer-reducao', ref: 'Art. 50, II, j', texto: 'Redução da área de lazer com lazer nas unidades privativas', regra: 'LAZER.reducaoPrivativa',
               valor: () => pct(regraEm('LAZER.reducaoPrivativa')) },
-            { ref: 'Art. 37, VI, d', texto: 'Compensação da permeabilidade não atendida (reservatório)', regra: 'PERMEABILIDADE.compensacaoM3PorM2',
+            { id: 'perm-compensacao', ref: 'Art. 37, VI, d', texto: 'Compensação da permeabilidade não atendida (reservatório)', regra: 'PERMEABILIDADE.compensacaoM3PorM2',
               valor: () => `${fmt(regraEm('PERMEABILIDADE.compensacaoM3PorM2') * 1000, 0)} L por m² de terreno que falta` },
-            { ref: 'Anexo VI', texto: 'Vagas exigidas por atividade', tabela: 'LOUOS_AVI_VAGAS' }
+            { id: 'vagas-atividade', ref: 'Anexo VI', texto: 'Vagas exigidas por atividade', tabela: 'LOUOS_AVI_VAGAS' }
         ]
     },
     {
@@ -66,14 +67,14 @@ const NORMAS = [
         regras: ['CO_GEOMETRIA', 'CO_PE_DIREITO', 'CO_ABERTURAS', 'CO_BANHEIROS'],
         tabelas: ['CO_COMPARTIMENTOS', 'CO_GEOMETRIA', 'CO_PE_DIREITO', 'CO_BANHEIROS', 'CO_ABERTURAS'],
         itens: [
-            { ref: 'Art. 107 a 109', texto: 'Classificação dos compartimentos: permanência prolongada, transitória e especiais', tabela: 'CO_COMPARTIMENTOS' },
-            { ref: 'Art. 113', texto: 'Diâmetro mínimo do círculo no plano do piso, pela faixa de área', regra: 'CO_GEOMETRIA.faixas', tabela: 'CO_GEOMETRIA',
+            { id: 'classificacao', ref: 'Art. 107 a 109', texto: 'Classificação dos compartimentos: permanência prolongada, transitória e especiais', tabela: 'CO_COMPARTIMENTOS' },
+            { id: 'circulo', ref: 'Art. 113', texto: 'Diâmetro mínimo do círculo no plano do piso, pela faixa de área', regra: 'CO_GEOMETRIA.faixas', tabela: 'CO_GEOMETRIA',
               valor: () => regraEm('CO_GEOMETRIA.faixas').map(f => f.descricao).join(' • ') },
-            { ref: 'Art. 114', texto: 'Pé-direito mínimo pela permanência', regra: 'CO_PE_DIREITO.minimo', tabela: 'CO_PE_DIREITO',
+            { id: 'pe-direito', ref: 'Art. 114', texto: 'Pé-direito mínimo pela permanência', regra: 'CO_PE_DIREITO.minimo', tabela: 'CO_PE_DIREITO',
               valor: () => lista(regraEm('CO_PE_DIREITO.minimo'), ([k, v]) => `${k}: ${v == null ? 'fixado no Código' : fmt(v) + ' m'}`) },
-            { ref: 'Art. 115', texto: 'Área mínima das instalações sanitárias (única ou cada uma)', regra: 'CO_BANHEIROS', tabela: 'CO_BANHEIROS',
+            { id: 'banheiros', ref: 'Art. 115', texto: 'Área mínima das instalações sanitárias (única ou cada uma)', regra: 'CO_BANHEIROS', tabela: 'CO_BANHEIROS',
               valor: () => `única: ${fmt(regraEm('CO_BANHEIROS.areaUnico'))} m² • cada uma: ${fmt(regraEm('CO_BANHEIROS.areaCada'))} m²` },
-            { ref: 'Art. 124', texto: 'Aberturas para iluminação e ventilação: fração da área do compartimento, mínimo e parte ventilada', regra: 'CO_ABERTURAS', tabela: 'CO_ABERTURAS',
+            { id: 'aberturas', ref: 'Art. 124', texto: 'Aberturas para iluminação e ventilação: fração da área do compartimento, mínimo e parte ventilada', regra: 'CO_ABERTURAS', tabela: 'CO_ABERTURAS',
               valor: () => lista(regraEm('CO_ABERTURAS.fracao'), ([k]) => `${k}: ${regraEm('CO_ABERTURAS.fracaoTexto')[k]}, mín. ${fmt(regraEm('CO_ABERTURAS.minimo')[k])} m²` +
                   (regraEm('CO_ABERTURAS.ventilacao')[k] ? `, ventilada ${pct(regraEm('CO_ABERTURAS.ventilacao')[k])}` : '')) }
         ]
@@ -85,21 +86,21 @@ const NORMAS = [
         obs: 'Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (CREA/MS 20.348-D); conferir com o TR vigente.',
         regras: ['RESIDUOS'], tabelas: [],
         itens: [
-            { ref: 'a identificar', texto: 'População: Σ UHs de cada tipologia × (quartos + 1)', regra: 'RESIDUOS.padroes',
+            { id: 'populacao', ref: 'a identificar', texto: 'População: Σ UHs de cada tipologia × (quartos + 1)', regra: 'RESIDUOS.padroes',
               valor: () => `linhas "UHs × quartos"; começa com todas as UHs do empreendimento × ${regraEm('RESIDUOS.quartosPadrao')} quartos` },
-            { ref: 'a identificar', texto: 'Geração per capita', regra: 'RESIDUOS.padroes', valor: () => `${fmt(regraEm('RESIDUOS.padroes')['inp-res-taxa-hab'])} kg/hab·dia (padrão)` },
-            { ref: 'a identificar', texto: 'Composição: rejeitos/orgânicos e recicláveis', regra: 'RESIDUOS.padroes',
+            { id: 'per-capita', ref: 'a identificar', texto: 'Geração per capita', regra: 'RESIDUOS.padroes', valor: () => `${fmt(regraEm('RESIDUOS.padroes')['inp-res-taxa-hab'])} kg/hab·dia (padrão)` },
+            { id: 'composicao', ref: 'a identificar', texto: 'Composição: rejeitos/orgânicos e recicláveis', regra: 'RESIDUOS.padroes',
               valor: () => `${regraEm('RESIDUOS.padroes')['inp-res-pct-org']}% / ${100 - regraEm('RESIDUOS.padroes')['inp-res-pct-org']}% (padrão)` },
-            { ref: 'a identificar', texto: 'Massas específicas', regra: 'RESIDUOS.padroes',
+            { id: 'massa-especifica', ref: 'a identificar', texto: 'Massas específicas', regra: 'RESIDUOS.padroes',
               valor: () => `rejeitos/orgânicos ${regraEm('RESIDUOS.padroes')['inp-res-ro']} kg/m³ • recicláveis ${regraEm('RESIDUOS.padroes')['inp-res-rr']} kg/m³ (padrão)` },
-            { ref: 'a identificar', texto: 'Intervalo entre coletas pela frequência (simulador da SEMADUR)', regra: 'RESIDUOS.coletas',
+            { id: 'coletas', ref: 'a identificar', texto: 'Intervalo entre coletas pela frequência (simulador da SEMADUR)', regra: 'RESIDUOS.coletas',
               valor: () => regraEm('RESIDUOS.coletas').map(([d, t]) => t.toLowerCase()).join(' • ') },
-            { ref: 'a identificar', texto: 'Altura útil (empilhamento máximo): área exigida = volume ÷ altura útil', regra: 'RESIDUOS.alturaUtil', valor: () => `${fmt(regraEm('RESIDUOS.alturaUtil'))} m` },
-            { ref: 'Anexo II', texto: 'Modelos de apresentação de plantas e cortes do abrigo', regra: 'RESIDUOS.modelos',
+            { id: 'altura-util', ref: 'a identificar', texto: 'Altura útil (empilhamento máximo): área exigida = volume ÷ altura útil', regra: 'RESIDUOS.alturaUtil', valor: () => `${fmt(regraEm('RESIDUOS.alturaUtil'))} m` },
+            { id: 'modelos', ref: 'Anexo II', texto: 'Modelos de apresentação de plantas e cortes do abrigo', regra: 'RESIDUOS.modelos',
               valor: () => Object.values(regraEm('RESIDUOS.modelos')).map(m => m.nome.toLowerCase()).join(' • ') },
-            { ref: 'item 5.2.6', texto: 'Abertura telada de ventilação: 1/20 da área do piso, não inferior a 0,20 m²; tela com malha que evite o acesso de vetores (mosca, barata, ratos)',
+            { id: 'ventilacao', ref: 'item 5.2.6', texto: 'Abertura telada de ventilação: 1/20 da área do piso, não inferior a 0,20 m²; tela com malha que evite o acesso de vetores (mosca, barata, ratos)',
               regra: 'RESIDUOS.ventilacao', valor: () => `1/${fmt(1 / regraEm('RESIDUOS.ventilacao.fracao'), 0)} do piso de cada compartimento, mín. ${fmt(regraEm('RESIDUOS.ventilacao.minimo'))} m²; abertura projetada aprova/reprova` },
-            { ref: 'a identificar', texto: 'Requisitos construtivos (alvenaria, piso, ralo, porta, ponto de água...)', regra: 'RESIDUOS.requisitos', valor: () => `${regraEm('RESIDUOS.requisitos').length} requisitos listados na tela` }
+            { id: 'requisitos', ref: 'a identificar', texto: 'Requisitos construtivos (alvenaria, piso, ralo, porta, ponto de água...)', regra: 'RESIDUOS.requisitos', valor: () => `${regraEm('RESIDUOS.requisitos').length} requisitos listados na tela` }
         ]
     },
     {
@@ -109,7 +110,7 @@ const NORMAS = [
         obs: 'Pendente: trocar os mínimos fixos pela regra do esquema da AGETRAN (veículos = vagas × 3%, 4,80 m por veículo, 50% paralela à via, pista ≥ 3,00 m, acesso ≥ 6,00 m, desaceleração a 30° com ≥ 5,00 m).',
         regras: ['FAIXA_ACUMULO'], tabelas: [],
         itens: [
-            { ref: 'a identificar', texto: 'Mínimos da faixa de acúmulo (valores fixos de hoje)', regra: 'FAIXA_ACUMULO',
+            { id: 'acumulo', ref: 'a identificar', texto: 'Mínimos da faixa de acúmulo (valores fixos de hoje)', regra: 'FAIXA_ACUMULO',
               valor: () => `${regraEm('FAIXA_ACUMULO.faixas')} faixa • ${regraEm('FAIXA_ACUMULO.veiculos')} veículos paralelos • ${regraEm('FAIXA_ACUMULO.vagas')} vagas • ${fmt(regraEm('FAIXA_ACUMULO.comprimento'))} m na testada` }
         ]
     },
@@ -120,16 +121,16 @@ const NORMAS = [
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
         regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO'], tabelas: [],
         itens: [
-            { ref: 'a identificar', texto: 'Valor da OODC: área adquirida × valor do m² (IPTU) × percentual', regra: 'OODC.percentualIptu', valor: () => pct(regraEm('OODC.percentualIptu')) },
-            { ref: 'a identificar', texto: 'Vagas de moradores e PcD', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das vagas de morador` },
-            { ref: 'a identificar', texto: 'Vagas de visitantes (com PcD e idoso)', regra: 'VAGAS', valor: () => `${pct(regraEm('VAGAS.visitantesPorUH'))} das UHs • ${regraEm('VAGAS.pcdVisitante')} PcD • ${regraEm('VAGAS.idosoVisitante')} idoso` },
-            { ref: 'a identificar', texto: 'Motos, bicicletas e carga e descarga', regra: 'VAGAS',
+            { id: 'oodc', ref: 'a identificar', texto: 'Valor da OODC: área adquirida × valor do m² (IPTU) × percentual', regra: 'OODC.percentualIptu', valor: () => pct(regraEm('OODC.percentualIptu')) },
+            { id: 'vagas-morador', ref: 'a identificar', texto: 'Vagas de moradores e PcD', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das vagas de morador` },
+            { id: 'vagas-visitante', ref: 'a identificar', texto: 'Vagas de visitantes (com PcD e idoso)', regra: 'VAGAS', valor: () => `${pct(regraEm('VAGAS.visitantesPorUH'))} das UHs • ${regraEm('VAGAS.pcdVisitante')} PcD • ${regraEm('VAGAS.idosoVisitante')} idoso` },
+            { id: 'vagas-motos-bikes', ref: 'a identificar', texto: 'Motos, bicicletas e carga e descarga', regra: 'VAGAS',
               valor: () => `motos ${pct(regraEm('VAGAS.motosPorUH'))} das UHs • bicicletas ${pct(regraEm('VAGAS.bicicletasPorUH'))} das UHs • carga e descarga ≥ ${regraEm('VAGAS.cargaDescargaMin')}` },
-            { ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
+            { id: 'bacia', ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
               valor: () => `${fmt(regraEm('BACIA.coeficiente'), 3)} × TO × ${regraEm('BACIA.multiplicador')} (+ compensação da permeabilidade)` },
-            { ref: 'a identificar', texto: 'Estudo de massa (Implantação): vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',
+            { id: 'implantacao', ref: 'a identificar', texto: 'Estudo de massa (Implantação): vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',
               valor: () => `vaga ${fmt(regraEm('IMPLANTACAO.vaga.largura'))} × ${fmt(regraEm('IMPLANTACAO.vaga.comprimento'))} m • via ${fmt(regraEm('IMPLANTACAO.via'))} m • entre blocos ${fmt(regraEm('IMPLANTACAO.afastamentoBlocos'))} m • divisa ≥ ${fmt(regraEm('IMPLANTACAO.afastamentoDivisaMin'))} m` },
-            { ref: 'a identificar', texto: 'Compartimentos, passo Edifício: largura do corredor e medidas do núcleo (escada + elevador) que entram em cada pavimento novo; são estimativas, editáveis',
+            { id: 'edificio-padroes', ref: 'a identificar', texto: 'Compartimentos, passo Edifício: largura do corredor e medidas do núcleo (escada + elevador) que entram em cada pavimento novo; são estimativas, editáveis',
               codigo: 'abas/compartimentos/plantalab/js/passos.js (CORREDOR_PADRAO, NUCLEO_PADRAO)', valor: () => 'corredor 1,50 m • núcleo 3,00 × 6,00 m (face interna)' }
         ]
     },
@@ -139,9 +140,9 @@ const NORMAS = [
         onde: 'Compartimentos (planta): conferência da escada (espelho, piso, fórmula de Blondel e patamar)',
         regras: [], tabelas: [],
         itens: [
-            { ref: 'a identificar', texto: 'Escada: espelho de 16 a 18 cm, piso de 28 a 32 cm e fórmula de Blondel (2e + p = 64 cm)',
+            { id: 'escada', ref: 'a identificar', texto: 'Escada: espelho de 16 a 18 cm, piso de 28 a 32 cm e fórmula de Blondel (2e + p = 64 cm)',
               codigo: 'abas/compartimentos/plantalab/js/geometry.js (blondel)', valor: () => 'e 16–18 cm • p 28–32 cm • 2e + p = 64 cm' },
-            { ref: 'a identificar', texto: 'Escada com patamar (reta, L ou U): profundidade do patamar ≥ largura da escada',
+            { id: 'patamar', ref: 'a identificar', texto: 'Escada com patamar (reta, L ou U): profundidade do patamar ≥ largura da escada',
               codigo: 'abas/compartimentos/plantalab/js/panel.js (verificação da escada)', valor: () => 'patamar ≥ largura (A VALIDAR)' }
         ]
     },
@@ -152,9 +153,9 @@ const NORMAS = [
         obs: 'A norma mede a área real (com as paredes); a planta, por enquanto, mostra a área útil (face interna). Fração ideal, área equivalente e custo pelo CUB ainda não entraram.',
         regras: [], tabelas: [],
         itens: [
-            { ref: 'a identificar', texto: 'Área privativa = área das UHs; área comum = corredor, escada e elevador do pavimento',
+            { id: 'areas', ref: 'a identificar', texto: 'Área privativa = área das UHs; área comum = corredor, escada e elevador do pavimento',
               codigo: 'abas/compartimentos/plantalab/js/passos.js (areasPav)', valor: () => 'na área útil (A VALIDAR: a norma usa a área real)' },
-            { ref: 'não é da norma', texto: 'Eficiência = privativa ÷ (privativa + comum)',
+            { id: 'eficiencia', ref: 'não é da norma', texto: 'Eficiência = privativa ÷ (privativa + comum)',
               codigo: 'abas/compartimentos/plantalab/js/passos.js (areasPav)', valor: () => 'privativa ÷ (privativa + comum)' }
         ]
     }

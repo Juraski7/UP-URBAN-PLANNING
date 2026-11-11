@@ -61,3 +61,22 @@ for f, t in txt.items():
         if c.startswith(('leaflet', 'fa-', 'pm')): continue
         if not re.search(r'(?<![\w-])' + re.escape(c) + r'(?![\w-])', tudo): print(f'  {f}: .{c}')
 
+
+print('== vínculos campo -> norma (leis/<cidade>/vinculos.js) ==')
+# campo que não existe mais na tela, item que não existe em normas.js, item de norma que nenhum campo usa
+for pasta in sorted(os.listdir('leis')):
+    v_arq, n_arq = os.path.join('leis', pasta, 'vinculos.js'), os.path.join('leis', pasta, 'normas.js')
+    if not (os.path.exists(v_arq) and os.path.exists(n_arq)): continue
+    v = open(v_arq, encoding='utf-8').read()
+    corpo = v[v.index('const VINCULOS'):]
+    itens, norma = set(), None
+    for linha in open(n_arq, encoding='utf-8').read().split('\n'):
+        m = re.match(r"\s{8}id: '([\w-]+)'", linha)
+        if m: norma = m.group(1)
+        itens |= {norma + '.' + i for i in re.findall(r"\{ id: '([\w-]+)', ref:", linha)}
+    ids_tela = set(re.findall(r'id="([\w-]+)"', tudo))
+    for campo in re.findall(r'^ "([\w-]+)":', corpo, re.M):
+        if campo not in ids_tela: print(f'  {v_arq}: campo #{campo} não existe na tela')
+    usados = set(re.findall(r'"([\w-]+\.[\w-]+)"', corpo))
+    for i in sorted(usados - itens): print(f'  {v_arq}: item {i} não existe em normas.js')
+    for i in sorted(itens - usados): print(f'  {n_arq}: item {i} sem nenhum campo na tela (ligue no modo revisão de normas)')

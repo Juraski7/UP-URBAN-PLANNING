@@ -62,6 +62,17 @@ Quando uma norma mudar:
 Enquanto a norma estiver "a revisar", o sistema avisa: selo no botão e, onde houver, a etiqueta "A VALIDAR".
 O teste geral confere se toda regra e tabela citada em `normas.js` existe.
 
+### Revisão campo a campo (modo revisão de normas)
+Liga pelo botão **Revisar campo a campo** da janela da balança, ou pelo endereço com `?dev=1` (fica lembrado no navegador).
+Cada campo que puxa valor de norma ganha um selo ⚖ (verde conferido, laranja a revisar, vermelho errado ou sem lei); campo
+de cálculo sem norma ganha um "+". Clicar no selo abre a ficha: norma, artigo, valor aplicado e de onde vem, com
+**conferido / errado** e anotação, **tirar** um item e **ligar** o campo a outra norma (um item de `normas.js` ou uma
+referência nova). Tudo fica num rascunho do navegador até **Gravar**, que regrava `leis/<cidade>/vinculos.js`
+(o Live Server recarrega a página: salve o projeto antes).
+- `vinculos.js`: campo da tela → itens `"norma.item"` (ids fixos em `normas.js`) e a revisão de cada um. Só dados: dá para editar à mão.
+- Os números continuam na planilha (tabelas) e em `regras.js`; o modo revisão não muda número.
+- A revisão de encerramento (`revisar_codigo.py`) acusa campo que sumiu da tela, item que não existe e item sem campo.
+
 ## A lei ou a planilha mudou
 1. Altere a planilha (Campo Grande: `_apoio/TABELAS.xlsx`) e salve no Excel.
 2. Rode `python ferramentas/gerar_dados.py`. Se alguma aba tiver erro, nenhum arquivo é alterado.
