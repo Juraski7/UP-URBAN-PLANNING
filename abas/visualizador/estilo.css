@@ -151,3 +151,5 @@ fieldset.exp-campo legend { width: 100%; margin-bottom: 2px; }
 .exp-nota.erro { color: #B91C1C; font-weight: 600; }
 .exp-botoes { display: flex; justify-content: flex-end; gap: 8px; }
 .exp-botoes .cu-btn { flex: none; }
+.exp-linha { flex-wrap: nowrap !important; }                 /* Seleção | Área visível | Camada Inteira numa linha só */
+.exp-linha label { white-space: nowrap; }

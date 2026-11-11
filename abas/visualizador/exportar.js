@@ -1,7 +1,7 @@
 /* UP! Urban Planning — EXPORTAR uma camada do mapa (Visualizador e Imóvel): SHP (ZIP), KML, KMZ ou DXF
    • Qual camada: a do botão de exportar da linha da camada (painel CAMADAS); pelo botão do trilho, a da feição aberta no
      IDENTIFICAR ou, sem ela, a última camada ligada. Na janela dá para trocar por qualquer camada que está no mapa.
-   • Área: a visível no mapa (feições que tocam a tela), a camada inteira ou só a feição aberta no IDENTIFICAR. Camada
+   • Exportar (na janela: Seleção | Área visível | Camada Inteira): só a feição aberta no IDENTIFICAR, as feições que tocam a tela ou a camada inteira. Camada
      grande (em ladrilhos: lotes, imóveis, curvas, redes): a inteira baixa todos os ladrilhos (com aviso do tamanho e
      progresso) e depois os solta da memória, menos os que o mapa está mostrando.
    • Listas grandes (milhares de feições): nada de Math.min(...lista) ou push(...lista), que estouram a pilha do navegador.
@@ -39,13 +39,13 @@ async function todasAsFeicoes(c, progresso) {
 }
 /* { feicoes, erro }: area = 'tela' | 'tudo' | 'feicao' */
 async function feicoesParaExportar(c, area, progresso) {
-    if (area === 'feicao') { const f = feicaoIdentificada(c); return f ? { feicoes: [f] } : { erro: 'Nenhuma feição desta camada aberta no IDENTIFICAR: clique nela no mapa.' }; }
+    if (area === 'feicao') { const f = feicaoIdentificada(c); return f ? { feicoes: [f] } : { erro: 'Seleção vazia: clique numa feição desta camada no mapa (Identificar).' }; }
     if (area === 'tudo') {
         const fs = c.ladrilhos ? await todasAsFeicoes(c, progresso) : await feicoesDaCamada(c);
         return { feicoes: fs.filter(f => f && f.geometry) };
     }
     const ret = retanguloDaTela();
-    if (c.ladrilhos && ladrilhosEm(c, ret).length > LIMITE_LADRILHOS) return { erro: 'Área visível grande demais para esta camada: aproxime o mapa ou escolha "Camada inteira".' };
+    if (c.ladrilhos && ladrilhosEm(c, ret).length > LIMITE_LADRILHOS) return { erro: 'Área visível grande demais para esta camada: aproxime o mapa ou escolha "Camada Inteira".' };
     return { feicoes: (await feicoesDaCamada(c, ret)).filter(f => f && f.geometry && tocaRetangulo(f, ret)) };
 }
 /* Caixa [x0, y0, x1, y1] de uma lista de pontos, por laço (sem estourar a pilha com listas grandes) */
@@ -298,10 +298,10 @@ function criarDialogoExportar() {
         <div class="exp-cab"><b><i class="fa-solid fa-file-export"></i> EXPORTAR CAMADA</b>
             <button type="button" data-exp="fechar" title="Fechar (Esc)" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
         <label class="exp-campo"><span>Camada</span><select id="exp-camada"></select></label>
-        <fieldset class="exp-campo"><legend>Área</legend>
-            <label><input type="radio" name="exp-area" value="tela" checked> Área visível do mapa</label>
-            <label><input type="radio" name="exp-area" value="tudo"> Camada inteira</label>
-            <label><input type="radio" name="exp-area" value="feicao"> Feição do Identificar</label></fieldset>
+        <fieldset class="exp-campo exp-linha"><legend>Exportar</legend>
+            <label><input type="radio" name="exp-area" value="feicao"> Seleção</label>
+            <label><input type="radio" name="exp-area" value="tela" checked> Área visível</label>
+            <label><input type="radio" name="exp-area" value="tudo"> Camada Inteira</label></fieldset>
         <fieldset class="exp-campo"><legend>Formato</legend>
             ${FORMATOS_EXPORTACAO.map(([v, t], i) => `<label><input type="radio" name="exp-formato" value="${v}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</fieldset>
         <p class="exp-nota" id="exp-nota"></p>
@@ -336,7 +336,7 @@ function notaExportar() {
     nota.classList.remove('erro');
     const feicao = dlgExportar.querySelector('[name=exp-area][value=feicao]'), f = c && feicaoIdentificada(c);
     feicao.disabled = !f;
-    feicao.parentElement.title = f ? `${tituloFeicao(c, f)} (aberta no Identificar)` : 'Clique numa feição desta camada no mapa (Identificar) para exportar só ela';
+    feicao.parentElement.title = f ? `${tituloFeicao(c, f)} (aberta no Identificar)` : 'Seleção: clique numa feição desta camada no mapa (Identificar) para exportar só ela';
     if (feicao.disabled && feicao.checked) dlgExportar.querySelector('[name=exp-area][value=tela]').checked = true;
     const formato = dlgExportar.querySelector('[name=exp-formato]:checked').value, area = dlgExportar.querySelector('[name=exp-area]:checked').value;
     nota.textContent = [c && c.ladrilhos && area === 'tudo' ? `Camada grande: baixa os ${c.ladrilhos.ids.length} ladrilhos da cidade (pode levar alguns minutos).` : '',
