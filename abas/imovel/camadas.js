@@ -412,6 +412,7 @@ function pontosPorCima() {
 /* Marca/desmarca a camada (caixa dela na árvore) */
 function ligarCamada(chave, ligar, lembrar = true) {
     chave.split(',').forEach(ch => { if (ligar) marcadas.add(ch); else marcadas.delete(ch); });
+    if (ligar && typeof ultimaCamadaLigada !== 'undefined') ultimaCamadaLigada = chave.split(',')[0];   // camada sugerida ao exportar
     aplicarVisibilidade(lembrar);
 }
 /* Põe a camada no mapa: marca e liga os grupos acima dela (resultado da busca do Visualizador) */
@@ -502,9 +503,13 @@ function montarPainelCamadas() {
     });
     $('camadas-filtro').addEventListener('input', filtrarCamadas);
 }
-/* Botões da linha da camada: enquadrar (liga a camada) e rótulos no mapa */
+/* Botões da linha da camada: enquadrar (liga a camada), rótulos no mapa e exportar (abas/visualizador/exportar.js) */
 function acaoDaCamada(acao, item) {
     const chaves = item.querySelector('input[data-camada]').dataset.camada.split(','), cs = chaves.map(ch => camadasMapa[ch].c);
+    if (acao === 'exportar') {
+        if (!chaves.every(ch => marcadas.has(ch))) ligarCamada(chaves.join(','), true);
+        return typeof abrirExportar === 'function' && abrirExportar(chaves[0]);
+    }
     if (acao === 'zoom') {
         const b = L.latLngBounds([]);
         cs.forEach(c => c.limites && b.extend([[c.limites[1], c.limites[0]], [c.limites[3], c.limites[2]]]));
@@ -535,14 +540,14 @@ function htmlArvore(itens, acima = '') {
             + `<div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.conjunto)}"><input type="checkbox" data-camada="${it.itens.map(c => c.chave).join(',')}">`
             + ICONE(it.itens.map(c => amostraCamada(c).replace(/^<svg[^>]*>|<\/svg>$/g, '')).join('')) + `<span class="camadas-nome">${escHtml(it.conjunto)}</span></label>`
-            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button></span></div>`
+            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="exportar" title="Exportar esta camada (SHP, KML, KMZ ou DXF)"><i class="fa-solid fa-file-export"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.itens.map(c => c.chave).join(',')}"><span></span></div>`
             + `<div class="camadas-filhos">${it.itens.map(c => `<div class="camadas-classe">${amostraCamada(c)}<span>${escHtml(c.rotulo)}</span></div>`).join('')}</div></div>`;
         const varias = it.regras.length > 1;
         return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.rotulo))}" data-classes="${escHtml(textoBusca(it.regras.map(r => r.titulo).join(' | ')))}">`
             + `<div class="camadas-linha"><span class="camadas-seta"${varias ? ' data-abrir>▸' : '>'}</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.rotulo)}"><input type="checkbox" data-camada="${it.chave}">${amostraCamada(it)}<span class="camadas-nome">${escHtml(it.rotulo)}</span></label>`
-            + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button></span></div>`
+            + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="exportar" title="Exportar esta camada (SHP, KML, KMZ ou DXF)"><i class="fa-solid fa-file-export"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.chave}"><span></span></div>`
             + (varias ? `<div class="camadas-filhos">${it.regras.map(r => `<div class="camadas-classe">${amostraRegra(r, it.tipo)}<span>${escHtml(r.titulo)}</span></div>`).join('')}</div>` : '')
             + '</div>';

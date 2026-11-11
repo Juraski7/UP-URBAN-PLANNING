@@ -9,6 +9,6 @@
 
 ABA({
     chave: 'visualizador', id: 'tab-visualizador', rotulo: 'Visualizador', icone: 'fa-map', ordemCalculo: 5,
-    arquivos: ['visualizador.js'],
+    arquivos: ['visualizador.js', 'exportar.js'],
     estilos: ['estilo.css']
 });

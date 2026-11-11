@@ -36,7 +36,8 @@ TELA('visualizador', `
                 <hr>
                 <div id="sig-grupos" class="sig-grupos"></div>
                 <hr>
-                <button type="button" id="sig-b-arquivo" title="Carregar KML / KMZ / ZIP (SHP)"><i class="fa-solid fa-upload"></i></button>
+                <button type="button" id="sig-b-arquivo" title="Importar KML / KMZ / ZIP (SHP)" aria-label="Importar arquivo"><i class="fa-solid fa-file-import"></i></button>
+                <button type="button" id="sig-b-exportar" title="Exportar a camada selecionada (SHP, KML, KMZ ou DXF)" aria-label="Exportar camada"><i class="fa-solid fa-file-export"></i></button>
                 <button type="button" id="sig-b-previa" aria-pressed="false" title="Layout de impressão: o mapa no tamanho e enquadramento do papel"><i class="fa-solid fa-print"></i></button>
                 <button type="button" id="sig-b-ampliar" aria-pressed="false" title="Ampliar o mapa (Esc volta)"><i class="fa-solid fa-expand"></i></button>
                 <div class="sig-zoom">

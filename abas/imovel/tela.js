@@ -80,7 +80,7 @@ TELA('imovel', `
                             <i class="fa-solid fa-print"></i><span>Layout de impressão</span>
                         </button>
                         <label for="map-file-upload" class="no-print bg-[#2E7D32] hover:bg-[#236327] cursor-pointer text-white text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded transition shadow-sm border border-emerald-500/30 flex items-center gap-1.5">
-                            <i class="fa-solid fa-upload"></i> Carregar KML / KMZ / ZIP (SHP)
+                            <i class="fa-solid fa-file-import"></i> Importar KML / KMZ / ZIP (SHP)
                         </label>
                         </div>
                         <input type="file" id="map-file-upload" accept=".kml,.kmz,.zip" class="hidden">

@@ -54,6 +54,29 @@ const espera = setInterval(async () => {
         for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
         ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && (preencherImpressao(), /Bairros/.test($('map-legenda').textContent) && !!$('map-legenda').querySelector('svg')),
             'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[0].getLayers().length);
+        // exportar camada (abas/visualizador/exportar.js): SHP lido de volta pelo mesmo leitor da importação (shpjs), KML, KMZ e DXF
+        {
+            const shpB = await exportarCamada('LIM_BAIRROS', 'shp', 'tudo'), gj = await shp(await shpB.blob.arrayBuffer());
+            const nomes = Object.keys(gj.features[0].properties);
+            ok(shpB.n === 74 && gj.features.length === 74 && gj.features.every(f => /Polygon/.test(f.geometry.type)) && nomes.length === camadasMapa.LIM_BAIRROS.c.campos.length
+                && gj.features.some(f => Object.values(f.properties).includes('AERO RANCHO')), 'exportar SHP: 74 bairros lidos de volta, com ' + nomes.join(', '));
+            const kml = await exportarCamada('LIM_BAIRROS', 'kml', 'tudo'), camadaKml = omnivore.kml.parse(await kml.blob.text());
+            ok(kml.nome === 'LIM_BAIRROS.kml' && camadaKml.getLayers().length === 74, 'exportar KML: ' + camadaKml.getLayers().length + ' feições lidas de volta');
+            const kmz = await exportarCamada('LIM_BAIRROS', 'kmz', 'tudo'), docKmz = await (await JSZip.loadAsync(await kmz.blob.arrayBuffer())).file('doc.kml').async('string');
+            ok(kmz.nome === 'LIM_BAIRROS.kmz' && omnivore.kml.parse(docKmz).getLayers().length === 74, 'exportar KMZ (doc.kml dentro do ZIP)');
+            const dxf = await exportarCamada('LIM_BAIRROS', 'dxf', 'tudo'), tDxf = new TextDecoder('windows-1252').decode(await dxf.blob.arrayBuffer());
+            const xs = [...tDxf.matchAll(/\r\n10\r\n(\d+\.\d+)\r\n20\r\n(\d+\.\d+)/g)].map(m => [+m[1], +m[2]]).filter(([x]) => x > 0);
+            ok(/AC1009/.test(tDxf) && (tDxf.match(/\r\nPOLYLINE\r\n/g) || []).length >= 74 && /EOF\r\n$/.test(tDxf) && /AERO RANCHO/.test(tDxf)
+                && xs.length && xs.every(([x, y]) => x > 700000 && x < 800000 && y > 7700000 && y < 7800000), 'exportar DXF: polilinhas em UTM 21S e rótulos');
+            const pts = await exportarCamada('EQP_SAUDE', 'shp', 'tudo'), gjPts = await shp(await pts.blob.arrayBuffer());
+            ok(gjPts.features.length === pts.n && gjPts.features.every(f => /Point/.test(f.geometry.type)), 'exportar SHP de pontos (Saúde): ' + pts.n);
+            const lotesTudo = await exportarCamada('LIM_LOTES', 'shp', 'tudo'), lotesTela = await exportarCamada('LIM_LOTES', 'kml', 'tela');
+            ok(/área visível/.test(lotesTudo.erro || '') && (lotesTela.n > 0 || /aproxime|Nenhuma/.test(lotesTela.erro || '')), 'camada grande: só pela área visível (' + (lotesTela.n || lotesTela.erro) + ')');
+            abrirExportar(); await dorme(50);
+            ok(document.querySelector('.dlg-exportar').open && $('exp-camada').options.length >= 3 && $('sig-b-arquivo').querySelector('.fa-file-import') && $('sig-b-exportar').querySelector('.fa-file-export'),
+                'janela exportar: camadas do mapa; ícones importar (seta para dentro) e exportar (seta para fora)');
+            document.querySelector('.dlg-exportar').close();
+        }
         // a interface de SIG é a mesma no Imóvel: mapa dentro de #sig, camadas na coluna, sem tela cheia
         ok($('sig').parentNode.id === 'lugar-mapa-imovel' && $('bloco-mapa').parentNode.id === 'sig-lugar-mapa' && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
             && !document.body.classList.contains('sig-tela-cheia') && $('sig').offsetHeight > 400, 'imóvel com a interface de SIG (' + $('sig').offsetHeight + ' px)');

@@ -133,3 +133,21 @@ body.sig-tela-cheia #sig-b-ampliar { display: none; }         /* no Visualizador
 .sig-busca-res button { display: flex; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; font-size: 13px; }
 .sig-busca-res button:hover, .sig-busca-res button.ativo { background: #ECFDF5; }
 .sig-busca-res small { margin-left: auto; color: #64748B; white-space: nowrap; font-size: 11px; }
+
+/* janela EXPORTAR CAMADA (exportar.js) */
+.dlg-exportar { width: min(440px, 94vw); padding: 14px 16px; border: 0; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.35); color: #1E293B; font-size: 13px; }
+.dlg-exportar::backdrop { background: rgba(15,23,42,.45); }
+.exp-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: #1B2E24; }
+.exp-cab button { width: 28px; height: 28px; border-radius: 6px; color: #64748B; }
+.exp-cab button:hover { background: #F1F5F9; color: #1B2E24; }
+.exp-campo { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; padding: 0; border: 0; }
+.exp-campo > span, .exp-campo legend { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; }
+.exp-campo select { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; }
+.exp-campo label { display: flex; align-items: center; gap: 6px; }
+.exp-campo label:has(input:disabled) { color: #94A3B8; }
+fieldset.exp-campo { flex-flow: row wrap; gap: 4px 14px; }
+fieldset.exp-campo legend { width: 100%; margin-bottom: 2px; }
+.exp-nota { min-height: 1.4em; margin: 0 0 10px; font-size: 11.5px; color: #475569; }
+.exp-nota.erro { color: #B91C1C; font-weight: 600; }
+.exp-botoes { display: flex; justify-content: flex-end; gap: 8px; }
+.exp-botoes .cu-btn { flex: none; }
