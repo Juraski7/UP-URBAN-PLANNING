@@ -376,7 +376,7 @@ TELA('empreendimento', `
                         <th class="p-2 text-left"><span class="inline-flex items-center gap-2">ABRIGO DE RESÍDUOS SÓLIDOS
                             <button type="button" id="btn-res-planta" class="btn-engrenagem no-print" aria-pressed="true" title="Mostrar / ocultar o desenho do abrigo (PlantaLab)"><i class="fa-solid fa-compass-drafting"></i></button>
                             <button type="button" class="info-btn no-print" data-info="info-abrigo-aberturas" aria-label="Informação: aberturas do abrigo (portas, janelas e ventilação)" title="Informação">i</button>
-                            <button type="button" id="btn-res-params" class="btn-engrenagem no-print" aria-expanded="false" aria-controls="res-params" title="Parâmetros do dimensionamento (dormitórios, geração, composição, massas específicas e coletas)"><i class="fa-solid fa-gear"></i></button>
+                            <button type="button" id="btn-res-params" class="btn-engrenagem no-print" aria-expanded="false" aria-controls="res-params" title="Parâmetros do dimensionamento (geração per capita, composição e densidades)"><i class="fa-solid fa-gear"></i></button>
                             <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th>
                         <th class="p-2 text-center">EXIGIDA (PISO)</th>
                         <th class="p-2 text-center">PROJETO: C × L (M)</th>
@@ -386,6 +386,10 @@ TELA('empreendimento', `
                         <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(UHs × quartos; começa com todas as UHs do empreendimento)</span>
                             <div class="text-[10px] text-slate-600 font-bold" id="calc-res-uhs-tipos"></div></td>
                             <td colspan="3" class="p-1.5"><div id="res-tipos" class="res-linhas"></div><input type="hidden" id="inp-res-tipos"></td></tr>
+                        <tr><td class="p-2 font-semibold">FREQUÊNCIA DE COLETA <span class="text-[10px] font-normal text-slate-500">(intervalo entre coletas de cada compartimento)</span></td>
+                            <td colspan="3" class="p-1.5"><div class="res-coletas">
+                                <label><span>REJEITOS / ORGÂNICOS</span><div data-select="inp-res-dias-org" data-default="3"></div></label>
+                                <label><span>RECICLÁVEIS</span><div data-select="inp-res-dias-rec" data-default="7"></div></label></div></td></tr>
                         <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ 1,20 m)</span>
                             <span class="res-da-planta no-print" data-res-planta="org" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-org-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-org-cmin"></div></td>
@@ -414,32 +418,34 @@ TELA('empreendimento', `
                     <input type="hidden" id="inp-abrigo-desenho"><input type="hidden" id="inp-abrigo-medidas">
                 </div>
                 <div id="res-planta-abrigo" class="res-planta-abrigo"></div>
+                <!-- corte do abrigo: modelo do Anexo II e altura do compartimento (só mudam o desenho, não a área exigida) -->
+                <div class="res-corte no-print"><b>CORTE DO ABRIGO</b>
+                    <label><span>MODELO (ANEXO II DO TR)</span><div data-select="inp-res-modelo" data-default="2"></div></label>
+                    <label><span>ALTURA DO COMPARTIMENTO - H (M)</span><input type="number" id="inp-res-pd" step="0.05" min="0" class="input-yellow"></label></div>
                 <div id="res-desenho" class="res-desenho"></div>
 
 
                 <!-- parâmetros (botão de engrenagem): valores iniciais em REGRAS.RESIDUOS.padroes -->
                 <div id="res-params" class="hidden">
                 <input type="hidden" id="inp-res-manuais">
-                <table class="table-fixed-std">
-                    <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
-                    <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th class="p-2 text-left"><span class="inline-flex items-center gap-2">PARÂMETROS DO DIMENSIONAMENTO (TR S1002) <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span></span></th><th class="p-2 text-center">DADOS DE PROJETO</th></tr></thead>
-                    <tbody class="divide-y divide-slate-200">
-                        <tr><td class="p-2 font-semibold">QUANTIDADE DE UHs</td><td class="p-2 text-center font-bold" id="calc-res-uhs">0</td></tr>
-                        <tr class="bg-slate-50"><td class="p-2 font-semibold">SOMATÓRIO DAS TIPOLOGIAS</td><td class="p-2 text-center font-bold" id="calc-res-soma-tipos">-</td></tr>
+                <!-- cartão de parâmetros: os 4 campos de geração e composição numa linha (coletas: na tabela do abrigo; modelo e H: no corte) -->
+                <div class="rp-cartao">
+                    <div class="rp-cab"><h3>PARÂMETROS DO DIMENSIONAMENTO</h3>
+                        <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span><span class="rp-tag">TR S1002</span></div>
+                    <p class="rp-ajuda">Edite os parâmetros para atualizar automaticamente o dimensionamento do abrigo. Altura útil: 1,20 m (fixa no TR).</p>
+                    <div class="rp-resumo"><span>EMPREENDIMENTO</span><b id="calc-res-soma-tipos">-</b><span class="rp-sep"></span>
                         <!-- população: calculada (AUTOMÁTICO) até o usuário digitar um valor (MANUAL); campo vazio volta ao cálculo -->
-                        <tr class="bg-emerald-50 font-bold"><td class="p-2 text-emerald-900"><div class="bacia-rotulo"><span>POPULAÇÃO <span class="text-[10px] font-normal text-slate-500">(Σ UHs × (quartos + 1), TR S1002)</span></span><span class="modo-tag" data-modo-de="inp-res-moradores"></span></div></td><td class="p-1.5"><input type="number" id="inp-res-moradores" data-auto="res" min="0" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">GERAÇÃO PER CAPITA (KG/HAB·DIA)</td><td class="p-1.5"><input type="number" id="inp-res-taxa-hab" step="0.1" min="0" class="input-yellow"></td></tr>
-                        <tr class="bg-slate-50 font-bold"><td class="p-2">MASSA DIÁRIA</td><td class="p-2 text-center" id="calc-res-massa">0,0 kg/dia</td></tr>
-                        <tr><td class="p-2 font-semibold">REJEITOS / ORGÂNICOS (% DA MASSA) <span class="text-[10px] font-normal text-slate-500">(o restante é reciclável)</span></td><td class="p-1.5"><input type="number" id="inp-res-pct-org" step="1" min="0" max="100" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">MASSA ESPECÍFICA - REJEITOS / ORGÂNICOS (KG/M³)</td><td class="p-1.5"><input type="number" id="inp-res-ro" step="1" min="1" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">MASSA ESPECÍFICA - RECICLÁVEIS (KG/M³)</td><td class="p-1.5"><input type="number" id="inp-res-rr" step="1" min="1" class="input-yellow"></td></tr>
-                        <tr><td class="p-2 font-semibold">COLETA - REJEITOS / ORGÂNICOS</td><td class="p-1.5"><div data-select="inp-res-dias-org" data-default="3"></div></td></tr>
-                        <tr><td class="p-2 font-semibold">COLETA - RECICLÁVEIS</td><td class="p-1.5"><div data-select="inp-res-dias-rec" data-default="7"></div></td></tr>
-                        <tr><td class="p-2 font-semibold">MODELO DO ABRIGO <span class="text-[10px] font-normal text-slate-500">(Anexo II do TR)</span></td><td class="p-1.5"><div data-select="inp-res-modelo" data-default="2"></div></td></tr>
-                        <tr><td class="p-2 font-semibold">ALTURA ÚTIL</td><td class="p-2 text-center">1,20 m</td></tr>
-                        <tr><td class="p-2 font-semibold">ALTURA DO COMPARTIMENTO - H (M) <span class="text-[10px] font-normal text-slate-500">(para o corte)</span></td><td class="p-1.5"><input type="number" id="inp-res-pd" step="0.05" min="0" class="input-yellow"></td></tr>
-                    </tbody>
-                </table>
+                        <label class="rp-pop"><span>POPULAÇÃO</span><span class="modo-tag" data-modo-de="inp-res-moradores"></span>
+                            <input type="number" id="inp-res-moradores" data-auto="res" min="0" class="input-yellow" title="Σ UHs × (quartos + 1), TR S1002"><span>hab.</span></label>
+                        <span>MASSA DIÁRIA <b id="calc-res-massa">0,0 kg/dia</b></span><span id="calc-res-uhs" hidden>0</span></div>
+                    <h4>GERAÇÃO E COMPOSIÇÃO</h4>
+                    <div class="rp-campos">
+                        <label class="rp-campo"><span>Geração per capita</span><div class="rp-caixa"><input type="number" id="inp-res-taxa-hab" step="0.1" min="0"><em>kg/hab.dia</em></div></label>
+                        <label class="rp-campo"><span>Rejeitos / Orgânicos</span><div class="rp-caixa"><input type="number" id="inp-res-pct-org" step="1" min="0" max="100"><em>% da massa</em></div></label>
+                        <label class="rp-campo"><span>Densidade – orgânicos</span><div class="rp-caixa"><input type="number" id="inp-res-ro" step="1" min="1"><em>kg/m³</em></div></label>
+                        <label class="rp-campo"><span>Densidade – recicláveis</span><div class="rp-caixa"><input type="number" id="inp-res-rr" step="1" min="1"><em>kg/m³</em></div></label>
+                    </div>
+                </div>
                 <details class="res-requisitos">
                     <summary>REQUISITOS CONSTRUTIVOS DO TR S1002</summary>
                     <ul id="res-requisitos"></ul>

@@ -124,3 +124,37 @@
 .qa-planta-ir { background: #fff; color: #1E3A8A; border: 1px solid #BFDBFE; }
 .qa-planta-ir:hover { border-color: #2563EB; }
 .qa-planta-ok { color: #166534; }
+
+/* ABRIGO: frequência de coleta numa linha da tabela, metade para cada compartimento */
+.res-coletas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.res-coletas label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.res-coletas label > span { font-size: 10px; font-weight: 700; color: #475569; letter-spacing: .03em; }
+@media (max-width: 640px) { .res-coletas { grid-template-columns: 1fr; } }
+/* corte do abrigo: modelo do Anexo II e altura H, junto do desenho */
+.res-corte { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding: 8px 10px; border: 1px solid #E2E8F0; border-radius: 8px; background: #F8FAFC; font-size: 11px; }
+.res-corte > b { color: #1B2E24; align-self: center; }
+.res-corte label { display: flex; flex-direction: column; gap: 2px; min-width: 200px; flex: 1; }
+.res-corte label > span { font-size: 10px; font-weight: 700; color: #475569; letter-spacing: .03em; }
+.res-corte input { height: 30px; }
+
+/* PARÂMETROS DO DIMENSIONAMENTO (engrenagem): cartão com os 4 campos de geração e composição numa linha */
+.rp-cartao { border: 1px solid #DDE5DF; border-radius: 14px; background: #fff; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.rp-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rp-cab h3 { margin: 0; font-size: 14px; font-weight: 800; color: #13221A; letter-spacing: .01em; }
+.rp-cab .res-validar { margin-left: auto; }
+.rp-tag { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #DCFCE7; color: #166534; }
+.rp-ajuda { margin: 0; font-size: 12px; color: #5B6B61; }
+.rp-resumo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 7px 10px; border-radius: 8px; background: #F1F5F3; font-size: 11.5px; color: #334155; }
+.rp-resumo b { color: #13221A; }
+.rp-sep { flex: 1; }
+.rp-pop { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.rp-pop input { width: 90px; height: 28px; }
+.rp-cartao h4 { margin: 6px 0 0; font-size: 12.5px; font-weight: 800; color: #13221A; letter-spacing: .03em; }
+.rp-campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+@media (max-width: 760px) { .rp-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rp-campo > span { font-size: 12px; font-weight: 700; color: #13221A; }
+.rp-caixa { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #E5C84A; border-radius: 12px; background: #FEFCE8; }
+.rp-caixa:focus-within { border-color: #2E7D32; box-shadow: 0 0 0 3px rgba(46, 125, 50, .2); }
+.rp-caixa input { flex: 1; min-width: 0; border: 0; background: transparent; font: 700 14px Inter, sans-serif; color: #13221A; outline: none; }
+.rp-caixa em { font-style: normal; font-size: 12px; font-weight: 600; color: #64748B; white-space: nowrap; }
