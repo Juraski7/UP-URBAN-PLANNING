@@ -383,8 +383,7 @@ TELA('empreendimento', `
                         <th class="p-2 text-center">SITUAÇÃO</th>
                     </tr></thead>
                     <tbody>
-                        <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(UHs × quartos; começa com todas as UHs do empreendimento)</span>
-                            <div class="text-[10px] text-slate-600 font-bold" id="calc-res-uhs-tipos"></div></td>
+                        <tr><td class="p-2 font-semibold">UNIDADES HABITACIONAIS POR TIPOLOGIA <span class="text-[10px] font-normal text-slate-500">(UHs × quartos; começa com todas as UHs do empreendimento)</span></td>
                             <td colspan="3" class="p-1.5"><div id="res-tipos" class="res-linhas"></div><input type="hidden" id="inp-res-tipos"></td></tr>
                         <tr><td class="p-2 font-semibold">FREQUÊNCIA DE COLETA <span class="text-[10px] font-normal text-slate-500">(intervalo entre coletas de cada compartimento)</span></td>
                             <td colspan="3" class="p-1.5"><div class="res-coletas">
@@ -418,10 +417,9 @@ TELA('empreendimento', `
                     <input type="hidden" id="inp-abrigo-desenho"><input type="hidden" id="inp-abrigo-medidas">
                 </div>
                 <div id="res-planta-abrigo" class="res-planta-abrigo"></div>
-                <!-- corte do abrigo: modelo do Anexo II e altura do compartimento (só mudam o desenho, não a área exigida) -->
-                <div class="res-corte no-print"><b>CORTE DO ABRIGO</b>
-                    <label><span>MODELO (ANEXO II DO TR)</span><div data-select="inp-res-modelo" data-default="2"></div></label>
-                    <label><span>ALTURA DO COMPARTIMENTO - H (M)</span><input type="number" id="inp-res-pd" step="0.05" min="0" class="input-yellow"></label></div>
+                <!-- corte do abrigo: modelo do Anexo II e altura do compartimento ficam no padrão (REGRAS.RESIDUOS.padroes: modelo 2, H = 2,50 m);
+                     fora da tela a pedido do usuário; projetos salvos com outro valor continuam valendo -->
+                <input type="hidden" id="inp-res-modelo"><input type="hidden" id="inp-res-pd">
                 <div id="res-desenho" class="res-desenho"></div>
 
 

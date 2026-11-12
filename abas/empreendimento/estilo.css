@@ -130,13 +130,6 @@
 .res-coletas label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .res-coletas label > span { font-size: 10px; font-weight: 700; color: #475569; letter-spacing: .03em; }
 @media (max-width: 640px) { .res-coletas { grid-template-columns: 1fr; } }
-/* corte do abrigo: modelo do Anexo II e altura H, junto do desenho */
-.res-corte { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding: 8px 10px; border: 1px solid #E2E8F0; border-radius: 8px; background: #F8FAFC; font-size: 11px; }
-.res-corte > b { color: #1B2E24; align-self: center; }
-.res-corte label { display: flex; flex-direction: column; gap: 2px; min-width: 200px; flex: 1; }
-.res-corte label > span { font-size: 10px; font-weight: 700; color: #475569; letter-spacing: .03em; }
-.res-corte input { height: 30px; }
-
 /* PARÂMETROS DO DIMENSIONAMENTO (engrenagem): cartão com os 4 campos de geração e composição numa linha */
 .rp-cartao { border: 1px solid #DDE5DF; border-radius: 14px; background: #fff; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .rp-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

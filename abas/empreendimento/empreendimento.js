@@ -7,7 +7,6 @@
 
 SELECTS['inp-aplicar-oodc'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
 SELECTS['inp-lazer-privativa'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
-SELECTS['inp-res-modelo'] = Object.entries(REGRAS.RESIDUOS.modelos).map(([k, m]) => [k, m.nome]);   // Anexo II do TR
 SELECTS['inp-res-dias-org'] = SELECTS['inp-res-dias-rec'] = REGRAS.RESIDUOS.coletas.map(([d, t]) => [String(d), t]);   // frequência de coleta
 
 /* CAMPOS MANUAL x AUTOMÁTICO (campos com data-auto="grupo"): o valor digitado fica MANUAL; os demais mostram o cálculo
@@ -356,7 +355,6 @@ function calcularEmpreendimento(ctx) {
     }
     const tipos = tiposRes.linhas.map(l => [l.q, l.u]).filter(([, u]) => u > 0);
     const uhsTipos = tipos.reduce((s, [, u]) => s + u, 0);
-    txt('calc-res-uhs-tipos', uhsTipos ? `${uhsTipos} UHs` : '');
     const quartosTipos = tipos.reduce((s, [q, u]) => s + q * u, 0);
     txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${tipos.reduce((s, [q, u]) => s + u * (q + 1), 0)} hab.` : 'tipologias não informadas');
     const pop = valorResiduo('inp-res-moradores', tipos.reduce((s, [q, u]) => s + u * (q + 1), 0));

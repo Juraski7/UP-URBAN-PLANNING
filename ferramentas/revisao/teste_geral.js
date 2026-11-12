@@ -292,7 +292,7 @@ const espera = setInterval(async () => {
         document.querySelector('[data-tmais]').click(); const u1 = document.querySelector('[data-tu="1"]'); u1.value = '1'; u1.dispatchEvent(new Event('input', { bubbles: true }));
         document.querySelector('[data-tq="0:-1"]').click(); document.querySelector('[data-tq="0:-1"]').click();   // 3 -> 1 quarto
         document.querySelector('[data-tq="1:1"]').click(); document.querySelector('[data-tq="1:1"]').click(); calcularTudo();   // 1 -> 3 quartos
-        ok(!tiposRes.auto && $('inp-res-moradores').value === '8' && $('calc-res-uhs-tipos').textContent === '3 UHs' && /difere das UHs do empreendimento/.test($('res-memoria').textContent),
+        ok(!tiposRes.auto && $('inp-res-moradores').value === '8' && /^3 UHs/.test($('calc-res-soma-tipos').textContent) && !$('calc-res-uhs-tipos') && /difere das UHs do empreendimento/.test($('res-memoria').textContent),
             'abrigo: linhas manuais (2 de 1 quarto + 1 de 3 quartos = 8 hab.) e aviso da soma ≠ UHs');
         document.querySelector('[data-tauto]').click(); $('inp-uhs').value = ''; calcularTudo();
         // desenho do abrigo (abrigo.js): começa nas medidas digitadas; o desenho passa a valer quando o usuário mexe
