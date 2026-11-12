@@ -282,6 +282,9 @@ const espera = setInterval(async () => {
         ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
         $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; $('inp-res-modelo').value = '3'; calcularTudo();
         ok($('inp-res-org-proj').value === '3' && $('inp-res-rec-proj').value === '12' && /3,00 m²/.test($('calc-res-org-area').textContent), 'abrigo: C × L = 3,00 m² e 12,00 m²');
+        const quadro = $('calc-res-rec-area');
+        ok(quadro.tagName === 'OUTPUT' && quadro.parentElement.classList.contains('res-dims') && /12,00 m² • 14\.400 L/.test(quadro.textContent),
+            'abrigo: área e volume no terceiro quadro, ao lado de C × L, só leitura (' + quadro.textContent + ')');
         $('inp-res-org-vent').value = '0.15'; $('inp-res-rec-vent').value = '0.60'; calcularTudo();     // exigido: 0,20 (mínimo) e 12 ÷ 20 = 0,60
         ok($('calc-res-org-vent').textContent === '0,20 m²' && $('calc-res-rec-vent').textContent === '0,60 m²' && /✕/.test($('st-res-org-vent').textContent) && /✓/.test($('st-res-rec-vent').textContent),
             'abrigo: ventilação por compartimento (0,15 < 0,20 reprova; 0,60 = 1/20 de 12 m² aprova)');

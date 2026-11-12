@@ -65,7 +65,11 @@
 .res-requisitos { margin-top: 8px; font-size: 11px; color: #334155; }
 .res-requisitos summary { cursor: pointer; font-weight: 700; color: #1B2E24; }
 .res-requisitos ul { margin: 6px 0 0 18px; list-style: disc; display: grid; gap: 2px; }
-.res-dims { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+/* C × L digitados e, no terceiro quadro, a área e o volume calculados (só leitura) */
+.res-dims { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 4px; }
+.res-calc { display: flex; flex-direction: column; justify-content: center; min-height: 26px; padding: 1px 6px; border: 1px solid #CBD5E1; border-radius: 6px;
+    background: #F1F5F9; color: #0F172A; font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; cursor: default; }
+.res-calc:empty::before { content: 'área • volume'; font-weight: 500; color: #94A3B8; }
 .res-dims span { font-weight: 700; color: #64748B; }
 .res-dims .input-yellow[readonly] { background-color: #ECFDF5 !important; border-color: #6EE7B7 !important; color: #065F46 !important; }
 .res-da-planta { font-size: 9px; font-weight: 800; color: #047857; border: 1px solid #6EE7B7; border-radius: 4px; padding: 0 4px; margin-left: 4px; }

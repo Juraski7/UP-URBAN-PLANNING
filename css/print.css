@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de Viabilidade Urbanística"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.39.4"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.39.5"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -144,6 +144,7 @@
     .res-passo button, .res-linha .modo-tag { display: none !important; }
     td:has(> .res-dims) { white-space: nowrap; text-align: center; }
     .res-dims, .res-dims + div { display: inline-flex !important; align-items: center; gap: 1mm; vertical-align: middle; }
+    .res-calc { background: transparent !important; border-color: #CBD5E1 !important; padding: 0 1.5mm; min-height: 0; }
     .res-dims .input-yellow { width: 11mm !important; padding: 0 !important; }
     .res-dims + div { margin-left: 2mm; }
 }
