@@ -46,7 +46,10 @@ const espera = setInterval(async () => {
             ok(!vinculos['calc-uh-fracao'], 'tirar o item: o campo volta a ficar sem norma');
             dlgNorma.close();
             vinculos = JSON.parse(vinculosDoArquivo); guardarRascunho(); ativarModoNormas(false);
-            ok(!document.body.classList.contains('modo-normas') && $('nrm-barra').hidden && !localStorage.getItem(CHAVE_RASCUNHO_VINCULOS), 'desligar o modo; rascunho limpo');
+            ok(!document.body.classList.contains('modo-normas') && getComputedStyle($('nrm-barra')).display === 'none' && getComputedStyle($('nrm-camada')).display === 'none'
+                && !localStorage.getItem(CHAVE_RASCUNHO_VINCULOS), 'desligar o modo: barra e selos somem da tela; rascunho limpo');
+            ativarModoNormas(true); await dorme(50); $('nrm-barra').querySelector('[data-nrm-acao="sair"]').click(); await dorme(50);
+            ok(getComputedStyle($('nrm-barra')).display === 'none' && !modoNormas, 'botão Sair da barra desliga o modo');
         }
         // 1) todas as abas
         for (const a of ABAS_CADASTRO) { openTab(a.id); await dorme(80); calcularTudo(); }

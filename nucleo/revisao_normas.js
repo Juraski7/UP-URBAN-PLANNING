@@ -263,7 +263,10 @@ setInterval(() => { if (modoNormas && !document.hidden) desenharSelos(); }, 1500
 const atualizarPendenciasSemSelos = atualizarPendencias;
 atualizarPendencias = itens => { atualizarPendenciasSemSelos(itens); desenharSelos(); };
 window.addEventListener('sistema-pronto', () => {
-    let ligar = /[?&]dev=1\b/.test(location.search);
+    const peloEndereco = /[?&]dev=1\b/.test(location.search);
+    let ligar = peloEndereco;
     try { ligar ||= localStorage.getItem(CHAVE_MODO_NORMAS) === '1'; } catch (e) {}
     if (ligar) ativarModoNormas(true);
+    // ?dev=1 liga uma vez (e fica lembrado); sai do endereço para que, depois do Sair, recarregar não ligue de novo
+    if (peloEndereco) history.replaceState(null, '', location.pathname + location.search.replace(/([?&])dev=1\b&?/, '$1').replace(/[?&]$/, '') + location.hash);
 });

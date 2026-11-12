@@ -237,3 +237,4 @@ select.input-yellow { text-align-last: center; cursor: pointer; padding-right: 4
 #nrm-nova input { flex: 1; }
 .nrm-ligar .cu-btn { flex: none; }
 @media print { #nrm-camada, #nrm-barra { display: none !important; } }
+#nrm-barra[hidden], #nrm-camada[hidden] { display: none !important; }   /* o display: flex da barra venceria o hidden */
