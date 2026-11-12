@@ -272,6 +272,12 @@ const espera = setInterval(async () => {
         const pop = $('inp-res-moradores'); pop.value = '300'; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         ok($('calc-res-org-exig').textContent === '2,91 m²' && $('calc-res-rec-exig').textContent === '11,45 m²' && $('calc-res-org-vol').textContent === '3.491 L',
             'abrigo de resíduos (TR S1002): ' + $('calc-res-org-exig').textContent + ' + ' + $('calc-res-rec-exig').textContent);
+        // altura máxima de empilhamento (padrão 1,20 m): 1,50 m dá área menor na mesma proporção (3.491 L ÷ 1,50 = 2,33 m²)
+        ok($('inp-res-altura-util').value === '1.2' && $('calc-res-org-util').textContent === '1,20', 'altura máxima de empilhamento: padrão 1,20 m');
+        $('inp-res-altura-util').value = '1.5'; calcularTudo();
+        ok($('calc-res-org-exig').textContent === '2,33 m²' && $('calc-res-rec-exig').textContent === '9,16 m²' && $('calc-res-org-util').textContent === '1,50'
+, 'altura de empilhamento 1,50 m entra na área exigida: ' + $('calc-res-org-exig').textContent + ' + ' + $('calc-res-rec-exig').textContent);
+        $('inp-res-altura-util').value = '1.2'; calcularTudo();
         ok(/Portas ventiladas/.test($('info-abrigo-aberturas').textContent) && document.querySelector('#row-abrigo-residuos [data-info="info-abrigo-aberturas"]'), 'abrigo: janela "i" das aberturas');
         ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
         $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; $('inp-res-modelo').value = '3'; calcularTudo();

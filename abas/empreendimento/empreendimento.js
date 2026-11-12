@@ -106,7 +106,7 @@ document.addEventListener('click', e => {
    da calçada; L = profundidade. Modelo 1: elevado, com tampa (base 0,60 + útil 0,50); modelo 2: porta de 0,70 para a
    calçada; modelo 3: portas para o lote e para a calçada (soleira h no lado do lote). Altura útil hachurada. */
 function desenhoAbrigo(o, r, info) {
-    const M = info.modelo, E = 0.15, U = REGRAS.RESIDUOS.alturaUtil, pd = Math.max(info.pd, (M.base || 0) + 0.3);   // pd: altura H digitada
+    const M = info.modelo, E = 0.15, U = info.util, pd = Math.max(info.pd, (M.base || 0) + 0.3);   // pd: altura H; U: altura máxima de empilhamento
     const comp = [['REJEITOS / ORGÂNICOS', o], ['RECICLÁVEIS', r]];
     const Cmax = Math.max(o.L, r.L), Lmax = Math.max(o.C, r.C);
     const pt = M.porta || 0, esc = Math.min(190 / (Lmax + 2 * E + (M.soleira ? pt : 0)), 150 / Cmax, 220 / (pd + 0.2), 80);
@@ -342,7 +342,7 @@ function calcularEmpreendimento(ctx) {
     }));
 
     /* 13. RESÍDUOS (TR S1002): volume de cada compartimento = massa diária / massa específica x intervalo entre coletas;
-       área exigida = volume / altura útil (1,20 m) */
+       área exigida = volume / altura máxima de empilhamento (campo do painel; padrão 1,20 m) */
     const RR = REGRAS.RESIDUOS;
     document.querySelectorAll('.res-validar').forEach(e => { e.hidden = normaConferida('tr-s1002'); });   // aviso até o TR ser conferido (normas.js)
     txt('calc-res-uhs', String(uhs));
@@ -359,7 +359,8 @@ function calcularEmpreendimento(ctx) {
     txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${tipos.reduce((s, [q, u]) => s + u * (q + 1), 0)} hab.` : 'tipologias não informadas');
     const pop = valorResiduo('inp-res-moradores', tipos.reduce((s, [q, u]) => s + u * (q + 1), 0));
     const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
-    const modelo = RR.modelos[$('inp-res-modelo').value] || RR.modelos[2], util = RR.alturaUtil;
+    const modelo = RR.modelos[$('inp-res-modelo').value] || RR.modelos[2], util = num('inp-res-altura-util') > 0 ? num('inp-res-altura-util') : RR.alturaUtil;
+    txt('calc-res-org-util', fmt(util)); txt('calc-res-rec-util', fmt(util));
     const compRes = (fr, rho, dias) => { const diario = rho > 0 ? massa * fr / rho : 0; return { massa: massa * fr, diario, vol: diario * dias, area: diario * dias / util }; };
     const org = compRes(fOrg, num('inp-res-ro'), int('inp-res-dias-org')), rec = compRes(1 - fOrg, num('inp-res-rr'), int('inp-res-dias-rec'));
     const resOrg = org.area, resRec = rec.area;
@@ -409,7 +410,7 @@ function calcularEmpreendimento(ctx) {
         return { exig, s: setStatus(`st-res-${k}-vent`, est(num(`inp-res-${k}-vent`) >= exig - 1e-9, !area || vazio(`inp-res-${k}-vent`))) };
     };
     const vOrg = ventRes('org'), vRec = ventRes('rec');
-    const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(util)} m de altura útil = ${fmt(c.area)} m²`;
+    const linhaRes = (nome, c, dias) => `${nome}: ${fmt(c.massa, 1)} kg/dia ÷ massa específica = ${fmt(c.diario * 1000, 0)} L/dia × ${dias} dias = ${fmt(c.vol * 1000, 0)} L ÷ ${fmt(util)} m de altura máxima de empilhamento = ${fmt(c.area)} m²`;
     html('res-memoria', semRes ? '' : [
         `População: ${pop} hab. (${manuais('res').includes('inp-res-moradores') ? 'informada'
             : uhsTipos ? tipos.map(([q, u]) => `${u} UHs de ${q} quarto${q > 1 ? 's' : ''} × ${q + 1}`).join(' + ') : 'sem UHs'}) × ${fmt(num('inp-res-taxa-hab'), 2)} kg/hab·dia = ${fmt(massa, 1)} kg/dia`,
@@ -417,7 +418,7 @@ function calcularEmpreendimento(ctx) {
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
         `Ventilação (item 5.2.6): abertura telada de cada compartimento ≥ 1/20 da área do seu piso, mínimo ${fmt(RR.ventilacao.minimo)} m²: rejeitos/orgânicos ${fmt(vOrg.exig)} m² • recicláveis ${fmt(vRec.exig)} m². Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));
-    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, vent: [vOrg.exig, vRec.exig], pd: num('inp-res-pd') || 2.5, soCortes: abrigoDesenhado() }) : '');
+    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, util, vent: [vOrg.exig, vRec.exig], pd: num('inp-res-pd') || 2.5, soCortes: abrigoDesenhado() }) : '');
     semearAbrigo();                                    // sem desenho: o editor acompanha as medidas digitadas (abrigo.js)
 
     /* RESUMO (resumo.js) */

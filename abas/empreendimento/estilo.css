@@ -143,8 +143,9 @@
 .rp-pop { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .rp-pop input { width: 90px; height: 28px; }
 .rp-cartao h4 { margin: 6px 0 0; font-size: 12.5px; font-weight: 800; color: #13221A; letter-spacing: .03em; }
-.rp-campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
-@media (max-width: 760px) { .rp-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rp-campos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 14px; }
+@media (max-width: 980px) { .rp-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .rp-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .rp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .rp-campo > span { font-size: 12px; font-weight: 700; color: #13221A; }
 .rp-caixa { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #E5C84A; border-radius: 12px; background: #FEFCE8; }

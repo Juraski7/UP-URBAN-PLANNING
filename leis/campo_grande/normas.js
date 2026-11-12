@@ -95,7 +95,7 @@ const NORMAS = [
               valor: () => `rejeitos/orgânicos ${regraEm('RESIDUOS.padroes')['inp-res-ro']} kg/m³ • recicláveis ${regraEm('RESIDUOS.padroes')['inp-res-rr']} kg/m³ (padrão)` },
             { id: 'coletas', ref: 'a identificar', texto: 'Intervalo entre coletas pela frequência (simulador da SEMADUR)', regra: 'RESIDUOS.coletas',
               valor: () => regraEm('RESIDUOS.coletas').map(([d, t]) => t.toLowerCase()).join(' • ') },
-            { id: 'altura-util', ref: 'a identificar', texto: 'Altura útil (empilhamento máximo): área exigida = volume ÷ altura útil', regra: 'RESIDUOS.alturaUtil', valor: () => `${fmt(regraEm('RESIDUOS.alturaUtil'))} m` },
+            { id: 'altura-util', ref: 'a identificar', texto: 'Altura máxima de empilhamento (padrão; o usuário pode mudar no painel): área exigida = volume ÷ altura', regra: 'RESIDUOS.alturaUtil', valor: () => `${fmt(regraEm('RESIDUOS.alturaUtil'))} m` },
             { id: 'modelos', ref: 'Anexo II', texto: 'Modelos de apresentação de plantas e cortes do abrigo', regra: 'RESIDUOS.modelos',
               valor: () => Object.values(regraEm('RESIDUOS.modelos')).map(m => m.nome.toLowerCase()).join(' • ') },
             { id: 'ventilacao', ref: 'item 5.2.6', texto: 'Abertura telada de ventilação: 1/20 da área do piso, não inferior a 0,20 m²; tela com malha que evite o acesso de vetores (mosca, barata, ratos)',

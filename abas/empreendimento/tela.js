@@ -389,14 +389,14 @@ TELA('empreendimento', `
                             <td colspan="3" class="p-1.5"><div class="res-coletas">
                                 <label><span>REJEITOS / ORGÂNICOS</span><div data-select="inp-res-dias-org" data-default="3"></div></label>
                                 <label><span>RECICLÁVEIS</span><div data-select="inp-res-dias-rec" data-default="7"></div></label></div></td></tr>
-                        <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ 1,20 m)</span>
+                        <tr><td class="p-2 font-bold">REJEITOS / ORGÂNICOS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-org-vol">0 L</b> ÷ <span id="calc-res-org-util">1,20</span> m)</span>
                             <span class="res-da-planta no-print" data-res-planta="org" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-org-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-org-cmin"></div></td>
                             <td class="p-1.5"><div class="res-dims"><input type="number" id="inp-res-org-larg" step="0.05" min="0" class="input-yellow" title="C: frente, ao longo da calçada" placeholder="C">
                                 <span>×</span><input type="number" id="inp-res-org-comp" step="0.05" min="0" class="input-yellow" title="L: profundidade, a partir da calçada" placeholder="L"></div>
                                 <div class="text-[10px] text-center text-slate-600" id="calc-res-org-area"></div><input type="hidden" id="inp-res-org-proj"></td>
                             <td class="p-2 text-center"><span id="st-res-org" class="status-badge-fixed"></span></td></tr>
-                        <tr><td class="p-2 font-bold">RECICLÁVEIS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-rec-vol">0 L</b> ÷ 1,20 m)</span>
+                        <tr><td class="p-2 font-bold">RECICLÁVEIS <span class="text-[10px] font-normal text-slate-500">(volume <b id="calc-res-rec-vol">0 L</b> ÷ <span id="calc-res-rec-util">1,20</span> m)</span>
                             <span class="res-da-planta no-print" data-res-planta="rec" hidden>DA PLANTA</span></td>
                             <td class="p-2 text-center"><div class="font-bold" id="calc-res-rec-exig">0,00 m²</div><div class="text-[10px] text-slate-500" id="calc-res-rec-cmin"></div></td>
                             <td class="p-1.5"><div class="res-dims"><input type="number" id="inp-res-rec-larg" step="0.05" min="0" class="input-yellow" title="C: frente, ao longo da calçada" placeholder="C">
@@ -426,22 +426,23 @@ TELA('empreendimento', `
                 <!-- parâmetros (botão de engrenagem): valores iniciais em REGRAS.RESIDUOS.padroes -->
                 <div id="res-params" class="hidden">
                 <input type="hidden" id="inp-res-manuais">
-                <!-- cartão de parâmetros: os 4 campos de geração e composição numa linha (coletas: na tabela do abrigo; modelo e H: no corte) -->
+                <!-- cartão de parâmetros: os 5 campos de geração, composição e empilhamento numa linha (coletas: na tabela do abrigo; modelo e H: no corte) -->
                 <div class="rp-cartao">
                     <div class="rp-cab"><h3>PARÂMETROS DO DIMENSIONAMENTO</h3>
                         <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span><span class="rp-tag">TR S1002</span></div>
-                    <p class="rp-ajuda">Edite os parâmetros para atualizar automaticamente o dimensionamento do abrigo. Altura útil: 1,20 m (fixa no TR).</p>
+                    <p class="rp-ajuda">Edite os parâmetros para atualizar automaticamente o dimensionamento do abrigo. A área exigida é o volume ÷ a altura máxima de empilhamento.</p>
                     <div class="rp-resumo"><span>EMPREENDIMENTO</span><b id="calc-res-soma-tipos">-</b><span class="rp-sep"></span>
                         <!-- população: calculada (AUTOMÁTICO) até o usuário digitar um valor (MANUAL); campo vazio volta ao cálculo -->
                         <label class="rp-pop"><span>POPULAÇÃO</span><span class="modo-tag" data-modo-de="inp-res-moradores"></span>
                             <input type="number" id="inp-res-moradores" data-auto="res" min="0" class="input-yellow" title="Σ UHs × (quartos + 1), TR S1002"><span>hab.</span></label>
                         <span>MASSA DIÁRIA <b id="calc-res-massa">0,0 kg/dia</b></span><span id="calc-res-uhs" hidden>0</span></div>
-                    <h4>GERAÇÃO E COMPOSIÇÃO</h4>
+                    <h4>GERAÇÃO, COMPOSIÇÃO E EMPILHAMENTO</h4>
                     <div class="rp-campos">
                         <label class="rp-campo"><span>Geração per capita</span><div class="rp-caixa"><input type="number" id="inp-res-taxa-hab" step="0.1" min="0"><em>kg/hab.dia</em></div></label>
                         <label class="rp-campo"><span>Rejeitos / Orgânicos</span><div class="rp-caixa"><input type="number" id="inp-res-pct-org" step="1" min="0" max="100"><em>% da massa</em></div></label>
                         <label class="rp-campo"><span>Densidade – orgânicos</span><div class="rp-caixa"><input type="number" id="inp-res-ro" step="1" min="1"><em>kg/m³</em></div></label>
                         <label class="rp-campo"><span>Densidade – recicláveis</span><div class="rp-caixa"><input type="number" id="inp-res-rr" step="1" min="1"><em>kg/m³</em></div></label>
+                        <label class="rp-campo"><span>Altura máx. de empilhamento</span><div class="rp-caixa"><input type="number" id="inp-res-altura-util" step="0.05" min="0.1" title="Usada no cálculo: área exigida = volume ÷ esta altura (padrão 1,20 m)"><em>m</em></div></label>
                     </div>
                 </div>
                 <details class="res-requisitos">

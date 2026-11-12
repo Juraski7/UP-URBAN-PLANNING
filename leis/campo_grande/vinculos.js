@@ -81,6 +81,7 @@ const VINCULOS = {
  "calc-res-massa": { "itens": ["tr-s1002.populacao", "tr-s1002.per-capita"] },
  "calc-res-org-vol": { "itens": ["tr-s1002.composicao", "tr-s1002.massa-especifica", "tr-s1002.coletas"] },
  "calc-res-rec-vol": { "itens": ["tr-s1002.composicao", "tr-s1002.massa-especifica", "tr-s1002.coletas"] },
+ "inp-res-altura-util": { "itens": ["tr-s1002.altura-util"] },
  "calc-res-org-exig": { "itens": ["tr-s1002.altura-util"] },
  "calc-res-rec-exig": { "itens": ["tr-s1002.altura-util"] },
  "calc-res-org-vent": { "itens": ["tr-s1002.ventilacao"] },
