@@ -214,7 +214,7 @@ function renderSide(){
     <button class="btn act" id="fRot">⟳ Girar 90°</button>
     ${MIR_BTNS}
     <button class="btn act del" id="fDel">Excluir cômodo</button>
-    <div class="small" style="margin-top:12px">Dica: clique numa cota da parede para digitar a medida; duplo clique num vértice remove; duplo clique no marcador do meio da parede cria um vértice novo.</div>`;
+    <div class="small" style="margin-top:12px">Dica: clique numa cota da parede para digitar a medida; duplo clique num vértice remove; duplo clique no marcador do meio da parede (ou botão direito → <i>Adicionar vértice aqui</i>) cria um vértice novo e o retângulo vira polígono.</div>`;
     $('fName').onfocus=snapshot; $('fName').oninput=e=>{r.name=e.target.value;renderText();renderNav();};
     if($('fW')){ const apply=()=>{snapshot(); const W=Math.max(.3,+$('fW').value)+WALL, Hh=Math.max(.3,+$('fH').value)+WALL; const x0=bb.x0,y0=bb.y0;
       r.pts=r.pts.map(p=>({x:p.x>bb.x0+1e-6?x0+W:x0, y:p.y>bb.y0+1e-6?y0+Hh:y0})); S.openings.filter(o=>o.room===r.id).forEach(clampT); render(); };

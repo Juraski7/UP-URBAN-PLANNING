@@ -368,11 +368,10 @@ TELA('empreendimento', `
                         <tr><td class="p-2 font-bold">COMPRIMENTO DA PISTA PARALELA (4,80 m POR VEÍCULO)</td><td class="p-2 text-center font-bold" id="calc-acumulo-pista-exig">-</td><td class="p-2 text-center font-bold text-emerald-800" id="calc-acumulo-pista-proj">-</td><td class="p-2 text-center"></td></tr>
                         <tr><td class="p-2 font-bold">DIVISA DO LADO DA DESACELERAÇÃO</td><td class="p-2 text-center font-bold" id="calc-acumulo-divisa-exig">-</td><td class="p-1.5"><div data-select="inp-acumulo-divisa" data-default="LOTE"></div></td><td class="p-2 text-center"></td></tr>
                         <tr><td class="p-2 font-bold">COMPRIMENTO OCUPADO NA TESTADA<div class="text-[10px] font-normal text-slate-500" id="calc-acumulo-testada"></div><div class="text-[10px] font-normal text-slate-500">mín. com até 50% perpendiculares • portões + manobra + pista paralela + desaceleração (padrão do escritório) <span class="acu-validar" title="Medidas tiradas do ACUMULO.dxf do escritório, ainda a validar com a AGETRAN">A VALIDAR</span></div></td><td class="p-2 text-center font-bold" id="calc-acumulo-comprimento-exig">-</td><td class="p-2 text-center font-bold text-emerald-800" id="calc-acumulo-comprimento-proj">-</td><td class="p-2 text-center"><span id="st-acumulo-comprimento" class="status-badge-fixed"></span></td></tr>
-                        <tr><td class="p-2 font-bold">REBAIXO DO MEIO-FIO: ENTRADA<div class="text-[10px] font-normal text-slate-500">desaceleração, 6,00 m por pista; acima de 12,00 m, fracionado com 4,80 m entre os rebaixos</div></td><td class="p-2 text-center font-bold" id="calc-acumulo-rebaixo-entrada-exig">-</td><td class="p-2 text-center font-bold text-emerald-800" id="calc-acumulo-rebaixo-entrada-proj">-</td><td class="p-2 text-center"></td></tr>
-                        <tr><td class="p-2 font-bold">REBAIXO DO MEIO-FIO: SAÍDA<div class="text-[10px] font-normal text-slate-500">3,00 m por pista</div></td><td class="p-2 text-center font-bold" id="calc-acumulo-rebaixo-saida-exig">-</td><td class="p-2 text-center font-bold text-emerald-800" id="calc-acumulo-rebaixo-saida-proj">-</td><td class="p-2 text-center"></td></tr>
-                        <tr><td class="p-2 font-bold">REBAIXO DO MEIO-FIO: TOTAL (ENTRADA + SAÍDA)<div class="text-[10px] font-normal text-slate-500">até 60% da testada</div></td><td class="p-2 text-center font-bold" id="calc-acumulo-rebaixo-exig">-</td><td class="p-2 text-center font-bold text-emerald-800" id="calc-acumulo-rebaixo-proj">-</td><td class="p-2 text-center"><span id="st-acumulo-rebaixo" class="status-badge-fixed"></span></td></tr>
+                        <tr><td class="p-2 font-bold">REBAIXO DO MEIO-FIO<div class="text-[10px] font-normal text-slate-500">entrada (desaceleração) 6,00 m e saída 3,00 m por pista; acima de 12,00 m, fracionado com 4,80 m entre os rebaixos; total até 60% da testada</div></td><td class="p-2 text-center font-bold" id="calc-acumulo-rebaixo-exig">-</td><td class="p-1.5 font-bold text-emerald-800" id="calc-acumulo-rebaixo-proj">-</td><td class="p-2 text-center"><span id="st-acumulo-rebaixo" class="status-badge-fixed"></span></td></tr>
                     </tbody>
                 </table>
+                <div id="acu-desenho" class="acu-desenho"></div>
             </div>
 
             <!-- 13. RESÍDUOS (TR S1002, SEMADUR; parâmetros em leis/<cidade>/regras.js: RESIDUOS) -->
@@ -418,22 +417,20 @@ TELA('empreendimento', `
                 <div id="info-abrigo-aberturas" class="info-pop hidden" role="dialog" aria-label="Aberturas do abrigo de resíduos: portas, janelas e ventilação"></div>
                 <div class="res-editor no-print">
                     <div class="res-editor-topo"><b><i class="fa-solid fa-compass-drafting"></i> DESENHO DO ABRIGO</b>
-                        <span>Começa nas medidas digitadas. Arraste as paredes, mova as portas e ponha janelas (a ventilação): as medidas e a ventilação passam a vir do desenho, e os cortes são gerados.</span>
+                        <span>Começa nas medidas digitadas. Arraste as paredes, mova as portas e ponha janelas (a ventilação): as medidas e a ventilação passam a vir do desenho.</span>
                         <button type="button" id="btn-abrigo-voltar" class="res-editor-btn" title="Apaga o desenho; as medidas voltam a ser digitadas">↺ Voltar às medidas digitadas</button></div>
                     <iframe id="res-plantalab" src="abas/compartimentos/plantalab/index.html?inst=abrigo" title="Desenho do abrigo de resíduos (PlantaLab)"></iframe>
                     <input type="hidden" id="inp-abrigo-desenho"><input type="hidden" id="inp-abrigo-medidas">
                 </div>
                 <div id="res-planta-abrigo" class="res-planta-abrigo"></div>
-                <!-- corte do abrigo: modelo do Anexo II e altura do compartimento ficam no padrão (REGRAS.RESIDUOS.padroes: modelo 2, H = 2,50 m);
-                     fora da tela a pedido do usuário; projetos salvos com outro valor continuam valendo -->
-                <input type="hidden" id="inp-res-modelo"><input type="hidden" id="inp-res-pd">
-                <div id="res-desenho" class="res-desenho"></div>
+                <!-- pé-direito dos compartimentos no desenho do abrigo (REGRAS.RESIDUOS.padroes: 2,50 m) -->
+                <input type="hidden" id="inp-res-pd">
 
 
                 <!-- parâmetros (botão de engrenagem): valores iniciais em REGRAS.RESIDUOS.padroes -->
                 <div id="res-params" class="hidden">
                 <input type="hidden" id="inp-res-manuais">
-                <!-- cartão de parâmetros: os 5 campos de geração, composição e empilhamento numa linha (coletas: na tabela do abrigo; modelo e H: no corte) -->
+                <!-- cartão de parâmetros: os 5 campos de geração, composição e empilhamento numa linha (coletas: na tabela do abrigo) -->
                 <div class="rp-cartao">
                     <div class="rp-cab"><h3>PARÂMETROS DO DIMENSIONAMENTO</h3>
                         <span class="res-validar" title="Parâmetros dos TRs S1001/S1002 da SEMADUR ainda a validar">A VALIDAR</span><span class="rp-tag">TR S1002</span></div>

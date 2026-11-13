@@ -131,19 +131,12 @@ const REGRAS = {
         fonte: 'TR S1002 (residencial) - SEMADUR Campo Grande/MS',
         // valores iniciais dos parâmetros (engrenagem); campo vazio recebe o padrão
         padroes: { 'inp-res-taxa-hab': 1, 'inp-res-pct-org': 64, 'inp-res-ro': 165, 'inp-res-rr': 55,
-                   'inp-res-dias-org': 3, 'inp-res-dias-rec': 7, 'inp-res-pd': 2.5, 'inp-res-modelo': 2, 'inp-res-altura-util': 1.2 },
+                   'inp-res-dias-org': 3, 'inp-res-dias-rec': 7, 'inp-res-pd': 2.5, 'inp-res-altura-util': 1.2 },
         quartosPadrao: 2,              // quartos da linha automática (todas as UHs do empreendimento)
-        alturaUtil: 1.20,              // altura máxima de empilhamento (m), a mesma em todos os modelos: padrão do campo do painel, que o usuário pode mudar
+        alturaUtil: 1.20,              // altura máxima de empilhamento (m): padrão do campo do painel, que o usuário pode mudar
         // sugestão para o desenho do abrigo já vir pronto (não é regra e não entra na análise; aparece em cinza nos campos vazios):
         // rejeitos/orgânicos com C = 1,50 m e L pela área exigida; recicláveis com o mesmo L e C pela área exigida
         sugestaoC: 1.50,
-        // modelos do Anexo II do TR (C = frente, ao longo da calçada; L = profundidade): mudam só o desenho;
-        // a altura do compartimento (H) é a digitada nos parâmetros
-        modelos: {
-            1: { nome: 'MODELO 1 - ELEVADO, COM TAMPA', base: 0.60 },
-            2: { nome: 'MODELO 2 - PORTA PARA A CALÇADA', porta: 0.70 },
-            3: { nome: 'MODELO 3 - PORTAS PARA O LOTE E PARA A CALÇADA', porta: 0.70, soleira: 0.15 }
-        },
         // frequência de coleta -> intervalo entre coletas (dias), como no simulador da SEMADUR
         coletas: [[2, 'DIÁRIA (2 DIAS)'], [3, '3 VEZES POR SEMANA (3 DIAS)'], [4, '2 VEZES POR SEMANA (4 DIAS)'], [7, '1 VEZ POR SEMANA (7 DIAS)']],
         ventilacao: { fracao: 1 / 20, minimo: 0.20 },     // item 5.2.6: abertura telada de cada compartimento ≥ 1/20 do seu piso, mínimo 0,20 m²

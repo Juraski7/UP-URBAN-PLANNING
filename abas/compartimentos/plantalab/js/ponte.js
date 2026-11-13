@@ -75,6 +75,7 @@ if (SIMPLES) {
 const AJUDA_SIMPLES = `<h3>Abrigo de resíduos</h3>
   <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). Clique em <span style="color:#16A34A;font-weight:700">Orgânicos</span> ou <span style="color:#2563EB;font-weight:700">Recicláveis</span> na barra e desenhe. Para mudar o uso: clique no compartimento e depois no botão da barra (ou botão direito, ou o painel).</p>
   <p class="small"><b>Medidas:</b> arraste as paredes ou clique numa cota para digitar.</p>
+  <p class="small"><b>Vértice novo</b> (retângulo vira polígono): botão direito na parede → <i>Adicionar vértice aqui</i>, ou duplo clique na bolinha do meio da parede. Duplo clique num vértice o remove.</p>
   <p class="small"><b>Porta:</b> clique perto da parede; selecionada, as 4 bolinhas trocam o lado de abertura.</p>
   <p class="small"><b>Janela:</b> é a abertura telada de ventilação (largura × altura).</p>
   <p class="small">Clique num compartimento, porta ou janela para editar. <kbd>Del</kbd> apaga; <kbd>Ctrl+Z</kbd> desfaz.</p>`;

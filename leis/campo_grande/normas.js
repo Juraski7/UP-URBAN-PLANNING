@@ -91,7 +91,7 @@ const NORMAS = [
     {
         id: 'tr-s1002', nome: 'TR S1002 - Abrigo de resíduos sólidos (residencial), SEMADUR', lei: 'Termo de Referência S1002 (o S1001 é o não residencial)',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Empreendimento: abrigo de resíduos (população, geração, massas específicas, coletas, altura útil, modelos, ventilação e requisitos construtivos)',
+        onde: 'Empreendimento: abrigo de resíduos (população, geração, massas específicas, coletas, altura útil, ventilação e requisitos construtivos)',
         obs: 'Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (CREA/MS 20.348-D); conferir com o TR vigente.',
         regras: ['RESIDUOS'], tabelas: [],
         itens: [
@@ -105,8 +105,6 @@ const NORMAS = [
             { id: 'coletas', ref: 'a identificar', texto: 'Intervalo entre coletas pela frequência (simulador da SEMADUR)', regra: 'RESIDUOS.coletas',
               valor: () => regraEm('RESIDUOS.coletas').map(([d, t]) => t.toLowerCase()).join(' • ') },
             { id: 'altura-util', ref: 'a identificar', texto: 'Altura máxima de empilhamento (padrão; o usuário pode mudar no painel): área exigida = volume ÷ altura', regra: 'RESIDUOS.alturaUtil', valor: () => `${fmt(regraEm('RESIDUOS.alturaUtil'))} m` },
-            { id: 'modelos', ref: 'Anexo II', texto: 'Modelos de apresentação de plantas e cortes do abrigo', regra: 'RESIDUOS.modelos',
-              valor: () => Object.values(regraEm('RESIDUOS.modelos')).map(m => m.nome.toLowerCase()).join(' • ') },
             { id: 'ventilacao', ref: 'item 5.2.6', texto: 'Abertura telada de ventilação: 1/20 da área do piso, não inferior a 0,20 m²; tela com malha que evite o acesso de vetores (mosca, barata, ratos)',
               regra: 'RESIDUOS.ventilacao', valor: () => `1/${fmt(1 / regraEm('RESIDUOS.ventilacao.fracao'), 0)} do piso de cada compartimento, mín. ${fmt(regraEm('RESIDUOS.ventilacao.minimo'))} m²; abertura projetada aprova/reprova` },
             { id: 'requisitos', ref: 'a identificar', texto: 'Requisitos construtivos (alvenaria, piso, ralo, porta, ponto de água...)', regra: 'RESIDUOS.requisitos', valor: () => `${regraEm('RESIDUOS.requisitos').length} requisitos listados na tela` }

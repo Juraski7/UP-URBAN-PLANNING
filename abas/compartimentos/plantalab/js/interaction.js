@@ -46,7 +46,7 @@ svg.addEventListener('pointerdown',e=>{
   if(h&&(h.kind==='vertex'||h.kind==='edge')&&sel&&sel.kind==='room'){ const r=room(sel.id);
     if(duplo){ // duplo clique
       if(h.kind==='vertex'&&r.pts.length>3){ snapshot(); r.pts.splice(h.i,1); S.openings=S.openings.filter(o=>!(o.room===r.id&&(o.edge===h.i||o.edge===(h.i-1+r.pts.length+1)%(r.pts.length+1)))); S.openings.filter(o=>o.room===r.id&&o.edge>h.i).forEach(o=>o.edge--); render(); }
-      else if(h.kind==='edge'){ snapshot(); const a=r.pts[h.i],b=r.pts[(h.i+1)%r.pts.length]; r.pts.splice(h.i+1,0,{x:sn((a.x+b.x)/2),y:sn((a.y+b.y)/2)}); S.openings.filter(o=>o.room===r.id&&o.edge>h.i).forEach(o=>o.edge++); S.openings.filter(o=>o.room===r.id&&o.edge===h.i).forEach(o=>{ if(o.t>0.5){o.edge++;o.t=(o.t-0.5)*2;} else o.t=o.t*2; clampT(o);}); render(); }
+      else if(h.kind==='edge'){ snapshot(); inserirVertice(r,h.i,0.5); render(); }
       return; }
     snapshot();
     if(h.kind==='vertex') drag={type:'vertex',r,i:h.i,moved:false};

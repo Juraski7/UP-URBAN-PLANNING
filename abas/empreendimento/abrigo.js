@@ -6,9 +6,8 @@
    • Desenhado (o usuário mexeu no editor): C (largura, na horizontal) e L (profundidade, na vertical) de cada compartimento
      e a ventilação (janelas inteiras ou a área de ventilação informada; portas com veneziana/tela) vêm do desenho e os campos ficam só leitura. O tipo de cada
      compartimento (rejeitos/orgânicos ou recicláveis) é escolhido no painel do editor. Polígono ou mais de um do mesmo
-     tipo: a área é a soma das áreas; C e L são os do maior (para o corte). "Voltar às medidas
-     digitadas" apaga o desenho.
-   • A planta desenhada vai para o relatório (svg da moldura) e os cortes AA são gerados (desenhoAbrigo, empreendimento.js).
+     tipo: a área é a soma das áreas; C e L são os do maior. "Voltar às medidas digitadas" apaga o desenho.
+   • A planta desenhada vai para o relatório (svg da moldura).
    Projeto: inp-abrigo-desenho (projeto da planta) e inp-abrigo-medidas ({ org: { C, L, vent, nome }, rec: ... }). */
 'use strict';
 
@@ -42,7 +41,7 @@ function semearAbrigo(forcar = false) {
     avisarAbrigo({ tipo: 'carregar', projeto });
 }
 /* Cômodos do desenho -> medidas de cada tipo (orgânicos ou recicláveis, escolhido no painel do editor). Mais de um
-   compartimento do mesmo tipo: as áreas e as janelas somam; C e L são os do maior (para o corte) */
+   compartimento do mesmo tipo: as áreas e as janelas somam; C e L são os do maior */
 function guardarMedidasAbrigo(lista) {
     const m = {};
     lista.forEach(r => {

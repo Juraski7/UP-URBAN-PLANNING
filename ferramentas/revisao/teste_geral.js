@@ -297,9 +297,11 @@ const espera = setInterval(async () => {
             const menos50 = $('st-acumulo-par').classList.contains('st-fail');
             // 3 pistas (OUTRO NÚMERO): entrada 18 m em 2 rebaixos (+ 4,80 m entre eles), saída 9 m
             put('inp-acumulo-perp', ''); put('inp-acumulo-par', ''); put('inp-acumulo-pistas', 'N'); put('inp-acumulo-pistas-n', '3'); calcularTudo();
-            const tres = [ler(), $('calc-acumulo-rebaixo-entrada-proj').textContent, $('calc-acumulo-rebaixo-saida-proj').textContent, $('calc-acumulo-rebaixo-proj').textContent].join('|');
-            ok(tres === '14|4 POR PISTA|MÍN. 64,53 m|69,33 m|15|18,00 m (2 REBAIXOS)|9,00 m|27,00 m' && !$('inp-acumulo-pistas-n').classList.contains('hidden'),
-                'faixa de acúmulo com 3 pistas: ' + tres);
+            const tres = [ler(), $('calc-acumulo-rebaixo-proj').textContent.replace(/\s+/g, ' ')].join('|');
+            const svgAcu = $('acu-desenho').querySelector('svg'), carros = svgAcu ? svgAcu.querySelectorAll('.acu-car').length : 0;
+            ok(tres === '14|4 POR PISTA|MÍN. 64,53 m|69,33 m|15|ENTRADA18,00 m (2 rebaixos)+SAÍDA9,00 m=TOTAL27,00 m' && !$('inp-acumulo-pistas-n').classList.contains('hidden')
+                && carros === 15 && svgAcu.querySelectorAll('.acu-reb-e').length === 2 && /TESTADA OCUPADA 69,33 m/.test(svgAcu.textContent),
+                'faixa de acúmulo com 3 pistas (rebaixos numa linha; esquema com ' + carros + ' veículos): ' + tres);
             put('inp-acumulo-pistas-n', '');
             ok(simples === '3|2 POR PISTA|MÍN. 36,93 m|36,93 m|3' && dupla === '14|6 POR PISTA|MÍN. 55,53 m|65,13 m|14' && b2 === '14|4 POR PISTA|MÍN. 55,53 m|65,13 m|18'
                 && b2ok && menos50 && /OFERECIDAS/.test($('calc-acumulo-base').textContent),
@@ -319,7 +321,7 @@ const espera = setInterval(async () => {
         $('inp-res-altura-util').value = '1.2'; calcularTudo();
         ok(/Portas ventiladas/.test($('info-abrigo-aberturas').textContent) && document.querySelector('#row-abrigo-residuos [data-info="info-abrigo-aberturas"]'), 'abrigo: janela "i" das aberturas');
         ok(document.querySelectorAll('#row-abrigo-residuos .res-validar').length === 2 && $('res-requisitos').children.length === REGRAS.RESIDUOS.requisitos.length, 'resíduos: aviso A VALIDAR e requisitos do TR');
-        $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; $('inp-res-modelo').value = '3'; calcularTudo();
+        $('inp-res-org-larg').value = '2'; $('inp-res-org-comp').value = '1.5'; $('inp-res-rec-larg').value = '3'; $('inp-res-rec-comp').value = '4'; calcularTudo();
         ok($('inp-res-org-proj').value === '3' && $('inp-res-rec-proj').value === '12' && /3,00 m²/.test($('calc-res-org-area').textContent), 'abrigo: C × L = 3,00 m² e 12,00 m²');
         const quadro = $('calc-res-rec-area');
         ok(quadro.tagName === 'OUTPUT' && quadro.parentElement.classList.contains('res-dims') && /12,00 m² • 14\.400 L/.test(quadro.textContent),
@@ -328,8 +330,8 @@ const espera = setInterval(async () => {
         ok($('calc-res-org-vent').textContent === '0,20 m²' && $('calc-res-rec-vent').textContent === '0,60 m²' && /✕/.test($('st-res-org-vent').textContent) && /✓/.test($('st-res-rec-vent').textContent),
             'abrigo: ventilação por compartimento (0,15 < 0,20 reprova; 0,60 = 1/20 de 12 m² aprova)');
         $('inp-res-org-vent').value = ''; $('inp-res-rec-vent').value = '';
-        ok($('res-desenho').querySelectorAll('svg text').length > 10 && /MODELO 3/.test($('res-desenho').textContent) && /C = 2,00/.test($('res-desenho').textContent), 'abrigo: esboço do modelo 3 com C = 2,00');
-        ['org-larg', 'org-comp', 'rec-larg', 'rec-comp'].forEach(k => { $('inp-res-' + k).value = ''; }); $('inp-res-modelo').value = '2';
+        ok(!$('res-desenho') && !$('inp-res-modelo'), 'abrigo: sem o esboço do corte');
+        ['org-larg', 'org-comp', 'rec-larg', 'rec-comp'].forEach(k => { $('inp-res-' + k).value = ''; });
         pop.value = ''; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         // linha automática: todas as UHs do empreendimento (8 UHs) × 2 quartos = 24 hab.
         $('inp-uhs').value = '8'; calcularTudo();
@@ -391,7 +393,13 @@ const espera = setInterval(async () => {
         aw.eval("S.openings.find(o=>o.id==='porta-org').vent='0,10'; render()"); await dorme(1500); calcularTudo();
         ok($('inp-res-org-vent').value === '0.4', 'abrigo: porta ventilada soma na ventilação (0,30 + 0,10 = ' + $('inp-res-org-vent').value + ')');
         aw.eval("delete S.openings.find(o=>o.id==='porta-org').vent; render()"); await dorme(1500);
-        ok($('res-planta-abrigo').querySelector('svg') && /CORTE AA/.test($('res-desenho').textContent) && !/PLANTA/.test($('res-desenho').textContent), 'abrigo: planta desenhada no relatório e cortes gerados');
+        // vértice novo no ponto da parede (botão direito): o retângulo vira polígono, a porta continua na parede; desfazer volta
+        const vtx = aw.eval("(()=>{ const r=S.rooms.find(x=>x.abrigo==='org'), p=r.pts[0], q=r.pts[1], n=r.pts.length, temMenu=ctxItems.toString().includes('verticeNoPonto');"
+            + " verticeNoPonto(r,{x:p.x+(q.x-p.x)*0.3,y:p.y+(q.y-p.y)*0.3+0.05}); const ok=r.pts.length===n+1&&!isRect(r)&&S.openings.filter(o=>o.room===r.id).every(o=>o.edge<r.pts.length);"
+            + " undo(); return ok&&temMenu&&S.rooms.find(x=>x.abrigo==='org').pts.length===n; })()");
+        await dorme(1500);
+        ok(vtx === true, 'PlantaLab: botão direito → Adicionar vértice aqui (retângulo vira polígono; desfazer volta)');
+        ok($('res-planta-abrigo').querySelector('svg'), 'abrigo: planta desenhada no relatório');
         const projAbrigo = JSON.stringify(montarProjeto());
         await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);
         ok(AS().rooms.length === 2 && cRec().pts[1].x - cRec().pts[0].x > 2.6 && $('inp-res-rec-larg').value === '2.5' && $('res-planta-abrigo').querySelector('svg'), 'abrigo: desenho volta ao reabrir o projeto');

@@ -7,8 +7,6 @@
 
 SELECTS['inp-aplicar-oodc'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
 SELECTS['inp-lazer-privativa'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
-SELECTS['inp-acumulo-pistas'] = [['1', '1 PISTA'], ['2', '2 PISTAS'], ['N', 'OUTRO NÚMERO']];    // faixa de acúmulo (OUTRO: campo ao lado)
-SELECTS['inp-acumulo-divisa'] = [['LOTE', 'LOTE VIZINHO'], ['VIA', 'VIA PÚBLICA']];         // divisa do lado da desaceleração
 SELECTS['inp-res-dias-org'] = SELECTS['inp-res-dias-rec'] = REGRAS.RESIDUOS.coletas.map(([d, t]) => [String(d), t]);   // frequência de coleta
 
 /* CAMPOS MANUAL x AUTOMÁTICO (campos com data-auto="grupo"): o valor digitado fica MANUAL; os demais mostram o cálculo
@@ -103,82 +101,6 @@ document.addEventListener('click', e => {
     const aberto = $('res-params').classList.toggle('hidden') === false;
     b.setAttribute('aria-expanded', String(aberto));
 });
-
-/* ABRIGO DE RESÍDUOS: esboço como os do Anexo II do TR (planta e corte AA de cada compartimento): C = frente, ao longo
-   da calçada; L = profundidade. Modelo 1: elevado, com tampa (base 0,60 + útil 0,50); modelo 2: porta de 0,70 para a
-   calçada; modelo 3: portas para o lote e para a calçada (soleira h no lado do lote). Altura útil hachurada. */
-function desenhoAbrigo(o, r, info) {
-    const M = info.modelo, E = 0.15, U = info.util, pd = Math.max(info.pd, (M.base || 0) + 0.3);   // pd: altura H; U: altura máxima de empilhamento
-    const comp = [['REJEITOS / ORGÂNICOS', o], ['RECICLÁVEIS', r]];
-    const Cmax = Math.max(o.L, r.L), Lmax = Math.max(o.C, r.C);
-    const pt = M.porta || 0, esc = Math.min(190 / (Lmax + 2 * E + (M.soleira ? pt : 0)), 150 / Cmax, 220 / (pd + 0.2), 80);
-    const B = 48 + Math.max(pd * esc + 12, (Lmax + 2 * E + (M.soleira ? pt : 0)) * esc + (M.soleira ? 22 : 0));   // linha da calçada (planta e corte)
-    const alturaSvg = B + pt * esc + 58;
-    const t = (x, y, s, cls = 'res-t2', a = 'middle', rot = 0) => `<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}>${escHtml(s)}</text>`;
-    const cota = (x1, y1, x2, y2, txtC, lado = -1) => {             // linha de cota vermelha com traços a 45° e o texto
-        const h = Math.abs(y1 - y2) < 0.1, k = 5, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="res-cota"/>`
-            + [[x1, y1], [x2, y2]].map(([x, y]) => `<line x1="${x - k}" y1="${y + k}" x2="${x + k}" y2="${y - k}" class="res-cota"/>`).join('')
-            + (h ? t(mx, my + (lado < 0 ? -5 : 13), txtC, 'res-tc') : t(mx + (lado < 0 ? -6 : 14), my, txtC, 'res-tc', 'middle', -90));
-    };
-    let x = 20, svg = '';
-    comp.forEach(([nome, d]) => {
-        // ---------- planta ----------
-        const W = info.soCortes ? -60 : (d.C + 2 * E) * esc, Hh = (d.L + 2 * E) * esc, x0 = x + 30, y0 = B - Hh, yc = B;    // yc: alinhamento (calçada), na mesma linha do piso do corte
-        const porta = M.porta ? Math.min(M.porta, d.C) * esc : 0, px = x0 + (W - porta) / 2;
-        let pl = `<rect x="${x0}" y="${y0}" width="${W}" height="${Hh}" class="res-parede"/>
-            <rect x="${x0 + E * esc}" y="${y0 + E * esc}" width="${d.C * esc}" height="${d.L * esc}" class="res-miolo"/>
-            <line x1="${x0 - 25}" y1="${yc}" x2="${x0 + W + 25}" y2="${yc}" class="res-alin"/>`;
-        if (M.porta) {
-            pl += `<rect x="${px}" y="${yc - E * esc - 1}" width="${porta}" height="${E * esc + 2}" class="res-miolo"/>
-                <path d="M${px},${yc} A${porta},${porta} 0 0 0 ${px + porta},${yc + porta}" class="res-arco"/><line x1="${px + porta}" y1="${yc}" x2="${px + porta}" y2="${yc + porta}" class="res-folha"/>`;
-            if (M.soleira) pl += `<rect x="${px}" y="${y0 - 1}" width="${porta}" height="${E * esc + 2}" class="res-miolo"/>
-                <path d="M${px},${y0} A${porta},${porta} 0 0 1 ${px + porta},${y0 - porta}" class="res-arco"/><line x1="${px + porta}" y1="${y0}" x2="${px + porta}" y2="${y0 - porta}" class="res-folha"/>`;
-        }
-        const ax = x0 + W * 0.3;                                                       // corte AA
-        pl += `<line x1="${ax}" y1="${y0 - 12}" x2="${ax}" y2="${yc + 12}" class="res-aa"/>${t(ax - 6, y0 - 4, 'A', 'res-tc')}${t(ax - 6, yc + 22, 'A', 'res-tc')}`;
-        pl += cota(x0 + E * esc, yc + (M.porta ? porta + 16 : 22), x0 + E * esc + d.C * esc, yc + (M.porta ? porta + 16 : 22), `C = ${fmt(d.C)}`, 1);
-        pl += cota(x0 + W + 14, y0 + E * esc, x0 + W + 14, y0 + E * esc + d.L * esc, `L = ${fmt(d.L)}`, 1);
-        if (M.porta) pl += cota(px, yc - E * esc - 10, px + porta, yc - E * esc - 10, fmt(M.porta));
-        const curto = nome === 'RECICLÁVEIS' ? 'RECICLÁVEIS' : 'ORGÂNICOS';
-        if (d.C * esc > curto.length * 6.5) pl += t(x0 + W / 2, y0 + Hh / 2 + 4, curto, 'res-t');
-        pl += t(x0 + W / 2, yc + (M.porta ? porta + 40 : 46), 'CALÇADA', 'res-t3');
-        if (M.soleira) pl += t(x0 + W / 2, y0 - (porta + 6), 'LOTE', 'res-t3');
-        // ---------- corte AA (pela profundidade L) ----------
-        const cx0 = x0 + W + 90, base = B, Lc = d.L * esc, cy = v => base - v * esc;
-        let co = `<rect x="${cx0 - 30}" y="${base}" width="${Lc + 2 * E * esc + 60}" height="10" class="res-piso"/>`;
-        const chao = M.base || 0, hb = M.soleira || 0, caixa = pd - chao, util = Math.min(U, caixa);
-        co += `<rect x="${cx0 + E * esc}" y="${cy(chao + util)}" width="${Lc}" height="${util * esc}" class="res-util-h"/>`;
-        if (M.base) {                                                                                 // modelo 1: base, caixa e tampa
-            co += `<rect x="${cx0 + E * esc}" y="${cy(chao)}" width="${Lc}" height="${chao * esc}" class="res-parede"/>
-                <rect x="${cx0}" y="${cy(pd)}" width="${E * esc}" height="${caixa * esc}" class="res-parede"/><rect x="${cx0 + E * esc + Lc}" y="${cy(pd)}" width="${E * esc}" height="${caixa * esc}" class="res-parede"/>
-                <rect x="${cx0}" y="${cy(pd) - 5}" width="${Lc + 2 * E * esc}" height="5" class="res-tampa"/>`;
-            co += t(cx0 + Lc + 2 * E * esc + 6, cy(pd) - 2, 'Tampa', 'res-t2', 'start');
-            co += cota(cx0 - 14, cy(0), cx0 - 14, cy(chao), fmt(chao)) + cota(cx0 - 14, cy(chao), cx0 - 14, cy(chao + util), fmt(util))
-                + cota(cx0 + Lc + 2 * E * esc + 18, cy(0), cx0 + Lc + 2 * E * esc + 18, cy(pd), `H = ${fmt(pd)}`, 1);
-        } else {                                                                                      // modelos 2 e 3: paredes, laje e portas
-            co += `<rect x="${cx0}" y="${cy(pd)}" width="${E * esc}" height="${pd * esc}" class="res-parede"/>
-                <rect x="${cx0}" y="${cy(pd) - E * esc}" width="${Lc + 2 * E * esc}" height="${E * esc}" class="res-parede"/>
-                <rect x="${cx0 + E * esc + Lc}" y="${cy(pd)}" width="${E * esc}" height="${(pd - 2.1) * esc}" class="res-parede"/>
-                <line x1="${cx0 + E * esc + Lc + 2}" y1="${cy(2.1)}" x2="${cx0 + E * esc + Lc + 2}" y2="${cy(0)}" class="res-porta-c"/>`;
-            if (M.soleira) co += `<rect x="${cx0}" y="${cy(pd)}" width="${E * esc}" height="${(pd - 2.1) * esc}" class="res-parede"/>
-                <rect x="${cx0 - 1}" y="${cy(2.1)}" width="${E * esc + 2}" height="${(2.1 - hb) * esc}" class="res-miolo"/>
-                <line x1="${cx0 + E * esc - 2}" y1="${cy(2.1)}" x2="${cx0 + E * esc - 2}" y2="${cy(hb)}" class="res-porta-c"/>
-                <rect x="${cx0}" y="${cy(hb)}" width="${E * esc}" height="${hb * esc}" class="res-parede"/>`
-                + cota(cx0 - 14, cy(0), cx0 - 14, cy(hb), 'h');
-            co += cota(cx0 + Lc + 2 * E * esc + 18, cy(0), cx0 + Lc + 2 * E * esc + 18, cy(pd), `H = ${fmt(pd)}`, 1)
-                + cota(cx0 + E * esc + 12, cy(0), cx0 + E * esc + 12, cy(util), fmt(util), 1);
-        }
-        co += t(cx0 + E * esc + Lc * 0.6, cy(chao + util) + 13, 'Área útil', 'res-t2');
-        co += t(cx0 + Lc / 2, base + 24, M.soleira ? 'LOTE  ←  →  CALÇADA' : 'CALÇADA  →', 'res-t3');
-        co += t(cx0 + Lc / 2 + E * esc, 36, 'CORTE AA', 'res-t3');
-        const xTit = info.soCortes ? cx0 + E * esc + Lc / 2 : x0 + W / 2;          // título centrado na planta (sem planta: no corte)
-        svg += t(xTit, 18, nome, 'res-tit') + (info.soCortes ? '' : t(x0 + W / 2, 36, 'PLANTA', 'res-t3') + pl) + co;
-        x = cx0 + Lc + 2 * E * esc + 70;
-    });
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x} ${alturaSvg}" style="max-width:${Math.round(x * 1.3)}px" class="res-svg" role="img" aria-label="Esboço do abrigo de resíduos em planta e corte"><defs><pattern id="res-hachura" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#F1F5F9"/><line x1="0" y1="0" x2="0" y2="7" stroke="#94A3B8" stroke-width="1.2"/></pattern></defs>${svg}</svg>
-        <div class="res-desenho-nota">${escHtml(M.nome)} (Anexo II do TR) • esboço esquemático, paredes de 15 cm ilustrativas • volume = C × L × ${fmt(U)} m de altura útil • ventilação telada ≥ ${fmt(info.vent[0])} m² (orgânicos) e ${fmt(info.vent[1])} m² (recicláveis) • ralo sifonado no lado oposto à porta</div>`;
-}
 
 function calcularEmpreendimento(ctx) {
     /* 1. TERRENO E ZONEAMENTO (calculados pela aba Imóvel) */
@@ -371,7 +293,7 @@ function calcularEmpreendimento(ctx) {
     txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${tipos.reduce((s, [q, u]) => s + u * (q + 1), 0)} hab.` : 'tipologias não informadas');
     const pop = valorResiduo('inp-res-moradores', tipos.reduce((s, [q, u]) => s + u * (q + 1), 0));
     const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
-    const modelo = RR.modelos[$('inp-res-modelo').value] || RR.modelos[2], util = num('inp-res-altura-util') > 0 ? num('inp-res-altura-util') : RR.alturaUtil;
+    const util =num('inp-res-altura-util') > 0 ? num('inp-res-altura-util') : RR.alturaUtil;
     txt('calc-res-org-util', fmt(util)); txt('calc-res-rec-util', fmt(util));
     const compRes = (fr, rho, dias) => { const diario = rho > 0 ? massa * fr / rho : 0; return { massa: massa * fr, diario, vol: diario * dias, area: diario * dias / util }; };
     const org = compRes(fOrg, num('inp-res-ro'), int('inp-res-dias-org')), rec = compRes(1 - fOrg, num('inp-res-rr'), int('inp-res-dias-rec'));
@@ -430,7 +352,6 @@ function calcularEmpreendimento(ctx) {
         linhaRes('Rejeitos/orgânicos', org, int('inp-res-dias-org')), linhaRes('Recicláveis', rec, int('inp-res-dias-rec')),
         `Ventilação (item 5.2.6): abertura telada de cada compartimento ≥ 1/20 da área do seu piso, mínimo ${fmt(RR.ventilacao.minimo)} m²: rejeitos/orgânicos ${fmt(vOrg.exig)} m² • recicláveis ${fmt(vRec.exig)} m². Fonte: ${RR.fonte}.`
     ].map(l => `<div>${escHtml(l)}</div>`).join(''));
-    html('res-desenho', pOrg.area && pRec.area ? desenhoAbrigo(pOrg, pRec, { modelo, util, vent: [vOrg.exig, vRec.exig], pd: num('inp-res-pd') || 2.5, soCortes: abrigoDesenhado() }) : '');
     semearAbrigo();                                    // sem desenho: o editor acompanha as medidas digitadas (abrigo.js)
 
     /* RESUMO (resumo.js) */
@@ -473,65 +394,6 @@ document.addEventListener('input', e => {
     const par = { 'inp-uhs': 'inp-uhs-imovel', 'inp-uhs-imovel': 'inp-uhs' }[e.target.id];
     if (par) $(par).value = e.target.value;
 });
-
-/* FAIXA DE ACÚMULO (AGETRAN): veículos = vagas de automóvel oferecidas (sem elas, as exigidas) x 3%, para cima.
-   O usuário escolhe as pistas (cada uma com acesso próprio de 3,00 m) e os veículos perpendiculares por pista (no portão);
-   os paralelos por pista completam o total (ou são digitados). Comprimento na testada pelo padrão do escritório (REGRAS...desenho). */
-function faixaAcumulo(exAuto) {
-    const R = REGRAS.FAIXA_ACUMULO, D = R.desenho;
-    const oferAuto = ['morador-comum', 'morador-pcd', 'vis-comum', 'vis-pcd', 'vis-idoso'].reduce((s, k) => s + int(`inp-vagas-${k}-ofer`), 0);
-    const base = oferAuto || exAuto, n = arredCima(base * R.veiculosPorVaga), semDado = n === 0;
-    const outro = $('inp-acumulo-pistas').value === 'N';
-    $('inp-acumulo-pistas-n').classList.toggle('hidden', !outro);
-    const pistas = Math.max(1, (outro ? int('inp-acumulo-pistas-n') : int('inp-acumulo-pistas')) || R.pistasPadrao);
-    const perp = vazio('inp-acumulo-perp') ? R.perpendicularesPorPista : Math.max(0, int('inp-acumulo-perp'));
-    const parExig = Math.max(0, Math.ceil(n / pistas) - perp);                 // paralelos por pista que completam o total
-    const par = vazio('inp-acumulo-par') ? parExig : Math.max(0, int('inp-acumulo-par'));
-    const total = pistas * (par + perp), pistaM = par * R.comprimentoVeiculo;
-    const parMin = Math.ceil(Math.ceil(n / pistas) * R.paraleloMin);           // menor comprimento: até 50% perpendiculares
-    const viaPublica = $('inp-acumulo-divisa').value === 'VIA';
-    // rebaixos (Art. 39, VI): no máximo 12 m cada; acima disso, fracionados com 4,80 m entre eles
-    const entrada = D.desaceleracaoPorPista * pistas, saida = D.saidaPorPista * pistas;
-    const nRebaixos = v => Math.max(1, Math.ceil(v / R.rebaixoMaxComprimento - 1e-9)), nE = nRebaixos(entrada), nS = nRebaixos(saida);
-    const entreRebaixos = (nE - 1 + nS - 1) * R.rebaixoEntre;
-    const testadaPara = parPista => D.portaoPorFaixa * (pistas + 1) + D.manobra + parPista * R.comprimentoVeiculo
-        + entrada + entreRebaixos + (viaPublica ? R.distanciaEsquina : 0);
-    const frentes = typeof ladosDoTerreno === 'function' ? ladosDoTerreno().filter(l => l.tipo === 'frente').map(l => l.comprimento) : [];
-    const testada = frentes.length ? Math.max(...frentes) : 0;                    // a faixa corre ao longo de um lado de frente
-    const rebaixo = entrada + saida;
-
-    document.querySelectorAll('.acu-validar').forEach(e => { e.hidden = normaConferida('agetran'); });
-    $('inp-acumulo-perp').placeholder = String(R.perpendicularesPorPista);
-    $('inp-acumulo-par').placeholder = String(parExig);
-    txt('calc-acumulo-base', base ? `${fmt(R.veiculosPorVaga * 100, 0)}% DE ${base} VAGAS ${oferAuto ? 'OFERECIDAS' : 'EXIGIDAS'}` : 'SEM VAGAS DE AUTOMÓVEL');
-    txt('calc-acumulo-veiculos-exig', String(n));
-    txt('calc-acumulo-veiculos-proj', semDado ? '-' : String(total));
-    txt('calc-acumulo-pistas-exig', `${fmt(R.larguraPista)} m CADA`);
-    txt('calc-acumulo-perp-exig', `MÍN. ${R.perpendicularesPorPista} POR PISTA`);
-    txt('calc-acumulo-par-exig', semDado ? '-' : `${parExig} POR PISTA`);
-    txt('calc-acumulo-pista-exig', semDado ? '-' : fmt(parExig * R.comprimentoVeiculo) + ' m');
-    txt('calc-acumulo-pista-proj', semDado ? '-' : fmt(pistaM) + ' m');
-    txt('calc-acumulo-divisa-exig', `+ ${fmt(R.distanciaEsquina)} m SE VIA PÚBLICA`);
-    txt('calc-acumulo-comprimento-exig', semDado ? '-' : `MÍN. ${fmt(testadaPara(parMin))} m`);
-    txt('calc-acumulo-comprimento-proj', semDado ? '-' : fmt(testadaPara(par)) + ' m');
-    txt('calc-acumulo-testada', testada ? `testada do lote: ${fmt(testada)} m` : 'testada do lote: marque a FRENTE no mapa (aba Imóvel)');
-    const pedacos = (v, k) => `${fmt(v)} m` + (k > 1 ? ` (${k} REBAIXOS)` : '');
-    txt('calc-acumulo-rebaixo-entrada-exig', `ATÉ ${fmt(R.rebaixoMaxComprimento)} m CADA`);
-    txt('calc-acumulo-rebaixo-saida-exig', `ATÉ ${fmt(R.rebaixoMaxComprimento)} m CADA`);
-    txt('calc-acumulo-rebaixo-entrada-proj', semDado ? '-' : pedacos(entrada, nE));
-    txt('calc-acumulo-rebaixo-saida-proj', semDado ? '-' : pedacos(saida, nS));
-    txt('calc-acumulo-rebaixo-exig', testada ? `ATÉ ${fmt(R.rebaixoMaxTestada * testada)} m` : `ATÉ ${fmt(R.rebaixoMaxTestada * 100, 0)}% DA TESTADA`);
-    txt('calc-acumulo-rebaixo-proj', semDado ? '-' : `${fmt(rebaixo)} m`);
-
-    const status = pior([
-        setStatus('st-acumulo-veiculos', est(total >= n, semDado)),
-        setStatus('st-acumulo-perp', est(perp >= R.perpendicularesPorPista, semDado)),
-        setStatus('st-acumulo-par', est(pistas * par >= R.paraleloMin * total - 1e-9, semDado)),
-        setStatus('st-acumulo-comprimento', est(testadaPara(par) <= testada + 1e-9, semDado || !testada)),
-        setStatus('st-acumulo-rebaixo', est(rebaixo <= R.rebaixoMaxTestada * testada + 1e-9, semDado || !testada))
-    ]);
-    return { status, pistaM: semDado ? 0 : pistaM };
-}
 
 MODULO('empreendimento', {
     aoAbrir: () => avisarAbrigo({ tipo: 'enquadrar' }),  // o desenho do abrigo estava oculto: reenquadra (abrigo.js)

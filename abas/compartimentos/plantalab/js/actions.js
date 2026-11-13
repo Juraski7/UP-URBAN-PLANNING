@@ -9,6 +9,16 @@ function deleteSel(){ if(!sel) return; snapshot(); const k=sel.kind;
   else if(k==='stair') S.stairs=S.stairs.filter(s=>s.id!==sel.id);
   else if(k==='dim') S.dims=S.dims.filter(d=>d.id!==sel.id);
   cleanGroups(); sel=null; render(); }
+// novo vértice na parede i, na fração f (0..1) dela: o retângulo vira polígono; portas e janelas ficam onde estavam
+function inserirVertice(r,i,f){ const a=r.pts[i], b=r.pts[(i+1)%r.pts.length];
+  r.pts.splice(i+1,0,{x:sn(a.x+(b.x-a.x)*f),y:sn(a.y+(b.y-a.y)*f)});
+  S.openings.filter(o=>o.room===r.id&&o.edge>i).forEach(o=>o.edge++);
+  S.openings.filter(o=>o.room===r.id&&o.edge===i).forEach(o=>{ if(o.t>f){ o.edge++; o.t=(o.t-f)/(1-f); } else o.t=o.t/f; clampT(o); }); }
+// vértice no ponto da parede mais próxima de w (menu do botão direito)
+function verticeNoPonto(r,w){ let m=null;
+  r.pts.forEach((_,i)=>{ const e=edge(r,i), t=((w.x-e.a.x)*e.ux+(w.y-e.a.y)*e.uy)/e.L, tc=Math.min(0.95,Math.max(0.05,t)),
+    d=Math.hypot(e.a.x+e.ux*e.L*tc-w.x,e.a.y+e.uy*e.L*tc-w.y); if(!m||d<m.d) m={i,f:tc,d}; });
+  if(m){ snapshot(); inserirVertice(r,m.i,m.f); render(); } }
 // espelhar: 'h' = esquerda↔direita, 'v' = cima↔baixo, em torno do centro da seleção
 const MIR_BTNS=`<div class="row"><button class="btn act" id="mH" title="X">⇋ Espelhar ↔</button><button class="btn act" id="mV" title="Shift+X">⇵ Espelhar ↕</button></div>`;
 function bindMirror(){ $('mH').onclick=()=>mirrorSel('h'); $('mV').onclick=()=>mirrorSel('v'); }
