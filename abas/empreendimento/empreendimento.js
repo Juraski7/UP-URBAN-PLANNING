@@ -312,10 +312,11 @@ function calcularEmpreendimento(ctx) {
     linhaVaga('morador-pcd', exMorPcd);
     const sVagasMor = totalVagas('st-vagas-morador', exMorTot, ['morador-comum', 'morador-pcd'], 'calc-vagas-morador-exig', 'calc-vagas-morador-total-ofer');
 
-    // visitantes (Art. 38, VIII e § 2º): só acima de 50 moradias; 5% das vagas de morador, sem a fração
+    // visitantes (Art. 38, VIII e § 2º): só acima de 50 moradias; 5% das vagas de morador, sem a fração;
+    // dentro do total, sempre 1 PcD e 1 idoso (o comum é o que sobra)
     const exVisTot = uhs > RV.visitantesAcimaDeUHs ? Math.floor(exMorTot * RV.visitantesPorVaga + 1e-9) : 0;
     const comVis = exVisTot > 0;
-    linhaVaga('vis-comum', comVis ? Math.max(RV.visitanteComumMin, exVisTot - RV.pcdVisitante - RV.idosoVisitante) : 0);
+    linhaVaga('vis-comum', comVis ? Math.max(0, exVisTot - RV.pcdVisitante - RV.idosoVisitante) : 0);
     linhaVaga('vis-pcd', comVis ? RV.pcdVisitante : 0);
     linhaVaga('vis-idoso', comVis ? RV.idosoVisitante : 0);
     const sVagasVis = totalVagas('st-vagas-visitante', exVisTot, ['vis-comum', 'vis-pcd', 'vis-idoso'], 'calc-vagas-vis-total-exig', 'calc-vagas-vis-total-ofer');
@@ -479,6 +480,7 @@ function faixaAcumulo(exAuto) {
     const parExig = Math.max(0, Math.ceil(n / pistas) - perp);                 // paralelos por pista que completam o total
     const par = vazio('inp-acumulo-par') ? parExig : Math.max(0, int('inp-acumulo-par'));
     const total = pistas * (par + perp), pistaM = par * R.comprimentoVeiculo;
+    const parMin = Math.ceil(Math.ceil(n / pistas) * R.paraleloMin);           // menor comprimento: até 50% perpendiculares
     const viaPublica = $('inp-acumulo-divisa').value === 'VIA';
     const testadaPara = parPista => D.portaoPorFaixa * (pistas + 1) + D.manobra + parPista * R.comprimentoVeiculo
         + D.desaceleracaoPorPista * pistas + (viaPublica ? R.distanciaEsquina : 0);
@@ -498,8 +500,9 @@ function faixaAcumulo(exAuto) {
     txt('calc-acumulo-pista-exig', semDado ? '-' : fmt(parExig * R.comprimentoVeiculo) + ' m');
     txt('calc-acumulo-pista-proj', semDado ? '-' : fmt(pistaM) + ' m');
     txt('calc-acumulo-divisa-exig', `+ ${fmt(R.distanciaEsquina)} m SE VIA PÚBLICA`);
-    txt('calc-acumulo-comprimento-exig', semDado ? '-' : fmt(testadaPara(par)) + ' m');
-    txt('calc-acumulo-comprimento-proj', testada ? `TESTADA ${fmt(testada)} m` : 'MARQUE A FRENTE');
+    txt('calc-acumulo-comprimento-exig', semDado ? '-' : `MÍN. ${fmt(testadaPara(parMin))} m`);
+    txt('calc-acumulo-comprimento-proj', semDado ? '-' : fmt(testadaPara(par)) + ' m');
+    txt('calc-acumulo-testada', testada ? `testada do lote: ${fmt(testada)} m` : 'testada do lote: marque a FRENTE no mapa (aba Imóvel)');
     txt('calc-acumulo-rebaixo-exig', testada ? `ATÉ ${fmt(R.rebaixoMaxTestada * testada)} m` : `ATÉ ${fmt(R.rebaixoMaxTestada * 100, 0)}% DA TESTADA`);
     txt('calc-acumulo-rebaixo-proj', semDado ? '-' : `${fmt(rebaixo)} m`);
 

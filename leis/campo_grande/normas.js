@@ -138,7 +138,7 @@ const NORMAS = [
         itens: [
             { id: 'oodc', ref: 'a identificar', texto: 'Valor da OODC: área adquirida × valor do m² (IPTU) × percentual', regra: 'OODC.percentualIptu', valor: () => pct(regraEm('OODC.percentualIptu')) },
             { id: 'vagas-morador', ref: 'a identificar', texto: 'Vagas de moradores e PcD', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das vagas de morador` },
-            { id: 'vagas-visitante', ref: 'a identificar', texto: 'Vagas de visitantes: PcD e idoso dentro do total', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.pcdVisitante')} PcD • ${regraEm('VAGAS.idosoVisitante')} idoso • comum ≥ ${regraEm('VAGAS.visitanteComumMin')}` },
+            { id: 'vagas-visitante', ref: 'a identificar', texto: 'Vagas de visitantes: sempre 1 PcD e 1 idoso, dentro do total; o comum é o restante', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.pcdVisitante')} PcD • ${regraEm('VAGAS.idosoVisitante')} idoso` },
             { id: 'vagas-carga', ref: 'a identificar', texto: 'Carga e descarga', regra: 'VAGAS', valor: () => `≥ ${regraEm('VAGAS.cargaDescargaMin')}` },
             { id: 'bacia', ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
               valor: () => `${fmt(regraEm('BACIA.coeficiente'), 3)} × TO × ${regraEm('BACIA.multiplicador')} (+ compensação da permeabilidade)` },

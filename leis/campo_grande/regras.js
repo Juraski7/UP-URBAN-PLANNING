@@ -83,7 +83,7 @@ const REGRAS = {
         pcdMorador: 0.03,              // 3% das vagas de morador (arredonda para cima)
         // Art. 38, VIII: multirresidencial com mais de 50 moradias: 5% das vagas exigidas para automóveis (§ 2º: sem a fração)
         visitantesAcimaDeUHs: 50, visitantesPorVaga: 0.05,
-        pcdVisitante: 1, idosoVisitante: 1, visitanteComumMin: 1,
+        pcdVisitante: 1, idosoVisitante: 1,     // sempre 1 de cada, dentro do total de visitantes
         // Art. 38, VII: mais de 20 vagas exigidas para veículos: mais 10% para motos e bicicletas (§ 2º: sem a fração);
         // motos = 7% das vagas (sem a fração), bicicletas = o restante dos 10% (proporção 70/30)
         motosBikesAcimaDeVagas: 20, motosBikesPorVaga: 0.10, motosPorVaga: 0.07,

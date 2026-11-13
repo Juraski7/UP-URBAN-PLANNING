@@ -276,13 +276,24 @@ const espera = setInterval(async () => {
             put('inp-uhs', '100'); calcularTudo();
             ok(vis50 === '0' && $('calc-vagas-vis-total-exig').textContent === '5' && $('calc-vagas-moto-exig').textContent === '7' && $('calc-vagas-bike-exig').textContent === '3',
                 'vagas: 50 UHs sem visitante; 100 UHs = 5 visitantes, 7 motos, 3 bicicletas (' + [vis50, $('calc-vagas-vis-total-exig').textContent, $('calc-vagas-moto-exig').textContent, $('calc-vagas-bike-exig').textContent].join('/') + ')');
+            put('inp-uhs', '51'); calcularTudo();
+            const vis51 = ['total', 'comum', 'pcd', 'idoso'].map(k => $(`calc-vagas-vis-${k}-exig`).textContent).join('/');
+            ok(vis51 === '2/0/1/1', 'visitantes com 51 UHs: total 2 = 1 PcD + 1 idoso, comum 0 (' + vis51 + ')');
+            put('inp-uhs', '100'); calcularTudo();
+            const ac = ['veiculos-exig', 'par-exig', 'comprimento-exig', 'comprimento-proj', 'veiculos-proj'].map(k => () => $('calc-acumulo-' + k).textContent);
+            const ler = () => ac.map(f => f()).join('|');
             put('inp-vagas-morador-comum-ofer', '96'); put('inp-vagas-vis-comum-ofer', '4'); put('inp-acumulo-divisa', 'VIA'); calcularTudo();
-            const simples = [$('calc-acumulo-veiculos-exig').textContent, $('calc-acumulo-par-exig').textContent, $('calc-acumulo-comprimento-exig').textContent];
+            const simples = ler();
             put('inp-vagas-morador-comum-ofer', '444'); put('inp-vagas-vis-comum-ofer', '22'); put('inp-acumulo-pistas', '2'); calcularTudo();
-            const dupla = [$('calc-acumulo-veiculos-exig').textContent, $('calc-acumulo-par-exig').textContent, $('calc-acumulo-comprimento-exig').textContent, $('calc-acumulo-veiculos-proj').textContent];
-            ok(simples.join('|') === '3|2 POR PISTA|36,93 m' && dupla.join('|') === '14|6 POR PISTA|65,13 m|14' && /OFERECIDAS/.test($('calc-acumulo-base').textContent),
-                'faixa de acúmulo: 100 vagas → ' + simples.join(', ') + ' • 466 vagas em 2 pistas → ' + dupla.join(', '));
-            ['inp-vagas-morador-comum-ofer', 'inp-vagas-vis-comum-ofer', 'inp-acumulo-divisa', 'inp-acumulo-pistas'].forEach(id => put(id, ''));
+            const dupla = ler();
+            put('inp-acumulo-perp', '3'); put('inp-acumulo-par', '6'); calcularTudo();       // cenário B2: 2 × (6 paralelos + 3 perpendiculares) = 18
+            const b2 = ler(), b2ok = ['st-acumulo-veiculos', 'st-acumulo-par', 'st-acumulo-perp'].every(id => $(id).classList.contains('st-ok'));
+            put('inp-acumulo-perp', '4'); put('inp-acumulo-par', '3'); calcularTudo();         // 3 paralelos de 7 por pista: menos de 50%
+            const menos50 = $('st-acumulo-par').classList.contains('st-fail');
+            ok(simples === '3|2 POR PISTA|MÍN. 36,93 m|36,93 m|3' && dupla === '14|6 POR PISTA|MÍN. 55,53 m|65,13 m|14' && b2 === '14|4 POR PISTA|MÍN. 55,53 m|65,13 m|18'
+                && b2ok && menos50 && /OFERECIDAS/.test($('calc-acumulo-base').textContent),
+                'faixa de acúmulo (ACUMULO.dxf): 100 vagas → ' + simples + ' • 466 vagas em 2 pistas → ' + dupla + ' • B2 → ' + b2);
+            ['inp-vagas-morador-comum-ofer', 'inp-vagas-vis-comum-ofer', 'inp-acumulo-divisa', 'inp-acumulo-pistas', 'inp-acumulo-perp', 'inp-acumulo-par'].forEach(id => put(id, ''));
             put('inp-uhs', uhsAntes2); calcularTudo();
         }
         // abrigo de resíduos (TR S1002): 300 hab. x 1 kg; 64% orgânicos a 165 kg/m³ (3 dias) e 36% recicláveis a 55 kg/m³ (7 dias)
