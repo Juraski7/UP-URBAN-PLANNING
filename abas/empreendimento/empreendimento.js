@@ -307,7 +307,9 @@ function calcularEmpreendimento(ctx) {
         txt(idOfer, String(ofer(...ks)));
         return setStatus(st, est(ofer(...ks) >= exig, semUhs || todosVazios(...ks.map(inpVaga))));
     };
-    // PcD e idoso: percentual das vagas OFERECIDAS do grupo (sem elas, das exigidas), para cima: no mínimo 1 vaga
+    // PcD e idoso: percentual das vagas OFERECIDAS do grupo (sem elas, das exigidas); PcD morador para cima,
+    // visitante PcD e idoso para baixo, no mínimo 1
+    const abaixo = v => Math.floor(v + 1e-9);
     const exMorTot = arredCima(uhs * RV.moradorPorUH);
     const exMorPcd = arredCima((ofer('morador-comum', 'morador-pcd') || exMorTot) * RV.pcdMorador);
     linhaVaga('morador-comum', Math.max(0, exMorTot - exMorPcd));
@@ -315,20 +317,20 @@ function calcularEmpreendimento(ctx) {
     const sVagasMor = totalVagas('st-vagas-morador', exMorTot, ['morador-comum', 'morador-pcd'], 'calc-vagas-morador-exig', 'calc-vagas-morador-total-ofer');
 
     // visitantes (Art. 38, VIII e § 2º): só acima de 50 moradias; 5% das vagas exigidas de morador, sem a fração
-    const exVisTot = uhs > RV.visitantesAcimaDeUHs ? Math.floor(exMorTot * RV.visitantesPorVaga + 1e-9) : 0;
+    const exVisTot = uhs > RV.visitantesAcimaDeUHs ? abaixo(exMorTot * RV.visitantesPorVaga) : 0;
     const baseVis = ofer('vis-comum', 'vis-pcd', 'vis-idoso') || exVisTot;
-    const exVisPcd = exVisTot ? arredCima(baseVis * RV.pcdVisitante) : 0, exVisIdoso = exVisTot ? arredCima(baseVis * RV.idosoVisitante) : 0;
+    const exVisPcd = exVisTot ? Math.max(1, abaixo(baseVis * RV.pcdVisitante)) : 0, exVisIdoso = exVisTot ? Math.max(1, abaixo(baseVis * RV.idosoVisitante)) : 0;
     linhaVaga('vis-comum', Math.max(0, exVisTot - exVisPcd - exVisIdoso));
     linhaVaga('vis-pcd', exVisPcd);
     linhaVaga('vis-idoso', exVisIdoso);
     const sVagasVis = totalVagas('st-vagas-visitante', exVisTot, ['vis-comum', 'vis-pcd', 'vis-idoso'], 'calc-vagas-vis-total-exig', 'calc-vagas-vis-total-ofer');
 
     // motos e bicicletas (Art. 38, VII e § 2º): acima de 20 vagas de automóvel exigidas, 10% delas sem a fração;
-    // 70% motos e 30% bicicletas (o mais perto da proporção, somando o total)
+    // 70% motos e 30% bicicletas, cada uma para baixo
     const exAuto = exMorTot + exVisTot;
-    const exMB = exAuto > RV.motosBikesAcimaDeVagas ? Math.floor(exAuto * RV.motosBikesPorVaga + 1e-9) : 0, exMoto = Math.round(exMB * RV.motosProporcao);
-    const sMoto = linhaVaga('moto', exMoto);
-    const sBike = linhaVaga('bike', exMB - exMoto);
+    const exMB = exAuto > RV.motosBikesAcimaDeVagas ? abaixo(exAuto * RV.motosBikesPorVaga) : 0;
+    const sMoto = linhaVaga('moto', abaixo(exMB * RV.motosProporcao));
+    const sBike = linhaVaga('bike', abaixo(exMB * (1 - RV.motosProporcao)));
     totalVagas('st-vagas-mb', exMB, ['moto', 'bike'], 'calc-vagas-mb-total-exig', 'calc-vagas-mb-total-ofer');
     txt('calc-vagas-carga-exig', `NO MÍNIMO ${RV.cargaDescargaMin} ${RV.cargaDescargaMin === 1 ? 'VAGA' : 'VAGAS'}`);
     const sCarga = setStatus('st-vagas-carga', est(int('inp-vagas-carga-ofer') >= RV.cargaDescargaMin, vazio('inp-vagas-carga-ofer')));

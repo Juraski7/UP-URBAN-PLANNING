@@ -80,8 +80,8 @@ const REGRAS = {
     VAGAS: {
         fonte: 'LOUOS (Lei 74/05, Anexo VI; Art. 38, VII, VIII e § 2º) • quadro de vagas do escritório (PcD, idoso, 70/30, carga e descarga)',
         moradorPorUH: 1,               // 1 vaga por UH (Anexo VI)
-        // PcD e idoso: no mínimo o percentual das vagas OFERECIDAS do grupo, arredondado para cima (no mínimo 1)
-        pcdMorador: 0.02,              // 2% das vagas oferecidas para moradores
+        // PcD e idoso: percentual das vagas OFERECIDAS do grupo; PcD morador para cima, os demais para baixo (no mínimo 1)
+        pcdMorador: 0.03,              // 3% das vagas oferecidas para moradores
         // Art. 38, VIII: multirresidencial com mais de 50 moradias: 5% das vagas exigidas para automóveis (§ 2º: sem a fração)
         visitantesAcimaDeUHs: 50, visitantesPorVaga: 0.05,
         pcdVisitante: 0.02,            // 2% das vagas oferecidas para visitantes
