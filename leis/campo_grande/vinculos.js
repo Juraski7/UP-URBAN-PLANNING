@@ -82,6 +82,8 @@ const VINCULOS = {
  "calc-acumulo-pista-exig": { "itens": ["agetran.acumulo"] },
  "calc-acumulo-divisa-exig": { "itens": ["louos.acesso-esquina"] },
  "calc-acumulo-comprimento-exig": { "itens": ["agetran.acumulo-desenho"] },
+ "calc-acumulo-rebaixo-entrada-exig": { "itens": ["louos.rebaixo-guia"] },
+ "calc-acumulo-rebaixo-saida-exig": { "itens": ["louos.rebaixo-guia"] },
  "calc-acumulo-rebaixo-exig": { "itens": ["louos.rebaixo-guia"] },
  "calc-res-massa": { "itens": ["tr-s1002.populacao", "tr-s1002.per-capita"] },
  "calc-res-org-vol": { "itens": ["tr-s1002.composicao", "tr-s1002.massa-especifica", "tr-s1002.coletas"] },

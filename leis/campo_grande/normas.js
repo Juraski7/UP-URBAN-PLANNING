@@ -66,7 +66,7 @@ const NORMAS = [
             { id: 'acesso-esquina', ref: 'Art. 39, IV (lei a confirmar)', texto: 'Acesso a 5 m da esquina (só quando a divisa é via pública)', regra: 'FAIXA_ACUMULO.distanciaEsquina',
               valor: () => `${fmt(regraEm('FAIXA_ACUMULO.distanciaEsquina'))} m` },
             { id: 'rebaixo-guia', ref: 'Art. 39, VI (lei a confirmar)', texto: 'Rebaixamento do meio-fio: no máximo 60% da testada e 12 m, podendo ser fracionado com 4,8 m entre rebaixos',
-              regra: 'FAIXA_ACUMULO', valor: () => `≤ ${pct(regraEm('FAIXA_ACUMULO.rebaixoMaxTestada'))} da testada • ≤ ${fmt(regraEm('FAIXA_ACUMULO.rebaixoMaxComprimento'))} m` }
+              regra: 'FAIXA_ACUMULO', valor: () => `≤ ${pct(regraEm('FAIXA_ACUMULO.rebaixoMaxTestada'))} da testada • ≤ ${fmt(regraEm('FAIXA_ACUMULO.rebaixoMaxComprimento'))} m cada • ${fmt(regraEm('FAIXA_ACUMULO.rebaixoEntre'))} m entre rebaixos` }
         ]
     },
     {

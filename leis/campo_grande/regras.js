@@ -105,7 +105,7 @@ const REGRAS = {
         perpendicularesPorPista: 1,    // no mínimo 1 perpendicular por pista (acesso à guarita); padrão do projeto
         pistasPadrao: 1,
         distanciaEsquina: 5.00,        // Art. 39, IV: só quando a divisa do lado da desaceleração é via pública
-        rebaixoMaxTestada: 0.60, rebaixoMaxComprimento: 12.00,     // Art. 39, VI
+        rebaixoMaxTestada: 0.60, rebaixoMaxComprimento: 12.00, rebaixoEntre: 4.80,     // Art. 39, VI (fracionado: 4,80 m entre rebaixos)
         // padrão de desenho do escritório (ACUMULO.dxf, cenários A1/A2/B1/B2), no comprimento ocupado na testada:
         // portões 3,00 m por pista + 3,00 m da saída; folga e curva de entrada (manobra, sem vaga) 10,33 m;
         // desaceleração a 30° com 6,00 m de rebaixo por pista; rebaixo da saída 3,00 m por pista

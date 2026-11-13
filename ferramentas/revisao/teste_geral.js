@@ -295,6 +295,12 @@ const espera = setInterval(async () => {
             const b2 = ler(), b2ok = ['st-acumulo-veiculos', 'st-acumulo-par', 'st-acumulo-perp'].every(id => $(id).classList.contains('st-ok'));
             put('inp-acumulo-perp', '4'); put('inp-acumulo-par', '3'); calcularTudo();         // 3 paralelos de 7 por pista: menos de 50%
             const menos50 = $('st-acumulo-par').classList.contains('st-fail');
+            // 3 pistas (OUTRO NÚMERO): entrada 18 m em 2 rebaixos (+ 4,80 m entre eles), saída 9 m
+            put('inp-acumulo-perp', ''); put('inp-acumulo-par', ''); put('inp-acumulo-pistas', 'N'); put('inp-acumulo-pistas-n', '3'); calcularTudo();
+            const tres = [ler(), $('calc-acumulo-rebaixo-entrada-proj').textContent, $('calc-acumulo-rebaixo-saida-proj').textContent, $('calc-acumulo-rebaixo-proj').textContent].join('|');
+            ok(tres === '14|4 POR PISTA|MÍN. 64,53 m|69,33 m|15|18,00 m (2 REBAIXOS)|9,00 m|27,00 m' && !$('inp-acumulo-pistas-n').classList.contains('hidden'),
+                'faixa de acúmulo com 3 pistas: ' + tres);
+            put('inp-acumulo-pistas-n', '');
             ok(simples === '3|2 POR PISTA|MÍN. 36,93 m|36,93 m|3' && dupla === '14|6 POR PISTA|MÍN. 55,53 m|65,13 m|14' && b2 === '14|4 POR PISTA|MÍN. 55,53 m|65,13 m|18'
                 && b2ok && menos50 && /OFERECIDAS/.test($('calc-acumulo-base').textContent),
                 'faixa de acúmulo (ACUMULO.dxf): 100 vagas → ' + simples + ' • 466 vagas em 2 pistas → ' + dupla + ' • B2 → ' + b2);

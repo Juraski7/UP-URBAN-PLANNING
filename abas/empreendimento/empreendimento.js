@@ -7,7 +7,7 @@
 
 SELECTS['inp-aplicar-oodc'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
 SELECTS['inp-lazer-privativa'] = [['NAO', 'NÃO'], ['SIM', 'SIM']];
-SELECTS['inp-acumulo-pistas'] = [['1', '1 PISTA'], ['2', '2 PISTAS']];                          // faixa de acúmulo
+SELECTS['inp-acumulo-pistas'] = [['1', '1 PISTA'], ['2', '2 PISTAS'], ['N', 'OUTRO NÚMERO']];    // faixa de acúmulo (OUTRO: campo ao lado)
 SELECTS['inp-acumulo-divisa'] = [['LOTE', 'LOTE VIZINHO'], ['VIA', 'VIA PÚBLICA']];         // divisa do lado da desaceleração
 SELECTS['inp-res-dias-org'] = SELECTS['inp-res-dias-rec'] = REGRAS.RESIDUOS.coletas.map(([d, t]) => [String(d), t]);   // frequência de coleta
 
@@ -481,18 +481,24 @@ function faixaAcumulo(exAuto) {
     const R = REGRAS.FAIXA_ACUMULO, D = R.desenho;
     const oferAuto = ['morador-comum', 'morador-pcd', 'vis-comum', 'vis-pcd', 'vis-idoso'].reduce((s, k) => s + int(`inp-vagas-${k}-ofer`), 0);
     const base = oferAuto || exAuto, n = arredCima(base * R.veiculosPorVaga), semDado = n === 0;
-    const pistas = Math.max(1, int('inp-acumulo-pistas') || R.pistasPadrao);
+    const outro = $('inp-acumulo-pistas').value === 'N';
+    $('inp-acumulo-pistas-n').classList.toggle('hidden', !outro);
+    const pistas = Math.max(1, (outro ? int('inp-acumulo-pistas-n') : int('inp-acumulo-pistas')) || R.pistasPadrao);
     const perp = vazio('inp-acumulo-perp') ? R.perpendicularesPorPista : Math.max(0, int('inp-acumulo-perp'));
     const parExig = Math.max(0, Math.ceil(n / pistas) - perp);                 // paralelos por pista que completam o total
     const par = vazio('inp-acumulo-par') ? parExig : Math.max(0, int('inp-acumulo-par'));
     const total = pistas * (par + perp), pistaM = par * R.comprimentoVeiculo;
     const parMin = Math.ceil(Math.ceil(n / pistas) * R.paraleloMin);           // menor comprimento: até 50% perpendiculares
     const viaPublica = $('inp-acumulo-divisa').value === 'VIA';
+    // rebaixos (Art. 39, VI): no máximo 12 m cada; acima disso, fracionados com 4,80 m entre eles
+    const entrada = D.desaceleracaoPorPista * pistas, saida = D.saidaPorPista * pistas;
+    const nRebaixos = v => Math.max(1, Math.ceil(v / R.rebaixoMaxComprimento - 1e-9)), nE = nRebaixos(entrada), nS = nRebaixos(saida);
+    const entreRebaixos = (nE - 1 + nS - 1) * R.rebaixoEntre;
     const testadaPara = parPista => D.portaoPorFaixa * (pistas + 1) + D.manobra + parPista * R.comprimentoVeiculo
-        + D.desaceleracaoPorPista * pistas + (viaPublica ? R.distanciaEsquina : 0);
+        + entrada + entreRebaixos + (viaPublica ? R.distanciaEsquina : 0);
     const frentes = typeof ladosDoTerreno === 'function' ? ladosDoTerreno().filter(l => l.tipo === 'frente').map(l => l.comprimento) : [];
     const testada = frentes.length ? Math.max(...frentes) : 0;                    // a faixa corre ao longo de um lado de frente
-    const entrada = D.desaceleracaoPorPista * pistas, rebaixo = entrada + D.saidaPorPista * pistas;
+    const rebaixo = entrada + saida;
 
     document.querySelectorAll('.acu-validar').forEach(e => { e.hidden = normaConferida('agetran'); });
     $('inp-acumulo-perp').placeholder = String(R.perpendicularesPorPista);
@@ -509,6 +515,11 @@ function faixaAcumulo(exAuto) {
     txt('calc-acumulo-comprimento-exig', semDado ? '-' : `MÍN. ${fmt(testadaPara(parMin))} m`);
     txt('calc-acumulo-comprimento-proj', semDado ? '-' : fmt(testadaPara(par)) + ' m');
     txt('calc-acumulo-testada', testada ? `testada do lote: ${fmt(testada)} m` : 'testada do lote: marque a FRENTE no mapa (aba Imóvel)');
+    const pedacos = (v, k) => `${fmt(v)} m` + (k > 1 ? ` (${k} REBAIXOS)` : '');
+    txt('calc-acumulo-rebaixo-entrada-exig', `ATÉ ${fmt(R.rebaixoMaxComprimento)} m CADA`);
+    txt('calc-acumulo-rebaixo-saida-exig', `ATÉ ${fmt(R.rebaixoMaxComprimento)} m CADA`);
+    txt('calc-acumulo-rebaixo-entrada-proj', semDado ? '-' : pedacos(entrada, nE));
+    txt('calc-acumulo-rebaixo-saida-proj', semDado ? '-' : pedacos(saida, nS));
     txt('calc-acumulo-rebaixo-exig', testada ? `ATÉ ${fmt(R.rebaixoMaxTestada * testada)} m` : `ATÉ ${fmt(R.rebaixoMaxTestada * 100, 0)}% DA TESTADA`);
     txt('calc-acumulo-rebaixo-proj', semDado ? '-' : `${fmt(rebaixo)} m`);
 
@@ -517,7 +528,7 @@ function faixaAcumulo(exAuto) {
         setStatus('st-acumulo-perp', est(perp >= R.perpendicularesPorPista, semDado)),
         setStatus('st-acumulo-par', est(pistas * par >= R.paraleloMin * total - 1e-9, semDado)),
         setStatus('st-acumulo-comprimento', est(testadaPara(par) <= testada + 1e-9, semDado || !testada)),
-        setStatus('st-acumulo-rebaixo', est(rebaixo <= R.rebaixoMaxTestada * testada + 1e-9 && entrada <= R.rebaixoMaxComprimento + 1e-9, semDado || !testada))
+        setStatus('st-acumulo-rebaixo', est(rebaixo <= R.rebaixoMaxTestada * testada + 1e-9, semDado || !testada))
     ]);
     return { status, pistaM: semDado ? 0 : pistaM };
 }
