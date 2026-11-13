@@ -71,6 +71,7 @@ const VINCULOS = {
  "calc-vagas-vis-total-exig": { "itens": ["louos.vagas-visitante"] },
  "calc-vagas-moto-exig": { "itens": ["louos.vagas-motos-bikes"] },
  "calc-vagas-bike-exig": { "itens": ["louos.vagas-motos-bikes"] },
+ "calc-vagas-mb-total-exig": { "itens": ["louos.vagas-motos-bikes"] },
  "calc-vagas-carga-exig": { "itens": ["planilha.vagas-carga"] },
  "calc-bacia-vol-pluvial": { "itens": ["planilha.bacia"] },
  "calc-bacia-vol-total": { "itens": ["planilha.bacia", "louos.perm-compensacao"] },

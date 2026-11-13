@@ -318,6 +318,7 @@ TELA('empreendimento', `
                         <tr class="bg-slate-100 font-bold"><td colspan="4" class="p-1.5 text-[#1B2E24]">MOTOS E BICICLETAS</td></tr>
                         <tr><td class="p-2 pl-6">VAGAS PARA MOTO</td><td class="p-2 text-center" id="calc-vagas-moto-exig">0</td><td class="p-1.5"><input type="number" id="inp-vagas-moto-ofer" min="0" class="input-yellow"></td><td class="p-2 text-center"><span id="st-vagas-moto" class="status-badge-fixed"></span></td></tr>
                         <tr><td class="p-2 pl-6">VAGAS PARA BICICLETA</td><td class="p-2 text-center" id="calc-vagas-bike-exig">0</td><td class="p-1.5"><input type="number" id="inp-vagas-bike-ofer" min="0" class="input-yellow"></td><td class="p-2 text-center"><span id="st-vagas-bike" class="status-badge-fixed"></span></td></tr>
+                        <tr class="font-bold"><td class="p-2">TOTAL DE VAGAS PARA MOTO E BICICLETA</td><td class="p-2 text-center" id="calc-vagas-mb-total-exig">0</td><td class="p-2 text-center text-emerald-800" id="calc-vagas-mb-total-ofer">0</td><td class="p-2 text-center"><span id="st-vagas-mb" class="status-badge-fixed"></span></td></tr>
                     </tbody>
                 </table>
                 <table class="table-fixed-std">

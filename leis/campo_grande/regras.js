@@ -78,15 +78,17 @@ const REGRAS = {
         percentualIptu: 0.40           // valor ≈ área adquirida x valor do m² (IPTU) x 40%
     },
     VAGAS: {
-        fonte: 'LOUOS, Art. 38, VII, VIII e § 2º (visitantes, motos e bicicletas) • planilha de viabilidade (moradores, PcD, idoso, carga e descarga)',
-        moradorPorUH: 1,               // 1 vaga por UH
-        pcdMorador: 0.03,              // 3% das vagas de morador (arredonda para cima)
+        fonte: 'LOUOS (Lei 74/05, Anexo VI; Art. 38, VII, VIII e § 2º) • quadro de vagas do escritório (PcD, idoso, 70/30, carga e descarga)',
+        moradorPorUH: 1,               // 1 vaga por UH (Anexo VI)
+        // PcD e idoso: no mínimo o percentual das vagas OFERECIDAS do grupo, arredondado para cima (no mínimo 1)
+        pcdMorador: 0.02,              // 2% das vagas oferecidas para moradores
         // Art. 38, VIII: multirresidencial com mais de 50 moradias: 5% das vagas exigidas para automóveis (§ 2º: sem a fração)
         visitantesAcimaDeUHs: 50, visitantesPorVaga: 0.05,
-        pcdVisitante: 1, idosoVisitante: 1,     // sempre 1 de cada, dentro do total de visitantes
+        pcdVisitante: 0.02,            // 2% das vagas oferecidas para visitantes
+        idosoVisitante: 0.05,          // 5% das vagas oferecidas para visitantes
         // Art. 38, VII: mais de 20 vagas exigidas para veículos: mais 10% para motos e bicicletas (§ 2º: sem a fração);
-        // motos = 7% das vagas (sem a fração), bicicletas = o restante dos 10% (proporção 70/30)
-        motosBikesAcimaDeVagas: 20, motosBikesPorVaga: 0.10, motosPorVaga: 0.07,
+        // 70% delas para motos e 30% para bicicletas
+        motosBikesAcimaDeVagas: 20, motosBikesPorVaga: 0.10, motosProporcao: 0.70,
         motoBike: { largura: 1.20, comprimento: 2.40 },
         cargaDescargaMin: 1            // no mínimo 1 vaga
     },

@@ -280,6 +280,11 @@ const espera = setInterval(async () => {
             const vis51 = ['total', 'comum', 'pcd', 'idoso'].map(k => $(`calc-vagas-vis-${k}-exig`).textContent).join('/');
             ok(vis51 === '2/0/1/1', 'visitantes com 51 UHs: total 2 = 1 PcD + 1 idoso, comum 0 (' + vis51 + ')');
             put('inp-uhs', '100'); calcularTudo();
+            const pcd100 = [$('calc-vagas-morador-pcd-exig').textContent, $('calc-vagas-mb-total-exig').textContent];
+            put('inp-vagas-morador-comum-ofer', '120'); put('inp-vagas-vis-comum-ofer', '30'); calcularTudo();     // PcD e idoso pelas oferecidas
+            const pcdOfer = ['morador-pcd', 'vis-pcd', 'vis-idoso'].map(k => $(`calc-vagas-${k}-exig`).textContent).join('/');
+            ok(pcd100.join('/') === '2/10' && pcdOfer === '3/1/2', 'PcD morador 2% (100 → 2; 120 oferecidas → 3), visitante PcD 2% e idoso 5% de 30 oferecidas (1/2), motos+bicicletas 10 (' + pcd100.join('/') + ' • ' + pcdOfer + ')');
+            put('inp-vagas-morador-comum-ofer', ''); put('inp-vagas-vis-comum-ofer', ''); calcularTudo();
             const ac = ['veiculos-exig', 'par-exig', 'comprimento-exig', 'comprimento-proj', 'veiculos-proj'].map(k => () => $('calc-acumulo-' + k).textContent);
             const ler = () => ac.map(f => f()).join('|');
             put('inp-vagas-morador-comum-ofer', '96'); put('inp-vagas-vis-comum-ofer', '4'); put('inp-acumulo-divisa', 'VIA'); calcularTudo();
