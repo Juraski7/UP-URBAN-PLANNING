@@ -268,6 +268,23 @@ const espera = setInterval(async () => {
         $('btn-normas').click(); await dorme(50);
         ok($('dlg-normas').open && $('dlg-normas').querySelectorAll('.norma').length === NORMAS.length && $('normas-qtd').textContent === String(normasARevisar().length), 'normas: janela com ' + NORMAS.length + ' normas, ' + normasARevisar().length + ' a revisar');
         $('dlg-normas').close();
+        // vagas (Art. 38): visitantes e motos/bicicletas para baixo; faixa de acúmulo (AGETRAN) conferida com as cotas do ACUMULO.dxf
+        {
+            const uhsAntes2 = $('inp-uhs').value, put = (id, v) => { $(id).value = v; };
+            put('inp-uhs', '50'); calcularTudo();
+            const vis50 = $('calc-vagas-vis-total-exig').textContent;
+            put('inp-uhs', '100'); calcularTudo();
+            ok(vis50 === '0' && $('calc-vagas-vis-total-exig').textContent === '5' && $('calc-vagas-moto-exig').textContent === '7' && $('calc-vagas-bike-exig').textContent === '3',
+                'vagas: 50 UHs sem visitante; 100 UHs = 5 visitantes, 7 motos, 3 bicicletas (' + [vis50, $('calc-vagas-vis-total-exig').textContent, $('calc-vagas-moto-exig').textContent, $('calc-vagas-bike-exig').textContent].join('/') + ')');
+            put('inp-vagas-morador-comum-ofer', '96'); put('inp-vagas-vis-comum-ofer', '4'); put('inp-acumulo-divisa', 'VIA'); calcularTudo();
+            const simples = [$('calc-acumulo-veiculos-exig').textContent, $('calc-acumulo-par-exig').textContent, $('calc-acumulo-comprimento-exig').textContent];
+            put('inp-vagas-morador-comum-ofer', '444'); put('inp-vagas-vis-comum-ofer', '22'); put('inp-acumulo-pistas', '2'); calcularTudo();
+            const dupla = [$('calc-acumulo-veiculos-exig').textContent, $('calc-acumulo-par-exig').textContent, $('calc-acumulo-comprimento-exig').textContent, $('calc-acumulo-veiculos-proj').textContent];
+            ok(simples.join('|') === '3|2 POR PISTA|36,93 m' && dupla.join('|') === '14|6 POR PISTA|65,13 m|14' && /OFERECIDAS/.test($('calc-acumulo-base').textContent),
+                'faixa de acúmulo: 100 vagas → ' + simples.join(', ') + ' • 466 vagas em 2 pistas → ' + dupla.join(', '));
+            ['inp-vagas-morador-comum-ofer', 'inp-vagas-vis-comum-ofer', 'inp-acumulo-divisa', 'inp-acumulo-pistas'].forEach(id => put(id, ''));
+            put('inp-uhs', uhsAntes2); calcularTudo();
+        }
         // abrigo de resíduos (TR S1002): 300 hab. x 1 kg; 64% orgânicos a 165 kg/m³ (3 dias) e 36% recicláveis a 55 kg/m³ (7 dias)
         const pop = $('inp-res-moradores'); pop.value = '300'; pop.dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
         ok($('calc-res-org-exig').textContent === '2,91 m²' && $('calc-res-rec-exig').textContent === '11,45 m²' && $('calc-res-org-vol').textContent === '3.491 L',

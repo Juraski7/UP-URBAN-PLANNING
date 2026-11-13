@@ -78,13 +78,16 @@ const REGRAS = {
         percentualIptu: 0.40           // valor ≈ área adquirida x valor do m² (IPTU) x 40%
     },
     VAGAS: {
-        fonte: 'a confirmar (planilha de viabilidade)',
+        fonte: 'LOUOS, Art. 38, VII, VIII e § 2º (visitantes, motos e bicicletas) • planilha de viabilidade (moradores, PcD, idoso, carga e descarga)',
         moradorPorUH: 1,               // 1 vaga por UH
         pcdMorador: 0.03,              // 3% das vagas de morador (arredonda para cima)
-        visitantesPorUH: 0.05,         // 5% das UHs (arredonda para cima)
+        // Art. 38, VIII: multirresidencial com mais de 50 moradias: 5% das vagas exigidas para automóveis (§ 2º: sem a fração)
+        visitantesAcimaDeUHs: 50, visitantesPorVaga: 0.05,
         pcdVisitante: 1, idosoVisitante: 1, visitanteComumMin: 1,
-        motosPorUH: 0.07,              // 7% das UHs
-        bicicletasPorUH: 0.03,         // 3% das UHs
+        // Art. 38, VII: mais de 20 vagas exigidas para veículos: mais 10% para motos e bicicletas (§ 2º: sem a fração);
+        // motos = 7% das vagas (sem a fração), bicicletas = o restante dos 10% (proporção 70/30)
+        motosBikesAcimaDeVagas: 20, motosBikesPorVaga: 0.10, motosPorVaga: 0.07,
+        motoBike: { largura: 1.20, comprimento: 2.40 },
         cargaDescargaMin: 1            // no mínimo 1 vaga
     },
     BACIA: {
@@ -92,8 +95,19 @@ const REGRAS = {
         coeficiente: 0.025, multiplicador: 20     // volume = área do lote x 0,025 x TO x 20 (+ compensação da permeabilidade)
     },
     FAIXA_ACUMULO: {
-        fonte: 'AGETRAN',
-        faixas: 1, veiculos: 4, vagas: 8, comprimento: 19.20     // mínimos exigidos (comprimento na testada, em m)
+        fonte: 'AGETRAN, esquema "Faixa de acúmulo" (_apoio/FAIXA_ACUMULO) • LOUOS, Art. 39, IV e VI (esquina e rebaixo do meio-fio)',
+        veiculosPorVaga: 0.03,         // veículos = vagas oferecidas x 3% (arredonda para cima, por segurança)
+        comprimentoVeiculo: 4.80,      // comprimento da pista = veículos x 4,80 m, depois da faixa de desaceleração
+        larguraPista: 3.00,            // cada pista com acesso próprio, no mínimo 3,00 m
+        paraleloMin: 0.5,              // ao menos 50% dos veículos paralelos à via; o restante pode ser perpendicular
+        perpendicularesPorPista: 1,    // no mínimo 1 perpendicular por pista (acesso à guarita); padrão do projeto
+        pistasPadrao: 1,
+        distanciaEsquina: 5.00,        // Art. 39, IV: só quando a divisa do lado da desaceleração é via pública
+        rebaixoMaxTestada: 0.60, rebaixoMaxComprimento: 12.00,     // Art. 39, VI
+        // padrão de desenho do escritório (ACUMULO.dxf, cenários A1/A2/B1/B2), no comprimento ocupado na testada:
+        // portões 3,00 m por pista + 3,00 m da saída; folga e curva de entrada (manobra, sem vaga) 10,33 m;
+        // desaceleração a 30° com 6,00 m de rebaixo por pista; rebaixo da saída 3,00 m por pista
+        desenho: { portaoPorFaixa: 3.00, manobra: 10.33, desaceleracaoPorPista: 6.00, saidaPorPista: 3.00 }
     },
     IMPLANTACAO: {
         fonte: 'a confirmar (parâmetros do estudo de massa da aba Implantação; vaga conforme a prancha TIPOS DE VAGA)',

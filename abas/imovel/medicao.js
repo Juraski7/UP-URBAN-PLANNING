@@ -271,7 +271,7 @@ function alternarFrente(l) {
     l.frente = !l.frente;
     pintarLado(l);
     mapaVer++;                     // conta como alteração do projeto
-    verificarAlteracao();
+    schedule();                    // recalcula (a testada entra na faixa de acúmulo) e confere a alteração
 }
 
 /* Lados classificados, para outras abas (ex.: recuos): tipo 'frente' | 'lateral_fundos'; anel = polígono a que o lado pertence */

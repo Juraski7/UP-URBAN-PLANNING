@@ -41,8 +41,9 @@ const NORMAS = [
     {
         id: 'louos', nome: 'LOUOS - Lei de Ordenamento do Uso e da Ocupação do Solo', lei: 'LC 205/2012 e suas alterações',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Categoria de Uso e compatibilidade locacional (via mínima e UHs por largura do viário) • Empreendimento: área de lazer, compensação da permeabilidade e vagas',
-        regras: ['UHS_VIA', 'VIA_MINIMA', 'LAZER', 'PERMEABILIDADE'],
+        onde: 'Categoria de Uso e compatibilidade locacional (via mínima e UHs por largura do viário) • Empreendimento: área de lazer, compensação da permeabilidade, vagas (visitantes, motos e bicicletas) e acesso da faixa de acúmulo',
+        obs: 'Art. 38 e 39 (vagas e acessos) recebidos do usuário sem o nome da lei: confirmar se são da LOUOS.',
+        regras: ['UHS_VIA', 'VIA_MINIMA', 'LAZER', 'PERMEABILIDADE', 'VAGAS'],
         tabelas: ['LOUOS_AIV_CAT_USO', 'LOUOS_AV_COMP_LOCACIONAL', 'LOUOS_AVI_VAGAS'],
         itens: [
             { id: 'categorias', ref: 'Anexo IV', texto: 'Categorias de uso (código, descrição e porte)', tabela: 'LOUOS_AIV_CAT_USO' },
@@ -57,7 +58,15 @@ const NORMAS = [
               valor: () => pct(regraEm('LAZER.reducaoPrivativa')) },
             { id: 'perm-compensacao', ref: 'Art. 37, VI, d', texto: 'Compensação da permeabilidade não atendida (reservatório)', regra: 'PERMEABILIDADE.compensacaoM3PorM2',
               valor: () => `${fmt(regraEm('PERMEABILIDADE.compensacaoM3PorM2') * 1000, 0)} L por m² de terreno que falta` },
-            { id: 'vagas-atividade', ref: 'Anexo VI', texto: 'Vagas exigidas por atividade', tabela: 'LOUOS_AVI_VAGAS' }
+            { id: 'vagas-atividade', ref: 'Anexo VI', texto: 'Vagas exigidas por atividade', tabela: 'LOUOS_AVI_VAGAS' },
+            { id: 'vagas-visitante', ref: 'Art. 38, VIII e § 2º (lei a confirmar)', texto: 'Multirresidencial com mais de 50 moradias: visitantes = 5% das vagas exigidas para automóveis, sem a parte fracionária',
+              regra: 'VAGAS', valor: () => `acima de ${regraEm('VAGAS.visitantesAcimaDeUHs')} UHs: ${pct(regraEm('VAGAS.visitantesPorVaga'))} das vagas de morador, para baixo` },
+            { id: 'vagas-motos-bikes', ref: 'Art. 38, VII e § 2º (lei a confirmar)', texto: 'Residencial com mais de 20 vagas exigidas: mais 10% para motos e bicicletas (1,20 × 2,40 m), sem a parte fracionária; proporção 70/30',
+              regra: 'VAGAS', valor: () => `acima de ${regraEm('VAGAS.motosBikesAcimaDeVagas')} vagas: ${pct(regraEm('VAGAS.motosBikesPorVaga'))} (motos ${pct(regraEm('VAGAS.motosPorVaga'))}, bicicletas o restante)` },
+            { id: 'acesso-esquina', ref: 'Art. 39, IV (lei a confirmar)', texto: 'Acesso a 5 m da esquina (só quando a divisa é via pública)', regra: 'FAIXA_ACUMULO.distanciaEsquina',
+              valor: () => `${fmt(regraEm('FAIXA_ACUMULO.distanciaEsquina'))} m` },
+            { id: 'rebaixo-guia', ref: 'Art. 39, VI (lei a confirmar)', texto: 'Rebaixamento do meio-fio: no máximo 60% da testada e 12 m, podendo ser fracionado com 4,8 m entre rebaixos',
+              regra: 'FAIXA_ACUMULO', valor: () => `≤ ${pct(regraEm('FAIXA_ACUMULO.rebaixoMaxTestada'))} da testada • ≤ ${fmt(regraEm('FAIXA_ACUMULO.rebaixoMaxComprimento'))} m` }
         ]
     },
     {
@@ -104,28 +113,33 @@ const NORMAS = [
         ]
     },
     {
-        id: 'agetran', nome: 'AGETRAN - Faixa de acúmulo de veículos', lei: 'norma da AGETRAN a identificar',
+        id: 'agetran', nome: 'AGETRAN - Faixa de acúmulo de veículos', lei: 'esquema "Faixa de acúmulo" da AGETRAN (_apoio/FAIXA_ACUMULO/AGETRAN - FAIXA DE ACUMULO.pdf)',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Empreendimento: faixa de acúmulo (comprimento e vagas) • Implantação: faixa de acúmulo no acesso',
-        obs: 'Pendente: trocar os mínimos fixos pela regra do esquema da AGETRAN (veículos = vagas × 3%, 4,80 m por veículo, 50% paralela à via, pista ≥ 3,00 m, acesso ≥ 6,00 m, desaceleração a 30° com ≥ 5,00 m).',
+        onde: 'Empreendimento: faixa de acúmulo (veículos, pistas, paralelos/perpendiculares, comprimento na testada) • Implantação: faixa de acúmulo no acesso',
+        obs: 'Quando houver GDU, valem as orientações dela. O arredondamento para cima é decisão do escritório (o esquema não diz). A Implantação ainda desenha a faixa ao longo da via de acesso, não paralela à testada.',
         regras: ['FAIXA_ACUMULO'], tabelas: [],
         itens: [
-            { id: 'acumulo', ref: 'a identificar', texto: 'Mínimos da faixa de acúmulo (valores fixos de hoje)', regra: 'FAIXA_ACUMULO',
-              valor: () => `${regraEm('FAIXA_ACUMULO.faixas')} faixa • ${regraEm('FAIXA_ACUMULO.veiculos')} veículos paralelos • ${regraEm('FAIXA_ACUMULO.vagas')} vagas • ${fmt(regraEm('FAIXA_ACUMULO.comprimento'))} m na testada` }
+            { id: 'acumulo', ref: 'esquema', texto: 'Veículos a acumular = vagas oferecidas × 3% (arredondado para cima); comprimento da pista = veículos × 4,80 m, depois da faixa de desaceleração',
+              regra: 'FAIXA_ACUMULO', valor: () => `${pct(regraEm('FAIXA_ACUMULO.veiculosPorVaga'))} das vagas • ${fmt(regraEm('FAIXA_ACUMULO.comprimentoVeiculo'))} m por veículo` },
+            { id: 'acumulo-paralelo', ref: 'esquema', texto: 'Ao menos 50% dos veículos paralelos à via; o restante pode ser perpendicular (no mínimo 1 por pista, acesso à guarita)',
+              regra: 'FAIXA_ACUMULO', valor: () => `paralelos ≥ ${pct(regraEm('FAIXA_ACUMULO.paraleloMin'))} • ${regraEm('FAIXA_ACUMULO.perpendicularesPorPista')} perpendicular por pista` },
+            { id: 'acumulo-pista', ref: 'esquema', texto: 'Pista com no mínimo 3,00 m de largura, cada uma com acesso próprio; acesso (portões) com no mínimo 6,00 m; desaceleração a 30°',
+              regra: 'FAIXA_ACUMULO.larguraPista', valor: () => `${fmt(regraEm('FAIXA_ACUMULO.larguraPista'))} m por pista` },
+            { id: 'acumulo-desenho', ref: 'não é da norma', texto: 'Comprimento ocupado na testada pelo padrão de desenho do escritório (ACUMULO.dxf): portões, manobra, desaceleração e rebaixos',
+              regra: 'FAIXA_ACUMULO.desenho', valor: () => { const d = regraEm('FAIXA_ACUMULO.desenho'); return `portões ${fmt(d.portaoPorFaixa)} m × (pistas + 1) • manobra ${fmt(d.manobra)} m • desaceleração ${fmt(d.desaceleracaoPorPista)} m por pista • saída ${fmt(d.saidaPorPista)} m por pista (A VALIDAR)`; } }
         ]
     },
     {
         id: 'planilha', nome: 'Parâmetros da planilha de viabilidade (sem artigo de lei registrado)', lei: 'a confirmar',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Empreendimento: OODC, vagas de visitantes, motos e bicicletas, carga e descarga, bacia de detenção • Implantação: parâmetros do estudo de massa',
+        onde: 'Empreendimento: OODC, vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Implantação: parâmetros do estudo de massa',
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
         regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO'], tabelas: [],
         itens: [
             { id: 'oodc', ref: 'a identificar', texto: 'Valor da OODC: área adquirida × valor do m² (IPTU) × percentual', regra: 'OODC.percentualIptu', valor: () => pct(regraEm('OODC.percentualIptu')) },
             { id: 'vagas-morador', ref: 'a identificar', texto: 'Vagas de moradores e PcD', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das vagas de morador` },
-            { id: 'vagas-visitante', ref: 'a identificar', texto: 'Vagas de visitantes (com PcD e idoso)', regra: 'VAGAS', valor: () => `${pct(regraEm('VAGAS.visitantesPorUH'))} das UHs • ${regraEm('VAGAS.pcdVisitante')} PcD • ${regraEm('VAGAS.idosoVisitante')} idoso` },
-            { id: 'vagas-motos-bikes', ref: 'a identificar', texto: 'Motos, bicicletas e carga e descarga', regra: 'VAGAS',
-              valor: () => `motos ${pct(regraEm('VAGAS.motosPorUH'))} das UHs • bicicletas ${pct(regraEm('VAGAS.bicicletasPorUH'))} das UHs • carga e descarga ≥ ${regraEm('VAGAS.cargaDescargaMin')}` },
+            { id: 'vagas-visitante', ref: 'a identificar', texto: 'Vagas de visitantes: PcD e idoso dentro do total', regra: 'VAGAS', valor: () => `${regraEm('VAGAS.pcdVisitante')} PcD • ${regraEm('VAGAS.idosoVisitante')} idoso • comum ≥ ${regraEm('VAGAS.visitanteComumMin')}` },
+            { id: 'vagas-carga', ref: 'a identificar', texto: 'Carga e descarga', regra: 'VAGAS', valor: () => `≥ ${regraEm('VAGAS.cargaDescargaMin')}` },
             { id: 'bacia', ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
               valor: () => `${fmt(regraEm('BACIA.coeficiente'), 3)} × TO × ${regraEm('BACIA.multiplicador')} (+ compensação da permeabilidade)` },
             { id: 'implantacao', ref: 'a identificar', texto: 'Estudo de massa (Implantação): vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',

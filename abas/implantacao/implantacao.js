@@ -29,7 +29,7 @@ const IMPL_OPCOES = [['vagasRecuoFrente', 'VAGAS NO RECUO DE FRENTE'], ['vagasRe
 const IMPL_POSITIVOS = ['vagaL', 'vagaC', 'via', 'profBloco', 'areaApto'];         // os demais aceitam zero
 function padroesImplantacao() {
     const R = REGRAS.IMPLANTACAO;
-    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via, acumulo: REGRAS.FAIXA_ACUMULO.comprimento,
+    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via, acumulo: implCtx.acumuloPista || 0,   // pista paralela da faixa de acúmulo (aba Empreendimento)
              afastBlocos: R.afastamentoBlocos, afastDivisa: R.afastamentoDivisaMin, calcada: R.calcada, profBloco: R.profundidadeBloco,
              areaApto: R.areaPorApto, vagasRecuoFrente: R.vagasNoRecuoFrente, vagasRecuoLateral: R.vagasNoRecuoLateral };
 }
@@ -402,7 +402,8 @@ function initImplantacao() {
 MODULO('implantacao', {
     iniciar: initImplantacao,
     calcular(ctx) {
-        implCtx = { uhs: ctx.uhs || 0, vagasExig: ctx.vagasExig || 0, lazerExig: ctx.lazerExig || 0, toMaxM2: ctx.toMaxM2 || 0, areaLote: ctx.areaLote || 0 };
+        implCtx = { uhs: ctx.uhs || 0, vagasExig: ctx.vagasExig || 0, lazerExig: ctx.lazerExig || 0, toMaxM2: ctx.toMaxM2 || 0, areaLote: ctx.areaLote || 0,
+                    acumuloPista: ctx.acumuloPista || 0 };
         if (ready && abaImplantacaoAberta()) agendarEstudo();
         return [];
     },
