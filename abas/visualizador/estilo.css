@@ -122,6 +122,8 @@ body.sig-tela-cheia #sig-b-ampliar { display: none; }         /* no Visualizador
 .sig-trilho { padding-bottom: 8px; }
 .sig-zoom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid #DDE3DE; }
 
+/* faixa do desenho (medicao.js) abaixo do botão Camadas e da busca, que ficam no topo do mapa */
+.sig-mapa .faixa-desenho { top: 56px; }
 /* busca: dentro do mapa, ao lado do botão Camadas */
 .sig-busca { position: relative; flex: 0 1 440px; min-width: 0; }
 .sig-busca > i { position: absolute; left: 12px; top: 12px; font-size: 12px; color: #64748B; z-index: 1; }

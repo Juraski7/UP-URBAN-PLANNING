@@ -194,6 +194,22 @@ async function initCamadas() {
     observarTerreno();
 }
 
+/* IMÃ (snap) do desenho nas camadas ligadas: só enquanto há desenho e só nas feições à vista (com milhares no imã o mapa
+   travaria a cada movimento do mouse); um passe por feição (o que recebe o clique). medicao.js liga e desliga. */
+let imaCamadas = false;
+function imaNasCamadas(ligar) {
+    imaCamadas = ligar;
+    const vista = map.getBounds().pad(0.2);
+    Object.values(camadasMapa).forEach(cm => {
+        const visivel = map.hasLayer(cm.grupo);
+        cm.passes.forEach(p => p.eachLayer(l => {
+            if (l.options.interactive === false) return;                                  // passes de baixo (a mesma feição)
+            const ok = ligar && visivel && (l.getBounds ? vista.intersects(l.getBounds()) : vista.contains(l.getLatLng()));
+            l.options.snapIgnore = !ok;
+        }));
+    });
+}
+
 /* Uma camada = um passe por símbolo da regra (ex.: contorno preto + tracejado amarelo); o último passe recebe o clique.
    cm.op: opacidade da camada (começa na do QGIS; a barra do painel muda) */
 function montarCamada(c, renderer) {
@@ -210,6 +226,7 @@ function montarCamada(c, renderer) {
             onEachFeature: (f, l) => {
                 l._passe = k;
                 if (k !== regraDe(f).simbolos.length - 1) { l.options.interactive = false; return; }
+                if (imaCamadas) l.options.snapIgnore = false;          // carregada durante um desenho (ladrilho novo): já entra no imã
                 l.on('click', e => {
                     if (ferramentaAtiva() || modoApagar) return;                                  // o clique é da ferramenta de medição
                     // quem responde é o Identificar; o clique num ícone (ex.: a cruz da Saúde) não chega ao mapa
@@ -333,11 +350,52 @@ function analisarLoteDoCadastro(c, f, juntar) {
     }
     if (juntar) { if (!t.analise) alternarAnalise(t); return; }                     // continua no mapa, para juntar mais lotes
     definirAnalise([t]);
-    const valorIptu = numeroDe(v('VR_AVAL'));
-    [['inp-proprietario', v('PROPRIETAR')], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))], ['inp-endereco', v('ENDERECO')],
-     ['inp-quadra', q], ['inp-lote', l], ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))],
-     ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu)]].filter(([, valor]) => valor).forEach(([id, valor]) => preencherCampo(id, valor, true));
+    preencherDoCadastro(c, f);
     if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
+}
+/* Ficha do imóvel com os dados do lote do cadastro (os que ele tem); devolve os nomes dos campos preenchidos */
+function preencherDoCadastro(c, f) {
+    const v = n => valorDoCampo(c, f, n), valorIptu = numeroDe(v('VR_AVAL'));
+    const campos = [['inp-proprietario', v('PROPRIETAR'), 'proprietário'], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO')), 'inscrição'],
+        ['inp-endereco', v('ENDERECO'), 'endereço'], ['inp-quadra', v('QUADRA'), 'quadra'], ['inp-lote', v('LOTE'), 'lote'],
+        ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO')), 'bairro'], ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu), 'IPTU']].filter(([, valor]) => valor);
+    campos.forEach(([id, valor]) => preencherCampo(id, valor, true));
+    return campos.map(x => x[2]);
+}
+
+/* TERRENO DESENHADO (desenho, descrição ou arquivo) -> os mesmos dados do lote do cadastro, pela posição no mapa:
+   o lote do cadastro que coincide com o terreno (≥ 80% de um no outro) preenche a ficha como o Analisar da ficha do lote;
+   senão, o bairro de maior área comum. Região, zonas e o quadro INSERÇÃO DO IMÓVEL seguem o bairro e o lote em análise. */
+const COINCIDE = 0.8;
+async function dadosDoLocal() {
+    const t = terrenoGeoJSON();
+    if (!t || !window.turf || t.geometry.type === 'MultiPoint') return null;
+    const [x0, y0, x1, y1] = turf.bbox(t), ret = [x0 - FOLGA_GRAUS, y0 - FOLGA_GRAUS, x1 + FOLGA_GRAUS, y1 + FOLGA_GRAUS], aT = turf.area(t);
+    const maior = async chave => {                              // feição de maior área comum com o terreno: { c, f, area, parte }
+        const c = listaCamadas().find(x => x.chave === chave);
+        if (!c) return null;
+        let m = null;
+        (await feicoesDaCamada(c, ret)).forEach(f => {
+            const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
+            if (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0) return;
+            const a = areaComum(t, f);
+            if (a > 0 && (!m || a > m.area)) m = { c, f, area: a, parte: a / aT };
+        });
+        return m;
+    };
+    const lote = await maior('LIM_LOTES').catch(() => null);
+    if (lote && lote.parte >= COINCIDE && lote.area / turf.area(lote.f) >= COINCIDE) return { lote };
+    const bairro = await maior('LIM_BAIRROS').catch(() => null);
+    return { bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO') };
+}
+async function verificarLocalDoTerreno() {
+    const d = await dadosDoLocal();
+    if (!d) return;
+    const feitos = d.lote ? preencherDoCadastro(d.lote.c, d.lote.f) : d.bairro ? (preencherCampo('inp-bairro', bairroCanonico(d.bairro), true), ['bairro']) : [];
+    const msg = feitos.length ? `Pela posição no mapa${d.lote ? ' (lote do cadastro ' + tituloFeicao(d.lote.c, d.lote.f) + ')' : ''}: ${feitos.join(', ')} preenchidos. Região e zonas seguem o bairro.`
+        : 'Terreno fora dos bairros e lotes do cadastro: preencha a ficha do imóvel.';
+    if (!$('tab-basico').classList.contains('hidden')) return aviso(msg, 6000);
+    avisoAcao(msg, 'Analisar no Imóvel', () => openTab('tab-basico'), 12000);
 }
 
 /* Destaque da feição clicada (opção "Destacar a feição clicada" do painel): contorno ciano por cima de tudo, até fechar o Identificar */

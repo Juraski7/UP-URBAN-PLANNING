@@ -45,6 +45,18 @@ function aviso(msg, ms = 2800) {
     document.body.appendChild(t);
     setTimeout(() => t.remove(), ms);
 }
+/* Aviso com um botão de ação (ex.: "Analisar no Imóvel"); some ao clicar ou depois de ms */
+function avisoAcao(msg, rotulo, fn, ms = 10000) {
+    document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
+    const t = document.createElement('div');
+    t.className = 'aviso-acao no-print fixed bottom-16 right-4 max-w-md bg-[#1B2E24] text-white text-xs font-semibold px-4 py-3 rounded-lg shadow-lg border border-emerald-500/40 z-[2000] flex items-center gap-3';
+    t.innerHTML = `<span></span><button type="button" class="shrink-0 bg-emerald-500 hover:bg-emerald-400 text-[#10231A] font-extrabold rounded-md px-3 py-1.5"></button>`;
+    t.firstChild.textContent = msg;
+    t.lastChild.textContent = rotulo;
+    t.lastChild.onclick = () => { t.remove(); fn(); };
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), ms);
+}
 
 const abaAtiva = () => (document.querySelector('.tab-content:not(.hidden)') || {}).id || 'tab-basico';
 

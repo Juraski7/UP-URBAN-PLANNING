@@ -333,6 +333,7 @@ function usarFerramenta(f) {
     modoMedida = f;
     medicoes.eachLayer(l => l.pm.disable());                    // alças de edição pegariam o clique do desenho
     terminarEdicoes();
+    if (typeof imaNasCamadas === 'function') imaNasCamadas(true);   // imã também nas camadas ligadas, à vista (camadas.js)
     map.pm.enableDraw(POLIGONO[f] ? 'Polygon' : 'Line', {
         snappable: true, snapDistance: 15, allowSelfIntersection: false, finishOn: f === 'via' ? null : 'dblclick',
         templineStyle: ESTILO_MEDIDA[f], hintlineStyle: { ...ESTILO_MEDIDA[f], dashArray: '4 4' }, pathOptions: ESTILO_MEDIDA[f]
@@ -444,6 +445,7 @@ function initMedicao() {
     map.on('pm:drawstart', () => { map.doubleClickZoom.disable(); faixaDoDesenho(); });
     map.on('pm:drawend', () => {
         modoMedida = null; marcarBotoes(); mostrarFaixa(null);
+        if (typeof imaNasCamadas === 'function') imaNasCamadas(false);
         setTimeout(() => { if (!terrenoEmEdicao()) map.doubleClickZoom.enable(); }, 300);   // depois do duplo clique que concluiu
     });
     map.on('dblclick', () => { if (!ferramentaAtiva() && terrenoEmEdicao()) terminarEdicoes(); });   // duplo clique conclui a edição

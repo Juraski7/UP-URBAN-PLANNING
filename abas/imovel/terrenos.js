@@ -150,7 +150,10 @@ function definirAnalise(lista, silencioso = false) {
     const antes = loteUniao && loteUniao.area;
     terrenos.forEach(t => { t.analise = lista.includes(t); if (t.analise) mostrarTerreno(t, true); });
     recompor();
-    if (!silencioso) aposMudarAnalise(antes);
+    if (silencioso) return;
+    aposMudarAnalise(antes);
+    // terreno desenhado (não é lote do cadastro) sozinho em análise: bairro / lote do cadastro pela posição (camadas.js)
+    if (lista.length === 1 && lista[0].origem !== 'cadastro' && typeof verificarLocalDoTerreno === 'function') verificarLocalDoTerreno();
 }
 /* Junta ou tira um terreno da composição */
 function alternarAnalise(t) {

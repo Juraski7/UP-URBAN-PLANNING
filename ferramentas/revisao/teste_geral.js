@@ -93,6 +93,23 @@ const espera = setInterval(async () => {
         for (let i = 0; i < 40 && !(camadasMapa.LIM_BAIRROS.vistos.size + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length && camadasMapa.LIM_LOTES.vistos.size); i++) await dorme(150);
         ok(camadasMapa.LIM_BAIRROS.passes[0].getLayers().length === 74 && camadasMapa.LIM_LOTES.vistos.size > 0 && (preencherImpressao(), /Bairros/.test($('map-legenda').textContent) && !!$('map-legenda').querySelector('svg')),
             'camadas no mapa: bairros=' + camadasMapa.LIM_BAIRROS.passes[0].getLayers().length + ', lotes (ladrilhos)=' + camadasMapa.LIM_LOTES.vistos.size + ', saúde=' + camadasMapa.EQP_SAUDE.passes[0].getLayers().length);
+        // imã do desenho nas camadas ligadas: só durante o desenho e só nas feições à vista
+        {
+            const dP = map.pm.Draw.Polygon, lista = () => { delete dP._snapList; dP._createSnapList(); return dP._snapList.length; };
+            usarFerramenta('terreno'); const comIma = lista();
+            imaNasCamadas(false); const semIma = lista();
+            map.pm.disableDraw();
+            const desligado = Object.values(camadasMapa).every(cm => cm.passes.every(p => p.getLayers().every(l => l.options.snapIgnore !== false)));
+            ok(comIma > semIma + 10 && desligado && !imaCamadas, `imã nas camadas à vista durante o desenho (${comIma} feições; sem as camadas: ${semIma}); desligado ao terminar`);
+        }
+        // terreno desenhado: bairro (ou o lote do cadastro que coincide) pela posição no mapa
+        {
+            const local = await dadosDoLocal();
+            ok(local && (local.lote || local.bairro), 'dados do local do terreno desenhado: ' + (local ? local.lote ? 'lote do cadastro ' + tituloFeicao(local.lote.c, local.lote.f) : 'bairro ' + local.bairro : 'nada'));
+            $('inp-bairro').value = ''; await verificarLocalDoTerreno(); await dorme(50);
+            ok($('inp-bairro').value && /Pela posição no mapa/.test(document.body.textContent), 'terreno desenhado: BAIRRO preenchido pela posição (' + $('inp-bairro').value + ')');
+            document.querySelectorAll('.aviso-acao').forEach(e => e.remove()); $('inp-bairro').value = ''; calcularTudo();
+        }
         // exportar camada (abas/visualizador/exportar.js): SHP lido de volta pelo mesmo leitor da importação (shpjs), KML, KMZ e DXF
         {
             const shpB = await exportarCamada('LIM_BAIRROS', 'shp', 'tudo'), gj = await shp(await shpB.blob.arrayBuffer());
