@@ -28,8 +28,9 @@ const OPEN_DEF = {
   window:{name:'Janela',w:1.2,ht:1.2,sill:1.0},
 };
 const isDoor=o=>['door','pivot','slide'].includes(o.type);
-// tipos que se trocam entre si no painel e no botão direito: só as portas; janela é só janela e vão é só vão
-const tiposTrocaveis=t=>['door','pivot','slide'].includes(t)?['door','pivot','slide']:[t];
+// tipos que se trocam entre si no painel e no botão direito: as portas e o vão; a janela é só janela
+const TIPOS_PORTA=['door','pivot','slide','opening'];
+const tiposTrocaveis=t=>TIPOS_PORTA.includes(t)?TIPOS_PORTA:[t];
 const TOOLS = [
   {id:'select',label:'Selecionar',key:'V',icon:'<path d="M5 3l14 8-6 2-2 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'},
   {id:'pan',label:'Mover',key:'H',icon:'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.8"/>'},

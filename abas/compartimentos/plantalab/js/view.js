@@ -7,10 +7,10 @@ const P=p=>`${p.x*PX},${p.y*PX}`;
 const polyD=pts=>'M'+pts.map(P).join('L')+'Z';
 
 // ================= toolbar =================
-// Portas e janelas: um botão por grupo (o tipo em uso) e a seta ▾ ao lado com os outros tipos; o escolhido fica até trocar.
-// As teclas (D, I, C, J, A) continuam valendo e também trocam o tipo do botão.
-const GRUPOS_FERR={ porta:{ ids:['door','pivot','slide'], nome:'portas' }, janela:{ ids:['window','opening'], nome:'janelas' } }, TOOLS_TODAS=TOOLS.slice();
-const ATIVA_GRUPO={ porta:'door', janela:'window' };
+// Portas (abrir, pivotante, correr e vão): um botão (o tipo em uso) e a seta ▾ ao lado com os outros tipos; o escolhido fica
+// até trocar. As teclas (D, I, C, A) também trocam o tipo do botão. A janela é um botão só.
+const GRUPOS_FERR={ porta:{ ids:['door','pivot','slide','opening'], nome:'portas' } }, TOOLS_TODAS=TOOLS.slice();     // a janela é só janela (botão simples)
+const ATIVA_GRUPO={ porta:'door' };
 const grupoDe=id=>Object.keys(GRUPOS_FERR).find(k=>GRUPOS_FERR[k].ids.includes(id));
 const ferramentaDe=id=>TOOLS_TODAS.find(x=>x.id===id);
 // espessuras de parede da lista; outra medida pode ser digitada (cm)

@@ -13,7 +13,7 @@ const NOMES_PASSO = { 4: 'Bloco', 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferi
 const ORDEM_PASSOS = [4, 1, 2, 3], PROXIMO_PASSO = { 4: 2, 1: 2, 2: 3 };
 let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
 var aoCriarEscada = null;               // passo a passo: liga a escada nova à tipologia aberta
-const FERR_PASSO = { 4: ['select', 'rect', 'poly'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
+const FERR_PASSO = { 4: ['select', 'rect', 'poly', 'window'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
 
 // ---- índices de um redesenho: room()/unit() varrem a lista inteira a cada chamada; durante o render (que roda a cada
 // movimento do mouse num arrasto) as funções deste arquivo consultam estes mapas. Fora do render, _memo é null e vale
@@ -403,6 +403,7 @@ const ENTORNO_PADRAO = { grama: 1.0, calcada: 1.2 };     // m; projeto, editáve
 function blocoComContorno(){ let b = blocoAtual(); if (!b) { b = { id: nid(), name: 'Bloco A', start: 1, floors: [] }; S.blocks.push(b); BLOCO_SEL = b.id; } return b; }
 function contornoRetangulo(b, L, P){ const o = b.contorno && b.contorno.length ? bbox(b.contorno) : { x0: 0, y0: 0 };
   b.contorno = [{ x: o.x0, y: o.y0 }, { x: o.x0 + L, y: o.y0 }, { x: o.x0 + L, y: o.y0 + P }, { x: o.x0, y: o.y0 + P }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
+  const id = 'bl_' + b.id; if (S.rooms.some(r => r.id === id)) b.janelas = S.openings.filter(o => o.room === id).map(({ room, ...o }) => o);   // as janelas voltam no refeito
   S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); }                                 // o cômodo do contorno é refeito
 const ehRetangulo = c => isRect({ pts: c });
 const entornoDe = b => ({ grama: b.grama ?? ENTORNO_PADRAO.grama, calcada: b.calcada ?? ENTORNO_PADRAO.calcada });
@@ -417,11 +418,16 @@ function sincronizarBlocos(){
   const novo = S.rooms.find(r => r._contorno);                                          // desenhado agora com Retângulo / Polígono
   if (novo) { const b = blocoComContorno(); S.rooms = S.rooms.filter(r => r !== novo && r._blocoDe !== b.id); b.contorno = r3pts(novo.pts); sel = null; }
   S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b && r.pts.length >= 3) b.contorno = r3pts(offsetPoly(r, -WALL / 2)); });
-  S.rooms = S.rooms.filter(r => !r._blocoDe || (PASSO === 4 && blk(r._blocoDe) && blk(r._blocoDe).contorno));
+  // janelas do contorno: guardadas no bloco (b.janelas) quando o cômodo do contorno sai, de volta quando ele entra
+  const sai = r => r._blocoDe && !(PASSO === 4 && blk(r._blocoDe) && blk(r._blocoDe).contorno);
+  S.rooms.filter(sai).forEach(r => { const b = blk(r._blocoDe); if (b) b.janelas = S.openings.filter(o => o.room === r.id).map(({ room, ...o }) => o); S.openings = S.openings.filter(o => o.room !== r.id); });
+  S.rooms = S.rooms.filter(r => !sai(r));
   if (PASSO !== 4) return;
   if (!S.blocks.length) blocoComContorno();                                             // o passo começa com o Bloco A para preencher
   S.blocks.filter(b => b.contorno && b.contorno.length >= 3 && !S.rooms.some(r => r._blocoDe === b.id)).forEach(b =>
-    S.rooms.push({ id: 'bl_' + b.id, _blocoDe: b.id, auto: true, name: b.name, floor: 'liso', h: 2.8, pts: r3pts(offsetPoly({ pts: b.contorno }, WALL / 2)) }));
+    { const r = { id: 'bl_' + b.id, _blocoDe: b.id, auto: true, name: b.name, floor: 'liso', h: 2.8, pts: r3pts(offsetPoly({ pts: b.contorno }, WALL / 2)) };
+      S.rooms.push(r); S.openings = S.openings.filter(o => o.room !== r.id);
+      (b.janelas || []).filter(o => o.edge < r.pts.length).forEach(o => { const n = { ...o, room: r.id }; clampT(n); S.openings.push(n); }); });
   S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b) r.name = b.name; });
   if (_memo) _memo = indices(); }
 function painelBloco(){ const b = blocoAtual(), c = b && b.contorno, bb = c ? bbox(c) : null, en = b ? entornoDe(b) : ENTORNO_PADRAO;
@@ -492,7 +498,7 @@ function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco
   el('path', { d: d(c.map(q => ({ x: q.x + dx, y: q.y + dy }))), fill: 'none', stroke: '#1d4ed8', 'stroke-width': 2 / z, 'stroke-dasharray': `${8 / z} ${5 / z}`, style: 'pointer-events:none' }, g); }
 // tipos de bloco para o Estudo de Massas: contorno (m, canto do retângulo envolvente em 0,0), UHs por pavimento, pavimentos e entorno
 const catalogoBlocos = () => S.blocks.filter(b => b.contorno && b.contorno.length >= 3 && (catDe(b) === 'res' ? b.uhsPav > 0 && pavsDe(b) > 0 : (b.qtd ?? 1) > 0)).map(b => { const bb = bbox(b.contorno), r2 = v => Math.round(v * 100) / 100;
-  return { id: b.id, nome: b.name, cat: catDe(b), qtd: catDe(b) === 'res' ? 0 : b.qtd ?? 1, contorno: b.contorno.map(q => [r2(q.x - bb.x0), r2(q.y - bb.y0)]),
+  return { id: b.id, nome: b.name, cat: catDe(b), janelas: (b.janelas || []).length, qtd: catDe(b) === 'res' ? 0 : b.qtd ?? 1, contorno: b.contorno.map(q => [r2(q.x - bb.x0), r2(q.y - bb.y0)]),
            L: r2(bb.x1 - bb.x0), P: r2(bb.y1 - bb.y0), uhsPav: catDe(b) === 'res' ? b.uhsPav : 0, pav: catDe(b) === 'res' ? pavsDe(b) : 1, ...entornoDe(b) }; });
 
 // ---- trocar de passo ----
