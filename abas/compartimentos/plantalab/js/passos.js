@@ -13,7 +13,8 @@ const NOMES_PASSO = { 4: 'Bloco', 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferi
 const ORDEM_PASSOS = [4, 1, 2, 3], PROXIMO_PASSO = { 4: 2, 1: 2, 2: 3 };
 let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
 var aoCriarEscada = null;               // passo a passo: liga a escada nova à tipologia aberta
-const FERR_PASSO = { 4: ['select', 'rect', 'poly', 'door', 'window'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
+const BARRA_TODA = ['select', 'rect', 'poly', 'door', 'window', 'stair', 'measure'];
+const FERR_PASSO = { 4: BARRA_TODA, 1: BARRA_TODA, 2: ['select'] };
 
 // ---- índices de um redesenho: room()/unit() varrem a lista inteira a cada chamada; durante o render (que roda a cada
 // movimento do mouse num arrasto) as funções deste arquivo consultam estes mapas. Fora do render, _memo é null e vale
@@ -622,8 +623,7 @@ if (PASSOS_ATIVOS) {
       todos.filter(o => !o.id || FERR_PASSO[PASSO].includes(o.id)).forEach((o, i, a) => { if (!o.sep || (TOOLS.length && !TOOLS[TOOLS.length - 1].sep && i < a.length - 1)) TOOLS.push(o); });
       try { buildToolsOriginal(); } finally { TOOLS.splice(0, TOOLS.length, ...todos); } }
     else buildToolsOriginal();
-    if (FERR_PASSO[PASSO]) { $('tools').insertAdjacentHTML('beforeend', `<button type="button" class="btn ptMais" id="ptMais">${MAIS_FERR ? '−<span class="txt"> Menos ferramentas</span>' : '＋<span class="txt"> Mais ferramentas</span>'}</button>`);
-      $('ptMais').onclick = () => { MAIS_FERR = !MAIS_FERR; buildTools(); }; } };
+  };
   const fitOriginal = fit;
   fit = () => { const ids = idsDoPasso(); if (ids.length) { zoomTo(ids); render(); return; }
     const c = PASSO === 4 && blocoAtual() && blocoAtual().contorno;                       // passo Bloco: enquadra o contorno

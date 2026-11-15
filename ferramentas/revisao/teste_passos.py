@@ -17,7 +17,7 @@ const esp = setInterval(async () => {
     W.addEventListener('error', e => out.push('FALHA erro na planta: ' + e.message + ' @' + e.lineno));
     ok(E('PASSO') === 4 && !D.getElementById('passos').hidden, 'abre no passo Bloco (o primeiro): ' + E('PASSO')); E('irPasso(1)'); await dorme(200);
     ok(E('PASSO') === 1 && !D.getElementById('passos').hidden && !D.getElementById('passoTipos').hidden, 'passo Apartamentos: ' + JSON.stringify([E('PASSO'), D.getElementById('passos').hidden, D.getElementById('passoTipos').hidden]));
-    ok(D.querySelectorAll('#tools .btn svg').length === 6 && !!D.getElementById('ptMais'), 'passo 1: 6 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
+    ok(D.querySelectorAll('#tools .btn svg').length === 7 && !D.getElementById('ptMais'), 'passo 1: barra inteira, 7 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
     E("novaTipologia('2 quartos')"); await dorme(2000);
     const u = E('S.units[0]');
     ok(E('tipologias().length') === 1 && u.esq && u.rooms.length === 6 && E('S.openings.filter(o=>o.auto).length') === 6, 'nova tipologia 2 quartos: 6 cômodos, 6 janelas, esquemática');

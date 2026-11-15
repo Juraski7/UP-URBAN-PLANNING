@@ -17,8 +17,8 @@ const ferramentaDe=id=>TOOLS_TODAS.find(x=>x.id===id);
 const PAREDES=[0.10,0.12,0.15,0.20,0.25];
 function buildTools(){
   const t=$('tools'); t.innerHTML='';
-  TOOLS.forEach(o=>{
-    if(o.sep){ const s=document.createElement('div'); s.className='sep'; t.appendChild(s); return; }
+  TOOLS.filter(o=>o.id!=='pan').forEach((o,i,lista)=>{
+    if(o.sep){ if(i===0||lista[i-1].sep) return; const s=document.createElement('div'); s.className='sep'; t.appendChild(s); return; }
     const gk=grupoDe(o.id);
     if(gk){ const G=GRUPOS_FERR[gk]; if(o.id!==TOOLS.find(x=>G.ids.includes(x.id)).id) return;   // só o primeiro do grupo desenha o botão
       const ativo=G.ids.includes(tool), c=ferramentaDe(ativo?tool:ATIVA_GRUPO[gk])||o, g=document.createElement('span'); g.className='grpPorta';

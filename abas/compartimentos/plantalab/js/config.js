@@ -43,7 +43,7 @@ const TOOLS = [
   {id:'slide',label:'Correr',key:'C',icon:'<path d="M2 12h20" stroke="currentColor" stroke-width="1"/><rect x="3" y="8.5" width="10" height="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="11" y="12" width="10" height="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'},
   {id:'opening',label:'Vão',key:'A',icon:'<path d="M2 12h5M17 12h5" stroke="currentColor" stroke-width="5"/><path d="M7 9.5h10M7 14.5h10" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.5"/>'},
   {id:'window',label:'Janela',key:'J',icon:'<rect x="3" y="9" width="18" height="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18" stroke="currentColor" stroke-width="1.5"/>'},
-  {sep:1},
   {id:'stair',label:'Escada',key:'E',icon:'<rect x="5" y="2" width="14" height="20" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 7h14M5 11h14M5 15h14" stroke="currentColor" stroke-width="1.2"/><path d="M12 19V4M9.5 6.5L12 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.4"/>'},
+  {sep:1},
   {id:'measure',label:'Cota',key:'M',icon:'<path d="M3 17L17 3l4 4L7 21z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2" stroke="currentColor" stroke-width="1.5"/>'},
 ];

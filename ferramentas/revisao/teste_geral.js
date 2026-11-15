@@ -460,7 +460,7 @@ const espera = setInterval(async () => {
             const pd = pw.document, E = s => pw.eval(s);
             // passo Bloco (o primeiro): contorno + UHs por pavimento; com ele já se monta o Edifício e o resumo leva a forma
             const ordem = [...pd.querySelectorAll('#passos [data-passo]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
-            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools .btn svg').length === 5 && !!pd.querySelector('#passoTipos #blNovo') && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 5 ferramentas (porta e janela) e a lista de tipos à esquerda (' + ordem + ')');
+            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools .btn svg').length === 7 && !pd.getElementById('ptMais') && !!pd.querySelector('#passoTipos #blNovo') && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com a barra inteira (7 ferramentas, sem Mais) e a lista de tipos à esquerda (' + ordem + ')');
             const pin = (id, v) => { const x = pd.getElementById(id); x.value = v; x.dispatchEvent(new Event('change')); };
             pin('blcontornoL', '30'); await dorme(100); pin('blcontornoP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
             const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6
@@ -470,7 +470,7 @@ const espera = setInterval(async () => {
             // janela no contorno do bloco: fica guardada no bloco fora do passo e volta ao entrar
             E(`(() => { const r = S.rooms.find(x => x._blocoDe), { name, ...d } = OPEN_DEF.window; S.openings.push({ id: nid(), type: 'window', room: r.id, edge: 2, t: 0.5, ...d }); render(); })()`);
             E('irPasso(1)'); const guardada = E('blocoAtual().janelas.length') === 1 && !E("S.openings.some(o => o.room.startsWith('bl_'))");
-            E('irPasso(4)'); const voltouJanela = E("S.openings.filter(o => o.room.startsWith('bl_')).length") === 1 && pd.querySelectorAll('#tools .btn svg').length === 5;
+            E('irPasso(4)'); const voltouJanela = E("S.openings.filter(o => o.room.startsWith('bl_')).length") === 1 && pd.querySelectorAll('#tools .btn svg').length === 7;
             ok(guardada && voltouJanela, 'passo Bloco: janela no contorno (guardada no bloco fora do passo, de volta ao entrar); barra com a janela');
             ok(temContorno && voltou, 'passo Bloco: contorno editado como cômodo (vértice novo volta ao bloco), com calçada e gramado em volta'
                 + (temContorno && voltou ? '' : ' ' + JSON.stringify([temContorno, E('JSON.stringify(blocoAtual().contorno)'), E('S.rooms.filter(r => r._blocoDe).length'), pd.querySelectorAll('#lBloco path').length])));
@@ -502,7 +502,7 @@ const espera = setInterval(async () => {
                 && cp.opcoes.some(o => new Set(o.defs.filter(d => d.uhs).map(d => d.id.split('-')[0])).size === 2) && Math.abs(cp.opcoes[0].defs[0].w - 34.4) < 1e-6,
                 'Estudo de Massas: ' + (cp ? cp.opcoes.length : 0) + ' combinações de tipos (mistas incluídas), guarita em todas, entorno no tamanho (' + (cp ? cp.opcoes[0].conta : '') + ')');
             edificioPlanta = edSalvo;
-            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 6, 'passo Apartamentos, com 6 ferramentas (com a escada)');
+            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 7, 'passo Apartamentos, com a barra inteira (7 ferramentas)');
             E("novaTipologia('2 quartos')"); await dorme(300);
             const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
                 if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6) n++; })); return n; })()`);
@@ -541,7 +541,7 @@ const espera = setInterval(async () => {
             E('render(); render()'); ok(E('S.floors.every(p => p.gen)'), 'pavimentos refeitos continuam montados por números nos redesenhos seguintes');
             ok(!/display:\s*none/.test(E('svgDaPlanta()')) && pd.querySelector('#lRooms > g[style*="none"]'), 'relatório no passo a passo: a planta inteira (a tela continua só com o pavimento)');
             E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
-            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools .btn svg').length === 8 && pd.querySelectorAll('#tools .grpPorta .seta').length === 2, 'desenho completo: todas as ferramentas (portas com vão e escada com seta; janela simples)');
+            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools .btn svg').length === 7 && pd.querySelectorAll('#tools .grpPorta .seta').length === 2 && pd.querySelectorAll('#tools .sep').length === 4, 'desenho completo: todas as ferramentas (portas com vão e escada com seta; janela simples)');
             // cota: clique no 1º ponto, o 2º segue o mouse (com ímã), clique no 2º grava; escada nasce na forma da seta (U com leque)
             const cotaClique = E(`(() => { const n = S.dims.length, sv = svg.getBoundingClientRect(), r = S.rooms[0], b = bbox(r.pts);
                 const ev = (tipo, x, y) => { const px = sv.left + view.x + x * PX * view.z, py = sv.top + view.y + y * PX * view.z;
