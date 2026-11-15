@@ -486,7 +486,11 @@ const espera = setInterval(async () => {
                 && cp.opcoes.some(o => new Set(o.defs.filter(d => d.uhs).map(d => d.id.split('-')[0])).size === 2) && Math.abs(cp.opcoes[0].defs[0].w - 34.4) < 1e-6,
                 'Estudo de Massas: ' + (cp ? cp.opcoes.length : 0) + ' combinações de tipos (mistas incluídas), guarita em todas, entorno no tamanho (' + (cp ? cp.opcoes[0].conta : '') + ')');
             edificioPlanta = edSalvo;
-            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 5, 'passo Apartamentos, com 5 ferramentas');
+            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 6, 'passo Apartamentos, com 6 ferramentas (com a escada)');
+            // escada no passo Apartamentos: fica selecionada e o painel mostra a forma (reta, patamar, L, U)
+            E(`(() => { const st = blondel({ id: nid(), x: 20, y: 0, w: 1.2, h: 2.8, e: 0.175, rot: 0, dims: true }); S.stairs.push(st); sel = { kind: 'stair', id: st.id }; render(); })()`);
+            ok(E('sel && sel.kind') === 'stair' && !!pd.getElementById('sF') && pd.getElementById('sF').options.length === 4, 'passo Apartamentos: escada selecionada com o painel da forma');
+            E('S.stairs = []; sel = null; render()');
             E("novaTipologia('2 quartos')"); await dorme(300);
             const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
                 if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6) n++; })); return n; })()`);

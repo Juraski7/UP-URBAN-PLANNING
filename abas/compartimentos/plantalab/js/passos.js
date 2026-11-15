@@ -12,7 +12,7 @@ const NOMES_PASSO = { 4: 'Bloco', 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferi
 // ordem na barra (o Bloco, número 4 por dentro, vem primeiro) e o Próximo de cada um: do Bloco já se vai ao Edifício
 const ORDEM_PASSOS = [4, 1, 2, 3], PROXIMO_PASSO = { 4: 2, 1: 2, 2: 3 };
 let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
-const FERR_PASSO = { 4: ['select', 'rect', 'poly'], 1: ['select', 'rect', 'poly', 'door', 'window'], 2: ['select'] };
+const FERR_PASSO = { 4: ['select', 'rect', 'poly'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
 
 // ---- índices de um redesenho: room()/unit() varrem a lista inteira a cada chamada; durante o render (que roda a cada
 // movimento do mouse num arrasto) as funções deste arquivo consultam estes mapas. Fora do render, _memo é null e vale
@@ -510,7 +510,7 @@ if (PASSOS_ATIVOS) {
   const ajustarDentroOriginal = ajustarDentro;
   ajustarDentro = () => { if (PASSO !== 1) return ajustarDentroOriginal();
     dentro = unit(TIPO_SEL) ? { kind: 'unit', id: TIPO_SEL } : null;                    // o clique pega o cômodo da tipologia
-    if (sel && !['room', 'rooms', 'opening', 'dim'].includes(sel.kind)) sel = null; };
+    if (sel && !['room', 'rooms', 'opening', 'dim', 'stair'].includes(sel.kind)) sel = null; };     // a escada também fica selecionada (painel dela)
   const renderDentroOriginal = renderDentro;
   renderDentro = () => { if (PASSO === 1) { $('dentroBar').hidden = true; return; } renderDentroOriginal(); };
   // cômodo desenhado no passo 1 entra na tipologia aberta
