@@ -42,7 +42,15 @@ function buildTools(){
     if(v==='outra'){ const d=parseFloat(String(prompt('Espessura padrão da parede (cm):',fmt(WALL*100,1))||'').replace(',','.')); if(!(d>=3&&d<=100)){ buildTools(); return; } v=d/100; }
     WALL=r3(+v); buildTools(); render(); };
   $('dimBtn').onclick=()=>{ $('dimMenu').hidden?dimMenu():($('dimMenu').hidden=true); };
+  ajustarBarra();
 }
+// nomes nos botões sempre que cabem; se não couber, primeiro saem Grade / Parede / Cotas e os textos da direita, depois os nomes
+function ajustarBarra(){ const top=$('top'), t=$('tools'); if(!top||!t||!t.clientWidth) return;
+  const cabe=()=>t.scrollWidth<=t.clientWidth+1&&top.scrollWidth<=top.clientWidth+1;
+  top.classList.remove('compacto','compacto1'); if(cabe()) return;
+  top.classList.add('compacto1'); if(cabe()) return;                       // primeiro saem os textos menos importantes
+  top.classList.add('compacto'); }
+window.addEventListener('resize',()=>requestAnimationFrame(ajustarBarra));
 // escada: forma das próximas (reta, patamar, L, U; L e U com leque); muda depois no painel da escada
 const ESCADA_FORMAS=[{k:'reta',forma:'reta',nome:'Reta',curto:''},{k:'patamar',forma:'patamar',nome:'Reta com patamar',curto:'· patamar'},{k:'L',forma:'L',nome:'Em L (patamar)',curto:'· L'},
   {k:'Ll',forma:'L',leque:true,nome:'Em L com leque',curto:'· L leque'},{k:'U',forma:'U',nome:'Em U (patamar)',curto:'· U'},{k:'Ul',forma:'U',leque:true,nome:'Em U com leque',curto:'· U leque'}];

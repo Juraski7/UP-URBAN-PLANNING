@@ -5,9 +5,13 @@ html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,sans-serif;
 #top{height:52px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
 /* nome do projeto: o UP já tem o nome do projeto (o campo continua, oculto, para salvar e abrir) */
 #top #projName,#top #saveSt{display:none}
-/* tudo numa linha só: em tela menor os botões ficam só com o ícone (o nome aparece ao passar o mouse) */
-@media (max-width:1700px){ #top .txt,#tools span.lbl{display:none} #top #projName{width:120px} #top .btn{padding:6px 6px}
-  #tools{gap:1px;padding:0 4px;scrollbar-width:none} #tools .btn{padding:6px 5px} #tools select{padding:3px 1px} #dimBtn{padding:3px 5px!important} #tools label.lbl{margin-left:2px} }
+/* barra que não cabe com todos os nomes (ajustarBarra, view.js; ao montar a barra e ao mudar o tamanho da janela):
+   1º nível "compacto1": somem os textos de Grade / Parede / Cotas e dos botões da direita (Projeto, Organizar…);
+   2º nível "compacto": somem também os nomes das ferramentas (fica o ícone; o nome aparece na dica) */
+#top.compacto1 > .btn .txt,#top.compacto1 #tools span.lbl{display:none}
+#top.compacto .txt,#top.compacto #tools span.lbl{display:none} #top.compacto .btn{padding:6px 6px}
+#top.compacto #tools{gap:1px;padding:0 4px;scrollbar-width:none} #top.compacto #tools .btn{padding:6px 5px} #top.compacto #tools select{padding:3px 1px}
+#top.compacto #dimBtn{padding:3px 5px!important} #top.compacto #tools label.lbl{margin-left:2px}
 /* ferramentas na mesma linha do topo (entre o desfazer e os botões da direita); rolam na horizontal quando falta espaço */
 #tools{flex:1 1 auto;min-width:0;height:100%;display:flex;align-items:center;gap:2px;padding:0 8px;margin:0 4px;border-left:1px solid var(--line);border-right:1px solid var(--line);overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 #tools .btn{padding:6px 7px;gap:5px}
