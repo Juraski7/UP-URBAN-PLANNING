@@ -378,7 +378,7 @@ function initImplantacao() {
         e.currentTarget.setAttribute('aria-expanded', String(aberto));
     });
     $('im-baixar').addEventListener('click', () => {
-        if (implSvg) baixarArquivo(new Blob([implSvg], { type: 'image/svg+xml' }), `Implantacao_estudo - ${($('inp-projeto').value || 'projeto').trim()}.svg`);
+        if (implSvg) baixarArquivo(new Blob([implSvg], { type: 'image/svg+xml' }), `Estudo_de_massas - ${($('inp-projeto').value || 'projeto').trim()}.svg`);
     });
     $('im-param-campos').addEventListener('change', e => {
         const el = e.target, k = el.dataset.param;

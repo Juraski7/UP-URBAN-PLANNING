@@ -49,7 +49,7 @@ svg.addEventListener('pointerdown',e=>{
       else if(h.kind==='edge'){ snapshot(); inserirVertice(r,h.i,0.5); render(); }
       return; }
     snapshot();
-    if(h.kind==='vertex') drag={type:'vertex',r,i:h.i,moved:false};
+    if(h.kind==='vertex') drag={type:'vertex',r,i:h.i,moved:false,p0:{...r.pts[h.i]}};
     else drag=edgeDrag(r,h.i,w);
     return; }
   if(h&&h.kind==='opening'){ sel={kind:'opening',id:h.id}; snapshot(); drag={type:'opening',o:op(h.id),moved:false}; render(); return; }
@@ -61,8 +61,21 @@ svg.addEventListener('pointerdown',e=>{
     drag={type:'group',rs,hit:h.id,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),moved:false}; return; }
   if(h&&h.kind==='room'){ sel={kind:'room',id:h.id}; snapshot(); const r=room(h.id); drag={type:'room',r,w0:w,orig:r.pts.map(p=>({...p})),moved:false}; render(); return; }
 });
-// arrasto de parede: leva junto as paredes de outros cômodos que estão na mesma linha e se sobrepõem (parede compartilhada)
-function edgeDrag(r,i,w){ const e2=edge(r,i), nx=-e2.uy, ny=e2.ux, others=[];
+// Shift no arrasto: só na horizontal ou na vertical (o eixo do maior deslocamento)
+const orto=(e,dx,dy)=>!e.shiftKey?[dx,dy]:Math.abs(dx)>=Math.abs(dy)?[dx,0]:[0,dy];
+// vértice repetido na posição j (cópia do ponto j; j = n repete o 1º no fim): cria um lado de comprimento zero em j
+function repetirVertice(r,j){ r.pts.splice(j,0,{...r.pts[j%r.pts.length]}); S.openings.filter(o=>o.room===r.id&&o.edge>=j).forEach(o=>o.edge++); }
+// tira os vértices repetidos (lados de comprimento zero) que sobraram de um arrasto de parede
+function limparRepetidos(r){ for(let k=r.pts.length-1;k>=0&&r.pts.length>3;k--){ const n=r.pts.length, a=r.pts[k], b=r.pts[(k+1)%n];
+  if(Math.hypot(a.x-b.x,a.y-b.y)>1e-6) continue; const j=(k+1)%n; r.pts.splice(j,1);       // o lado j (depois do ponto tirado) vira o lado k
+  S.openings.filter(o=>o.room===r.id).forEach(o=>{ o.edge = j===0 ? (o.edge===0 ? n-2 : o.edge-1) : (o.edge>=j ? o.edge-1 : o.edge); }); } }
+// arrasto de parede: leva junto as paredes de outros cômodos que estão na mesma linha e se sobrepõem (parede compartilhada).
+// Parede vizinha na mesma linha (ex.: depois de um vértice novo no meio da parede): a parede arrastada sai em degrau,
+// com um vértice a mais na ponta, e a vizinha fica onde está (sem entortar)
+function edgeDrag(r,i,w){ { const e0=edge(r,i), par=k=>{ const f=edge(r,(k+r.pts.length)%r.pts.length); return Math.abs(f.ux*e0.uy-f.uy*e0.ux)<1e-6&&f.ux*e0.ux+f.uy*e0.uy>0; };
+    if(par(i+1)) repetirVertice(r,i+1);
+    if(par(i-1)){ repetirVertice(r,i); i++; } }
+  const e2=edge(r,i), nx=-e2.uy, ny=e2.ux, others=[];
   S.rooms.forEach(o=>{ if(o===r) return; o.pts.forEach((_,k)=>{ const f=edge(o,k);
     if(Math.abs(f.ux*e2.uy-f.uy*e2.ux)>1e-6||Math.abs((f.a.x-e2.a.x)*nx+(f.a.y-e2.a.y)*ny)>1e-4) return;
     const t0=(f.a.x-e2.a.x)*e2.ux+(f.a.y-e2.a.y)*e2.uy, t1=(f.b.x-e2.a.x)*e2.ux+(f.b.y-e2.a.y)*e2.uy;
@@ -90,10 +103,13 @@ function onPointerMove(e){
     else if(drag.type==='stair'){ const st=drag.st, md=magDelta(stairCorners({...st,x:drag.x0,y:drag.y0}),sn(w.x-drag.w0.x),sn(w.y-drag.w0.y),null,'xy',faceCands());
       st.x=r3(drag.x0+md.dx); st.y=r3(drag.y0+md.dy); if(md.dx||md.dy) drag.moved=true; renderStairs(); }
     else if(drag.type==='measure'){ const sb=snapDim(w,e.altKey,measure.sa); let b={...sb.p}; if(e.shiftKey){ if(Math.abs(b.x-measure.a.x)>Math.abs(b.y-measure.a.y)) b.y=measure.a.y; else b.x=measure.a.x; } measure.b=b; measure.sb=sb; }
-    else if(drag.type==='group'){ const md=magDelta(drag.orig.flat(),sn(w.x-drag.w0.x),sn(w.y-drag.w0.y),drag.rs.map(r=>r.id));
+    else if(drag.type==='group'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig.flat(),gx,gy,drag.rs.map(r=>r.id),e.shiftKey?(gx?'x':'y'):undefined);
       drag.rs.forEach((r,k)=>r.pts=drag.orig[k].map(p=>({x:r3(p.x+md.dx),y:r3(p.y+md.dy)}))); if(md.dx||md.dy) drag.moved=true; renderAll(); }
-    else if(drag.type==='room'){ const md=magDelta(drag.orig,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y),drag.r.id), dx=md.dx, dy=md.dy; drag.r.pts=drag.orig.map(p=>({x:r3(p.x+dx),y:r3(p.y+dy)})); if(dx||dy) drag.moved=true; renderAll(); }
-    else if(drag.type==='vertex'){ const p=drag.r.pts[drag.i], q=magPoint({x:sn(w.x),y:sn(w.y)},drag.r.id); if(p.x!==r3(q.x)||p.y!==r3(q.y)) drag.moved=true; p.x=r3(q.x); p.y=r3(q.y); S.openings.filter(o=>o.room===drag.r.id).forEach(clampT); renderAll(); }
+    else if(drag.type==='room'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig,gx,gy,drag.r.id,e.shiftKey?(gx?'x':'y'):undefined), dx=md.dx, dy=md.dy; drag.r.pts=drag.orig.map(p=>({x:r3(p.x+dx),y:r3(p.y+dy)})); if(dx||dy) drag.moved=true; renderAll(); }
+    else if(drag.type==='vertex'){ const p=drag.r.pts[drag.i]; let q;
+      if(e.shiftKey){ const [dx,dy]=orto(e,sn(w.x-drag.p0.x),sn(w.y-drag.p0.y)); q=magPoint({x:drag.p0.x+dx,y:drag.p0.y+dy},drag.r.id,dx?'x':'y'); }   // Shift: só na horizontal ou na vertical
+      else q=magPoint({x:sn(w.x),y:sn(w.y)},drag.r.id);
+      if(p.x!==r3(q.x)||p.y!==r3(q.y)) drag.moved=true; p.x=r3(q.x); p.y=r3(q.y); S.openings.filter(o=>o.room===drag.r.id).forEach(clampT); renderAll(); }
     else if(drag.type==='edge'){ const d=(w.x-drag.w0.x)*drag.nx+(w.y-drag.w0.y)*drag.ny; const r=drag.r, n=r.pts.length;
       let ox=drag.nx*d, oy=drag.ny*d; ox=sn(drag.a0.x+ox)-drag.a0.x; oy=sn(drag.a0.y+oy)-drag.a0.y;
       if(Math.abs(drag.nx)<1e-6) ox=0; if(Math.abs(drag.ny)<1e-6) oy=0;
@@ -112,6 +128,7 @@ function onPointerMove(e){
 svg.addEventListener('pointerup',e=>{
   flushMove();   // aplica a última posição antes de soltar
   if(!drag) return; guides=[];
+  if(drag.type==='edge') limparRepetidos(drag.r);     // degrau que não saiu (parede solta no lugar): sem vértice repetido
   if(drag.type==='newRect'){ const x0=Math.min(drag.x0,drag.x1),y0=Math.min(drag.y0,drag.y1),x1=Math.max(drag.x0,drag.x1),y1=Math.max(drag.y0,drag.y1);
     if(x1-x0>=0.3&&y1-y0>=0.3){ snapshot(); const r={id:nid(),name:'Cômodo '+(S.rooms.length+1),pts:[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}].map(p=>({x:r3(p.x),y:r3(p.y)})),floor:'liso',h:2.8}; if(typeof aoCriarComodo==='function') aoCriarComodo(r); S.rooms.push(r); sel={kind:'room',id:r.id}; } }
   if(drag.moved===false&&drag.type!=='group') undoStack.pop();   // clicou sem mexer: não deixa passo vazio no desfazer

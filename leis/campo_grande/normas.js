@@ -113,8 +113,8 @@ const NORMAS = [
     {
         id: 'agetran', nome: 'AGETRAN - Faixa de acúmulo de veículos', lei: 'esquema "Faixa de acúmulo" da AGETRAN (_apoio/FAIXA_ACUMULO/AGETRAN - FAIXA DE ACUMULO.pdf)',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Empreendimento: faixa de acúmulo (veículos, pistas, paralelos/perpendiculares, comprimento na testada) • Implantação: faixa de acúmulo no acesso',
-        obs: 'Quando houver GDU, valem as orientações dela. O arredondamento para cima é decisão do escritório (o esquema não diz). A Implantação ainda desenha a faixa ao longo da via de acesso, não paralela à testada.',
+        onde: 'Empreendimento: faixa de acúmulo (veículos, pistas, paralelos/perpendiculares, comprimento na testada) • Estudo de Massas: faixa de acúmulo no acesso',
+        obs: 'Quando houver GDU, valem as orientações dela. O arredondamento para cima é decisão do escritório (o esquema não diz). O Estudo de Massas ainda desenha a faixa ao longo da via de acesso, não paralela à testada.',
         regras: ['FAIXA_ACUMULO'], tabelas: [],
         itens: [
             { id: 'acumulo', ref: 'esquema', texto: 'Veículos a acumular = vagas oferecidas × 3% (arredondado para cima); comprimento da pista = veículos × 4,80 m, depois da faixa de desaceleração',
@@ -130,7 +130,7 @@ const NORMAS = [
     {
         id: 'planilha', nome: 'Parâmetros da planilha de viabilidade (sem artigo de lei registrado)', lei: 'a confirmar',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Empreendimento: OODC, vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Implantação: parâmetros do estudo de massa',
+        onde: 'Empreendimento: OODC, vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
         regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO'], tabelas: [],
         itens: [
@@ -142,7 +142,7 @@ const NORMAS = [
             { id: 'vagas-carga', ref: 'a identificar', texto: 'Carga e descarga', regra: 'VAGAS', valor: () => `≥ ${regraEm('VAGAS.cargaDescargaMin')}` },
             { id: 'bacia', ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
               valor: () => `${fmt(regraEm('BACIA.coeficiente'), 3)} × TO × ${regraEm('BACIA.multiplicador')} (+ compensação da permeabilidade)` },
-            { id: 'implantacao', ref: 'a identificar', texto: 'Estudo de massa (Implantação): vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',
+            { id: 'implantacao', ref: 'a identificar', texto: 'Estudo de Massas: vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',
               valor: () => `vaga ${fmt(regraEm('IMPLANTACAO.vaga.largura'))} × ${fmt(regraEm('IMPLANTACAO.vaga.comprimento'))} m • via ${fmt(regraEm('IMPLANTACAO.via'))} m • entre blocos ${fmt(regraEm('IMPLANTACAO.afastamentoBlocos'))} m • divisa ≥ ${fmt(regraEm('IMPLANTACAO.afastamentoDivisaMin'))} m` },
             { id: 'edificio-padroes', ref: 'a identificar', texto: 'Compartimentos, passo Edifício: largura do corredor e medidas do núcleo (escada + elevador) que entram em cada pavimento novo; são estimativas, editáveis',
               codigo: 'abas/compartimentos/plantalab/js/passos.js (CORREDOR_PADRAO, NUCLEO_PADRAO)', valor: () => 'corredor 1,50 m • núcleo 3,00 × 6,00 m (face interna)' }

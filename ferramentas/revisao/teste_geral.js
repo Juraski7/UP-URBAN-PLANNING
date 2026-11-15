@@ -416,6 +416,13 @@ const espera = setInterval(async () => {
             + " undo(); return ok&&temMenu&&S.rooms.find(x=>x.abrigo==='org').pts.length===n; })()");
         await dorme(1500);
         ok(vtx === true, 'PlantaLab: botão direito → Adicionar vértice aqui (retângulo vira polígono; desfazer volta)');
+        // parede ao lado de um vértice novo: sai em degrau (vértice repetido na ponta), sem entortar a vizinha; Shift = só H/V
+        const degrau = aw.eval("(()=>{ snapshot(); const r=S.rooms.find(x=>x.abrigo==='org'); inserirVertice(r,0,0.5); const n=r.pts.length;"
+            + " const d=edgeDrag(r,0,{x:0,y:0}); const rep=r.pts.length===n+1; r.pts[d.i].y-=0.5; r.pts[d.i+1].y-=0.5; limparRepetidos(r);"
+            + " const ys=r.pts.map(p=>p.y), reto=r.pts.every((p,k)=>{ const q=r.pts[(k+1)%r.pts.length]; return Math.abs(p.x-q.x)<1e-6||Math.abs(p.y-q.y)<1e-6; });"
+            + " const o=orto({shiftKey:true},1,0.2); undo(); return rep&&r.pts.length===n+1&&reto&&o[1]===0&&o[0]===1; })()");
+        await dorme(1500);
+        ok(degrau === true, 'PlantaLab: arrastar a parede ao lado de um vértice novo faz um degrau (paredes continuam retas); Shift trava H/V');
         ok($('res-planta-abrigo').querySelector('svg'), 'abrigo: planta desenhada no relatório');
         const projAbrigo = JSON.stringify(montarProjeto());
         await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);

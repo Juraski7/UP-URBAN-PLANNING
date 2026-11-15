@@ -6,14 +6,14 @@ TELA('implantacao', `
 <section id="tab-implantacao" class="tab-content hidden bg-white rounded-xl shadow-sm border border-slate-200">
         <div class="bg-[#1B2E24] text-white px-4 sm:px-5 py-3 flex items-center justify-between border-b border-emerald-800">
             <h2 class="font-bold text-sm sm:text-base tracking-wide flex items-center gap-2">
-                <i class="fa-solid fa-object-group text-[#2E7D32]"></i>IMPLANTAÇÃO: ESTUDO DE MASSA
+                <i class="fa-solid fa-object-group text-[#2E7D32]"></i>ESTUDO DE MASSAS
             </h2>
             <span class="text-[10px] sm:text-xs bg-white/10 text-slate-200 px-2 py-0.5 rounded font-mono">PROPOSTA AUTOMÁTICA</span>
         </div>
 
         <div class="p-4 sm:p-6 mt-4 space-y-3">
             <div class="no-print im-barra">
-                <button type="button" id="im-gerar" class="cu-btn cu-btn-verde" title="Monta a implantação automaticamente: blocos, vias, vagas e lazer"><i class="fa-solid fa-wand-magic-sparkles"></i> GERAR PROPOSTA</button>
+                <button type="button" id="im-gerar" class="cu-btn cu-btn-verde" title="Monta o estudo de massas automaticamente: blocos, vias, vagas e lazer"><i class="fa-solid fa-wand-magic-sparkles"></i> GERAR PROPOSTA</button>
                 <button type="button" id="im-girar" class="cu-btn" title="Gira o bloco selecionado em 90° (tecla R)"><i class="fa-solid fa-rotate-right"></i> GIRAR 90°</button>
                 <button type="button" id="im-lazer-auto" class="cu-btn hidden" title="O lazer volta a ser posicionado automaticamente"><i class="fa-solid fa-tree"></i> LAZER AUTOMÁTICO</button>
                 <button type="button" id="im-btn-param" class="cu-btn" aria-expanded="false" aria-controls="im-param"><i class="fa-solid fa-gear"></i> PARÂMETROS</button>
@@ -26,7 +26,7 @@ TELA('implantacao', `
             </div>
             <div id="im-avisos" class="space-y-1"></div>
             <p id="im-info" class="im-info"></p>
-            <div id="im-desenho" class="im-desenho" tabindex="0" aria-label="Desenho da implantação: clique num bloco para selecionar e arraste para mover"></div>
+            <div id="im-desenho" class="im-desenho" tabindex="0" aria-label="Desenho do estudo de massas: clique num bloco para selecionar e arraste para mover"></div>
 
             <div class="im-quadros">
                 <div>

@@ -256,7 +256,7 @@ function calcularEmpreendimento(ctx) {
     totalVagas('st-vagas-mb', exMB, ['moto', 'bike'], 'calc-vagas-mb-total-exig', 'calc-vagas-mb-total-ofer');
     txt('calc-vagas-carga-exig', `NO MÍNIMO ${RV.cargaDescargaMin} ${RV.cargaDescargaMin === 1 ? 'VAGA' : 'VAGAS'}`);
     const sCarga = setStatus('st-vagas-carga', est(int('inp-vagas-carga-ofer') >= RV.cargaDescargaMin, vazio('inp-vagas-carga-ofer')));
-    // exigências usadas pelo estudo de massa (aba Implantação)
+    // exigências usadas pelo estudo de massa (aba Estudo de Massas)
     Object.assign(ctx, { vagasExig: exMorTot + exVisTot, lazerExig, toMaxM2 });
 
     /* 11. BACIA DE DETENÇÃO */

@@ -112,7 +112,7 @@ const REGRAS = {
         desenho: { portaoPorFaixa: 3.00, manobra: 10.33, desaceleracaoPorPista: 6.00, saidaPorPista: 3.00 }
     },
     IMPLANTACAO: {
-        fonte: 'a confirmar (parâmetros do estudo de massa da aba Implantação; vaga conforme a prancha TIPOS DE VAGA)',
+        fonte: 'a confirmar (parâmetros da aba Estudo de Massas; vaga conforme a prancha TIPOS DE VAGA)',
         vaga: { largura: 2.40, comprimento: 4.80 },     // vaga comum (prancha TIPOS DE VAGA, aba Vagas)
         via: 5.00,                     // via interna / corredor de manobra com vagas a 90° (a confirmar)
         afastamentoBlocos: 6.00,       // entre blocos no mesmo lote (a confirmar)
