@@ -103,7 +103,10 @@ function nearestEdge(pt,maxD){ let best=null;
   return best; }
 // ---- ímã: encaixe nos cantos/paredes dos outros cômodos ----
 function magTol(){ return 12/(PX*view.z); }
+// pontos a mais para o ímã (passo a passo: a silhueta dos blocos no passo Apartamentos; passos.js)
+let pontosImaExtra=()=>[];
 function candidates(excl){ const xs=[],ys=[], ex=[].concat(excl); S.rooms.forEach(r=>{ if(ex.includes(r.id)) return; r.pts.forEach(p=>{xs.push(p.x);ys.push(p.y);}); });
+  pontosImaExtra().forEach(p=>{xs.push(p.x);ys.push(p.y);});
   if(draft) draft.pts.forEach(p=>{xs.push(p.x);ys.push(p.y);}); return {xs,ys}; }
 function nearestC(v,list,tol){ let best=null; list.forEach(c=>{ const d=Math.abs(c-v); if(d<tol&&(!best||d<best.d)) best={c,d}; }); return best; }
 // encaixa um ponto (axes: 'xy' | 'x' | 'y')

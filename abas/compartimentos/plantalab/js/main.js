@@ -3,15 +3,22 @@
 const emptyProject=()=>({rooms:[],openings:[],units:[],floors:[],stairs:[],dims:[],blocks:[],site:null,modelos:bibliotecaModelos(),modeloAtivo:{}});
 /* Tab num campo do painel: a mudança refaz o painel (innerHTML) e o foco voltaria ao começo; aqui ele vai ao campo seguinte
    (Shift+Tab: anterior), pela posição do campo de onde saiu */
+// (1) Tab: guarda o campo seguinte (id ou posição); (2) a cada painel refeito no próximo segundo, o foco volta a ele;
+// (3) fora disso, o campo com o foco continua com o foco depois de o painel ser refeito (ex.: resposta do Código de Obras)
 let _tabPainel=null;
+const camposPainel=()=>[...$('side').querySelectorAll('input,select,textarea,button')].filter(x=>!x.disabled&&x.offsetParent!==null&&x.type!=='hidden');
 document.addEventListener('keydown',e=>{ if(e.key!=='Tab') return; const t=e.target; if(!t.closest||!t.closest('#side')||!t.matches('input,select,textarea')) return;
-  const lista=[...$('side').querySelectorAll('input,select,textarea,button')].filter(x=>!x.disabled&&x.offsetParent!==null&&x.type!=='hidden');
-  _tabPainel={i:lista.indexOf(t),id:t.id,volta:e.shiftKey}; setTimeout(()=>{ _tabPainel=null; },400); },true);
+  const lista=camposPainel(), i=lista.indexOf(t), prox=lista[i+(e.shiftKey?-1:1)];
+  _tabPainel={de:t.id, i, volta:e.shiftKey, alvo:prox&&prox.id, ate:performance.now()+1000}; },true);
 const _renderSidePainel=renderSide;
-renderSide=(...a)=>{ _renderSidePainel(...a); if(!_tabPainel) return; const T=_tabPainel; _tabPainel=null;
-  const lista=[...$('side').querySelectorAll('input,select,textarea,button')].filter(x=>!x.disabled&&x.offsetParent!==null&&x.type!=='hidden');
-  const k=T.id?lista.findIndex(x=>x.id===T.id):T.i; const alvo=lista[(k<0?T.i:k)+(T.volta?-1:1)];
-  if(alvo) setTimeout(()=>{ alvo.focus(); if(alvo.select) alvo.select(); },0); };
+renderSide=(...a)=>{ const ativo=document.activeElement, idAtivo=ativo&&ativo!==document.body&&$('side').contains(ativo)?ativo.id:null;
+  _renderSidePainel(...a);
+  const T=_tabPainel&&performance.now()<_tabPainel.ate?_tabPainel:null, lista=camposPainel();
+  let alvo=null;
+  if(T){ alvo=(T.alvo&&lista.find(x=>x.id===T.alvo))||(()=>{ const k=T.de?lista.findIndex(x=>x.id===T.de):-1; return lista[(k<0?T.i:k)+(T.volta?-1:1)]; })(); }
+  else if(idAtivo) alvo=lista.find(x=>x.id===idAtivo);
+  if(alvo) setTimeout(()=>{ if(document.activeElement===alvo) return; alvo.focus(); if(T&&alvo.select) alvo.select(); },0); };
+document.addEventListener('focusin',e=>{ if(_tabPainel&&e.target.id&&e.target.id===_tabPainel.alvo) setTimeout(()=>{ _tabPainel=null; },1000); });
 const projectData=()=>({app:'PlantaLab',v:1,name:$('projName').value,wall:WALL,...S});
 function loadProject(o){ const E=emptyProject(); S=Object.fromEntries(Object.keys(E).map(k=>[k,o[k]??E[k]])); migrarPadroes(o);
   if(o.wall) WALL=o.wall; $('projName').value=o.name||'Projeto sem título'; sel=null; draft=null; buildTools(); fit(); }

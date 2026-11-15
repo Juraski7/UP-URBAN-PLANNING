@@ -316,3 +316,7 @@ body.passo-4 #nav{display:none}
 #blPadroes .btn{border:1px solid var(--line);justify-content:flex-start}
 .blSalvo{display:flex;gap:3px}
 .blSalvo .btn:first-child{flex:1}
+
+/* ferramentas espalhadas por igual no espaço da barra (com folga: rolam só se faltar espaço) */
+#tools{justify-content:space-between}
+#tools .sep{margin:0 2px}

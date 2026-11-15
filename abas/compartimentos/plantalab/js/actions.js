@@ -94,7 +94,7 @@ function rotateSel(){ if(sel&&sel.kind==='stair'){ snapshot(); const st=stairO(s
   render(); }
 function moveSel(dx,dy){ if(sel&&sel.kind==='stair'){ snapshot(); const st=stairO(sel.id); st.x=r3(st.x+dx); st.y=r3(st.y+dy); render(); return; }
   const ids=selRoomIds(); if(!ids.length) return; snapshot();
-  ids.map(room).filter(Boolean).forEach(r=>r.pts.forEach(p=>{p.x=r3(p.x+dx);p.y=r3(p.y+dy);})); render(); }
+  ids.map(room).filter(Boolean).forEach(r=>r.pts.forEach(p=>{p.x=r3(p.x+dx);p.y=r3(p.y+dy);})); S.stairs.filter(st=>ids.includes(st.room)).forEach(st=>{ st.x=r3(st.x+dx); st.y=r3(st.y+dy); }); render(); }
 function closeDraft(){ if(!draft) return; if(draft.pts.length>=3){ snapshot(); const r={id:nid(),name:'Cômodo '+(S.rooms.length+1),pts:draft.pts.map(p=>({x:r3(p.x),y:r3(p.y)})),floor:'liso',h:2.8}; if(typeof aoCriarComodo==='function') aoCriarComodo(r); S.rooms.push(r); sel={kind:'room',id:r.id}; }
   draft=null; numBuf=''; render(); }
 function nextPolyPoint(alt){

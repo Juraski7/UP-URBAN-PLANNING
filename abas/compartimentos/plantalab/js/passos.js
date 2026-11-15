@@ -471,7 +471,7 @@ function sincronizarBlocos(){
   if (_memo) _memo = indices(); }
 // lista dos tipos de bloco, à esquerda (como as tipologias de UH)
 function renderListaBlocos(){ const L = $('passoTipos'); if (PASSO !== 4) return; L.hidden = false;
-  const b = blocoAtual(), salvos = padroesSalvos(), mini = x => { const c = chaoDe(x); if (!c) return ''; const q = bbox(c), m = 0.6;
+  const b = blocoAtual(), salvos = padroesSalvos(), mini = x => { const c = chaoDe(x); if (!c) return '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="#94a3b8" stroke-width=".6" stroke-dasharray="1.2 .8"/></svg>'; const q = bbox(c), m = 0.6;
     return `<svg viewBox="${q.x0 - m} ${q.y0 - m} ${q.x1 - q.x0 + 2 * m} ${q.y1 - q.y0 + 2 * m}" aria-hidden="true"><path d="M${c.map(p => p.x + ' ' + p.y).join('L')}Z" class="pt-ok"/></svg>`; };
   L.innerHTML = `<h5>Tipos de bloco</h5>` + S.blocks.map(x => `<div class="ptCard${x === b ? ' on' : ''}" data-bl="${x.id}" title="Clique para editar este tipo">${mini(x)}
       <div><b>${esc(x.name)}</b><span>${CATEGORIAS_BLOCO[catDe(x)]}${x.contorno ? ' · ' + fmt(area(x.contorno)) + ' m²' : ' · sem contorno'}</span>
@@ -548,10 +548,10 @@ function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco
       cota(mx, bb.y0, mx, bb.y0 - e1, 'gramado ' + fmt(en.grama), '#15803d'); cota(mx, bb.y0 - e1, mx, bb.y0 - e2, 'calçada ' + fmt(en.calcada), '#475569');
       cota(bb.x0, my, bb.x0 - e1, my, fmt(en.grama), '#15803d'); cota(bb.x0 - e1, my, bb.x0 - e2, my, fmt(en.calcada), '#475569', true); });
     return; }
-  const b = blocoAtual(), c = b && b.contorno; if (!c || c.length < 3) return;
-  const tracejado = (pts, rot) => { el('path', { d: d(pts), fill: '#2563eb', 'fill-opacity': .04, stroke: '#1d4ed8', 'stroke-width': 2 / z, 'stroke-dasharray': `${8 / z} ${5 / z}`, style: 'pointer-events:none' }, g);
+  const b = blocoAtual(), c = b && b.contorno; if ((!c || c.length < 3) && PASSO !== 1) return;
+  const tracejado = (pts, rot, fraco) => { el('path', { d: d(pts), fill: '#2563eb', 'fill-opacity': fraco ? .02 : .05, stroke: '#1d4ed8', 'stroke-opacity': fraco ? .45 : 1, 'stroke-width': 2 / z, 'stroke-dasharray': `${8 / z} ${5 / z}`, style: 'pointer-events:none' }, g);
     if (rot) { const q = bbox(pts); el('text', { x: q.x0 * PX + 4 / z, y: q.y0 * PX - 6 / z, 'font-size': 12 / z, 'font-weight': 700, fill: '#1d4ed8', style: 'pointer-events:none' }, g).textContent = rot; } };
-  if (PASSO === 1) return tracejado(c, `${b.name} · pavimento tipo (desenhe as UHs dentro)`);
+  if (PASSO === 1) { S.blocks.filter(x => x.contorno && x.contorno.length >= 3).forEach(x => tracejado(x.contorno, x === b ? `${x.name} · pavimento tipo (desenhe as UHs dentro)` : x.name, x !== b)); return; }
   const p = PASSO === 2 && pav(PAV_SEL); if (!p || (p.gen && p.gen.bloco) || blockOf(p.id) !== b) return;
   const ids = pavRooms(p); if (!ids.length) return;
   const bp = bbox(roomsDe(ids).flatMap(r => r.pts)), bc = bbox(c), dx = bp.x0 - WALL / 2 - bc.x0, dy = bp.y0 - WALL / 2 - bc.y0;
@@ -585,6 +585,7 @@ if (PASSOS_ATIVOS) {
     if (sel && !['room', 'rooms', 'opening', 'dim', 'stair'].includes(sel.kind)) sel = null; };     // a escada também fica selecionada (painel dela)
   const renderDentroOriginal = renderDentro;
   renderDentro = () => { if (PASSO === 1) { $('dentroBar').hidden = true; return; } renderDentroOriginal(); };
+  pontosImaExtra = () => PASSO === 1 ? S.blocks.filter(x => x.contorno && x.contorno.length >= 3).flatMap(x => offsetPoly({ pts: x.contorno }, WALL / 2)) : [];
   // escada: a do passo Apartamentos é da tipologia aberta (st.unit) e só aparece com ela; no Bloco nenhuma; no Edifício as que não são de apartamento
   aoCriarEscada = st => { if (PASSO === 1 && unit(TIPO_SEL)) st.unit = TIPO_SEL; };
   ocultaEscada = st => PASSO === 4 || (st.room && room(st.room) ? ocultoItem(st)       // do cômodo: aparece com ele (como porta e janela)
@@ -625,9 +626,14 @@ if (PASSOS_ATIVOS) {
     else buildToolsOriginal();
   };
   const fitOriginal = fit;
-  fit = () => { const ids = idsDoPasso(); if (ids.length) { zoomTo(ids); render(); return; }
+  fit = () => { const ids = idsDoPasso();
+    if (PASSO === 1 && S.blocks.some(x => x.contorno)) {                                     // Apartamentos: a tipologia e os blocos (para desenhar dentro)
+      const pts = [...roomsDe(ids).flatMap(r => r.pts), ...S.blocks.filter(x => x.contorno).flatMap(x => x.contorno)], bb = bbox(pts), r = svg.getBoundingClientRect();
+      const z = Math.min(4, Math.max(.04, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
+      view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render(); return; }
+    if (ids.length) { zoomTo(ids); render(); return; }
     const c = PASSO === 4 && blocoAtual() && blocoAtual().contorno;                       // passo Bloco: enquadra o contorno
-    if (c) { const bb = bbox(c), r = svg.getBoundingClientRect(), z = Math.min(4, Math.max(.15, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
+    if (c) { const bb = bbox(c), r = svg.getBoundingClientRect(), z = Math.min(4, Math.max(.04, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
       view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render(); return; }
     fitOriginal(); };
   // sem passo guardado: o Bloco, o primeiro

@@ -486,8 +486,9 @@ const espera = setInterval(async () => {
             // Tab depois de mudar um campo: o painel é refeito e o foco vai ao campo seguinte (não ao começo)
             const cu = pd.getElementById('blUhs'); cu.focus(); cu.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
             cu.value = '6'; cu.dispatchEvent(new Event('change')); await dorme(80);
-            ok(pd.activeElement && pd.activeElement.id === 'blPavs' && E('blocoAtual().uhsPav') === 6, 'painel: Tab depois de mudar um campo vai ao campo seguinte (' + (pd.activeElement && pd.activeElement.id) + ')');
-            E('irPasso(1)'); const tracejado = pd.querySelectorAll('#lBloco path').length === 1 && /pavimento tipo/.test(pd.getElementById('lBloco').textContent);
+            E('render()'); await dorme(80);   // o painel refeito de novo (como na volta do Código de Obras) não tira o foco
+            ok(pd.activeElement && pd.activeElement.id === 'blPavs' && E('blocoAtual().uhsPav') === 6, 'painel: Tab depois de mudar um campo vai ao campo seguinte, mesmo com o painel refeito outra vez (' + (pd.activeElement && pd.activeElement.id) + ')');
+            E('irPasso(1)'); const tracejado = pd.querySelectorAll('#lBloco path').length === E('S.blocks.filter(x => x.contorno).length') && E('S.blocks.length') === 2 && /pavimento tipo/.test(pd.getElementById('lBloco').textContent) && E('pontosImaExtra().length') >= 8;   // todos os blocos e o ímã nas silhuetas
             ok(cartoes === 2 && doisComodos && comTerreo && chao && chao.L === 24 && chao.P === 14 && tracejado,
                 'tipos de bloco: padrão com térreo diferente (lista à esquerda, tipo e térreo editáveis, o térreo ocupa o terreno); contorno do tipo tracejado em Apartamentos ' + JSON.stringify([cartoes, doisComodos, comTerreo, chao && [chao.L, chao.P], tracejado]));
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
@@ -599,6 +600,18 @@ const espera = setInterval(async () => {
             const j = mk('window'), d = mk('door'); sel = { kind: 'opening', id: j.id }; render(); const semTipo = !document.getElementById('oT');
             sel = { kind: 'opening', id: d.id }; render(); const ops = [...document.getElementById('oT').options].map(o => o.value).join();
             S.openings = S.openings.filter(o => o !== j && o !== d); sel = null; render(); return semTipo + '|' + ops; })()`);
+        // escada do cômodo anda com ele (setas e arrasto); duplo clique na parede cria vértice; ímã na silhueta do bloco (passo Apartamentos)
+        const escAnda = pw.eval(`(() => { const r = S.rooms[0], c = centroid(r.pts), st = blondel({ id: nid(), x: r3(c.x), y: r3(c.y), w: 1.2, h: 2.8, e: 0.175, rot: 0, room: r.id });
+            S.stairs.push(st); sel = { kind: 'room', id: r.id }; const x0 = st.x; moveSel(1, 0); const ok = Math.abs(st.x - x0 - 1) < 1e-6; moveSel(-1, 0);
+            S.stairs = S.stairs.filter(x => x !== st); sel = null; render(); return ok; })()`);
+        ok(escAnda === true, 'escada do cômodo anda com ele (como portas e janelas)');
+        const duploParede = pw.eval(`(() => { setTool('select'); const r = S.rooms[0]; sel = { kind: 'room', id: r.id }; render(); const n = r.pts.length;
+            const pts0 = JSON.stringify(r.pts), abs0 = S.openings.filter(o => o.room === r.id).map(o => [o, o.edge, o.t]);   // volta sem trocar os objetos (outros testes os guardam)
+            const undo = () => { room(r.id).pts = JSON.parse(pts0); abs0.forEach(([o, e, t]) => { o.edge = e; o.t = t; }); };
+            const ln = document.querySelector('[data-wall="' + r.id + '|0"]'), b = ln.getBoundingClientRect(), x = b.left + b.width * 0.3, y = b.top + b.height / 2;
+            for (let k = 0; k < 2; k++) for (const t of ['pointerdown', 'pointerup']) ln.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, button: 0, bubbles: true, pointerId: 1 }));
+            const ok = room(r.id).pts.length === n + 1; undo(); sel = null; render(); return ok; })()`);
+        ok(duploParede === true, 'duplo clique na parede cria um vértice no ponto');
         ok(tiposPainel === 'true|door,pivot,slide,opening', 'painel: janela sem troca de tipo; porta entre abrir, pivotante, correr e vão (' + tiposPainel + ')');
         pw.eval("S.stairs=S.stairs.filter(s=>s.id!=='esc-t'); sel=null; render()");
         // porta de vidro (iluminação 50%): entra nas aberturas do compartimento, depois da janela, e soma na iluminação

@@ -41,9 +41,11 @@ svg.addEventListener('pointerdown',e=>{
     if(e.shiftKey){ const ids=[...new Set([...selRoomIds(),...selRoomIdsDe(alvo)])]; sel={kind:'rooms',ids}; render(); return; }
     if(!(sel&&sel.kind===alvo.kind&&sel.id===alvo.id)) sel=alvo;
     snapshot(); const rs=selRoomIds().map(room).filter(Boolean);
-    drag={type:'group',rs,hit:ridHit,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),moved:false,grupo:true}; render(); return; }
+    drag={type:'group',rs,hit:ridHit,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),esc:escadasDe(rs.map(r=>r.id)),moved:false,grupo:true}; render(); return; }
   if(!h&&duplo&&dentro){ dentro=null; sel=null; render(); return; }     // duplo clique fora: sai da edição
-  if(h&&h.kind==='wall'&&!e.ctrlKey&&!e.shiftKey){ const [rid,i]=h.v.split('|'); sel={kind:'room',id:rid}; snapshot(); drag=edgeDrag(room(rid),+i,w); render(); return; }
+  if(h&&h.kind==='wall'&&!e.ctrlKey&&!e.shiftKey){ const [rid,i]=h.v.split('|');
+    if(duplo){ sel={kind:'room',id:rid}; verticeNoPonto(room(rid),w); return; }        // duplo clique na parede: vértice novo no ponto
+    sel={kind:'room',id:rid}; snapshot(); drag=edgeDrag(room(rid),+i,w); render(); return; }
   if(e.ctrlKey||!h){ drag={type:'box',x0:w.x,y0:w.y,x1:w.x,y1:w.y,add:e.shiftKey}; return; }   // janela de seleção
   if(h.kind==='stair'){ const st=stairO(h.id); sel={kind:'stair',id:st.id}; snapshot(); drag={type:'stair',st,w0:w,x0:st.x,y0:st.y,moved:false}; render(); return; }
   if(h.kind==='dim'){ sel={kind:'dim',id:h.id}; snapshot(); drag={type:'dimoff',d:cota(h.id),off0:cota(h.id).off||0}; render(); return; }
@@ -62,11 +64,14 @@ svg.addEventListener('pointerdown',e=>{
     sel=ids.length>1?{kind:'rooms',ids}:ids.length?{kind:'room',id:ids[0]}:null; render(); return; }
   // arrastar um cômodo de um grupo selecionado move o grupo todo (clique sem mover seleciona só o cômodo)
   if(h&&h.kind==='room'&&sel&&['rooms','unit','pav'].includes(sel.kind)&&selRoomIds().includes(h.id)){ snapshot(); const rs=selRoomIds().map(room).filter(Boolean);
-    drag={type:'group',rs,hit:h.id,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),moved:false}; return; }
-  if(h&&h.kind==='room'){ sel={kind:'room',id:h.id}; snapshot(); const r=room(h.id); drag={type:'room',r,w0:w,orig:r.pts.map(p=>({...p})),moved:false}; render(); return; }
+    drag={type:'group',rs,hit:h.id,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),esc:escadasDe(rs.map(r=>r.id)),moved:false}; return; }
+  if(h&&h.kind==='room'){ sel={kind:'room',id:h.id}; snapshot(); const r=room(h.id); drag={type:'room',r,w0:w,orig:r.pts.map(p=>({...p})),esc:escadasDe([r.id]),moved:false}; render(); return; }
 });
 // 2º ponto da cota: ímã na face interna, no eixo ou na face externa da parede (Alt = livre, Shift = ortogonal)
 function medirAte(w,e){ const sb=snapDim(w,e.altKey,measure.sa); let b={...sb.p}; if(e.shiftKey){ if(Math.abs(b.x-measure.a.x)>Math.abs(b.y-measure.a.y)) b.y=measure.a.y; else b.x=measure.a.x; } measure.b=b; measure.sb=sb; }
+// escadas dos cômodos (st.room): andam junto quando o cômodo é arrastado
+const escadasDe=ids=>S.stairs.filter(st=>ids.includes(st.room)).map(st=>({st,x:st.x,y:st.y}));
+const moverEscadas=(lista,dx,dy)=>(lista||[]).forEach(q=>{ q.st.x=r3(q.x+dx); q.st.y=r3(q.y+dy); });
 // Shift no arrasto: só na horizontal ou na vertical (o eixo do maior deslocamento)
 const orto=(e,dx,dy)=>!e.shiftKey?[dx,dy]:Math.abs(dx)>=Math.abs(dy)?[dx,0]:[0,dy];
 // vértice repetido na posição j (cópia do ponto j; j = n repete o 1º no fim): cria um lado de comprimento zero em j
@@ -110,8 +115,8 @@ function onPointerMove(e){
       st.x=r3(drag.x0+md.dx); st.y=r3(drag.y0+md.dy); if(md.dx||md.dy) drag.moved=true; renderStairs(); }
     else if(drag.type==='measure'){ medirAte(w,e); }
     else if(drag.type==='group'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig.flat(),gx,gy,drag.rs.map(r=>r.id),e.shiftKey?(gx?'x':'y'):undefined);
-      drag.rs.forEach((r,k)=>r.pts=drag.orig[k].map(p=>({x:r3(p.x+md.dx),y:r3(p.y+md.dy)}))); if(md.dx||md.dy) drag.moved=true; renderAll(); }
-    else if(drag.type==='room'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig,gx,gy,drag.r.id,e.shiftKey?(gx?'x':'y'):undefined), dx=md.dx, dy=md.dy; drag.r.pts=drag.orig.map(p=>({x:r3(p.x+dx),y:r3(p.y+dy)})); if(dx||dy) drag.moved=true; renderAll(); }
+      drag.rs.forEach((r,k)=>r.pts=drag.orig[k].map(p=>({x:r3(p.x+md.dx),y:r3(p.y+md.dy)}))); moverEscadas(drag.esc,md.dx,md.dy); if(md.dx||md.dy) drag.moved=true; renderAll(); renderStairs(); }
+    else if(drag.type==='room'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig,gx,gy,drag.r.id,e.shiftKey?(gx?'x':'y'):undefined), dx=md.dx, dy=md.dy; drag.r.pts=drag.orig.map(p=>({x:r3(p.x+dx),y:r3(p.y+dy)})); moverEscadas(drag.esc,dx,dy); if(dx||dy) drag.moved=true; renderAll(); renderStairs(); }
     else if(drag.type==='vertex'){ const p=drag.r.pts[drag.i]; let q;
       if(e.shiftKey){ const [dx,dy]=orto(e,sn(w.x-drag.p0.x),sn(w.y-drag.p0.y)); q=magPoint({x:drag.p0.x+dx,y:drag.p0.y+dy},drag.r.id,dx?'x':'y'); }   // Shift: só na horizontal ou na vertical
       else q=magPoint({x:sn(w.x),y:sn(w.y)},drag.r.id);
