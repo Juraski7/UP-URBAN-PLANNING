@@ -71,7 +71,7 @@ function blocosNecessarios(uhs, p) {
     let k = 0;
     const defs = lista.flatMap(t => {
         const d = dimsTipologia(t, p);
-        return Array.from({ length: t.n }, (_, j) => ({ id: `${t.i}-${j}`, tp: t.i, w: d.L, h: d.P, rotulo: `BLOCO ${String(++k).padStart(2, '0')}`,
+        return Array.from({ length: t.n }, (_, j) => ({ id: `${t.i}-${j}`, tp: t.i, w: d.L, h: d.P, ...(d.forma ? { forma: d.forma } : {}), rotulo: `BLOCO ${String(++k).padStart(2, '0')}`,
             legenda: `${lista.length > 1 ? 'T' + nTp(t.i) + ' • ' : ''}${t.pav} PAV.${t.aptos ? ` • ${t.aptos} AP/PAV` : ''}` }));
     });
     return { defs, linhas: lista, conta };
@@ -80,9 +80,19 @@ function blocosNecessarios(uhs, p) {
    do quadro de áreas ou, sem ela, apartamentos x área por apartamento) */
 function dimsTipologia(t, p) {
     const area = t.ao > 0 ? t.ao : t.aptos * p.areaApto;
-    const Pp = p.profBloco, Lp = area > 0 ? Math.round(Math.max(Pp, area / Pp) * 10) / 10 : Pp;
-    const s = IMPL.dims[t.i] || {}, L = numeroDigitado(s.L), P = numeroDigitado(s.P);
-    return { L: L > 0 ? L : Lp, P: P > 0 ? P : Pp, Lp, Pp, daAO: t.ao > 0 };
+    let Pp = p.profBloco, Lp = area > 0 ? Math.round(Math.max(Pp, area / Pp) * 10) / 10 : Pp;
+    // contorno do BLOCO desenhado na aba Compartimentos (a mesma tipologia: pavimentos e aptos iguais): a forma real
+    const fp = formaDoBloco(t);
+    if (fp) { Lp = fp.L; Pp = fp.P; }
+    const s = IMPL.dims[t.i] || {}, L = numeroDigitado(s.L), P = numeroDigitado(s.P), digitado = L > 0 || P > 0;
+    return { L: L > 0 ? L : Lp, P: P > 0 ? P : Pp, Lp, Pp, daAO: t.ao > 0, forma: fp && !digitado ? fp.pts : null };
+}
+/* Forma do bloco vinda da planta (edificioPlanta.tipologias[i].contorno, m, canto do retângulo envolvente em 0,0) */
+function formaDoBloco(t) {
+    const ed = typeof edificioPlantaAtual === 'function' && edificioPlantaAtual(), tp = ed && ed.tipologias[t.i];
+    if (!tp || !tp.contorno || tp.contorno.length < 3 || tp.pav !== t.pav || tp.aptos !== t.aptos) return null;
+    const xs = tp.contorno.map(q => q[0]), ys = tp.contorno.map(q => q[1]);
+    return { pts: tp.contorno, L: Math.max(...xs), P: Math.max(...ys) };
 }
 /* Recuos da zona para os blocos: o maior entre o do térreo e o dos demais pavimentos (o bloco ocupa todos).
    IE do quadro de áreas; sem ele, estimado pelos pavimentos (blocos iguais: AC ÷ AO = nº de pavimentos) */

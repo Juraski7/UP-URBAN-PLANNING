@@ -16,7 +16,8 @@ const esp = setInterval(async () => {
     openTab('tab-comodos'); await dorme(1500);
     const W = $('co-plantalab').contentWindow, D = W.document, E = s => W.eval(s);
     W.addEventListener('error', e => out.push('FALHA erro na planta: ' + e.message + ' @' + e.lineno));
-    ok(E('PASSO') === 1 && !D.getElementById('passos').hidden && !D.getElementById('passoTipos').hidden, 'abre no passo 1 (Apartamentos): ' + JSON.stringify([E('PASSO'), D.getElementById('passos').hidden, D.getElementById('passoTipos').hidden]));
+    ok(E('PASSO') === 4 && !D.getElementById('passos').hidden, 'abre no passo Bloco (o primeiro): ' + E('PASSO')); E('irPasso(1)'); await dorme(200);
+    ok(E('PASSO') === 1 && !D.getElementById('passos').hidden && !D.getElementById('passoTipos').hidden, 'passo Apartamentos: ' + JSON.stringify([E('PASSO'), D.getElementById('passos').hidden, D.getElementById('passoTipos').hidden]));
     ok(D.querySelectorAll('#tools > .btn svg').length === 5 && !!D.getElementById('ptMais'), 'passo 1: 5 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
     E("novaTipologia('3 quartos')"); E("novaTipologia('2 quartos')"); E("novaTipologia('Studio')"); await dorme(300);
     const [A, B, C] = E('tipologias().map(t=>t.u.id)');

@@ -9,6 +9,13 @@ const COR_IM = {
     vagaLinha: '#64748B', bloco: '#1B2E24', passeio: '#E2E8F0', lazer: '#BBF7D0', lazerLinha: '#15803D', acumulo: '#D97706', sel: '#F59E0B'
 };
 
+/* Forma real do bloco (b.forma: pontos em m a partir do canto do retângulo envolvente w × h) no lugar e no giro do bloco,
+   como GEOM.retangulo faz com os cantos */
+function formaNoTerreno(b) {
+    const a = b.ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return b.forma.map(([fx, fy]) => { const x = fx - b.w / 2, y = fy - b.h / 2; return [b.x + x * c - y * s, b.y + x * s + y * c]; });
+}
+
 /* c: cenário (gerador.js) • est: estudo (blocos com pts, vagas, vias, lazer) ou null • o = { sel, p, info } */
 function desenharEstudo(c, est, o = {}) {
     const p = o.p, W = 1000, M = 46, LEG = 64;
@@ -62,7 +69,10 @@ function desenharEstudo(c, est, o = {}) {
             const fs = Math.max(8, Math.min(13, larg / 4.5));
             let g = `<g data-bloco="${escHtml(b.id)}" class="${b.ok ? '' : 'im-erro'}">`
                 + `<path d="${caminho(poligonoBloco(b, p.calcada))}" fill="${COR_IM.passeio}" fill-opacity=".8" stroke="#94A3B8" stroke-width=".8" stroke-dasharray="4 3"/>`
-                + `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}"/>`
+                + (b.forma   // forma real do bloco (passo Bloco da planta): o retângulo envolvente fica só tracejado
+                    ? `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" fill-opacity=".12" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}" stroke-dasharray="5 3"/>`
+                      + `<path d="${caminho(formaNoTerreno(b))}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
+                    : `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}"/>`)
                 + texto([b.x, b.y], b.rotulo, `font-size="${f1(fs)}" font-weight="800" fill="#fff" dy="-.5em"`, b.ang)
                 + texto([b.x, b.y], b.legenda, `font-size="${f1(fs * 0.8)}" font-weight="500" fill="#D1FAE5" dy=".8em"`, b.ang);
             if (sel) {

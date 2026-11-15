@@ -111,12 +111,14 @@ function unitNums(u){ const p=pavOf(u.id); if(!p) return null; const pos=p.units
   if(!lv) return {txt:'x'+String(pos).padStart(2,'0'),list:[]};
   const list=[]; for(let a=lv[0];a<=lv[1];a++) list.push(a*100+pos);
   return {txt:list.length>1?`${list[0]}…${list[list.length-1]}`:String(list[0]),list}; }
+// UHs do andar: as desenhadas; pavimento só do BLOCO (passos.js): o número digitado para o bloco
+const uhsDoPav=p=>p.units.length||(p.gen&&p.gen.bloco?p.gen.uhs||0:0);
 const pavRooms=p=>[...p.units.flatMap(id=>(unit(id)||{rooms:[]}).rooms),...(p.common||[])];
 function typoCount(us,mult=1){ const m={}; us.forEach(u=>{ const k=u.typo||'Sem tipologia'; m[k]=(m[k]||0)+mult; }); return m; }
 const typoTxt=m=>Object.entries(m).map(([k,v])=>`${v} ${k}`).join(' · ');
 function blockStats(b){ const ps=b.floors.map(pav).filter(p=>p&&!isPlat(p)), t={};
   ps.forEach(p=>Object.entries(typoCount(p.units.map(unit).filter(Boolean),p.rep||1)).forEach(([k,v])=>t[k]=(t[k]||0)+v));
-  return {floors:ps.reduce((a,p)=>a+(p.rep||1),0), uh:ps.reduce((a,p)=>a+p.units.length*(p.rep||1),0), area:ps.reduce((a,p)=>a+pavArea(p)*(p.rep||1),0), typos:t}; }
+  return {floors:ps.reduce((a,p)=>a+(p.rep||1),0), uh:ps.reduce((a,p)=>a+uhsDoPav(p)*(p.rep||1),0), area:ps.reduce((a,p)=>a+pavArea(p)*(p.rep||1),0), typos:t}; }
 function cleanGroups(){
   S.units=S.units.map(u=>({...u,rooms:u.rooms.filter(id=>room(id))})).filter(u=>u.rooms.length);
   // pavimentos vazios são mantidos: dá para criar o pavimento antes e depois atribuir as UHs

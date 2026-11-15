@@ -458,7 +458,20 @@ const espera = setInterval(async () => {
         // passo a passo (plantalab/js/passos.js): abre em Apartamentos; tipologia pela tabela, esquemática até mexer no desenho
         {
             const pd = pw.document, E = s => pw.eval(s);
-            ok(E('PASSO') === 1 && !pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length === 5, 'planta abre no passo 1 (Apartamentos), com 5 ferramentas');
+            // passo Bloco (o primeiro): contorno + UHs por pavimento; com ele já se monta o Edifício e o resumo leva a forma
+            const ordem = [...pd.querySelectorAll('#passos [data-passo]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
+            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools > .btn svg').length === 3 && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 3 ferramentas (' + ordem + ')');
+            const pin = (id, v) => { const x = pd.getElementById(id); x.value = v; x.dispatchEvent(new Event('change')); };
+            pin('blL', '30'); await dorme(100); pin('blP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
+            const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6 && pd.querySelectorAll('#lBloco [data-bv]').length === 4;
+            E(`(() => { const c = blocoAtual().contorno; snapshot(); c.splice(1, 0, { x: 15, y: 0 }); render(); })()`);   // um vértice a mais (polígono)
+            E('irPasso(2)'); pd.getElementById('ctNovo').click(); await dorme(200);
+            const rp0 = pd.getElementById('edRep'); rp0.value = '5'; rp0.dispatchEvent(new Event('change')); await dorme(200);
+            const ed0 = E('resumoEdificio()');
+            ok(temContorno && E('S.floors[0].gen.bloco') === true && ed0.uhs === 40 && ed0.tipologias[0].aptos === 8 && ed0.tipologias[0].contorno.length === 5
+                && Math.abs(ed0.tipologias[0].acTerreo - 480) < 1, `Edifício só com o bloco: 5 andares × 8 UHs = ${ed0.uhs}; área do andar ${ed0.tipologias[0].acTerreo} m²; forma com ${ed0.tipologias[0].contorno.length} vértices`);
+            E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
+            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools > .btn svg').length === 5, 'passo Apartamentos, com 5 ferramentas');
             E("novaTipologia('2 quartos')"); await dorme(300);
             const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
                 if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6) n++; })); return n; })()`);
