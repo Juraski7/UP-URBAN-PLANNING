@@ -12,13 +12,13 @@ function buildTools(){
   TOOLS.forEach(o=>{
     if(o.sep){ const s=document.createElement('div'); s.className='sep'; t.appendChild(s); return; }
     const b=document.createElement('button'); b.className='btn'+(tool===o.id?' on':''); b.title=`${o.label} (${o.key})`;
-    b.innerHTML=`<svg viewBox="0 0 24 24">${o.icon}</svg>${o.label}`; b.onclick=()=>toggleTool(o.id); t.appendChild(b);
+    b.innerHTML=`<svg viewBox="0 0 24 24">${o.icon}</svg><span class="txt">${o.label}</span>`; b.onclick=()=>toggleTool(o.id); t.appendChild(b);
   });
   const s=document.createElement('div'); s.className='sep'; t.appendChild(s);
   t.insertAdjacentHTML('beforeend',`<span class="lbl">Grade</span><select id="snapSel">${[[0.01,'1 cm'],[0.05,'5 cm'],[0.1,'10 cm'],[0.25,'25 cm'],[0.5,'50 cm'],[0,'livre']].map(([v,l])=>`<option value="${v}" ${v==SNAP?'selected':''}>${l}</option>`).join('')}</select>
   <span class="lbl">Parede</span><select id="wallSel">${[0.10,0.12,0.15,0.20,0.25].map(v=>`<option value="${v}" ${v==WALL?'selected':''}>${Math.round(v*100)} cm</option>`).join('')}</select>
   <span class="lbl">Cotas</span><button class="btn" id="dimBtn" title="Cotas automáticas das paredes (pode marcar várias)" style="border:1px solid var(--line);padding:4px 8px;font-size:12px">${DIMS.length?DIMS.map(k=>DIMSTY[k].name).join(' + '):'ocultas'} ▾</button>
-  <label class="lbl" style="display:flex;align-items:center;gap:4px" title="Encaixe automático nos cantos e paredes dos outros cômodos (G)"><input type="checkbox" id="magChk" ${MAG?'checked':''}> 🧲 Ímã (encaixe)</label>`);
+  <label class="lbl" style="display:flex;align-items:center;gap:4px" title="Encaixe automático nos cantos e paredes dos outros cômodos (G)"><input type="checkbox" id="magChk" ${MAG?'checked':''}> 🧲<span class="txt"> Ímã (encaixe)</span></label>`);
   $('magChk').onchange=e=>{MAG=e.target.checked;};
   $('snapSel').onchange=e=>{SNAP=+e.target.value;};
   $('wallSel').onchange=e=>{WALL=+e.target.value;render();};

@@ -468,7 +468,17 @@ function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco
   if (PASSO === 4) { S.blocks.filter(b => b.contorno && b.contorno.length >= 3).forEach(b => { const c = b.contorno, bb = bbox(c), en = entornoDe(b), e1 = en.grama, e2 = en.grama + en.calcada;
       const ret = k => `M${(bb.x0 - k) * PX} ${(bb.y0 - k) * PX}H${(bb.x1 + k) * PX}V${(bb.y1 + k) * PX}H${(bb.x0 - k) * PX}Z`;
       el('path', { d: ret(e2) + ret(e1), fill: '#9ca3af', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .75 : .35 }, g);
-      el('path', { d: ret(e1) + d(c), fill: '#22c55e', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .45 : .2, stroke: '#15803d', 'stroke-width': 1 / z }, g); });
+      el('path', { d: ret(e1) + d(c), fill: '#22c55e', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .45 : .2, stroke: '#15803d', 'stroke-width': 1 / z }, g);
+      // cotas do gramado e da calçada: no meio do lado de cima (verticais) e do lado esquerdo (horizontais)
+      const cota = (x1, y1, x2, y2, txt, cor, abaixo = false) => { if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) return; const v = Math.abs(x1 - x2) < 1e-6, k = 4 / z;
+        el('line', { x1: x1 * PX, y1: y1 * PX, x2: x2 * PX, y2: y2 * PX, stroke: cor, 'stroke-width': 1.2 / z }, g);
+        [[x1, y1], [x2, y2]].forEach(([x, y]) => el('line', { x1: x * PX - k, y1: y * PX + k, x2: x * PX + k, y2: y * PX - k, stroke: cor, 'stroke-width': 1.2 / z }, g));
+        // vertical: o texto à direita da linha; horizontal: fora do desenho, à esquerda da calçada (um em cima, outro embaixo)
+        el('text', { x: v ? (x1 + x2) / 2 * PX + 6 / z : (bb.x0 - e2) * PX - 6 / z, y: (y1 + y2) / 2 * PX + (v ? 4 / z : abaixo ? 13 / z : -3 / z), 'text-anchor': v ? 'start' : 'end', 'font-size': 11 / z, 'font-weight': 700, fill: cor,
+          stroke: '#fff', 'stroke-width': 3 / z, 'paint-order': 'stroke' }, g).textContent = txt; };
+      const mx = (bb.x0 + bb.x1) / 2, my = (bb.y0 + bb.y1) / 2;
+      cota(mx, bb.y0, mx, bb.y0 - e1, 'gramado ' + fmt(en.grama), '#15803d'); cota(mx, bb.y0 - e1, mx, bb.y0 - e2, 'calçada ' + fmt(en.calcada), '#475569');
+      cota(bb.x0, my, bb.x0 - e1, my, fmt(en.grama), '#15803d'); cota(bb.x0 - e1, my, bb.x0 - e2, my, fmt(en.calcada), '#475569', true); });
     return; }
   const b = blocoAtual(), c = b && b.contorno; if (!c || c.length < 3) return;
   const p = PASSO === 2 && pav(PAV_SEL); if (!p || (p.gen && p.gen.bloco) || blockOf(p.id) !== b) return;
@@ -534,7 +544,7 @@ if (PASSOS_ATIVOS) {
       todos.filter(o => !o.id || FERR_PASSO[PASSO].includes(o.id)).forEach((o, i, a) => { if (!o.sep || (TOOLS.length && !TOOLS[TOOLS.length - 1].sep && i < a.length - 1)) TOOLS.push(o); });
       try { buildToolsOriginal(); } finally { TOOLS.splice(0, TOOLS.length, ...todos); } }
     else buildToolsOriginal();
-    if (FERR_PASSO[PASSO]) { $('tools').insertAdjacentHTML('beforeend', `<button type="button" class="btn ptMais" id="ptMais">${MAIS_FERR ? '− Menos ferramentas' : '＋ Mais ferramentas'}</button>`);
+    if (FERR_PASSO[PASSO]) { $('tools').insertAdjacentHTML('beforeend', `<button type="button" class="btn ptMais" id="ptMais">${MAIS_FERR ? '−<span class="txt"> Menos ferramentas</span>' : '＋<span class="txt"> Mais ferramentas</span>'}</button>`);
       $('ptMais').onclick = () => { MAIS_FERR = !MAIS_FERR; buildTools(); }; } };
   const fitOriginal = fit;
   fit = () => { const ids = idsDoPasso(); if (ids.length) { zoomTo(ids); render(); return; }
