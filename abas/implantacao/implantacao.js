@@ -95,7 +95,7 @@ const MAX_COMBINACOES = 6;
 function catalogoPlanta(uhs, p) {
     const ed = typeof edificioPlanta !== 'undefined' && edificioPlanta, cat = ed && Array.isArray(ed.blocos) ? ed.blocos : [];
     if (!p.blocosPlanta || !cat.length || !(uhs > 0)) return null;
-    const comEntorno = t => { const e = t.grama + t.calcada; return { ...t, e, cap: t.uhsPav * t.pav, W: t.L + 2 * e, H: t.P + 2 * e }; };
+    const comEntorno = t => { const e = t.grama + t.calcada; return { ...t, e, cap: t.uhs || t.uhsPav * t.pav, W: t.L + 2 * e, H: t.P + 2 * e }; };
     const tipos = cat.filter(t => (t.cat || 'res') === 'res').map(comEntorno);   // apartamentos: combinados pelas UHs
     const fixos = cat.filter(t => (t.cat || 'res') !== 'res' && t.qtd > 0).map(comEntorno);   // lazer e apoio: a quantidade do tipo, em todas
     if (!tipos.length) return null;
@@ -109,7 +109,7 @@ function catalogoPlanta(uhs, p) {
         const def = (t, j, rotulo, legenda) => ({ id: `${t.id}-${j}`, tp: 'c-' + t.id, w: t.W, h: t.H, uhs: t.cap, forma: t.contorno.map(([x, y]) => [x + t.e, y + t.e]),
             entorno: { grama: t.grama, calcada: t.calcada }, rotulo, legenda });
         const defs = [...ns.flatMap((n, i) => Array.from({ length: n }, (_, j) => { const t = tipos[i];
-                return def(t, j, `BLOCO ${String(++k).padStart(2, '0')}`, `${t.nome} • ${t.pav} PAV. • ${t.uhsPav} AP/PAV`); })),
+                return def(t, j, `BLOCO ${String(++k).padStart(2, '0')}`, `${t.nome} • ${t.pav} PAV. • ${t.uhs && t.uhs !== t.uhsPav * t.pav ? t.uhs + ' AP' : t.uhsPav + ' AP/PAV'}`); })),
             ...fixos.flatMap(t => Array.from({ length: t.qtd }, (_, j) => def(t, j, t.nome.toUpperCase(), t.cat === 'lazer' ? 'LAZER' : 'APOIO')))];
         const linhas = [...tipos.map((t, i) => ({ cat: true, nome: t.nome, n: ns[i], pav: t.pav, L: t.L, P: t.P, W: t.W, H: t.H })).filter(l => l.n),
                         ...fixos.map(t => ({ cat: true, nome: t.nome, n: t.qtd, pav: 1, L: t.L, P: t.P, W: t.W, H: t.H }))];

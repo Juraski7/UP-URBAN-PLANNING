@@ -316,11 +316,11 @@ const espera = setInterval(async () => {
             put('inp-acumulo-perp', ''); put('inp-acumulo-par', ''); put('inp-acumulo-pistas', 'N'); put('inp-acumulo-pistas-n', '3'); calcularTudo();
             const tres = [ler(), $('calc-acumulo-rebaixo-proj').textContent.replace(/\s+/g, ' ')].join('|');
             const svgAcu = $('acu-desenho').querySelector('svg'), carros = svgAcu ? svgAcu.querySelectorAll('.acu-car').length : 0;
-            ok(tres === '14|4 POR PISTA|MÍN. 64,53 m|69,33 m|15|ENTRADA18,00 m (2 rebaixos)+SAÍDA9,00 m=TOTAL27,00 m' && !$('inp-acumulo-pistas-n').classList.contains('hidden')
-                && carros === 15 && svgAcu.querySelectorAll('.acu-reb-e').length === 2 && /TESTADA OCUPADA 69,33 m/.test(svgAcu.textContent),
+            ok(tres === '14|4 POR PISTA|MÍN. 63,83 m|68,63 m|15|ENTRADA18,00 m (2 rebaixos)+SAÍDA9,00 m=TOTAL27,00 m' && !$('inp-acumulo-pistas-n').classList.contains('hidden')
+                && carros === 15 && svgAcu.querySelectorAll('.acu-reb-e').length === 2 && /TESTADA OCUPADA 68,63 m/.test(svgAcu.textContent),
                 'faixa de acúmulo com 3 pistas (rebaixos numa linha; esquema com ' + carros + ' veículos): ' + tres);
             put('inp-acumulo-pistas-n', '');
-            ok(simples === '3|2 POR PISTA|MÍN. 36,93 m|36,93 m|3' && dupla === '14|6 POR PISTA|MÍN. 55,53 m|65,13 m|14' && b2 === '14|4 POR PISTA|MÍN. 55,53 m|65,13 m|18'
+            ok(simples === '3|2 POR PISTA|MÍN. 36,23 m|36,23 m|3' && dupla === '14|6 POR PISTA|MÍN. 54,83 m|64,43 m|14' && b2 === '14|4 POR PISTA|MÍN. 54,83 m|64,43 m|18'
                 && b2ok && menos50 && /OFERECIDAS/.test($('calc-acumulo-base').textContent),
                 'faixa de acúmulo (ACUMULO.dxf): 100 vagas → ' + simples + ' • 466 vagas em 2 pistas → ' + dupla + ' • B2 → ' + b2);
             ['inp-vagas-morador-comum-ofer', 'inp-vagas-vis-comum-ofer', 'inp-acumulo-divisa', 'inp-acumulo-pistas', 'inp-acumulo-perp', 'inp-acumulo-par'].forEach(id => put(id, ''));
@@ -462,7 +462,7 @@ const espera = setInterval(async () => {
             const ordem = [...pd.querySelectorAll('#passos [data-passo]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
             ok(E('PASSO') === 4 && pd.querySelectorAll('#tools .btn svg').length === 7 && !pd.getElementById('ptMais') && !!pd.querySelector('#passoTipos #blNovo') && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com a barra inteira (7 ferramentas, sem Mais) e a lista de tipos à esquerda (' + ordem + ')');
             const pin = (id, v) => { const x = pd.getElementById(id); x.value = v; x.dispatchEvent(new Event('change')); };
-            pin('blcontornoL', '30'); await dorme(100); pin('blcontornoP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
+            pin('blFormaL', '30'); await dorme(100); pin('blFormaP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
             const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6
                 && E('S.rooms.filter(r => r._blocoDe).length') === 1 && pd.querySelectorAll('#lBloco path').length === 2;      // cômodo editável + entorno
             E(`(() => { const r = S.rooms.find(x => x._blocoDe); snapshot(); inserirVertice(r, 0, 0.5); render(); })()`);   // vértice a mais, como num cômodo
@@ -482,15 +482,34 @@ const espera = setInterval(async () => {
             // tipo novo por padrão (térreo diferente): lista à esquerda, dois cômodos (tipo e térreo), o térreo ocupa o terreno; contorno tracejado em Apartamentos
             E('irPasso(4)'); E('novoTipoBloco(PADROES_BLOCO[2])'); await dorme(100);
             const cartoes = pd.querySelectorAll('#passoTipos [data-bl]').length, doisComodos = E("S.rooms.filter(r => r._blocoDe === blocoAtual().id).length") === 2;
-            const chao = E("catalogoBlocos().find(c => c.nome === 'Residencial com térreo diferente')"), comTerreo = !!pd.getElementById('blterreoL');
+            const chao = E("catalogoBlocos().find(c => c.nome === 'Residencial com térreo diferente')"), comTerreo = E("plantasDe(blocoAtual()).map(p => p.id).join()") === 'terreo,contorno' && !!pd.getElementById('blPlanta');
             // Tab depois de mudar um campo: o painel é refeito e o foco vai ao campo seguinte (não ao começo)
             const cu = pd.getElementById('blUhs'); cu.focus(); cu.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
             cu.value = '6'; cu.dispatchEvent(new Event('change')); await dorme(80);
             E('render()'); await dorme(80);   // o painel refeito de novo (como na volta do Código de Obras) não tira o foco
-            ok(pd.activeElement && pd.activeElement.id === 'blPavs' && E('blocoAtual().uhsPav') === 6, 'painel: Tab depois de mudar um campo vai ao campo seguinte, mesmo com o painel refeito outra vez (' + (pd.activeElement && pd.activeElement.id) + ')');
-            E('irPasso(1)'); const tracejado = pd.querySelectorAll('#lBloco path').length === E('S.blocks.filter(x => x.contorno).length') && E('S.blocks.length') === 2 && /pavimento tipo/.test(pd.getElementById('lBloco').textContent) && E('pontosImaExtra().length') >= 8;   // todos os blocos e o ímã nas silhuetas
+            ok(pd.activeElement && pd.activeElement.id === 'blPe' && E('blocoAtual().uhsPav') === 6, 'painel: Tab depois de mudar um campo vai ao campo seguinte, mesmo com o painel refeito outra vez (' + (pd.activeElement && pd.activeElement.id) + ')');
+            E('irPasso(1)'); const tracejado = pd.querySelectorAll('#lBloco path').length === E('S.blocks.filter(x => x.contorno).length') && E('S.blocks.length') === 2 && /pavimento Tipo \(desenhe/.test(pd.getElementById('lBloco').textContent) && E('pontosImaExtra().length') >= 8;   // todos os blocos e o ímã nas silhuetas
             ok(cartoes === 2 && doisComodos && comTerreo && chao && chao.L === 24 && chao.P === 14 && tracejado,
                 'tipos de bloco: padrão com térreo diferente (lista à esquerda, tipo e térreo editáveis, o térreo ocupa o terreno); contorno do tipo tracejado em Apartamentos ' + JSON.stringify([cartoes, doisComodos, comTerreo, chao && [chao.L, chao.P], tracejado]));
+            // pavimentos do bloco: padrão tipo A / tipo B (corte de 4 andares); garagem nova entra embaixo; o Edifício segue o corte
+            // (andares numerados, cor por tipo); o Estudo de Massas recebe as UHs do corte; em Apartamentos, desenhar dentro do Tipo B
+            E('irPasso(4)'); E('novoTipoBloco(PADROES_BLOCO[3])'); await dorme(100);
+            const bAB = E('blocoAtual().id'), nomesCorte = () => E("pilhaDe(blocoAtual()).map(e => plantaDe(blocoAtual(), e.pl).nome).join('/')");
+            const corteAB = nomesCorte(), uhsAB = E('uhsDoBloco(blocoAtual())');
+            pd.getElementById('blPlantaNova').click(); pd.querySelector('#side [data-np="Garagem"]').click(); await dorme(100);
+            const comGaragem = nomesCorte(), linhasCorte = pd.querySelectorAll('#side .blAndar').length, garagemAberta = pd.getElementById('blPlNome').value;
+            E('irPasso(2)'); await dorme(150);
+            const ctTxt = [...pd.querySelectorAll('#passoTipos .ctPav b')].map(x => x.textContent.trim()).join(' / '), cores = [...pd.querySelectorAll('#passoTipos .ctPav')].map(x => x.dataset.pt).join();
+            const catAB = E(`catalogoBlocos().find(c => c.id === '${bAB}')`), peGaragem = E(`(() => { const b = blk('${bAB}'), p = andaresDo(b)[0]; return roomsDe(p.common)[0].h; })()`);
+            E('irPasso(1)'); await dorme(100);
+            const opB = [...pd.querySelectorAll('#ptPlanta option')].find(o => o.textContent === 'Tipo B');
+            if (opB) { pd.getElementById('ptPlanta').value = opB.value; pd.getElementById('ptPlanta').dispatchEvent(new Event('change')); await dorme(100); }
+            const dentroB = /pavimento Tipo B \(desenhe/.test(pd.getElementById('lBloco').textContent);
+            ok(corteAB === 'Térreo/Tipo A/Tipo B/Tipo A' && uhsAB === 13 && comGaragem === 'Garagem/Térreo/Tipo A/Tipo B/Tipo A' && linhasCorte === 5 && garagemAberta === 'Garagem'
+                && ctTxt === '5º Pav. – Tipo A / 4º Pav. – Tipo B / 3º Pav. – Tipo A / 2º Pav. – Térreo / 1º Pav. – Garagem' && cores === 'Tipo,Tipo,Tipo,Térreo,Garagem'
+                && catAB && catAB.uhs === 13 && catAB.pav === 5 && catAB.corte.length === 5 && Math.abs(peGaragem - 2.8) < 1e-9 && dentroB,
+                'pavimentos do bloco (térreo, tipo A / tipo B, garagem): corte no Bloco, Edifício numerado e colorido, UHs no Estudo de Massas, Apartamentos dentro do Tipo B '
+                + JSON.stringify([corteAB, uhsAB, comGaragem, linhasCorte, ctTxt, cores, catAB && [catAB.uhs, catAB.pav], peGaragem, dentroB]));
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
             // Estudo de Massas: combinações dos tipos de apartamento pelas UHs; lazer / apoio em quantidade fixa em todas
             const edSalvo = edificioPlanta, ret = (L, P) => [[0, 0], [L, 0], [L, P], [0, P]];

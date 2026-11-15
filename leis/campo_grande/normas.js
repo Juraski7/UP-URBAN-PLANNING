@@ -124,7 +124,7 @@ const NORMAS = [
             { id: 'acumulo-pista', ref: 'esquema', texto: 'Pista com no mínimo 3,00 m de largura, cada uma com acesso próprio; acesso (portões) com no mínimo 6,00 m; desaceleração a 30°',
               regra: 'FAIXA_ACUMULO.larguraPista', valor: () => `${fmt(regraEm('FAIXA_ACUMULO.larguraPista'))} m por pista` },
             { id: 'acumulo-desenho', ref: 'não é da norma', texto: 'Comprimento ocupado na testada pelo padrão de desenho do escritório (ACUMULO.dxf): portões, manobra, desaceleração e rebaixos',
-              regra: 'FAIXA_ACUMULO.desenho', valor: () => { const d = regraEm('FAIXA_ACUMULO.desenho'); return `portões ${fmt(d.portaoPorFaixa)} m × (pistas + 1) • manobra ${fmt(d.manobra)} m • desaceleração ${fmt(d.desaceleracaoPorPista)} m por pista • saída ${fmt(d.saidaPorPista)} m por pista (A VALIDAR)`; } }
+              regra: 'FAIXA_ACUMULO.desenho', valor: () => { const d = regraEm('FAIXA_ACUMULO.desenho'); return `portões ${fmt(d.portaoPorFaixa)} m × (pistas + 1) • manobra ${fmt(d.manobra)} m (faixa de pedestre ${fmt(d.faixaPedestre)} m + curva) • desaceleração ${fmt(d.desaceleracaoPorPista)} m por pista • saída ${fmt(d.saidaPorPista)} m por pista (A VALIDAR)`; } }
         ]
     },
     {

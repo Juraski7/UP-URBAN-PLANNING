@@ -323,3 +323,17 @@ body.passo-4 #nav{display:none}
 /* ferramentas espalhadas por igual no espaço da barra (com folga: rolam só se faltar espaço) */
 #tools{justify-content:space-between}
 #tools .sep{margin:0 2px}
+/* pavimentos do bloco (passos.js): cor por tipo no corte do Bloco e do Edifício */
+.ctPav[data-pt],.blAndar{border-left:5px solid var(--tp,#94a3b8)}
+[data-pt="Térreo"]{--tp:#2E7D32} [data-pt="Tipo"]{--tp:#2563eb} [data-pt="Garagem"]{--tp:#64748b} [data-pt="Subsolo"]{--tp:#475569}
+[data-pt="Mezanino"]{--tp:#0d9488} [data-pt="Cobertura"]{--tp:#d97706} [data-pt="Lazer"]{--tp:#0891b2} [data-pt="Ático"]{--tp:#b45309}
+#side .blTipologia{display:flex;gap:4px;align-items:stretch} #side .blTipologia select{flex:1 1 auto;width:auto;min-width:0} #side .blTipologia .btn{flex:none;width:auto;white-space:nowrap}
+.blPlantaMenu{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px} .blPlantaMenu[hidden]{display:none}
+#side .blPlantaMenu .btn{width:auto;border:1px solid #cbd5e1;border-radius:5px;padding:2px 8px;font-size:12px}
+.blCorte{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.blAndar{display:flex;align-items:center;gap:4px;border-top:1px solid #e2e8f0;border-right:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;border-radius:4px;padding:3px 4px;background:#f8fafc}
+.blAndar .blNum{min-width:24px;font-size:11px;font-weight:700;color:var(--muted)}
+#side .blAndar select{flex:1 1 auto;width:auto;min-width:0;margin:0;padding:3px 4px;font-size:12px} #side .blAndar input{flex:none;width:38px;margin:0;padding:3px 4px;font-size:12px} .blAndar .blX{font-size:11px;color:var(--muted)}
+.blMov{display:flex;gap:1px} .blMov button{border:1px solid #cbd5e1;background:#fff;border-radius:3px;font-size:9px;padding:1px 3px;cursor:pointer}
+.blMov button:disabled{opacity:.35;cursor:default}
+.ptDentro{display:flex;flex-direction:column;gap:2px;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px}

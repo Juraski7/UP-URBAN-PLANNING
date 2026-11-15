@@ -65,18 +65,24 @@
 .acu-desenho:empty { display: none; }
 .acu-desenho { margin-top: 10px; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
 .acu-svg { display: block; width: 100%; height: auto; max-height: 60vh; font-family: Inter, sans-serif; }
-.acu-svg rect, .acu-svg line, .acu-svg polygon { stroke-width: var(--sw); }
-.acu-via { fill: #475569; } .acu-calcada { fill: #E2E8F0; } .acu-guia { stroke: #94A3B8; }
-.acu-reb-e { fill: #F59E0B; } .acu-reb-s { fill: #FB923C; }
-.acu-desac { fill: #FDE68A; fill-opacity: .55; stroke: #D97706; }
-.acu-pista { fill: #CBD5E1; stroke: #64748B; } .acu-manobra { fill: #FEF3C7; stroke: none; } .acu-div { stroke: #fff; stroke-dasharray: 1 .7; }
-.acu-car { fill: #fff; stroke: #2563EB; } .acu-car-s { fill: #fff; stroke: #64748B; stroke-dasharray: .5 .3; }
-.acu-portao { fill: #F1F5F9; stroke: #94A3B8; } .acu-guarita { stroke: #1B2E24; stroke-width: calc(var(--sw) * 3) !important; }
-.acu-testada { stroke: #EC4899; stroke-width: calc(var(--sw) * 6) !important; } .acu-divisa { stroke: #DC2626; stroke-dasharray: 1 .6; }
-.acu-cota { stroke: #DC2626; }
-.acu-t { font-size: 1em; font-weight: 800; fill: #1E293B; } .acu-t2 { font-size: .8em; font-weight: 700; fill: #334155; }
-.acu-tc { font-size: .8em; font-weight: 700; fill: #B91C1C; } .acu-seta { font-size: 1.6em; font-weight: 800; fill: #64748B; }
-.acu-via-t { font-size: 1.1em; font-weight: 800; fill: #F8FAFC; letter-spacing: .1em; }
+.acu-svg rect, .acu-svg line, .acu-svg polygon, .acu-svg path { stroke-width: var(--sw); }
+.acu-via { fill: #5B6470; } .acu-calcada { fill: #E6E9EC; } .acu-calcada-p { fill: #C3C9CF; }
+.acu-lote { fill: #EEF6EF; } .acu-vizinho { fill: #F4F5F4; }
+.acu-pista, .acu-reb-e, .acu-reb-s { fill: #CFD5DB; stroke: #3F4851; }
+.acu-zebra { fill: #fff; stroke: #9AA3AB; stroke-width: calc(var(--sw) * .6) !important; }
+.acu-guia { stroke: #3F4851; stroke-width: calc(var(--sw) * 1.6) !important; }
+.acu-alin { stroke: #2E7D32; stroke-dasharray: 1.4 .4 .3 .4; } .acu-divisa { stroke: #C1121F; stroke-width: calc(var(--sw) * 1.3) !important; stroke-dasharray: 1 .5; }
+.acu-div { stroke: #fff; stroke-width: calc(var(--sw) * 1.2) !important; stroke-dasharray: .8 .6; } .acu-borda { stroke: #3F4851; }
+.acu-guarita { stroke: #1B2E24; stroke-width: calc(var(--sw) * 4) !important; } .acu-guarita-c { fill: #fff; stroke: #3F4851; }
+.acu-car { fill: #fff; stroke: #2563EB; stroke-width: calc(var(--sw) * 1.2) !important; }
+.acu-num { font-size: 1.05em; font-weight: 700; fill: #1E3A8A; font-family: 'JetBrains Mono', Consolas, monospace; }
+.acu-fluxo { stroke: #1B2E24; stroke-width: calc(var(--sw) * 2) !important; fill: none; } .acu-fluxo-via { stroke: #E5E7EB; stroke-width: calc(var(--sw) * 2.5) !important; fill: none; }
+.acu-ponta { fill: #1B2E24; } .acu-ponta-via { fill: #E5E7EB; }
+.acu-cota { stroke: #C1121F; }
+.acu-t { font-size: 1em; font-weight: 800; fill: #1B2E24; } .acu-t2 { font-size: .9em; font-weight: 700; fill: #1B2E24; letter-spacing: .08em; }
+.acu-t3 { font-size: .8em; font-weight: 700; fill: #1B2E24; text-anchor: middle; }
+.acu-tc { font-size: .9em; font-weight: 700; fill: #C1121F; font-family: 'JetBrains Mono', Consolas, monospace; }
+.acu-via-t { font-size: 1.1em; font-weight: 800; fill: #F8FAFC; letter-spacing: .1em; } .acu-via-t2 { font-size: .9em; font-weight: 700; fill: #F8FAFC; letter-spacing: .08em; }
 .acu-nota { font-size: 10px; color: #64748B; text-align: center; margin-top: 2px; }
 /* bacia de detenção: medida digitada (MANUAL) x calculada (AUTOMÁTICO) */
 .bacia-rotulo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }

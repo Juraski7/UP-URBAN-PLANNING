@@ -107,9 +107,10 @@ const REGRAS = {
         distanciaEsquina: 5.00,        // Art. 39, IV: só quando a divisa do lado da desaceleração é via pública
         rebaixoMaxTestada: 0.60, rebaixoMaxComprimento: 12.00, rebaixoEntre: 4.80,     // Art. 39, VI (fracionado: 4,80 m entre rebaixos)
         // padrão de desenho do escritório (ACUMULO.dxf, cenários A1/A2/B1/B2), no comprimento ocupado na testada:
-        // portões 3,00 m por pista + 3,00 m da saída; folga e curva de entrada (manobra, sem vaga) 10,33 m;
-        // desaceleração a 30° com 6,00 m de rebaixo por pista; rebaixo da saída 3,00 m por pista
-        desenho: { portaoPorFaixa: 3.00, manobra: 10.33, desaceleracaoPorPista: 6.00, saidaPorPista: 3.00 }
+        // portões 3,00 m por pista + 3,00 m da saída; manobra (sem vaga) 9,63 m = faixa de pedestre de 1,50 m antes dos veículos
+        // (decisão do escritório; o DXF tem 2,20 m) + curva de entrada 8,13 m; desaceleração a 30° com 6,00 m de rebaixo por pista;
+        // rebaixo da saída 3,00 m por pista
+        desenho: { portaoPorFaixa: 3.00, faixaPedestre: 1.50, manobra: 9.63, desaceleracaoPorPista: 6.00, saidaPorPista: 3.00 }
     },
     IMPLANTACAO: {
         fonte: 'a confirmar (parâmetros da aba Estudo de Massas; vaga conforme a prancha TIPOS DE VAGA)',
