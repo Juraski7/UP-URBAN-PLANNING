@@ -175,6 +175,10 @@ input.bad{border-color:#d6336c!important;background:#fff0f4}
 #side .coSel{background:#fef9c3;border-color:#facc15;font-weight:600}
 .coChk{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:12px}
 .coChk>div{grid-column:1/-1;font-size:11px;color:var(--muted);line-height:1.4}
+.coChk>div[hidden]{display:none}
+/* (i): a explicação fica recolhida (dica ao passar o mouse; clique abre / fecha); aberta só quando não atende */
+.coI{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:3px;border:0;border-radius:50%;background:#2563eb;color:#fff;font:700 10px/1 Georgia,serif;font-style:italic;cursor:pointer;vertical-align:1px}
+.coI:hover{background:#1d4ed8}
 .coChk.fail{border-color:#fca5a5;background:#fff7f7}
 .coVent{display:grid;grid-template-columns:1fr minmax(96px,40%);gap:2px 6px;align-items:center;margin-top:4px;font-size:12px}
 .coVent em{grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right;font-style:normal}

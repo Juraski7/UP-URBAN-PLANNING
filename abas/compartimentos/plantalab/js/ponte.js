@@ -72,6 +72,9 @@ if (SIMPLES) {
   const renderCompleto = render;
   render = () => { renumerarAbrigo(); renderCompleto(); marcarBarraAbrigo(); };
 }
+// (i) dos itens do Código de Obras no painel: abre / fecha a explicação do item
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.coI'); if (!b) return;
+  const d = b.closest('.coChk').querySelector(':scope > div'); if (d) d.hidden = !d.hidden; });
 const AJUDA_SIMPLES = `<h3>Abrigo de resíduos</h3>
   <p class="small"><b>Compartimento:</b> ▭ Retângulo e arraste, ou Polígono ponto a ponto (feche no 1º ponto). Clique em <span style="color:#16A34A;font-weight:700">Orgânicos</span> ou <span style="color:#2563EB;font-weight:700">Recicláveis</span> na barra e desenhe. Para mudar o uso: clique no compartimento e depois no botão da barra (ou botão direito, ou o painel).</p>
   <p class="small"><b>Medidas:</b> arraste as paredes ou clique numa cota para digitar.</p>
@@ -161,7 +164,7 @@ function blocoCodigoObras(r){
   return `<h4 class="coTit">Código de Obras <span class="coSit ${v.s}">${ROTULO_SITUACAO[v.s]}</span></h4>
     <label>Permanência</label><select id="coPerm" class="coSel">${opcoesCO(VERIF.perms,v.perm,'Selecione')}</select>
     <label>Classificação</label><select id="coClasse" class="coSel" ${v.perm?'':'disabled'}>${v.perm?opcoesCO(v.classes.map(c=>[c,c]),v.classe,'Selecione'):'<option>escolha a permanência</option>'}</select>
-    ${v.itens.map(x=>`<div class="coChk ${x.s}"><b>${esc(x.nome)}</b><span class="coSit ${x.s}">${esc(x.rotulo)}</span><div>${esc(x.texto)}</div></div>`).join('')}
+    ${v.itens.map(x=>`<div class="coChk ${x.s}"><b>${esc(x.nome)}${x.texto?` <button type="button" class="coI" title="${esc(x.texto)}" aria-label="Detalhes: ${esc(x.nome)}">i</button>`:''}</b><span class="coSit ${x.s}">${esc(x.rotulo)}</span>${x.texto?`<div${x.s==='fail'?'':' hidden'}>${esc(x.texto)}</div>`:''}</div>`).join('')}
     ${janelasDe(r).length?`<label>Área ventilada de cada janela (m² ou %)</label>`+janelasDe(r).map((o,k)=>`<div class="coVent"><span>Janela ${k+1}: ${fmt(o.w)} × ${fmt(o.ht??OPEN_DEF.window.ht)} m</span>
       <input class="coSel" data-vent="${k}" value="${esc(o.vent??'')}" placeholder="0,60 ou 50%"><em>${esc(ventTxt(o))}</em></div>`).join(''):''}`;
 }
