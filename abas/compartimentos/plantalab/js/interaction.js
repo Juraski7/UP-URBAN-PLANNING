@@ -24,7 +24,8 @@ svg.addEventListener('pointerdown',e=>{
       const l=draft.pts[draft.pts.length-1]; if(Math.hypot(p.x-l.x,p.y-l.y)>1e-6) draft.pts.push(p); }
     renderOverlay(); updateStatus(); return; }
   if(OPEN_DEF[tool]){ const ne=nearestEdge(w,0.5); if(ne){ snapshot(); const {name,...d}=OPEN_DEF[tool]; const o={id:nid(),type:tool,room:ne.r.id,edge:ne.i,t:ne.t,...d,...camposDoModeloAtivo(tool)}; clampT(o); snapCenter(o); S.openings.push(o); sel={kind:'opening',id:o.id}; render(); } return; }
-  if(tool==='stair'){ snapshot(); const st=blondel({id:nid(),x:sn(w.x),y:sn(w.y),w:1.2,h:2.8,e:0.175,rot:0,dims:true}); if(ESCADA_FORMA.forma!=='reta'){ st.forma=ESCADA_FORMA.forma; if(ESCADA_FORMA.leque) st.leque=true; } S.stairs.push(st); sel={kind:'stair',id:st.id}; setTool('select'); return; }
+  if(tool==='stair'){ snapshot(); const st=blondel({id:nid(),x:sn(w.x),y:sn(w.y),w:1.2,h:2.8,e:0.175,rot:0,dims:true}); if(ESCADA_FORMA.forma!=='reta'){ st.forma=ESCADA_FORMA.forma; if(ESCADA_FORMA.leque) st.leque=true; } const rEm=S.rooms.filter(r=>!ocultoItem(r)&&inside({x:st.x,y:st.y},r.pts)).pop(); if(rEm) st.room=rEm.id;   // como porta e janela: do cômodo onde foi posta
+    if(typeof aoCriarEscada==='function') aoCriarEscada(st); S.stairs.push(st); sel={kind:'stair',id:st.id}; setTool('select'); return; }
   if(tool==='measure'){ // clique, mova e clique: o 1º clique fixa A, o 2º fixa B e grava a cota
     if(!measure){ const s=snapDim(w,e.altKey); measure={a:s.p,b:{...s.p},sa:s,sb:null}; renderOverlay(); updateStatus(); return; }
     medirAte(w,e); const a=measure.a,b=measure.b; if(Math.hypot(b.x-a.x,b.y-a.y)>0.05){ snapshot(); S.dims.push({id:nid(),a:{...a},b:{...b}}); }

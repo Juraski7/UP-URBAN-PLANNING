@@ -114,7 +114,7 @@ function roomText(r,g){
 }
 function renderStairs(){ const g=$('lStair'); g.innerHTML='';
   S.stairs.forEach(st=>{ const P=stairPlan(st), n=stairN(st), q=pt=>`${pt.x*PX},${pt.y*PX}`, poly=pts=>'M'+pts.map(q).join('L')+'Z';
-    const grp=el('g',{transform:`translate(${st.x*PX},${st.y*PX}) rotate(${st.rot||0})`,'data-kind':'stair','data-id':st.id,style:tool==='select'?'cursor:move':''},g);
+    const grp=el('g',{transform:`translate(${st.x*PX},${st.y*PX}) rotate(${st.rot||0})`,'data-kind':'stair','data-id':st.id,style:(tool==='select'?'cursor:move;':'')+(ocultaEscada(st)?'display:none':'')},g);
     P.pieces.forEach(pc=>el('path',{d:poly(pc),fill:'#fff',stroke:'#2a2f36','stroke-width':1.5},grp));
     P.steps.forEach(s=>el('path',{d:poly(s.poly),fill:'none',stroke:'#2a2f36','stroke-width':0.8},grp));
     // linha de subida: bolinha no 1º degrau, seta no fim

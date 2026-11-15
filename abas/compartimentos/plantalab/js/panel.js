@@ -152,10 +152,10 @@ function renderSide(){
   if(sel&&sel.kind==='stair'){ const st=stairO(sel.id), n=stairN(st), eR=st.h/n, bl=2*eR+st.p, need=Math.max(1,n-1)*st.p, cm=v=>r3(v*100);
     const P=stairPlan(st), f=STAIR_FORMAS[st.forma]?st.forma:'reta', vira=f==='L'||f==='U', temPat=(f==='patamar'||vira)&&!(vira&&st.leque), patV=f==='L'?st.w:(st.pat??st.w);
     const chk=(ok,txt)=>`<div class="kv"><span>${txt}</span><b style="color:${ok?'#14a37f':'#b03a2e'}">${ok?'✓':'✗'}</b></div>`, E=1e-6;
-    s.innerHTML=`<h3>Escada</h3>
-    <label>Forma</label><select id="sF">${Object.entries(STAIR_FORMAS).map(([k,v])=>`<option value="${k}" ${k===f?'selected':''}>${v}</option>`).join('')}</select>
-    ${vira?`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sLq" ${st.leque?'checked':''}> Degraus em leque no ${f==='L'?'canto':'giro'} (no lugar do patamar)</label>
-      <div class="row"><button class="btn act${st.giro==='esq'?' on':''}" id="sGe">↰ Vira à esquerda</button><button class="btn act${st.giro!=='esq'?' on':''}" id="sGd">↱ Vira à direita</button></div>`:''}
+    const kf=f+(vira&&st.leque?'l':''), FE=ESCADA_FORMAS.find(x=>x.k===kf)||ESCADA_FORMAS[0], rEm=room(st.room);
+    s.innerHTML=`<h3>Escada ${FE.nome.toLowerCase()}</h3><div class="small">Em: ${esc(rEm?rEm.name:'—')}</div>
+    <label>Tipo</label><select id="sF">${ESCADA_FORMAS.map(x=>`<option value="${x.k}" ${x.k===kf?'selected':''}>${x.nome}</option>`).join('')}</select>
+    ${vira?`<div class="row"><button class="btn act${st.giro==='esq'?' on':''}" id="sGe">↰ Vira à esquerda</button><button class="btn act${st.giro!=='esq'?' on':''}" id="sGd">↱ Vira à direita</button></div>`:''}
     <div class="row"><div><label>Largura (cm)</label><input id="sW" type="number" step="5" min="60" value="${cm(st.w)}"></div>
       ${f==='reta'?`<div><label>Comprimento (cm)</label><input id="sL" type="number" step="1" min="30" value="${cm(st.len)}"></div>`
         :`<div><label title="Quantos espelhos (degraus) antes do patamar ou do leque">Espelhos no 1º lance</label><input id="sN1" type="number" step="1" min="1" max="${n-1}" value="${P.t1+1}"></div>`}</div>
@@ -164,7 +164,7 @@ function renderSide(){
     <div class="row"><div><label title="Altura de cada degrau. NBR 9050: 16 a 18 cm">Espelho (cm) ℹ</label><input id="sE" type="number" step="0.5" value="${r3(eR*100)}"></div>
     <div><label title="Profundidade de cada degrau. NBR 9050: 28 a 32 cm">Piso (cm) ℹ</label><input id="sP" type="number" step="0.5" value="${cm(st.p)}"></div></div>
     <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sD" ${st.dims?'checked':''}> Exibir cotas</label>
-    <button class="btn act on" id="sCalc">⟳ Recalcular (Blondel)</button>
+    <button class="btn act on" id="sCalc" title="Ajusta o nº de degraus à altura mantendo o espelho perto do informado (16–18 cm) e calcula o piso por Blondel (2e+p = 64 cm, 28–32 cm). Com n espelhos há n−1 pisos: o patamar conta 1; o leque, 3 no L e 6 no U.">⟳ Recalcular (Blondel)</button>
     <h4>Verificação</h4>
     <div class="kv"><span>Espelhos</span><b>${n} × ${fmt(eR*100,1)} cm</b></div>
     <div class="kv"><span>Pisos</span><b>${f==='reta'?`${Math.max(1,n-1)} × ${fmt(st.p*100,1)} cm`:`${P.t1} + ${P.c===1?'patamar':P.c+' em leque'} + ${P.t2}`}</b></div>
@@ -177,10 +177,9 @@ function renderSide(){
     <button class="btn act" id="sRot">⟳ Girar 90° (sentido de subida)</button>
     ${MIR_BTNS}
     <button class="btn act del" id="fDel">Excluir escada</button>
-    <div class="small" style="margin-top:12px"><b>Recalcular</b>: ajusta o nº de degraus à altura mantendo o espelho perto do informado (16–18 cm) e calcula o piso por Blondel (2e+p = 64 cm, 28–32 cm). Com n espelhos há n−1 pisos: o patamar conta 1; o leque, 3 no L e 6 no U.<br>Arraste no desenho: a escada encaixa nas faces das paredes (🧲).</div>`;
+`;
     const num=id=>Math.max(0,+$(id).value)/100, upd=fn=>()=>{snapshot();fn();render();};
-    $('sF').onchange=upd(()=>{ st.forma=$('sF').value; if(st.forma==='reta') blondel(st); });
-    if($('sLq')) $('sLq').onchange=upd(()=>st.leque=$('sLq').checked);
+    $('sF').onchange=upd(()=>{ const x=ESCADA_FORMAS.find(k=>k.k===$('sF').value)||ESCADA_FORMAS[0]; st.forma=x.forma; if(x.leque) st.leque=true; else delete st.leque; if(st.forma==='reta') blondel(st); });
     if($('sGe')) $('sGe').onclick=upd(()=>st.giro='esq'); if($('sGd')) $('sGd').onclick=upd(()=>st.giro='dir');
     $('sW').onchange=upd(()=>st.w=Math.max(0.3,num('sW'))); if($('sL')) $('sL').onchange=upd(()=>st.len=Math.max(0.3,num('sL')));
     if($('sN1')) $('sN1').onchange=upd(()=>st.n1=Math.max(1,Math.round(+$('sN1').value)||1));
@@ -230,7 +229,7 @@ function renderSide(){
   }
   if(sel&&sel.kind==='opening'){ const o=op(sel.id), r=room(o.room), t=o.type, D=OPEN_DEF[t]||OPEN_DEF.door, q=openSides(o);
     s.innerHTML=`<h3>${D.name}</h3><div class="small">Em: ${esc(r?r.name:'—')}</div>
-    <label>Tipo</label><select id="oT">${Object.entries(OPEN_DEF).map(([k,v])=>`<option value="${k}" ${k===t?'selected':''}>${v.name}</option>`).join('')}</select>
+    ${tiposTrocaveis(t).length>1?`<label>Tipo</label><select id="oT">${tiposTrocaveis(t).map(k=>`<option value="${k}" ${k===t?'selected':''}>${OPEN_DEF[k].name}</option>`).join('')}</select>`:''}
     <div class="row"><div><label>Largura (m)</label><input id="oW" type="number" step="0.05" value="${o.w}"></div><div><label>Altura (m)</label><input id="oH" type="number" step="0.05" value="${o.ht??D.ht}"></div></div>
     ${q?`<div class="row"><div><label>Afast. ${q.nm[0]} (m)</label><input id="oD0" type="number" step="0.05" min="0" value="${r3(q.c0-q.s0)}"></div><div><label>Afast. ${q.nm[1]} (m)</label><input id="oD1" type="number" step="0.05" min="0" value="${r3(q.s1-q.c1)}"></div></div>`:''}
     ${t==='window'?`<label>Peitoril (m)</label><input id="oP" type="number" step="0.05" value="${o.sill??1.0}">`:''}
@@ -247,7 +246,7 @@ function renderSide(){
     ${blocoModelos(o)}
     <div class="small" style="margin-top:8px">Arraste no desenho para deslizar ao longo da parede (perto do centro, ela gruda nele), ou clique nos afastamentos azuis para digitar.</div>
     <button class="btn act del" id="fDel">Excluir</button>`;
-    $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=camposDoModeloAtivo(nt).ht??nd.ht;
+    if($('oT')) $('oT').onchange=e=>{snapshot(); const nt=e.target.value, nd=OPEN_DEF[nt]; o.type=nt; o.ht=camposDoModeloAtivo(nt).ht??nd.ht;
       if(nd.dp&&o.dp==null) o.dp=nd.dp; if(nd.leaves&&o.leaves==null) o.leaves=nd.leaves; if(nt==='window'&&o.sill==null) o.sill=nd.sill; render();};
     $('oW').onchange=e=>{snapshot();o.w=Math.max(.3,+e.target.value); if(o.dp) o.dp=Math.min(o.dp,o.w/2); clampT(o);render();};
     $('oH').onchange=e=>{snapshot();o.ht=+e.target.value;renderSide();};

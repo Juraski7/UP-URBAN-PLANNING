@@ -487,14 +487,19 @@ const espera = setInterval(async () => {
                 'Estudo de Massas: ' + (cp ? cp.opcoes.length : 0) + ' combinações de tipos (mistas incluídas), guarita em todas, entorno no tamanho (' + (cp ? cp.opcoes[0].conta : '') + ')');
             edificioPlanta = edSalvo;
             ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 6, 'passo Apartamentos, com 6 ferramentas (com a escada)');
-            // escada no passo Apartamentos: fica selecionada e o painel mostra a forma (reta, patamar, L, U)
-            E(`(() => { const st = blondel({ id: nid(), x: 20, y: 0, w: 1.2, h: 2.8, e: 0.175, rot: 0, dims: true }); S.stairs.push(st); sel = { kind: 'stair', id: st.id }; render(); })()`);
-            ok(E('sel && sel.kind') === 'stair' && !!pd.getElementById('sF') && pd.getElementById('sF').options.length === 4, 'passo Apartamentos: escada selecionada com o painel da forma');
-            E('S.stairs = []; sel = null; render()');
             E("novaTipologia('2 quartos')"); await dorme(300);
             const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
                 if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6) n++; })); return n; })()`);
             ok(E('S.units[0].esq') === true && E('S.units[0].rooms.length') === 6 && sobre === 0 && pd.querySelectorAll('#side [data-linha]').length === 6, 'tipologia 2 quartos: 6 cômodos esquemáticos, sem sobreposição, na tabela');
+            // escada no passo Apartamentos: fica selecionada e o painel mostra a forma (reta, patamar, L, U)
+            E(`(() => { const st = blondel({ id: nid(), x: 20, y: 0, w: 1.2, h: 2.8, e: 0.175, rot: 0, dims: true }); aoCriarEscada(st); S.stairs.push(st); sel = { kind: 'stair', id: st.id }; render(); })()`);
+            const escUH = E('S.stairs[0].unit') === E('TIPO_SEL') && !pd.querySelector('#side #ptNome')            // da tipologia aberta; o painel é só o da escada
+                && E('sel && sel.kind') === 'stair' && !!pd.getElementById('sF') && pd.getElementById('sF').options.length === 6 && /Em:/.test(pd.getElementById('side').textContent);
+            const visto = p => { E('irPasso(' + p + ')'); return pd.querySelector('#lStair [data-kind=stair]').style.display !== 'none'; };
+            const vistas = [visto(1), visto(4), visto(1)].join();
+            ok(escUH && vistas === 'true,false,true',
+                'passo Apartamentos: escada da tipologia aberta, com o painel da forma; não aparece no passo Bloco (' + [escUH, vistas] + ')');
+            E('S.stairs = []; sel = null; irPasso(1); render()');
             const q2 = E("S.rooms.find(r => r.name === 'Quarto 2').id"), li = pd.querySelector(`[data-k="${q2}|larg"]`);
             li.value = '2,00'; li.dispatchEvent(new Event('change')); await dorme(200);
             ok(Math.abs(E(`Math.min(medidasInt(room('${q2}')).w, medidasInt(room('${q2}')).h)`) - 2) < 1e-6 && E('S.units[0].esq') === true, 'largura pela tabela refaz o arranjo');
@@ -572,7 +577,13 @@ const espera = setInterval(async () => {
         ok(formas.every(r => r.steps === r.n - 1 && !r.erro) && formas.map(r => r.c).join(',') === '0,1,1,3,1,6' && Math.abs(formas[4].w - 2.5) < 1e-6,
             'escadas: reta, patamar, L, L em leque, U e U em leque (' + formas.map(r => `${r.t1}+${r.c}+${r.t2}`).join(' | ') + ')');
         pw.eval("S.stairs.push(blondel({id:'esc-t',x:20,y:5,w:1.2,h:2.8,e:0.175,rot:90,dims:true,forma:'U',leque:true})); sel={kind:'stair',id:'esc-t'}; render()");
-        ok(pw.document.querySelectorAll('[data-kind="stair"] path').length > 10 && pw.document.getElementById('sF').value === 'U' && pw.document.getElementById('sLq').checked, 'escada em U com leque desenhada e no painel');
+        ok(pw.document.querySelectorAll('[data-kind="stair"] path').length > 10 && pw.document.getElementById('sF').value === 'Ul', 'escada em U com leque desenhada e no painel (Tipo: U com leque)');
+        // painel de porta / janela: janela é só janela (sem Tipo); porta troca só entre abrir, pivotante e correr
+        const tiposPainel = pw.eval(`(() => { const r = S.rooms[0], mk = t => { const o = { id: nid(), type: t, room: r.id, edge: 0, t: 0.5, ...OPEN_DEF[t] }; delete o.name; S.openings.push(o); return o; };
+            const j = mk('window'), d = mk('door'); sel = { kind: 'opening', id: j.id }; render(); const semTipo = !document.getElementById('oT');
+            sel = { kind: 'opening', id: d.id }; render(); const ops = [...document.getElementById('oT').options].map(o => o.value).join();
+            S.openings = S.openings.filter(o => o !== j && o !== d); sel = null; render(); return semTipo + '|' + ops; })()`);
+        ok(tiposPainel === 'true|door,pivot,slide', 'painel: janela sem troca de tipo; porta só entre os tipos de porta (' + tiposPainel + ')');
         pw.eval("S.stairs=S.stairs.filter(s=>s.id!=='esc-t'); sel=null; render()");
         // porta de vidro (iluminação 50%): entra nas aberturas do compartimento, depois da janela, e soma na iluminação
         const portaQ = PS().openings.find(o => o.room === salaQ1.id && o.type === 'door'); portaQ.ilum = '50%'; pw.render(); await dorme(1500);

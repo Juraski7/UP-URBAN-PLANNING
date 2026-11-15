@@ -130,6 +130,8 @@ function cleanGroups(){
 let dentro=null;
 // item fora da vista (o passo a passo, passos.js, mostra só a tipologia aberta): cômodo (it.pts) ou porta/janela (it.room)
 let ocultoItem=()=>false;
+// escada fora da vista (passo a passo: a do apartamento aberto; passos.js)
+let ocultaEscada=()=>false;
 const pavDoComodo=rid=>{ const u=unitOf(rid); return u?pavOf(u.id):_idx?_idx.pavComum.get(rid):S.floors.find(p=>(p.common||[]).includes(rid)); };
 function alvoDoComodo(rid){ const u=unitOf(rid), p=pavDoComodo(rid);
   const pAberto=!!dentro&&(dentro.kind==='pav'?dentro.id===p?.id:!!p&&pavOf(dentro.id)===p);

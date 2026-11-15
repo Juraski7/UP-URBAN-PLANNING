@@ -12,6 +12,7 @@ const NOMES_PASSO = { 4: 'Bloco', 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferi
 // ordem na barra (o Bloco, número 4 por dentro, vem primeiro) e o Próximo de cada um: do Bloco já se vai ao Edifício
 const ORDEM_PASSOS = [4, 1, 2, 3], PROXIMO_PASSO = { 4: 2, 1: 2, 2: 3 };
 let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
+var aoCriarEscada = null;               // passo a passo: liga a escada nova à tipologia aberta
 const FERR_PASSO = { 4: ['select', 'rect', 'poly'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
 
 // ---- índices de um redesenho: room()/unit() varrem a lista inteira a cada chamada; durante o render (que roda a cada
@@ -99,6 +100,7 @@ function duplicarTipologia(u){ snapshot(); const map = cloneRooms(u.rooms, spanX
   S.units.push(n); if (n.esq) n.esqSig = assinaturaDesenho(n); TIPO_SEL = n.id; sel = null; render(); zoomTo(n.rooms); }
 function excluirTipologia(u){ if (!confirm(`Excluir a tipologia ${u.name} e os cômodos dela?${S.units.some(c => c.de === u.id) ? ' As cópias dela nos pavimentos também saem.' : ''}`)) return; snapshot();
   S.rooms = S.rooms.filter(r => !u.rooms.includes(r.id)); S.openings = S.openings.filter(o => room(o.room));
+  S.stairs = S.stairs.filter(st => st.unit !== u.id);                                  // as escadas da tipologia saem com ela
   cleanGroups(); TIPO_SEL = null; sel = null; render(); fit(); }
 
 // ---- edição pela tabela ----
@@ -232,7 +234,8 @@ let PAV_SEL = null, BLOCO_SEL = null;
 function sigTipo(u){ if (_memo && _memo.sigTipo.has(u.id)) return _memo.sigTipo.get(u.id);     // o mesmo tipo repete em vários pavimentos
   const pos = new Map(u.rooms.map((id, i) => [id, i]));
   const s = assinaturaUH(u) + '#' + u.rooms.map(id => { const r = roomDe(id); return r ? (r.h || 2.8) + r.floor : ''; }).join(',')
-    + '#' + S.openings.filter(o => pos.has(o.room)).map(o => [pos.get(o.room), o.type, o.edge, o.t, o.w, o.ht, o.sill, o.vent].join(',')).join(';');
+    + '#' + S.openings.filter(o => pos.has(o.room)).map(o => [pos.get(o.room), o.type, o.edge, o.t, o.w, o.ht, o.sill, o.vent].join(',')).join(';')
+    + '#' + S.stairs.filter(st => pos.has(st.room)).map(st => JSON.stringify({ ...st, id: 0, room: pos.get(st.room) })).join(';');
   if (_memo) _memo.sigTipo.set(u.id, s); return s; }
 const sigGen = p => JSON.stringify([p.gen.comp, p.gen.corr, p.gen.nucleo, p.gen.bloco ? (blockOf(p.id) || {}).contorno || null : 0]) +p.gen.comp.map(c => { const u = unitDe(c.t); return u ? sigTipo(u) : 'x'; }).join('|');
 const desenhoSig = p => pavRooms(p).map(id => { const r = roomDe(id); return r ? ptsKey(r) : ''; }).join('/');
@@ -241,6 +244,7 @@ const caixaDe = bboxDe;
 const clonarGen = g => ({ ...g, comp: g.comp.map(c => ({ ...c })), x0: undefined, y0: undefined });
 function gerarPavimento(p){ const g = p.gen, velhos = new Set(pavRooms(p)), uhsVelhas = new Set(p.units);
   S.rooms = S.rooms.filter(r => !velhos.has(r.id)); S.openings = S.openings.filter(o => !velhos.has(o.room)); S.units = S.units.filter(u => !uhsVelhas.has(u.id));
+  S.stairs = S.stairs.filter(st => !velhos.has(st.room));
   if (g.bloco) return gerarPavimentoBloco(p);
   g.comp = g.comp.filter(c => unit(c.t) && c.n > 0);
   const inst = g.comp.flatMap(c => Array(c.n).fill(unit(c.t))), nA = Math.ceil(inst.length / 2), filas = [inst.slice(0, nA), inst.slice(nA)];
@@ -250,6 +254,7 @@ function gerarPavimento(p){ const g = p.gen, velhos = new Set(pavRooms(p)), uhsV
     f.forEach(src => { const b = caixaDe(src.rooms), dx = x - b.x0, dy = k ? ca - b.y0 : -b.y1, map = {};
       src.rooms.map(room).filter(Boolean).forEach(r => { const n = { ...r, id: nid(), pts: r.pts.map(q => ({ x: q.x + dx, y: q.y + dy })) }; delete n.auto; map[r.id] = n.id; novos.push(n); });
       S.openings.filter(o => map[o.room]).forEach(o => S.openings.push({ ...o, id: nid(), room: map[o.room] }));
+      S.stairs.filter(st => map[st.room]).forEach(st => S.stairs.push({ ...st, id: nid(), room: map[st.room], unit: undefined, x: st.x + dx, y: st.y + dy }));
       uhs.push({ id: nid(), name: src.name, typo: src.name, de: src.id, rooms: src.rooms.filter(id => map[id]).map(id => map[id]) });
       x += b.x1 - b.x0; });
     return x; });
@@ -513,6 +518,10 @@ if (PASSOS_ATIVOS) {
     if (sel && !['room', 'rooms', 'opening', 'dim', 'stair'].includes(sel.kind)) sel = null; };     // a escada também fica selecionada (painel dela)
   const renderDentroOriginal = renderDentro;
   renderDentro = () => { if (PASSO === 1) { $('dentroBar').hidden = true; return; } renderDentroOriginal(); };
+  // escada: a do passo Apartamentos é da tipologia aberta (st.unit) e só aparece com ela; no Bloco nenhuma; no Edifício as que não são de apartamento
+  aoCriarEscada = st => { if (PASSO === 1 && unit(TIPO_SEL)) st.unit = TIPO_SEL; };
+  ocultaEscada = st => PASSO === 4 || (st.room && room(st.room) ? ocultoItem(st)       // do cômodo: aparece com ele (como porta e janela)
+    : PASSO === 1 ? (st.unit ? st.unit !== TIPO_SEL : !!unit(TIPO_SEL)) : PASSO === 2 ? !!st.unit && !!unit(st.unit) : false);
   // cômodo desenhado no passo 1 entra na tipologia aberta
   const aoCriarOriginal = aoCriarComodo;
   aoCriarComodo = r => { aoCriarOriginal(r);
@@ -536,6 +545,7 @@ if (PASSOS_ATIVOS) {
     if (PASSO === 3) { s.innerHTML = conferir(); ligarConferir(); return; }
     if (PASSO === 2) { s.innerHTML = painelEdificio(); ligarEdificio(); return; }
     renderSideOriginal(); if (PASSO !== 1) return;
+    if (sel && sel.kind === 'stair') return;                                           // escada: só o painel dela (forma, degraus, Blondel)
     if (!(sel && ['room', 'opening', 'rooms', 'stair', 'dim'].includes(sel.kind))) s.innerHTML = '';     // escada e cota mostram o painel delas
     s.insertAdjacentHTML('afterbegin', tabelaTipo()); ligarTabela(); };
   const buildToolsOriginal = buildTools;
