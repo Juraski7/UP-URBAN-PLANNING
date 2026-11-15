@@ -460,7 +460,7 @@ const espera = setInterval(async () => {
             const pd = pw.document, E = s => pw.eval(s);
             // passo Bloco (o primeiro): contorno + UHs por pavimento; com ele já se monta o Edifício e o resumo leva a forma
             const ordem = [...pd.querySelectorAll('#passos [data-passo]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
-            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools > .btn svg').length === 3 && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 3 ferramentas (' + ordem + ')');
+            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools .btn svg').length === 3 && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 3 ferramentas (' + ordem + ')');
             const pin = (id, v) => { const x = pd.getElementById(id); x.value = v; x.dispatchEvent(new Event('change')); };
             pin('blL', '30'); await dorme(100); pin('blP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
             const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6
@@ -486,7 +486,7 @@ const espera = setInterval(async () => {
                 && cp.opcoes.some(o => new Set(o.defs.filter(d => d.uhs).map(d => d.id.split('-')[0])).size === 2) && Math.abs(cp.opcoes[0].defs[0].w - 34.4) < 1e-6,
                 'Estudo de Massas: ' + (cp ? cp.opcoes.length : 0) + ' combinações de tipos (mistas incluídas), guarita em todas, entorno no tamanho (' + (cp ? cp.opcoes[0].conta : '') + ')');
             edificioPlanta = edSalvo;
-            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools > .btn svg').length === 5, 'passo Apartamentos, com 5 ferramentas');
+            ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 5, 'passo Apartamentos, com 5 ferramentas');
             E("novaTipologia('2 quartos')"); await dorme(300);
             const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {
                 if (Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 1e-6 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 1e-6) n++; })); return n; })()`);
@@ -516,7 +516,7 @@ const espera = setInterval(async () => {
             E('render(); render()'); ok(E('S.floors.every(p => p.gen)'), 'pavimentos refeitos continuam montados por números nos redesenhos seguintes');
             ok(!/display:\s*none/.test(E('svgDaPlanta()')) && pd.querySelector('#lRooms > g[style*="none"]'), 'relatório no passo a passo: a planta inteira (a tela continua só com o pavimento)');
             E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
-            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools > .btn svg').length > 8, 'desenho completo: todas as ferramentas');
+            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools .btn svg').length === 8 && pd.querySelectorAll('#tools .grpPorta .seta').length === 2, 'desenho completo: todas as ferramentas (portas e janelas em grupos com seta)');
         }
         pw.loadDemo(); await dorme(1200);                                       // exemplo: 7 cômodos, 1 varanda (área externa)
         // porta: o clique no meio da folha (dentro do cômodo) é do cômodo; só a faixa da parede pega a porta

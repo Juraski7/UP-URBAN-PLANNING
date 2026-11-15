@@ -18,10 +18,10 @@ function offsetPolyRaw(r,d){ const n=r.pts.length, L=[];
   return L.map((B,k)=>{ const A=L[(k-1+n)%n], cr=A.ux*B.uy-A.uy*B.ux; if(Math.abs(cr)<1e-9) return {x:B.px,y:B.py};
     const t=((B.px-A.px)*B.uy-(B.py-A.py)*B.ux)/cr; return {x:A.px+A.ux*t,y:A.py+A.uy*t}; }); }
 // área útil / perímetro interno: medidos na face interna das paredes
-const aUtil=r=>area(offsetPoly(r,WALL/2));
-const pUtil=r=>perim(offsetPoly(r,WALL/2));
+const aUtil=r=>area(offsetPoly(r,paredeDe(r)/2));
+const pUtil=r=>perim(offsetPoly(r,paredeDe(r)/2));
 // faces das paredes como candidatos de encaixe (escada)
-function faceCands(){ const xs=[],ys=[]; S.rooms.forEach(r=>[WALL/2,-WALL/2].forEach(d=>offsetPoly(r,d).forEach(p=>{xs.push(p.x);ys.push(p.y);}))); return {xs,ys}; }
+function faceCands(){ const xs=[],ys=[]; S.rooms.forEach(r=>[paredeDe(r)/2,-paredeDe(r)/2].forEach(d=>offsetPoly(r,d).forEach(p=>{xs.push(p.x);ys.push(p.y);}))); return {xs,ys}; }
 // ---- escada ----
 const stairN=st=>Math.max(1,Math.round(st.h/st.e));            // nº de espelhos
 // mantém o espelho próximo do informado (16–18 cm), piso por Blondel (2e+p = 64 cm, 28–32 cm) e comprimento = (n−1)·p
@@ -125,7 +125,7 @@ function magDelta(pts,dx,dy,excl,axes='xy',cands){
 }
 function clampT(o){ const r=room(o.room); if(!r) return; const e=edge(r,o.edge); const h=(o.w/2)/e.L; o.t=e.L<o.w?0.5:Math.max(h,Math.min(1-h,o.t)); }
 // afastamentos do vão até as faces internas das paredes vizinhas (posições ao longo da parede, em m)
-function openSides(o){ const r=room(o.room); if(!r||o.edge>=r.pts.length) return null; const e=edge(r,o.edge), n=r.pts.length, V=offsetPoly(r,WALL/2), A=V[o.edge], B=V[(o.edge+1)%n];
+function openSides(o){ const r=room(o.room); if(!r||o.edge>=r.pts.length) return null; const e=edge(r,o.edge), n=r.pts.length, V=offsetPoly(r,paredeDe(r)/2), A=V[o.edge], B=V[(o.edge+1)%n];
   const s0=(A.x-e.a.x)*e.ux+(A.y-e.a.y)*e.uy, s1=(B.x-e.a.x)*e.ux+(B.y-e.a.y)*e.uy, c=o.t*e.L;
   // nome de cada lado conforme aparece na tela
   const nm=Math.abs(e.ux)>=Math.abs(e.uy)?(e.ux>0?['esquerda','direita']:['direita','esquerda']):(e.uy>0?['cima','baixo']:['baixo','cima']);

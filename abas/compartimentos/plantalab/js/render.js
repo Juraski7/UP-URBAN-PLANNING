@@ -14,11 +14,11 @@ function renderRooms(){
     el('path',{d,fill:(FLOORS[r.floor]||FLOORS.liso).fill,'data-kind':'room','data-id':r.id,style:sl?'cursor:move':''},g);
     if(T[r.id]) el('path',{d,fill:T[r.id],'fill-opacity':op_,style:'pointer-events:none'},g); });
   // paredes: traço grosso centrado no contorno + faixa invisível para arrastar a parede (e a do vizinho que a compartilha)
-  keyedLayer($('lWalls'),_wallCache,S.rooms,r=>ptsKey(r)+'|'+WALL+sl+foraDaEdicao(r.id),(r,g)=>{
+  keyedLayer($('lWalls'),_wallCache,S.rooms,r=>ptsKey(r)+'|'+paredeDe(r)+sl+foraDaEdicao(r.id),(r,g)=>{
     if(foraDaEdicao(r.id)) g.style.opacity=.3;
-    el('path',{d:polyD(r.pts),fill:'none',stroke:'var(--wall)','stroke-width':WALL*PX,'stroke-linejoin':'miter',style:'pointer-events:none'},g);
+    el('path',{d:polyD(r.pts),fill:'none',stroke:'var(--wall)','stroke-width':paredeDe(r)*PX,'stroke-linejoin':'miter',style:'pointer-events:none'},g);
     if(sl) r.pts.forEach((p,i)=>{ const q=r.pts[(i+1)%r.pts.length], vt=Math.abs(p.x-q.x)<1e-6, hz=Math.abs(p.y-q.y)<1e-6;
-      el('line',{x1:p.x*PX,y1:p.y*PX,x2:q.x*PX,y2:q.y*PX,stroke:'transparent','stroke-width':WALL*PX,'data-wall':`${r.id}|${i}`,style:`pointer-events:stroke;cursor:${vt?'ew-resize':hz?'ns-resize':'move'}`},g); }); });
+      el('line',{x1:p.x*PX,y1:p.y*PX,x2:q.x*PX,y2:q.y*PX,stroke:'transparent','stroke-width':paredeDe(r)*PX,'data-wall':`${r.id}|${i}`,style:`pointer-events:stroke;cursor:${vt?'ew-resize':hz?'ns-resize':'move'}`},g); }); });
 }
 // linha de cota: traço, barras a 45° nas pontas e linhas de chamada opcionais (a0→A, b0→B)
 function dimLine(g,A,B,C,sw=1,a0,b0){ const L=Math.hypot(B.x-A.x,B.y-A.y); if(L<1e-6) return;
@@ -49,7 +49,7 @@ function renderTypoLegend(){ const L=$('typoLeg'); L.hidden=!UHVIEW||!S.units.le
 function openingGeom(o){ const r=room(o.room); if(!r||o.edge>=r.pts.length) return null; const e=edge(r,o.edge);
   const c={x:e.a.x+e.ux*e.L*o.t, y:e.a.y+e.uy*e.L*o.t}; const ang=Math.atan2(e.uy,e.ux)*180/Math.PI; const s=inwardSign(r,o.edge)*(o.flip?-1:1); return {c,ang,s,e}; }
 function drawOpening(o,g,ghost){
-  const G=openingGeom(o); if(!G) return; const W=o.w*PX, T=WALL*PX+2, f=WALL*PX/2, s=G.s, lt=Math.max(2,0.035*PX), t=o.type;
+  const G=openingGeom(o); if(!G) return; const pw=paredeDe(room(o.room)), W=o.w*PX, T=pw*PX+2, f=pw*PX/2, s=G.s, lt=Math.max(2,0.035*PX), t=o.type;
   const grp=el('g',{transform:`translate(${G.c.x*PX},${G.c.y*PX}) rotate(${G.ang})`,'data-kind':ghost?'':'opening','data-id':o.id,style:ghost?'opacity:.55;pointer-events:none':'pointer-events:none'},g);   // folha e arco não pegam o clique
   const arc={fill:'none',stroke:'#8a94a0','stroke-width':1}, leaf={fill:'#fff',stroke:'#2a2f36','stroke-width':1};
   el('rect',{x:-W/2,y:-T/2,width:W,height:T,fill:'#fff'},grp);
@@ -95,16 +95,16 @@ function keyedLayer(g,cache,items,sigOf,build){ const nodes=[], live=new Set();
   g.replaceChildren(...nodes); }
 const _openCache=new Map(), _textCache=new Map();
 function renderOpenings(){ keyedLayer($('lOpen'),_openCache,S.openings,
-  o=>{ const r=room(o.room); return JSON.stringify(o)+(r?ptsKey(r):'')+WALL+isSel('opening',o.id); },
+  o=>{ const r=room(o.room); return JSON.stringify(o)+(r?ptsKey(r):'')+paredeDe(r)+isSel('opening',o.id); },
   (o,n)=>drawOpening(o,n,false)); }
 function renderText(){ const common=DIMS.join()+'|'+WALL+'|'+(tool==='select');
-  keyedLayer($('lText'),_textCache,S.rooms,r=>ptsKey(r)+'|'+r.name+'|'+common,roomText); }
+  keyedLayer($('lText'),_textCache,S.rooms,r=>ptsKey(r)+'|'+r.name+'|'+paredeDe(r)+'|'+common,roomText); }
 function roomText(r,g){
     const c=centroid(r.pts), x=c.x*PX, y=c.y*PX;
     el('text',{x,y:y-2,'text-anchor':'middle','font-size':14,'font-weight':600,fill:'#2a2f36'},g).textContent=r.name;
     el('text',{x,y:y+14,'text-anchor':'middle','font-size':11,fill:'#6b7785'},g).textContent=fmt(aUtil(r))+' m²';
     DIMS.forEach(k=>{ // comprimento medido na face interna, no eixo e/ou na face externa; clique edita
-      const d=k==='int'?WALL/2:k==='ext'?-WALL/2:0, to=k==='ext'?-(WALL/2+0.2):WALL/2+0.2+(k==='eixo'&&DIMS.includes('int')?0.25:0), V=offsetPoly(r,d), n=V.length, C=DIMSTY[k].c;
+      const pw=paredeDe(r), d=k==='int'?pw/2:k==='ext'?-pw/2:0, to=k==='ext'?-(pw/2+0.2):pw/2+0.2+(k==='eixo'&&DIMS.includes('int')?0.25:0), V=offsetPoly(r,d), n=V.length, C=DIMSTY[k].c;
       for(let i=0;i<n;i++){
         const e=edge(r,i); if(e.L<0.3) continue; const a=V[i], b=V[(i+1)%n], L=Math.hypot(b.x-a.x,b.y-a.y), s=inwardSign(r,i), sh=to-d;
         const A={x:a.x-e.uy*s*sh,y:a.y+e.ux*s*sh}, B={x:b.x-e.uy*s*sh,y:b.y+e.ux*s*sh};
@@ -179,15 +179,15 @@ function renderOverlay(){
   // fantasma de porta/vão/janela
   if(OPEN_DEF[tool]&&!drag){ const ne=nearestEdge(mouseW,0.5); if(ne){ const {name,...d}=OPEN_DEF[tool]; const o={id:'_',type:tool,room:ne.r.id,edge:ne.i,t:ne.t,...d}; clampT(o); drawOpening(o,g,true);} }
   // afastamentos do vão selecionado até as paredes (clique no número para digitar)
-  if(sel&&sel.kind==='opening'&&tool==='select'){ const o=op(sel.id), q=o&&openSides(o); if(q){ const {e,sIn}=q, nx=-e.uy*sIn, ny=e.ux*sIn, off=WALL/2+0.32;
+  if(sel&&sel.kind==='opening'&&tool==='select'){ const o=op(sel.id), q=o&&openSides(o); if(q){ const {e,sIn}=q, nx=-e.uy*sIn, ny=e.ux*sIn, pw=paredeDe(room(o.room)), off=pw/2+0.32;
     const Pt=(t,k)=>({x:e.a.x+e.ux*t+nx*k,y:e.a.y+e.uy*t+ny*k});
     [[q.s0,q.c0,0],[q.c1,q.s1,1]].forEach(([t0,t1,side])=>{ const A=Pt(t0,off), B=Pt(t1,off), v=t1-t0;
-      dimLine(g,A,B,'#2b7de9',1,Pt(t0,WALL/2),Pt(t1,WALL/2));
+      dimLine(g,A,B,'#2b7de9',1,Pt(t0,pw/2),Pt(t1,pw/2));
       const tx=dimText(g,A,B,fmt(v),'#2b7de9',{'font-size':11,'font-weight':700,'data-opdim':`${side}|${v}`,style:'pointer-events:auto;cursor:text'});
       el('title',{},tx).textContent=`Afastamento (${q.nm[side]}) — clique para digitar`; }); } }
   // as 4 posições de abertura da porta selecionada (clique numa bolinha)
   if(sel&&sel.kind==='opening'&&tool==='select'&&!drag){ const o=op(sel.id); if(o&&(o.type==='door'||o.type==='pivot')){
-    const G=openingGeom(o), W=o.w*PX, f=WALL*PX/2, grp=el('g',{transform:`translate(${G.c.x*PX},${G.c.y*PX}) rotate(${G.ang})`},g);
+    const G=openingGeom(o), W=o.w*PX, f=paredeDe(room(o.room))*PX/2, grp=el('g',{transform:`translate(${G.c.x*PX},${G.c.y*PX}) rotate(${G.ang})`},g);
     [[0,1],[1,1],[0,-1],[1,-1]].forEach(([h,sy])=>{ const hx=h?W/2:-W/2, ex=-hx, cur=!!o.hinge===!!h&&G.s===sy;
       if(!cur) el('path',{d:`M${hx},${sy*(f+W)} A${W},${W} 0 0 ${-sy*(ex-hx)>0?1:0} ${ex},${sy*f}`,fill:'none',stroke:'#2b7de9','stroke-width':1/z,'stroke-dasharray':`${4/z} ${3/z}`,opacity:.55,style:'pointer-events:none'},grp);
       const c=el('circle',{cx:hx+Math.sign(ex-hx)*W*0.7071,cy:sy*(f+W*0.7071),r:7/z,fill:cur?'#2b7de9':'#fff',stroke:'#2b7de9','stroke-width':2/z,'data-doorpos':`${h}|${sy}`,style:'cursor:pointer'},grp);

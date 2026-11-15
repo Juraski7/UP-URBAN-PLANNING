@@ -17,7 +17,7 @@ const esp = setInterval(async () => {
     W.addEventListener('error', e => out.push('FALHA erro na planta: ' + e.message + ' @' + e.lineno));
     ok(E('PASSO') === 4 && !D.getElementById('passos').hidden, 'abre no passo Bloco (o primeiro): ' + E('PASSO')); E('irPasso(1)'); await dorme(200);
     ok(E('PASSO') === 1 && !D.getElementById('passos').hidden && !D.getElementById('passoTipos').hidden, 'passo Apartamentos: ' + JSON.stringify([E('PASSO'), D.getElementById('passos').hidden, D.getElementById('passoTipos').hidden]));
-    ok(D.querySelectorAll('#tools > .btn svg').length === 5 && !!D.getElementById('ptMais'), 'passo 1: 5 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
+    ok(D.querySelectorAll('#tools .btn svg').length === 5 && !!D.getElementById('ptMais'), 'passo 1: 5 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
     E("novaTipologia('2 quartos')"); await dorme(300); E("novaTipologia('Studio')"); await dorme(300);
     const [A, B] = E('tipologias().map(t=>t.u.id)');
     // círculo do Código de Obras no cômodo selecionado

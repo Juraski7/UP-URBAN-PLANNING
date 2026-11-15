@@ -87,7 +87,7 @@ let VERIF = null;                  // { porComodo: { idDoCômodo: { s, perm, cla
 // fora do Código de Obras: os cômodos das cópias de tipologia (passo Edifício: confere-se a tipologia) e o corredor e o núcleo gerados
 function resumoComodos(){ const copiados=new Set(S.units.filter(u=>u.de&&unit(u.de)).flatMap(u=>u.rooms));
   return S.rooms.filter(r=>r.floor!=='externo'&&!r.auto&&!copiados.has(r.id)).map(r=>{
-    const b=bbox(offsetPoly(r,WALL/2)), w=b.x1-b.x0, h=b.y1-b.y0, ops=S.openings.filter(o=>o.room===r.id);
+    const b=bbox(offsetPoly(r,paredeDe(r)/2)), w=b.x1-b.x0, h=b.y1-b.y0, ops=S.openings.filter(o=>o.room===r.id);
     return { id:r.id, nome:r.name, abrigo:SIMPLES?tipoAbrigoDe(r):undefined, larg:r3(Math.min(w,h)), comp:r3(Math.max(w,h)), w:r3(w), h:r3(h), area:aUtil(r), pe:r.h||2.8, retangulo:isRect(r),
       aberturas: [...ops.filter(o=>o.type==='window'), ...ops.filter(o=>isDoor(o)&&(o.ilum||o.vent))]       // janelas e portas que iluminam/ventilam
         .map(o=>({tipo:o.type, larg:o.w, alt:o.ht??(OPEN_DEF[o.type]||OPEN_DEF.door).ht, ilum:o.ilum??'', vent:o.vent??''})),
@@ -180,7 +180,7 @@ function centroLivre(pts){ const b=bbox(pts); let best={x:(b.x0+b.x1)/2,y:(b.y0+
     cx=best.x; cy=best.y; w/=4; h/=4; }
   return best; }
 function desenharCirculo(r,g,z){ const c=r&&VERIF&&VERIF.porComodo[r.id]&&VERIF.porComodo[r.id].circulo; if(!c) return;
-  const pts=offsetPoly(r,WALL/2), o=isRect(r)?(b=>({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}))(bbox(pts)):centroLivre(pts), R=c.d/2, cor=c.s==='ok'?'#16A34A':'#DC2626';
+  const pts=offsetPoly(r,paredeDe(r)/2), o=isRect(r)?(b=>({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}))(bbox(pts)):centroLivre(pts), R=c.d/2, cor=c.s==='ok'?'#16A34A':'#DC2626';
   el('circle',{cx:o.x*PX,cy:o.y*PX,r:R*PX,fill:cor,'fill-opacity':.1,stroke:cor,'stroke-width':1.5/z,'stroke-dasharray':`${5/z} ${3/z}`,style:'pointer-events:none'},g);
   el('line',{x1:(o.x-R)*PX,y1:o.y*PX,x2:(o.x+R)*PX,y2:o.y*PX,stroke:cor,'stroke-width':1/z,style:'pointer-events:none'},g);
   const t=el('text',{x:o.x*PX,y:o.y*PX-4/z,'text-anchor':'middle','font-size':11/z,'font-weight':700,fill:cor,stroke:'#fff','stroke-width':3/z,'paint-order':'stroke',style:'pointer-events:none'},g);

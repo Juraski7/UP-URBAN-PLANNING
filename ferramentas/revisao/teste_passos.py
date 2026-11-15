@@ -17,7 +17,7 @@ const esp = setInterval(async () => {
     W.addEventListener('error', e => out.push('FALHA erro na planta: ' + e.message + ' @' + e.lineno));
     ok(E('PASSO') === 4 && !D.getElementById('passos').hidden, 'abre no passo Bloco (o primeiro): ' + E('PASSO')); E('irPasso(1)'); await dorme(200);
     ok(E('PASSO') === 1 && !D.getElementById('passos').hidden && !D.getElementById('passoTipos').hidden, 'passo Apartamentos: ' + JSON.stringify([E('PASSO'), D.getElementById('passos').hidden, D.getElementById('passoTipos').hidden]));
-    ok(D.querySelectorAll('#tools > .btn svg').length === 5 && !!D.getElementById('ptMais'), 'passo 1: 5 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
+    ok(D.querySelectorAll('#tools .btn svg').length === 5 && !!D.getElementById('ptMais'), 'passo 1: 5 ferramentas + Mais ferramentas (' + D.querySelectorAll('#tools > .btn').length + ')');
     E("novaTipologia('2 quartos')"); await dorme(2000);
     const u = E('S.units[0]');
     ok(E('tipologias().length') === 1 && u.esq && u.rooms.length === 6 && E('S.openings.filter(o=>o.auto).length') === 6, 'nova tipologia 2 quartos: 6 cômodos, 6 janelas, esquemática');
@@ -59,7 +59,7 @@ const esp = setInterval(async () => {
       D.getElementById('cfLevar').click(); await dorme(500);
       ok(!$('tab-empreendimento').classList.contains('hidden'), 'Levar ao Empreendimento abre a aba');
       openTab('tab-comodos'); await dorme(300);
-      E('irPasso(2)'); await dorme(200); ok(!D.getElementById('passoTipos').hidden && !!D.getElementById('ctNovo') && D.querySelectorAll('#tools > .btn svg').length === 1, 'passo 2: corte do edifício com ＋ Pavimento e só a ferramenta Selecionar');
+      E('irPasso(2)'); await dorme(200); ok(!D.getElementById('passoTipos').hidden && !!D.getElementById('ctNovo') && D.querySelectorAll('#tools .btn svg').length === 1, 'passo 2: corte do edifício com ＋ Pavimento e só a ferramenta Selecionar');
       E('irPasso(0)'); ok(D.getElementById('passos').hidden && D.querySelectorAll('#lRooms > g:not([style*="none"])').length === E('S.rooms.length'), 'desenho completo: sem a barra, tudo à vista');
       E('irPasso(1)');
     }

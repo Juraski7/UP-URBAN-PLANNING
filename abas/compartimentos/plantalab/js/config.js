@@ -2,7 +2,9 @@
 // ================= config =================
 const PX = 80;                       // px por metro no zoom 100%
 let SNAP = 0.05;                     // m
-let WALL = 0.15;                     // espessura de parede (m)
+let WALL = 0.15;
+// espessura da parede de um cômodo: a dele (r.wall, painel do cômodo) ou a padrão da barra
+const paredeDe = r => (r && r.wall) || WALL;                     // espessura de parede (m)
 let DIMS = ['int'];                  // cotas automáticas exibidas: 'int' | 'eixo' | 'ext' ([] = ocultas)
 const DIMSTY = {int:{name:'internas',c:'#8a94a0'},eixo:{name:'eixo',c:'#b07d1f'},ext:{name:'externas',c:'#4f7cab'}};
 let MAG = true;                      // ímã: encaixe automático entre cômodos

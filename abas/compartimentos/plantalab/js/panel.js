@@ -199,7 +199,8 @@ function renderSide(){
     s.innerHTML=`<h3>${EMBUTIDO&&SIMPLES?'Compartimento':'Cômodo'}</h3>${EMBUTIDO&&SIMPLES?blocoAbrigo(r):''}
     <label>Nome</label><input id="fName" list="presets" value="${esc(r.name)}"><datalist id="presets">${PRESETS.map(p=>`<option>${p}</option>`).join('')}</datalist>
     ${EMBUTIDO&&SIMPLES?'':'<div class="small" style="margin-top:6px">UH: '+(u?`<a href="#" id="goUnit">${esc(u.name)}</a>`:'— nenhuma (<kbd>Shift</kbd>+clique em outros cômodos para agrupar)')+'</div>'}
-    ${isRect(r)?`<div class="row"><div><label>Largura interna (m)</label><input id="fW" type="number" step="0.05" min="0.3" value="${r3(bb.x1-bb.x0-WALL)}"></div><div><label>Compr. interno (m)</label><input id="fH" type="number" step="0.05" min="0.3" value="${r3(bb.y1-bb.y0-WALL)}"></div></div>`:`<div class="small" style="margin-top:8px">Formato livre (${r.pts.length} vértices). Arraste vértices ou paredes para ajustar.</div>`}
+    ${isRect(r)?`<div class="row"><div><label>Largura interna (m)</label><input id="fW" type="number" step="0.05" min="0.3" value="${r3(bb.x1-bb.x0-paredeDe(r))}"></div><div><label>Compr. interno (m)</label><input id="fH" type="number" step="0.05" min="0.3" value="${r3(bb.y1-bb.y0-paredeDe(r))}"></div></div>`:`<div class="small" style="margin-top:8px">Formato livre (${r.pts.length} vértices). Arraste vértices ou paredes para ajustar.</div>`}
+    <div class="row"><div><label title="Espessura das paredes deste cômodo; vazio = a padrão da barra (${fmt(WALL*100,1).replace(',0','')} cm)">Parede (cm)</label><input id="fWall" type="number" step="0.5" min="3" max="100" value="${r.wall?r3(r.wall*100):''}" placeholder="${fmt(WALL*100,1).replace(',0','')} (padrão)"></div><div></div></div>
     <div class="row"><div><label>Pé-direito (m)</label><input id="fPd" type="number" step="0.05" value="${H}"></div><div><label>Piso</label><select id="fFl">${Object.entries(FLOORS).map(([k,v])=>`<option value="${k}" ${k===(r.floor||'liso')?'selected':''}>${v.name}</option>`).join('')}</select></div></div>
     ${EMBUTIDO&&!SIMPLES?blocoCodigoObras(r):''}
     <h4>Quantitativos</h4>
@@ -216,9 +217,11 @@ function renderSide(){
     <button class="btn act del" id="fDel">Excluir cômodo</button>
     <div class="small" style="margin-top:12px">Dica: clique numa cota da parede para digitar a medida; duplo clique num vértice remove; duplo clique no marcador do meio da parede (ou botão direito → <i>Adicionar vértice aqui</i>) cria um vértice novo e o retângulo vira polígono; arrastar a parede ao lado dele faz um degrau. <kbd>Shift</kbd> no arrasto: só na horizontal ou na vertical.</div>`;
     $('fName').onfocus=snapshot; $('fName').oninput=e=>{r.name=e.target.value;renderText();renderNav();};
-    if($('fW')){ const apply=()=>{snapshot(); const W=Math.max(.3,+$('fW').value)+WALL, Hh=Math.max(.3,+$('fH').value)+WALL; const x0=bb.x0,y0=bb.y0;
+    if($('fW')){ const apply=()=>{snapshot(); const W=Math.max(.3,+$('fW').value)+paredeDe(r), Hh=Math.max(.3,+$('fH').value)+paredeDe(r); const x0=bb.x0,y0=bb.y0;
       r.pts=r.pts.map(p=>({x:p.x>bb.x0+1e-6?x0+W:x0, y:p.y>bb.y0+1e-6?y0+Hh:y0})); S.openings.filter(o=>o.room===r.id).forEach(clampT); render(); };
       $('fW').onchange=apply; $('fH').onchange=apply; }
+    // espessura própria (cm): vazio volta à padrão da barra
+    $('fWall').onchange=e=>{ const v=parseFloat(String(e.target.value).replace(',','.')); snapshot(); if(v>=3&&v<=100) r.wall=r3(v/100); else delete r.wall; render(); };
     $('fPd').onchange=e=>{snapshot();r.h=+e.target.value;render();};
     $('fFl').onchange=e=>{snapshot();r.floor=e.target.value;render();};
     $('fDup').onclick=duplicate; $('fRot').onclick=rotateSel; $('fDel').onclick=deleteSel; bindMirror();

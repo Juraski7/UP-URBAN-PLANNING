@@ -183,7 +183,7 @@ function tabelaTipo(){ const u = unit(TIPO_SEL), rs = idsDoTipo().map(room).filt
       <div class="ptModo ${u.esq ? 'esq' : ''}">${u.esq ? '▦ <b>Esquemática</b>: os cômodos se arrumam sozinhos. Mexa no desenho para ela passar a ser desenhada.'
         : '✏️ <b>Desenhada</b>: o desenho manda; a tabela muda só o cômodo.'}</div>` : ''}
     <div class="ptTabela"><table><thead><tr><th>Cômodo</th><th title="Lado menor, na face interna (m)">Larg.</th><th title="Lado maior, na face interna (m)">Comp.</th><th title="Área útil (m²)">Área</th>
-      <th title="Pé-direito (m)">P.D.</th><th title="Largura da janela (m)">Janela</th><th title="Área ventilada da janela: m² ou %">Vent.</th><th title="Código de Obras">CO</th><th></th></tr></thead>
+      <th title="Pé-direito (m)">P.D.</th><th title="Largura da janela (m)">Janela</th><th title="Área ventilada da janela: m² ou %">Vent.</th><th title="Código de Obras: ✓ atende · ✕ não atende · ! falta dado (passe o mouse no símbolo para ver o motivo)">Cód. Obras</th><th></th></tr></thead>
       <tbody>${rs.map(linha).join('')}</tbody></table></div>
     <datalist id="ptNomes">${PRESETS.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
     <div class="ptBotoes"><button type="button" class="btn act on" id="ptAdd">＋ Cômodo</button>

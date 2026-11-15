@@ -249,12 +249,12 @@ body.passo-1 #nav,body.passo-3 #nav{display:none}
 .ptModo.esq{background:#eff6ff;color:#1e3a8a}
 .ptTabela{overflow-x:auto;margin:6px -4px 0}
 .ptTabela table{border-collapse:collapse;width:100%;font-size:11.5px}
-.ptTabela th{font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:left;padding:3px 2px;border-bottom:1px solid var(--line)}
-.ptTabela td{padding:2px;border-bottom:1px solid #eef2f6;vertical-align:middle}
+.ptTabela th{font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:700;text-align:center;padding:3px 2px;border-bottom:1px solid var(--line)}
+.ptTabela td{padding:2px;border-bottom:1px solid #eef2f6;vertical-align:middle;text-align:center}
 .ptTabela tr{cursor:pointer}
 .ptTabela tr.on td{background:#eef6ff}
 #side .ptTabela input{width:46px;padding:3px 4px;font-size:11.5px;text-align:center;background:#fef9c3;border-color:#facc15;font-weight:600}
-#side .ptTabela input.nome{width:104px;text-align:left;background:#fff;border-color:var(--line)}
+#side .ptTabela input.nome{width:104px;text-align:center;background:#fff;border-color:var(--line)}
 #side .ptTabela input:disabled{background:#f1f5f9;border-color:#e2e8f0}
 .ptTabela td.n{text-align:center;font-variant-numeric:tabular-nums}
 .ptDes{font-size:10px;color:#64748b}
@@ -293,3 +293,13 @@ body.passo-2 #nav{display:none}
 .cfItem.fail{border-color:#fca5a5;background:#fef2f2} .cfItem.na,.cfItem.warn{border-color:#fcd34d;background:#fffbeb} .cfItem.ok{border-color:#86efac;background:#f0fdf4}
 .cfItem .btn{width:auto;margin:0;flex:none}
 .cfLevar{margin-top:12px}
+
+/* portas: o tipo em uso e a seta com os outros tipos (view.js) */
+.grpPorta{display:inline-flex;align-items:center}
+.grpPorta .btn.seta{padding:6px 3px;margin-left:-2px;font-size:11px;color:var(--muted)}
+#portaMenu button.on{background:#eefaf5;font-weight:700}
+#portaMenu button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;padding:6px 12px;border:0;background:none;cursor:pointer;border-radius:5px;font-size:13px;text-align:left}
+#portaMenu button:hover{background:#eef2f5}
+#portaMenu .nm{display:flex;align-items:center;gap:8px}
+#portaMenu[hidden]{display:none}
+#portaMenu{min-width:190px;z-index:50}
