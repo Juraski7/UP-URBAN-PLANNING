@@ -605,6 +605,13 @@ const espera = setInterval(async () => {
             S.stairs.push(st); sel = { kind: 'room', id: r.id }; const x0 = st.x; moveSel(1, 0); const ok = Math.abs(st.x - x0 - 1) < 1e-6; moveSel(-1, 0);
             S.stairs = S.stairs.filter(x => x !== st); sel = null; render(); return ok; })()`);
         ok(escAnda === true, 'escada do cômodo anda com ele (como portas e janelas)');
+        // girar e espelhar o cômodo levam a escada dele junto
+        const escGira = pw.eval(`(() => { const r = S.rooms[0], c = centroid(r.pts), st = blondel({ id: nid(), x: r3(c.x + 0.5), y: r3(c.y), w: 1.2, h: 2.8, e: 0.175, rot: 0, room: r.id });
+            S.stairs.push(st); sel = { kind: 'room', id: r.id }; const x0 = st.x, y0 = st.y;
+            rotateSel(); const girou = st.rot === 90; rotateSel(); rotateSel(); rotateSel(); const voltou = st.rot === 0 && Math.abs(st.x - x0) < 0.06 && Math.abs(st.y - y0) < 0.06;
+            mirrorSel('h'); const espelhou = Math.abs(st.x - x0) > 0.5; mirrorSel('h');
+            S.stairs = S.stairs.filter(x => x !== st); sel = null; render(); return [girou, voltou, espelhou].join(); })()`);
+        ok(escGira === 'true,true,true', 'girar e espelhar o cômodo levam a escada junto (' + escGira + ')');
         const duploParede = pw.eval(`(() => { setTool('select'); const r = S.rooms[0]; sel = { kind: 'room', id: r.id }; render(); const n = r.pts.length;
             const pts0 = JSON.stringify(r.pts), abs0 = S.openings.filter(o => o.room === r.id).map(o => [o, o.edge, o.t]);   // volta sem trocar os objetos (outros testes os guardam)
             const undo = () => { room(r.id).pts = JSON.parse(pts0); abs0.forEach(([o, e, t]) => { o.edge = e; o.t = t; }); };

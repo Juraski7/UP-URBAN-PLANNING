@@ -22,11 +22,16 @@ function verticeNoPonto(r,w){ let m=null;
 // espelhar: 'h' = esquerda↔direita, 'v' = cima↔baixo, em torno do centro da seleção
 const MIR_BTNS=`<div class="row"><button class="btn act" id="mH" title="X">⇋ Espelhar ↔</button><button class="btn act" id="mV" title="Shift+X">⇵ Espelhar ↕</button></div>`;
 function bindMirror(){ $('mH').onclick=()=>mirrorSel('h'); $('mV').onclick=()=>mirrorSel('v'); }
+// escadas que acompanham os cômodos ao girar e espelhar: as ligadas a eles (st.room) e as que estão dentro deles
+const escadasDosComodos=rs=>S.stairs.filter(st=>rs.some(r=>st.room===r.id||inside(st,r.pts)));
+// espelha a escada (posição pela função f, sentido de subida e lado do giro)
+function espelharEscada(st,ax,f){ const q=f(st), rot=st.rot||0; st.x=q.x; st.y=q.y; if((ax==='h')===(rot%180===90)) st.rot=(rot+180)%360; if(st.forma==='L'||st.forma==='U') st.giro=st.giro==='esq'?'dir':'esq'; }
 function mirrorSel(ax){ const rs=selRoomIds().map(room).filter(Boolean), st=sel&&sel.kind==='stair'?stairO(sel.id):null; if(!rs.length&&!st) return; snapshot();
   const bb=bbox(st?stairCorners(st):rs.flatMap(r=>r.pts)), c2=ax==='h'?bb.x0+bb.x1:bb.y0+bb.y1;
   const f=p=>ax==='h'?{x:r3(c2-p.x),y:p.y}:{x:p.x,y:r3(c2-p.y)};
+  const esc=st?[st]:escadasDosComodos(rs);                         // a escada do cômodo vai junto, espelhada
   rs.forEach(r=>r.pts=r.pts.map(f));   // ordem dos vértices mantida → portas/janelas acompanham espelhadas
-  if(st){ const q=f(st), rot=st.rot||0; st.x=q.x; st.y=q.y; if((ax==='h')===(rot%180===90)) st.rot=(rot+180)%360; if(st.forma==='L'||st.forma==='U') st.giro=st.giro==='esq'?'dir':'esq'; }
+  esc.forEach(e=>espelharEscada(e,ax,f));
   render(); }
 // clique na cota da parede: digita a nova medida; a parede seguinte é deslocada
 function editDim(rid,i,L,cx,cy){ const r=room(rid); if(r) editValue(cx,cy,L,v=>{ if(v>0.1) setEdgeLen(r,i,v-L); }); }
@@ -88,7 +93,7 @@ function rotateSel(){ if(sel&&sel.kind==='stair'){ snapshot(); const st=stairO(s
   // cômodo, vários cômodos, UH ou pavimento: gira 90° em torno do centro do conjunto (portas acompanham: ficam presas à parede)
   const rs=selRoomIds().map(room).filter(Boolean); if(!rs.length) return; snapshot();
   const c=rs.length===1?centroid(rs[0].pts):(b=>({x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2}))(bbox(rs.flatMap(r=>r.pts))), cx=sn(c.x), cy=sn(c.y);
-  const inR=S.stairs.filter(st=>rs.some(r=>inside(st,r.pts)));
+  const inR=escadasDosComodos(rs);                                  // a escada do cômodo gira junto
   rs.forEach(r=>r.pts=r.pts.map(p=>({x:r3(cx-(p.y-cy)),y:r3(cy+(p.x-cx))})));
   inR.forEach(st=>{ const x=st.x; st.x=r3(cx-(st.y-cy)); st.y=r3(cy+(x-cx)); st.rot=((st.rot||0)+90)%360; });
   render(); }

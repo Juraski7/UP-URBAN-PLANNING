@@ -1,7 +1,8 @@
 'use strict';
 // ================= passo a passo (só no UP, aba COMPARTIMENTOS) =================
+// Bloco (4 por dentro, o primeiro da barra): os tipos de bloco, seus contornos (tipo e térreo), entorno e números; ver abaixo.
 // 1 Apartamentos: uma tipologia de UH por vez, numa tabela de cômodos (largura × comprimento na face interna, pé-direito,
-//   janela) e no desenho, que mostra só aquela UH, com 5 ferramentas ("Mais ferramentas" traz as outras).
+//   janela) e no desenho, que mostra só aquela UH (e os blocos tracejados, para desenhar dentro), com a barra inteira.
 //   UH digitada é ESQUEMÁTICA: os cômodos se arrumam sozinhos em fileiras (u.esq). Mexeu no desenho (parede, vértice,
 //   cômodo novo), ela passa a ser DESENHADA (o desenho manda) e o arranjo automático para.
 // 2 Edifício: o corte do bloco e cada pavimento montado por números (UHs de cada tipologia, corredor, núcleo); ver abaixo.
@@ -11,7 +12,7 @@ const PASSOS_ATIVOS = EMBUTIDO && INST === 'compartimentos';
 const NOMES_PASSO = { 4: 'Bloco', 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferir' };
 // ordem na barra (o Bloco, número 4 por dentro, vem primeiro) e o Próximo de cada um: do Bloco já se vai ao Edifício
 const ORDEM_PASSOS = [4, 1, 2, 3], PROXIMO_PASSO = { 4: 2, 1: 2, 2: 3 };
-let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
+let PASSO = 0, TIPO_SEL = null;
 var aoCriarEscada = null;               // passo a passo: liga a escada nova à tipologia aberta
 const BARRA_TODA = ['select', 'rect', 'poly', 'door', 'window', 'stair', 'measure'];
 const FERR_PASSO = { 4: BARRA_TODA, 1: BARRA_TODA, 2: ['select'] };
@@ -101,7 +102,7 @@ function duplicarTipologia(u){ snapshot(); const map = cloneRooms(u.rooms, spanX
   S.units.push(n); if (n.esq) n.esqSig = assinaturaDesenho(n); TIPO_SEL = n.id; sel = null; render(); zoomTo(n.rooms); }
 function excluirTipologia(u){ if (!confirm(`Excluir a tipologia ${u.name} e os cômodos dela?${S.units.some(c => c.de === u.id) ? ' As cópias dela nos pavimentos também saem.' : ''}`)) return; snapshot();
   S.rooms = S.rooms.filter(r => !u.rooms.includes(r.id)); S.openings = S.openings.filter(o => room(o.room));
-  S.stairs = S.stairs.filter(st => st.unit !== u.id);                                  // as escadas da tipologia saem com ela
+  S.stairs = S.stairs.filter(st => st.unit !== u.id && !u.rooms.includes(st.room));   // as escadas da tipologia (e dos cômodos dela) saem com ela
   cleanGroups(); TIPO_SEL = null; sel = null; render(); fit(); }
 
 // ---- edição pela tabela ----
@@ -426,7 +427,6 @@ function guardarAberturas(b, k){ const id = FORMAS_BLOCO[k].pre + b.id;
   if (S.rooms.some(r => r.id === id)) b[FORMAS_BLOCO[k].ab] = S.openings.filter(o => o.room === id).map(({ room, ...o }) => o); }
 function formaRetangulo(b, k, L, P){ const c = b[k] && b[k].length ? bbox(b[k]) : k === 'terreo' && b.contorno ? (q => ({ x0: q.x1 + 4, y0: q.y0 }))(bbox(b.contorno)) : { x0: 0, y0: 0 };
   guardarAberturas(b, k); b[k] = ret0(L, P, c.x0, c.y0); S.rooms = S.rooms.filter(r => r.id !== FORMAS_BLOCO[k].pre + b.id); }   // o cômodo da forma é refeito
-const contornoRetangulo = (b, L, P) => formaRetangulo(b, 'contorno', L, P);
 const ehRetangulo = c => isRect({ pts: c });
 const entornoDe = b => ({ grama: b.grama ?? ENTORNO_PADRAO.grama, calcada: b.calcada ?? ENTORNO_PADRAO.calcada });
 const chaoDe = b => b.terreo && b.terreo.length >= 3 ? b.terreo : b.contorno;          // o que ocupa o terreno (com o entorno em volta)
@@ -568,7 +568,7 @@ function larguraPainel(){ let w = SIDE_W; try { w = +localStorage.getItem('plant
 const classesPasso = n => { document.body.classList.toggle('passos', n > 0); [1, 2, 3, 4].forEach(k => document.body.classList.toggle('passo-' + k, n === k)); };
 // cômodos que o passo aberto mostra e enquadra: a tipologia (1) ou o pavimento (2); nenhum nos outros
 const idsDoPasso = () => PASSO === 1 ? idsDoTipo() : PASSO === 2 ? (p => p ? pavRooms(p) : [])(pav(PAV_SEL)) : [];
-function irPasso(n){ PASSO = n; MAIS_FERR = false; sel = null; draft = null; if (n !== 1) dentro = null;
+function irPasso(n){ PASSO = n; sel = null; draft = null; if (n !== 1) dentro = null;
   try { localStorage.setItem('plantalab.passo', String(n)); } catch (e) {}
   classesPasso(n);
   if (n === 1) validarTipoSel(); if (n === 2) validarPavSel();
@@ -620,7 +620,7 @@ if (PASSOS_ATIVOS) {
     s.insertAdjacentHTML('afterbegin', tabelaTipo()); ligarTabela(); };
   const buildToolsOriginal = buildTools;
   buildTools = () => {
-    if (FERR_PASSO[PASSO] && !MAIS_FERR) { const todos = TOOLS.splice(0);
+    if (FERR_PASSO[PASSO]) { const todos = TOOLS.splice(0);
       todos.filter(o => !o.id || FERR_PASSO[PASSO].includes(o.id)).forEach((o, i, a) => { if (!o.sep || (TOOLS.length && !TOOLS[TOOLS.length - 1].sep && i < a.length - 1)) TOOLS.push(o); });
       try { buildToolsOriginal(); } finally { TOOLS.splice(0, TOOLS.length, ...todos); } }
     else buildToolsOriginal();
