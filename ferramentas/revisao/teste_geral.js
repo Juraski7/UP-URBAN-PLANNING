@@ -460,9 +460,9 @@ const espera = setInterval(async () => {
             const pd = pw.document, E = s => pw.eval(s);
             // passo Bloco (o primeiro): contorno + UHs por pavimento; com ele já se monta o Edifício e o resumo leva a forma
             const ordem = [...pd.querySelectorAll('#passos [data-passo]')].map(b => b.textContent.replace(/\s+/g, ' ').trim()).join(' | ');
-            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools .btn svg').length === 4 && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 4 ferramentas (com a janela) (' + ordem + ')');
+            ok(E('PASSO') === 4 && pd.querySelectorAll('#tools .btn svg').length === 5 && !!pd.querySelector('#passoTipos #blNovo') && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 5 ferramentas (porta e janela) e a lista de tipos à esquerda (' + ordem + ')');
             const pin = (id, v) => { const x = pd.getElementById(id); x.value = v; x.dispatchEvent(new Event('change')); };
-            pin('blL', '30'); await dorme(100); pin('blP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
+            pin('blcontornoL', '30'); await dorme(100); pin('blcontornoP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
             const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6
                 && E('S.rooms.filter(r => r._blocoDe).length') === 1 && pd.querySelectorAll('#lBloco path').length === 2;      // cômodo editável + entorno
             E(`(() => { const r = S.rooms.find(x => x._blocoDe); snapshot(); inserirVertice(r, 0, 0.5); render(); })()`);   // vértice a mais, como num cômodo
@@ -470,7 +470,7 @@ const espera = setInterval(async () => {
             // janela no contorno do bloco: fica guardada no bloco fora do passo e volta ao entrar
             E(`(() => { const r = S.rooms.find(x => x._blocoDe), { name, ...d } = OPEN_DEF.window; S.openings.push({ id: nid(), type: 'window', room: r.id, edge: 2, t: 0.5, ...d }); render(); })()`);
             E('irPasso(1)'); const guardada = E('blocoAtual().janelas.length') === 1 && !E("S.openings.some(o => o.room.startsWith('bl_'))");
-            E('irPasso(4)'); const voltouJanela = E("S.openings.filter(o => o.room.startsWith('bl_')).length") === 1 && pd.querySelectorAll('#tools .btn svg').length === 4;
+            E('irPasso(4)'); const voltouJanela = E("S.openings.filter(o => o.room.startsWith('bl_')).length") === 1 && pd.querySelectorAll('#tools .btn svg').length === 5;
             ok(guardada && voltouJanela, 'passo Bloco: janela no contorno (guardada no bloco fora do passo, de volta ao entrar); barra com a janela');
             ok(temContorno && voltou, 'passo Bloco: contorno editado como cômodo (vértice novo volta ao bloco), com calçada e gramado em volta'
                 + (temContorno && voltou ? '' : ' ' + JSON.stringify([temContorno, E('JSON.stringify(blocoAtual().contorno)'), E('S.rooms.filter(r => r._blocoDe).length'), pd.querySelectorAll('#lBloco path').length])));
@@ -479,6 +479,17 @@ const espera = setInterval(async () => {
             const ed0 = E('resumoEdificio()');
             ok(temContorno && E('S.floors[0].gen.bloco') === true && ed0.uhs === 40 && ed0.tipologias[0].aptos === 8 && ed0.tipologias[0].contorno.length === 5
                 && Math.abs(ed0.tipologias[0].acTerreo - 480) < 1, `Edifício só com o bloco: 5 andares × 8 UHs = ${ed0.uhs}; área do andar ${ed0.tipologias[0].acTerreo} m²; forma com ${ed0.tipologias[0].contorno.length} vértices`);
+            // tipo novo por padrão (térreo diferente): lista à esquerda, dois cômodos (tipo e térreo), o térreo ocupa o terreno; contorno tracejado em Apartamentos
+            E('irPasso(4)'); E('novoTipoBloco(PADROES_BLOCO[2])'); await dorme(100);
+            const cartoes = pd.querySelectorAll('#passoTipos [data-bl]').length, doisComodos = E("S.rooms.filter(r => r._blocoDe === blocoAtual().id).length") === 2;
+            const chao = E("catalogoBlocos().find(c => c.nome === 'Residencial com térreo diferente')"), comTerreo = !!pd.getElementById('blterreoL');
+            // Tab depois de mudar um campo: o painel é refeito e o foco vai ao campo seguinte (não ao começo)
+            const cu = pd.getElementById('blUhs'); cu.focus(); cu.dispatchEvent(new pw.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+            cu.value = '6'; cu.dispatchEvent(new Event('change')); await dorme(80);
+            ok(pd.activeElement && pd.activeElement.id === 'blPavs' && E('blocoAtual().uhsPav') === 6, 'painel: Tab depois de mudar um campo vai ao campo seguinte (' + (pd.activeElement && pd.activeElement.id) + ')');
+            E('irPasso(1)'); const tracejado = pd.querySelectorAll('#lBloco path').length === 1 && /pavimento tipo/.test(pd.getElementById('lBloco').textContent);
+            ok(cartoes === 2 && doisComodos && comTerreo && chao && chao.L === 24 && chao.P === 14 && tracejado,
+                'tipos de bloco: padrão com térreo diferente (lista à esquerda, tipo e térreo editáveis, o térreo ocupa o terreno); contorno do tipo tracejado em Apartamentos ' + JSON.stringify([cartoes, doisComodos, comTerreo, chao && [chao.L, chao.P], tracejado]));
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
             // Estudo de Massas: combinações dos tipos de apartamento pelas UHs; lazer / apoio em quantidade fixa em todas
             const edSalvo = edificioPlanta, ret = (L, P) => [[0, 0], [L, 0], [L, P], [0, P]];

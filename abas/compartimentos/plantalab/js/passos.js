@@ -13,7 +13,7 @@ const NOMES_PASSO = { 4: 'Bloco', 1: 'Apartamentos', 2: 'Edifício', 3: 'Conferi
 const ORDEM_PASSOS = [4, 1, 2, 3], PROXIMO_PASSO = { 4: 2, 1: 2, 2: 3 };
 let PASSO = 0, TIPO_SEL = null, MAIS_FERR = false;
 var aoCriarEscada = null;               // passo a passo: liga a escada nova à tipologia aberta
-const FERR_PASSO = { 4: ['select', 'rect', 'poly', 'window'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
+const FERR_PASSO = { 4: ['select', 'rect', 'poly', 'door', 'window'], 1: ['select', 'rect', 'poly', 'door', 'window', 'stair'], 2: ['select'] };
 
 // ---- índices de um redesenho: room()/unit() varrem a lista inteira a cada chamada; durante o render (que roda a cada
 // movimento do mouse num arrasto) as funções deste arquivo consultam estes mapas. Fora do render, _memo é null e vale
@@ -237,7 +237,7 @@ function sigTipo(u){ if (_memo && _memo.sigTipo.has(u.id)) return _memo.sigTipo.
     + '#' + S.openings.filter(o => pos.has(o.room)).map(o => [pos.get(o.room), o.type, o.edge, o.t, o.w, o.ht, o.sill, o.vent].join(',')).join(';')
     + '#' + S.stairs.filter(st => pos.has(st.room)).map(st => JSON.stringify({ ...st, id: 0, room: pos.get(st.room) })).join(';');
   if (_memo) _memo.sigTipo.set(u.id, s); return s; }
-const sigGen = p => JSON.stringify([p.gen.comp, p.gen.corr, p.gen.nucleo, p.gen.bloco ? (blockOf(p.id) || {}).contorno || null : 0]) +p.gen.comp.map(c => { const u = unitDe(c.t); return u ? sigTipo(u) : 'x'; }).join('|');
+const sigGen = p => JSON.stringify([p.gen.comp, p.gen.corr, p.gen.nucleo, p.gen.bloco ? [(blockOf(p.id) || {}).contorno || null, p.type === 'Térreo' ? (blockOf(p.id) || {}).terreo || null : 0] : 0]) +p.gen.comp.map(c => { const u = unitDe(c.t); return u ? sigTipo(u) : 'x'; }).join('|');
 const desenhoSig = p => pavRooms(p).map(id => { const r = roomDe(id); return r ? ptsKey(r) : ''; }).join('/');
 const caixaDe = bboxDe;
 // a montagem copiada para um pavimento novo: sem a posição, para ele achar o seu lugar
@@ -277,7 +277,7 @@ function colocarPavimento(p, novos, comuns, uhs){ const g = p.gen, todos = [...n
   g.sig = sigGen(p); g.des = desenhoSig(p); }
 // pavimento só do BLOCO (sem apartamentos): um cômodo com o contorno do bloco (eixo das paredes = contorno - meia parede), área comum
 // automática, e as UHs do andar pelo número do bloco (p.gen.uhs)
-function gerarPavimentoBloco(p){ const b = blockOf(p.id), c = b && b.contorno;
+function gerarPavimentoBloco(p){ const b = blockOf(p.id), c = b && (p.type === 'Térreo' && b.terreo ? b.terreo : b.contorno);
   const comuns = c && c.length >= 3 ? [{ id: nid(), name: 'Pavimento (bloco)', pts: offsetPoly({ pts: c }, WALL / 2).map(q => ({ x: r3(q.x), y: r3(q.y) })), floor: 'liso', h: 2.8, auto: true }] : [];
   if (!comuns.length) { p.units = []; p.common = []; p.gen.sig = sigGen(p); p.gen.des = desenhoSig(p); return; }
   colocarPavimento(p, [], comuns, []); }
@@ -394,89 +394,145 @@ function ligarEdificio(){ const p = pav(PAV_SEL); if (!p) return; const g = p.ge
   nuc('edNucW', 'w'); nuc('edNucD', 'd'); }
 
 // ================= passo Bloco (o primeiro) =================
-// Tipos de bloco: cada bloco tem o contorno do pavimento tipo (b.contorno: face externa, m), as UHs por pavimento (b.uhsPav),
-// os pavimentos (b.pavs) e o entorno: gramado (b.grama) e calçada (b.calcada) em volta, até o retângulo envolvente.
-// Os tipos vão ao Estudo de Massas (resumoEdificio().blocos), que escolhe a combinação que melhor ocupa o terreno.
-// Desenho: no passo Bloco o contorno vira um cômodo (r._blocoDe) e usa as mesmas ferramentas dos cômodos (arrastar parede
-// com degrau, vértices, botão direito, cota clicável, Shift); ao sair do passo a forma volta para o bloco.
+// TIPOS DE BLOCO (lista à esquerda, como as tipologias de UH): cada tipo tem o contorno do pavimento tipo (b.contorno: face
+// externa, m) e, se for diferente, o do térreo (b.terreo); categoria (apartamentos, lazer, apoio), UHs por pavimento e
+// pavimentos (apartamentos) ou quantidade (lazer / apoio); entorno: gramado (b.grama) e calçada (b.calcada) em volta do térreo.
+// Padrões prontos e os salvos pelo usuário (neste navegador) começam um tipo novo. Os tipos vão ao Estudo de Massas.
+// Desenho: no passo Bloco cada contorno vira um cômodo (r._blocoDe, r._terreo) e usa as ferramentas dos cômodos (parede com
+// degrau, vértices, botão direito, cota clicável, Shift, portas e janelas com o painel delas); ao sair do passo a forma e as
+// aberturas voltam para o bloco. No passo Apartamentos o contorno do tipo aparece tracejado, para desenhar as UHs dentro.
 const ENTORNO_PADRAO = { grama: 1.0, calcada: 1.2 };     // m; projeto, editável por bloco
+const FORMAS_BLOCO = { contorno: { pre: 'bl_', ab: 'janelas', nome: 'Tipo' }, terreo: { pre: 'blt_', ab: 'janelasT', nome: 'Térreo' } };
+// padrões prontos (L × P na face externa, m); "projeto" = medidas de partida do escritório, ajustáveis
+const PADROES_BLOCO = [
+  { nome: 'Residencial 4 UH/pav.', cat: 'res', L: 20, P: 12, uhsPav: 4, pavs: 5 },
+  { nome: 'Residencial 8 UH/pav.', cat: 'res', L: 30, P: 16, uhsPav: 8, pavs: 5 },
+  { nome: 'Residencial com térreo diferente', cat: 'res', L: 20, P: 12, uhsPav: 4, pavs: 5, terreo: { L: 24, P: 14 } },
+  { nome: 'Salão de festas', cat: 'lazer', L: 12, P: 8, qtd: 1 },
+  { nome: 'Piscina', cat: 'lazer', L: 10, P: 5, qtd: 1, grama: 2 },
+  { nome: 'Churrasqueira', cat: 'lazer', L: 6, P: 4, qtd: 1 },
+  { nome: 'Playground', cat: 'lazer', L: 8, P: 8, qtd: 1, grama: 0.5 },
+  { nome: 'Guarita', cat: 'apoio', L: 3, P: 3, qtd: 1, grama: 0, calcada: 1 },
+  { nome: 'Central de gás', cat: 'apoio', L: 2, P: 1.5, qtd: 1, grama: 0, calcada: 1 },
+  { nome: 'Lixeira', cat: 'apoio', L: 3, P: 2, qtd: 1, grama: 0, calcada: 1 }
+];
+const CHAVE_PADROES = 'plantalab.blocosPadrao';
+const padroesSalvos = () => { try { return JSON.parse(localStorage.getItem(CHAVE_PADROES) || '[]'); } catch (e) { return []; } };
+const ret0 = (L, P, x = 0, y = 0) => [{ x, y }, { x: x + L, y }, { x: x + L, y: y + P }, { x, y: y + P }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
 function blocoComContorno(){ let b = blocoAtual(); if (!b) { b = { id: nid(), name: 'Bloco A', start: 1, floors: [] }; S.blocks.push(b); BLOCO_SEL = b.id; } return b; }
-function contornoRetangulo(b, L, P){ const o = b.contorno && b.contorno.length ? bbox(b.contorno) : { x0: 0, y0: 0 };
-  b.contorno = [{ x: o.x0, y: o.y0 }, { x: o.x0 + L, y: o.y0 }, { x: o.x0 + L, y: o.y0 + P }, { x: o.x0, y: o.y0 + P }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
-  const id = 'bl_' + b.id; if (S.rooms.some(r => r.id === id)) b.janelas = S.openings.filter(o => o.room === id).map(({ room, ...o }) => o);   // as janelas voltam no refeito
-  S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); }                                 // o cômodo do contorno é refeito
+// guarda as portas / janelas do cômodo da forma k no bloco (antes de o cômodo sair ou ser refeito)
+function guardarAberturas(b, k){ const id = FORMAS_BLOCO[k].pre + b.id;
+  if (S.rooms.some(r => r.id === id)) b[FORMAS_BLOCO[k].ab] = S.openings.filter(o => o.room === id).map(({ room, ...o }) => o); }
+function formaRetangulo(b, k, L, P){ const c = b[k] && b[k].length ? bbox(b[k]) : k === 'terreo' && b.contorno ? (q => ({ x0: q.x1 + 4, y0: q.y0 }))(bbox(b.contorno)) : { x0: 0, y0: 0 };
+  guardarAberturas(b, k); b[k] = ret0(L, P, c.x0, c.y0); S.rooms = S.rooms.filter(r => r.id !== FORMAS_BLOCO[k].pre + b.id); }   // o cômodo da forma é refeito
+const contornoRetangulo = (b, L, P) => formaRetangulo(b, 'contorno', L, P);
 const ehRetangulo = c => isRect({ pts: c });
 const entornoDe = b => ({ grama: b.grama ?? ENTORNO_PADRAO.grama, calcada: b.calcada ?? ENTORNO_PADRAO.calcada });
+const chaoDe = b => b.terreo && b.terreo.length >= 3 ? b.terreo : b.contorno;          // o que ocupa o terreno (com o entorno em volta)
 // categoria do tipo: apartamentos (o estudo combina pelas UHs) ou lazer / apoio (quantidade fixa, ex.: piscina, guarita)
 const CATEGORIAS_BLOCO = { res: 'Apartamentos', lazer: 'Lazer', apoio: 'Apoio' };
-const SUGESTOES_BLOCO = { lazer: ['Churrasqueira', 'Piscina', 'Salão de festas', 'Playground', 'Quadra'], apoio: ['Guarita', 'Central de gás', 'Lixeira', 'Subestação', 'Bicicletário'] };
 const catDe = b => b.cat || 'res';
 const pavsDe = b => b.pavs || andaresDo(b).reduce((a, p) => a + (p.rep || 1), 0) || 0;
 const r3pts = pts => pts.map(q => ({ x: r3(q.x), y: r3(q.y) }));
-// cômodos do contorno (só no passo Bloco): o desenho volta para o bloco; fora do passo, saem
+// tipo novo: em branco ou de um padrão (pronto ou salvo); fica à direita dos outros blocos
+function novoTipoBloco(pd){ snapshot();
+  const outros = S.blocks.flatMap(x => [x.contorno, x.terreo].filter(Boolean)).flat(), x0 = outros.length ? r3(bbox(outros).x1 + 8) : 0;
+  const n = { id: nid(), name: pd ? pd.nome : 'Bloco ' + String.fromCharCode(65 + S.blocks.length), start: 1, floors: [] };
+  if (pd) { ['cat', 'uhsPav', 'pavs', 'qtd', 'grama', 'calcada'].forEach(k => { if (pd[k] != null) n[k] = pd[k]; });
+    n.contorno = pd.contorno ? pd.contorno.map(([x, y]) => ({ x: r3(x + x0), y: r3(y) })) : ret0(pd.L, pd.P, x0, 0);
+    if (pd.terreo) { const bc = bbox(n.contorno); n.terreo = pd.terreo.pts ? pd.terreo.pts.map(([x, y]) => ({ x: r3(x + bc.x1 + 4), y: r3(y) })) : ret0(pd.terreo.L, pd.terreo.P, bc.x1 + 4, 0); }
+    if (pd.janelas) n.janelas = pd.janelas.map(o => ({ ...o, id: nid() })); }
+  S.blocks.push(n); BLOCO_SEL = n.id; sel = null; render(); fit(); }
+// o tipo aberto vira padrão deste navegador (forma, categoria, números, entorno e janelas)
+function salvarComoPadrao(b){ const nome = (prompt('Nome do padrão:', b.name) || '').trim(); if (!nome) return;
+  guardarAberturas(b, 'contorno'); guardarAberturas(b, 'terreo');
+  const rel = c => { const q = bbox(c); return c.map(p => [r3(p.x - q.x0), r3(p.y - q.y0)]); };
+  const pd = { nome, cat: catDe(b), uhsPav: b.uhsPav, pavs: b.pavs, qtd: b.qtd, ...entornoDe(b), contorno: rel(b.contorno), janelas: b.janelas || [],
+    ...(b.terreo ? { terreo: { pts: rel(b.terreo) } } : {}), salvo: true };
+  const lista = padroesSalvos().filter(x => x.nome !== nome); lista.push(pd);
+  try { localStorage.setItem(CHAVE_PADROES, JSON.stringify(lista)); } catch (e) {} render(); }
+// cômodos das formas (só no passo Bloco): o desenho e as aberturas voltam para o bloco; fora do passo, saem
 function sincronizarBlocos(){
-  const novo = S.rooms.find(r => r._contorno);                                          // desenhado agora com Retângulo / Polígono
-  if (novo) { const b = blocoComContorno(); S.rooms = S.rooms.filter(r => r !== novo && r._blocoDe !== b.id); b.contorno = r3pts(novo.pts); sel = null; }
-  S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b && r.pts.length >= 3) b.contorno = r3pts(offsetPoly(r, -WALL / 2)); });
-  // janelas do contorno: guardadas no bloco (b.janelas) quando o cômodo do contorno sai, de volta quando ele entra
-  const sai = r => r._blocoDe && !(PASSO === 4 && blk(r._blocoDe) && blk(r._blocoDe).contorno);
-  S.rooms.filter(sai).forEach(r => { const b = blk(r._blocoDe); if (b) b.janelas = S.openings.filter(o => o.room === r.id).map(({ room, ...o }) => o); S.openings = S.openings.filter(o => o.room !== r.id); });
+  const novo = S.rooms.find(r => r._contorno);                                          // desenhado agora com Retângulo / Polígono: o tipo
+  if (novo) { const b = blocoComContorno(); guardarAberturas(b, 'contorno'); S.rooms = S.rooms.filter(r => r !== novo && r.id !== 'bl_' + b.id); b.contorno = r3pts(novo.pts); sel = null; }
+  S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b && r.pts.length >= 3) b[r._terreo ? 'terreo' : 'contorno'] = r3pts(offsetPoly(r, -paredeDe(r) / 2)); });
+  const k = r => r._terreo ? 'terreo' : 'contorno', sai = r => r._blocoDe && !(PASSO === 4 && blk(r._blocoDe) && blk(r._blocoDe)[k(r)]);
+  S.rooms.filter(sai).forEach(r => { const b = blk(r._blocoDe); if (b) guardarAberturas(b, k(r)); S.openings = S.openings.filter(o => o.room !== r.id); });
   S.rooms = S.rooms.filter(r => !sai(r));
   if (PASSO !== 4) return;
   if (!S.blocks.length) blocoComContorno();                                             // o passo começa com o Bloco A para preencher
-  S.blocks.filter(b => b.contorno && b.contorno.length >= 3 && !S.rooms.some(r => r._blocoDe === b.id)).forEach(b =>
-    { const r = { id: 'bl_' + b.id, _blocoDe: b.id, auto: true, name: b.name, floor: 'liso', h: 2.8, pts: r3pts(offsetPoly({ pts: b.contorno }, WALL / 2)) };
-      S.rooms.push(r); S.openings = S.openings.filter(o => o.room !== r.id);
-      (b.janelas || []).filter(o => o.edge < r.pts.length).forEach(o => { const n = { ...o, room: r.id }; clampT(n); S.openings.push(n); }); });
-  S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b) r.name = b.name; });
+  S.blocks.forEach(b => Object.entries(FORMAS_BLOCO).forEach(([kk, F]) => { const c = b[kk], id = F.pre + b.id;
+    if (!c || c.length < 3 || S.rooms.some(r => r.id === id)) return;
+    const r = { id, _blocoDe: b.id, ...(kk === 'terreo' ? { _terreo: true } : {}), auto: true, name: b.name, floor: 'liso', h: 2.8, pts: r3pts(offsetPoly({ pts: c }, WALL / 2)) };
+    S.rooms.push(r); S.openings = S.openings.filter(o => o.room !== id);
+    (b[F.ab] || []).filter(o => o.edge < r.pts.length).forEach(o => { const n = { ...o, id: o.id || nid(), room: id }; clampT(n); S.openings.push(n); }); }));
+  S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b) r.name = b.name + (b.terreo ? ' · ' + FORMAS_BLOCO[k(r)].nome : ''); });
   if (_memo) _memo = indices(); }
-function painelBloco(){ const b = blocoAtual(), c = b && b.contorno, bb = c ? bbox(c) : null, en = b ? entornoDe(b) : ENTORNO_PADRAO;
-  const n = v => v ? fmt(v) : '';
-  return `<h3>Tipos de bloco</h3>
-    <div class="blTipos">${S.blocks.map(x => `<button type="button" class="blTipo${x === b ? ' on' : ''}" data-bl="${x.id}"><b>${esc(x.name)}</b>
-      <small>${x.contorno ? fmt(area(x.contorno)) + ' m²' : 'sem contorno'}${x.uhsPav ? ' · ' + x.uhsPav + ' UH/pav.' : ''}${pavsDe(x) ? ' · ' + pavsDe(x) + ' pav.' : ''}</small></button>`).join('')}
-      <button type="button" class="btn act" id="blNovo">＋ Tipo de bloco</button></div>
-    ${b ? `<h4>${esc(b.name)}</h4><label>Nome</label><input id="blNome" value="${esc(b.name)}">
-    <div class="row"><div><label title="Face externa, na horizontal (m)">Largura (m)</label><input id="blL" value="${bb ? fmt(bb.x1 - bb.x0) : ''}" placeholder="ex.: 30"></div>
-      <div><label title="Face externa, na vertical (m)">Profundidade (m)</label><input id="blP" value="${bb ? fmt(bb.y1 - bb.y0) : ''}" placeholder="ex.: 16"></div></div>
-    ${c && !ehRetangulo(c) ? '<div class="small">Contorno em polígono: as medidas acima são do retângulo envolvente; digitar volta a ser retângulo.</div>' : ''}
+// lista dos tipos de bloco, à esquerda (como as tipologias de UH)
+function renderListaBlocos(){ const L = $('passoTipos'); if (PASSO !== 4) return; L.hidden = false;
+  const b = blocoAtual(), salvos = padroesSalvos(), mini = x => { const c = chaoDe(x); if (!c) return ''; const q = bbox(c), m = 0.6;
+    return `<svg viewBox="${q.x0 - m} ${q.y0 - m} ${q.x1 - q.x0 + 2 * m} ${q.y1 - q.y0 + 2 * m}" aria-hidden="true"><path d="M${c.map(p => p.x + ' ' + p.y).join('L')}Z" class="pt-ok"/></svg>`; };
+  L.innerHTML = `<h5>Tipos de bloco</h5>` + S.blocks.map(x => `<div class="ptCard${x === b ? ' on' : ''}" data-bl="${x.id}" title="Clique para editar este tipo">${mini(x)}
+      <div><b>${esc(x.name)}</b><span>${CATEGORIAS_BLOCO[catDe(x)]}${x.contorno ? ' · ' + fmt(area(x.contorno)) + ' m²' : ' · sem contorno'}</span>
+      <small>${catDe(x) === 'res' ? `${x.uhsPav || 0} UH/pav. · ${pavsDe(x) || '—'} pav.` : `${x.qtd ?? 1} no terreno`}${x.terreo ? ' · térreo diferente' : ''}</small></div></div>`).join('')
+    + `<button type="button" class="btn act on ptNovo" id="blNovo">＋ Novo tipo de bloco</button>
+       <div id="blPadroes" hidden><div class="small">Começar com:</div><button type="button" class="btn" data-pd="-1">Em branco</button>
+       ${PADROES_BLOCO.map((p, i) => `<button type="button" class="btn" data-pd="${i}">${esc(p.nome)}</button>`).join('')}
+       ${salvos.length ? '<div class="small">Meus padrões:</div>' + salvos.map((p, i) => `<span class="blSalvo"><button type="button" class="btn" data-ps="${i}">★ ${esc(p.nome)}</button><button type="button" class="btn" data-psx="${i}" title="Apagar este padrão">✕</button></span>`).join('') : ''}</div>`;
+  L.querySelectorAll('[data-bl]').forEach(c => c.onclick = () => { BLOCO_SEL = c.dataset.bl; sel = null; render(); fit(); });
+  $('blNovo').onclick = () => { $('blPadroes').hidden = !$('blPadroes').hidden; };
+  L.querySelectorAll('[data-pd]').forEach(x => x.onclick = () => novoTipoBloco(+x.dataset.pd < 0 ? null : PADROES_BLOCO[+x.dataset.pd]));
+  L.querySelectorAll('[data-ps]').forEach(x => x.onclick = () => novoTipoBloco(salvos[+x.dataset.ps]));
+  L.querySelectorAll('[data-psx]').forEach(x => x.onclick = () => { const p = salvos[+x.dataset.psx]; if (!confirm(`Apagar o padrão ${p.nome}?`)) return;
+    try { localStorage.setItem(CHAVE_PADROES, JSON.stringify(salvos.filter(q => q !== p))); } catch (e) {} render(); }); }
+function painelBloco(){ const b = blocoAtual(); if (!b) return '<h3>Bloco</h3><div class="small">Crie um tipo em <b>＋ Novo tipo de bloco</b>, à esquerda.</div>';
+  const en = entornoDe(b), n = v => v ? fmt(v) : '', g = chaoDe(b), bg = g ? bbox(g) : null;
+  const medidas = (k, rot) => { const c = b[k], q = c ? bbox(c) : null;
+    return `<div class="row"><div><label title="${rot}: face externa, na horizontal (m)">Largura ${rot.toLowerCase()} (m)</label><input id="bl${k}L" value="${q ? fmt(q.x1 - q.x0) : ''}" placeholder="ex.: 30"></div>
+      <div><label title="${rot}: face externa, na vertical (m)">Profundidade ${rot.toLowerCase()} (m)</label><input id="bl${k}P" value="${q ? fmt(q.y1 - q.y0) : ''}" placeholder="ex.: 16"></div></div>
+      ${c && !ehRetangulo(c) ? `<div class="small">${rot} em polígono: medidas do retângulo envolvente; digitar volta a ser retângulo.</div>` : ''}`; };
+  return `<h3>${esc(b.name)}</h3>
+    <label>Nome</label><input id="blNome" value="${esc(b.name)}">
     <label>Categoria</label><select id="blCat">${Object.entries(CATEGORIAS_BLOCO).map(([k, t]) => `<option value="${k}" ${catDe(b) === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
     ${catDe(b) === 'res' ? `<div class="row"><div><label title="Quantas UHs em cada pavimento tipo">UHs por pavimento</label><input id="blUhs" type="number" min="0" step="1" value="${b.uhsPav || ''}" placeholder="ex.: 8"></div>
       <div><label title="Pavimentos do bloco (o Estudo de Massas conta UHs por pavimento × pavimentos)">Pavimentos</label><input id="blPavs" type="number" min="1" step="1" value="${b.pavs || ''}" placeholder="${pavsDe(b) || 'ex.: 5'}"></div></div>`
-    : `<div class="row"><div><label title="Quantos destes o Estudo de Massas põe no terreno">Quantidade</label><input id="blQtd" type="number" min="0" step="1" value="${b.qtd ?? 1}"></div>
-      <div><label>Nome sugerido</label><select id="blSug"><option value="">—</option>${SUGESTOES_BLOCO[catDe(b)].map(n => `<option>${n}</option>`).join('')}</select></div></div>
-      ${/lixeira|res[ií]duo/i.test(b.name) ? '<div class="small">A lixeira é dimensionada na aba Empreendimento (abrigo de resíduos): desenhe aqui a forma com aquelas medidas.</div>' : ''}`}
+    : `<label title="Quantos destes o Estudo de Massas põe no terreno">Quantidade no terreno</label><input id="blQtd" type="number" min="0" step="1" value="${b.qtd ?? 1}" style="width:96px">
+      ${/lixeira|res[ií]duo/i.test(b.name) ? '<div class="small">A lixeira é dimensionada na aba Empreendimento (abrigo de resíduos): use aquelas medidas.</div>' : ''}`}
+    <h4>${b.terreo ? 'Pavimento tipo' : 'Contorno'}</h4>${medidas('contorno', 'Tipo')}
+    <label class="edChk"><input type="checkbox" id="blTerreoDif" ${b.terreo ? 'checked' : ''}> Térreo diferente do tipo</label>
+    ${b.terreo ? `<h4>Térreo</h4>${medidas('terreo', 'Térreo')}<div class="small">O térreo é o que ocupa o terreno (Estudo de Massas) e o andar térreo do Edifício.</div>` : ''}
     <h4>Entorno</h4>
     <div class="row"><div><label title="Faixa verde entre o bloco e a calçada, até o retângulo envolvente (m)">Gramado (m)</label><input id="blGrama" value="${fmt(en.grama)}"></div>
       <div><label title="Calçada em volta de tudo (m)">Calçada (m)</label><input id="blCalcada" value="${fmt(en.calcada)}"></div></div>
-    ${c ? kv('Área do pavimento', fmt(area(c)) + ' m²', 'Pela face externa do contorno') + kv('UHs no bloco', (b.uhsPav || 0) * pavsDe(b) || '—')
-      + kv('Ocupação com o entorno', `${n(bb.x1 - bb.x0 + 2 * (en.grama + en.calcada))} × ${n(bb.y1 - bb.y0 + 2 * (en.grama + en.calcada))} m`) : ''}
-    <div class="ptBotoes">${c ? '<button type="button" class="btn act" id="blApagar">🗑 Apagar o contorno</button>' : ''}${S.blocks.length > 1 ? '<button type="button" class="btn act" id="blExcluir">✕ Excluir este tipo</button>' : ''}</div>` : ''}
-    <div class="small" style="margin-top:8px">Desenhe com <b>Retângulo</b> ou <b>Polígono</b> (substitui o contorno do tipo aberto) ou digite largura × profundidade. Edite como os cômodos:
-      arraste as paredes, clique na cota para digitar a medida, botão direito → <i>Adicionar vértice aqui</i>, <kbd>Shift</kbd> trava na horizontal/vertical.</div>
-    <div class="small">Com os blocos já dá para ir ao <b>Edifício</b> e ao Estudo de Massas, que escolhe a combinação de tipos que melhor ocupa o terreno.</div>`; }
+    ${g ? kv('Área do pavimento tipo', b.contorno ? fmt(area(b.contorno)) + ' m²' : '—') + (b.terreo ? kv('Área do térreo', fmt(area(b.terreo)) + ' m²') : '')
+      + (catDe(b) === 'res' ? kv('UHs no bloco', (b.uhsPav || 0) * pavsDe(b) || '—') : '')
+      + kv('Ocupação com o entorno', `${n(bg.x1 - bg.x0 + 2 * (en.grama + en.calcada))} × ${n(bg.y1 - bg.y0 + 2 * (en.grama + en.calcada))} m`) : ''}
+    <div class="ptBotoes"><button type="button" class="btn act" id="blSalvar" ${b.contorno ? '' : 'disabled'} title="Guarda este tipo (forma, números, entorno e janelas) nos padrões deste navegador">★ Salvar como padrão</button>
+      ${b.contorno ? '<button type="button" class="btn act" id="blApagar">🗑 Apagar o contorno</button>' : ''}${S.blocks.length > 1 ? '<button type="button" class="btn act" id="blExcluir">✕ Excluir este tipo</button>' : ''}</div>`; }
 function ligarBloco(){ const num = v => parseFloat(String(v).replace(',', '.'));
   const muda = fn => { snapshot(); fn(); render(); };
-  $('side').querySelectorAll('[data-bl]').forEach(x => x.onclick = () => { BLOCO_SEL = x.dataset.bl; sel = null; render(); fit(); });
-  $('blNovo').onclick = () => { muda(() => { const n = { id: nid(), name: 'Bloco ' + String.fromCharCode(65 + S.blocks.length), start: 1, floors: [] }; S.blocks.push(n); BLOCO_SEL = n.id; }); };
   const b = blocoAtual(); if (!b) return;
   $('blNome').onchange = e => muda(() => { b.name = e.target.value.trim() || b.name; });
-  const dims = () => { const L = num($('blL').value), P = num($('blP').value); if (L >= 1 && P >= 1) { muda(() => contornoRetangulo(b, L, P)); fit(); } };
-  $('blL').onchange = dims; $('blP').onchange = dims;
+  Object.keys(FORMAS_BLOCO).forEach(k => { if (!$('bl' + k + 'L')) return;
+    const dims = () => { const L = num($('bl' + k + 'L').value), P = num($('bl' + k + 'P').value); if (L >= 1 && P >= 1) { muda(() => formaRetangulo(b, k, L, P)); fit(); } };
+    $('bl' + k + 'L').onchange = dims; $('bl' + k + 'P').onchange = dims; });
+  $('blTerreoDif').onchange = e => muda(() => { if (e.target.checked) { const q = b.contorno ? bbox(b.contorno) : { x0: 0, y0: 0, x1: 20, y1: 12 }; formaRetangulo(b, 'terreo', q.x1 - q.x0, q.y1 - q.y0); }
+    else { delete b.terreo; delete b.janelasT; S.rooms = S.rooms.filter(r => r.id !== 'blt_' + b.id); } });
   $('blCat').onchange = e => muda(() => { b.cat = e.target.value; });
   if ($('blUhs')) $('blUhs').onchange = e => muda(() => { b.uhsPav = Math.max(0, Math.round(num(e.target.value)) || 0); });
   if ($('blPavs')) $('blPavs').onchange = e => muda(() => { const v = Math.round(num(e.target.value)); if (v >= 1) b.pavs = v; else delete b.pavs; });
   if ($('blQtd')) $('blQtd').onchange = e => muda(() => { b.qtd = Math.max(0, Math.round(num(e.target.value)) || 0); });
-  if ($('blSug')) $('blSug').onchange = e => { if (e.target.value) muda(() => { b.name = e.target.value; }); };
   const faixa = (id, k) => { $(id).onchange = e => { const v = num(e.target.value); if (v >= 0) muda(() => { b[k] = r3(v); }); else render(); }; };
   faixa('blGrama', 'grama'); faixa('blCalcada', 'calcada');
-  if ($('blApagar')) $('blApagar').onclick = () => muda(() => { delete b.contorno; S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); });
+  $('blSalvar').onclick = () => salvarComoPadrao(b);
+  if ($('blApagar')) $('blApagar').onclick = () => muda(() => { delete b.contorno; delete b.terreo; delete b.janelas; delete b.janelasT; S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); });
   if ($('blExcluir')) $('blExcluir').onclick = () => { if (!confirm(`Excluir o tipo ${b.name}?${b.floors.length ? ' Os pavimentos dele ficam fora do bloco.' : ''}`)) return;
     muda(() => { S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); S.blocks = S.blocks.filter(x => x !== b); BLOCO_SEL = null; }); }; }
-// entorno (calçada cinza e gramado verde até o retângulo envolvente) no passo Bloco; no Edifício, o contorno tracejado sobre o andar
+// entorno (calçada cinza e gramado verde em volta do térreo) no passo Bloco; o contorno do tipo tracejado no passo Apartamentos
+// (para desenhar as UHs dentro) e sobre o andar aberto no Edifício
 function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco' }); $('world').insertBefore(g, $('lRooms')); }
   g.innerHTML = ''; const z = view.z, d = pts => 'M' + pts.map(q => `${q.x * PX} ${q.y * PX}`).join('L') + 'Z';
-  if (PASSO === 4) { S.blocks.filter(b => b.contorno && b.contorno.length >= 3).forEach(b => { const c = b.contorno, bb = bbox(c), en = entornoDe(b), e1 = en.grama, e2 = en.grama + en.calcada;
+  if (PASSO === 4) { S.blocks.filter(b => chaoDe(b) && chaoDe(b).length >= 3).forEach(b => { const c = chaoDe(b), bb = bbox(c), en = entornoDe(b), e1 = en.grama, e2 = en.grama + en.calcada;
       const ret = k => `M${(bb.x0 - k) * PX} ${(bb.y0 - k) * PX}H${(bb.x1 + k) * PX}V${(bb.y1 + k) * PX}H${(bb.x0 - k) * PX}Z`;
       el('path', { d: ret(e2) + ret(e1), fill: '#9ca3af', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .75 : .35 }, g);
       el('path', { d: ret(e1) + d(c), fill: '#22c55e', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .45 : .2, stroke: '#15803d', 'stroke-width': 1 / z }, g);
@@ -492,13 +548,17 @@ function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco
       cota(bb.x0, my, bb.x0 - e1, my, fmt(en.grama), '#15803d'); cota(bb.x0 - e1, my, bb.x0 - e2, my, fmt(en.calcada), '#475569', true); });
     return; }
   const b = blocoAtual(), c = b && b.contorno; if (!c || c.length < 3) return;
+  const tracejado = (pts, rot) => { el('path', { d: d(pts), fill: '#2563eb', 'fill-opacity': .04, stroke: '#1d4ed8', 'stroke-width': 2 / z, 'stroke-dasharray': `${8 / z} ${5 / z}`, style: 'pointer-events:none' }, g);
+    if (rot) { const q = bbox(pts); el('text', { x: q.x0 * PX + 4 / z, y: q.y0 * PX - 6 / z, 'font-size': 12 / z, 'font-weight': 700, fill: '#1d4ed8', style: 'pointer-events:none' }, g).textContent = rot; } };
+  if (PASSO === 1) return tracejado(c, `${b.name} · pavimento tipo (desenhe as UHs dentro)`);
   const p = PASSO === 2 && pav(PAV_SEL); if (!p || (p.gen && p.gen.bloco) || blockOf(p.id) !== b) return;
   const ids = pavRooms(p); if (!ids.length) return;
   const bp = bbox(roomsDe(ids).flatMap(r => r.pts)), bc = bbox(c), dx = bp.x0 - WALL / 2 - bc.x0, dy = bp.y0 - WALL / 2 - bc.y0;
-  el('path', { d: d(c.map(q => ({ x: q.x + dx, y: q.y + dy }))), fill: 'none', stroke: '#1d4ed8', 'stroke-width': 2 / z, 'stroke-dasharray': `${8 / z} ${5 / z}`, style: 'pointer-events:none' }, g); }
-// tipos de bloco para o Estudo de Massas: contorno (m, canto do retângulo envolvente em 0,0), UHs por pavimento, pavimentos e entorno
-const catalogoBlocos = () => S.blocks.filter(b => b.contorno && b.contorno.length >= 3 && (catDe(b) === 'res' ? b.uhsPav > 0 && pavsDe(b) > 0 : (b.qtd ?? 1) > 0)).map(b => { const bb = bbox(b.contorno), r2 = v => Math.round(v * 100) / 100;
-  return { id: b.id, nome: b.name, cat: catDe(b), janelas: (b.janelas || []).length, qtd: catDe(b) === 'res' ? 0 : b.qtd ?? 1, contorno: b.contorno.map(q => [r2(q.x - bb.x0), r2(q.y - bb.y0)]),
+  tracejado(c.map(q => ({ x: q.x + dx, y: q.y + dy }))); }
+// tipos de bloco para o Estudo de Massas: o que ocupa o terreno (o térreo, se diferente; m, canto do retângulo envolvente
+// em 0,0), UHs por pavimento, pavimentos e entorno
+const catalogoBlocos = () => S.blocks.filter(b => chaoDe(b) && chaoDe(b).length >= 3 && (catDe(b) === 'res' ? b.uhsPav > 0 && pavsDe(b) > 0 : (b.qtd ?? 1) > 0)).map(b => { const c = chaoDe(b), bb = bbox(c), r2 = v => Math.round(v * 100) / 100;
+  return { id: b.id, nome: b.name, cat: catDe(b), janelas: (b.janelas || []).length, qtd: catDe(b) === 'res' ? 0 : b.qtd ?? 1, contorno: c.map(q => [r2(q.x - bb.x0), r2(q.y - bb.y0)]),
            L: r2(bb.x1 - bb.x0), P: r2(bb.y1 - bb.y0), uhsPav: catDe(b) === 'res' ? b.uhsPav : 0, pav: catDe(b) === 'res' ? pavsDe(b) : 1, ...entornoDe(b) }; });
 
 // ---- trocar de passo ----
@@ -543,11 +603,13 @@ if (PASSOS_ATIVOS) {
       if (PASSO === 1) validarTipoSel(); if (PASSO === 2) validarPavSel();
       sincronizarBlocos();                                                              // passo Bloco: contornos como cômodos editáveis
       _visiveis = PASSO === 4 ? new Set(S.rooms.filter(r => r._blocoDe).map(r => r.id)) : PASSO && PASSO < 3 ? new Set(idsDoPasso()) : null;
-      renderOriginal(); renderBloco(); renderBarraPassos(); renderTipos(); renderCorte();
+      renderOriginal(); renderBloco(); renderBarraPassos(); renderTipos(); renderCorte(); renderListaBlocos();
     } finally { _memo = null; } };
   const renderSideOriginal = renderSide;
   renderSide = () => { const s = $('side');
-    if (PASSO === 4) { s.innerHTML = painelBloco(); ligarBloco(); return; }
+    if (PASSO === 4) { if (sel && ['opening', 'dim', 'stair'].includes(sel.kind)) return renderSideOriginal();          // porta / janela: o painel delas
+      if (sel && sel.kind === 'room') { const r = room(sel.id); if (r && r._blocoDe) BLOCO_SEL = r._blocoDe; }
+      s.innerHTML = painelBloco(); ligarBloco(); return; }
     if (PASSO === 3) { s.innerHTML = conferir(); ligarConferir(); return; }
     if (PASSO === 2) { s.innerHTML = painelEdificio(); ligarEdificio(); return; }
     renderSideOriginal(); if (PASSO !== 1) return;

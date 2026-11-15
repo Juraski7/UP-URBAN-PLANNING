@@ -35,8 +35,8 @@ function buildTools(){
   t.insertAdjacentHTML('beforeend',`<span class="lbl">Grade</span><select id="snapSel">${[[0.01,'1 cm'],[0.05,'5 cm'],[0.1,'10 cm'],[0.25,'25 cm'],[0.5,'50 cm'],[0,'livre']].map(([v,l])=>`<option value="${v}" ${v==SNAP?'selected':''}>${l}</option>`).join('')}</select>
   <span class="lbl">Parede</span><select id="wallSel" title="Espessura padrão das paredes (cada cômodo pode ter a sua, no painel)">${PAREDES.map(v=>`<option value="${v}" ${Math.abs(v-WALL)<1e-6?'selected':''}>${Math.round(v*100)} cm</option>`).join('')}${naLista?'':`<option value="${WALL}" selected>${fmt(WALL*100,1).replace(',0','')} cm</option>`}<option value="outra">Outra…</option></select>
   <span class="lbl">Cotas</span><button class="btn" id="dimBtn" title="Cotas automáticas das paredes (pode marcar várias)" style="border:1px solid var(--line);padding:4px 8px;font-size:12px">${DIMS.length?DIMS.map(k=>DIMSTY[k].name).join(' + '):'ocultas'} ▾</button>
-  <label class="lbl" style="display:flex;align-items:center;gap:4px" title="Encaixe automático nos cantos e paredes dos outros cômodos (G)"><input type="checkbox" id="magChk" ${MAG?'checked':''}> 🧲<span class="txt"> Ímã (encaixe)</span></label>`);
-  $('magChk').onchange=e=>{MAG=e.target.checked;};
+  <button type="button" class="btn${MAG?' on':''}" id="magBtn" aria-pressed="${MAG}" title="Ímã: encaixe nos cantos e paredes dos outros cômodos (G) — ${MAG?'ligado':'desligado'}">🧲</button>`);
+  $('magBtn').onclick=()=>{MAG=!MAG; buildTools();};
   $('snapSel').onchange=e=>{SNAP=+e.target.value;};
   $('wallSel').onchange=e=>{ let v=e.target.value;
     if(v==='outra'){ const d=parseFloat(String(prompt('Espessura padrão da parede (cm):',fmt(WALL*100,1))||'').replace(',','.')); if(!(d>=3&&d<=100)){ buildTools(); return; } v=d/100; }

@@ -3,7 +3,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
 #top{height:52px;display:flex;align-items:center;gap:6px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--line)}
-#top #projName{border:1px solid var(--line);border-radius:6px;padding:6px 10px;width:220px}
+/* nome do projeto: o UP já tem o nome do projeto (o campo continua, oculto, para salvar e abrir) */
+#top #projName,#top #saveSt{display:none}
 /* tudo numa linha só: em tela menor os botões ficam só com o ícone (o nome aparece ao passar o mouse) */
 @media (max-width:1700px){ #top .txt,#tools span.lbl{display:none} #top #projName{width:120px} #top .btn{padding:6px 6px}
   #tools{gap:1px;padding:0 4px;scrollbar-width:none} #tools .btn{padding:6px 5px} #tools select{padding:3px 1px} #dimBtn{padding:3px 5px!important} #tools label.lbl{margin-left:2px} #tools .ptMais{margin-left:2px} }
@@ -303,3 +304,15 @@ body.passo-2 #nav{display:none}
 #portaMenu .nm{display:flex;align-items:center;gap:8px}
 #portaMenu[hidden]{display:none}
 #portaMenu{min-width:190px;z-index:50}
+
+/* ímã: botão só com o ícone; ligado = quadro verde, como a ferramenta em uso */
+#magBtn{font-size:16px;padding:4px 7px;border:1px solid transparent}
+#magBtn.on{border-color:var(--accent);background:#eefaf5;box-shadow:0 0 0 1px var(--accent) inset}
+#magBtn:not(.on){opacity:.55}
+/* passo Bloco: lista dos tipos à esquerda e os padrões */
+body.passo-4 #nav{display:none}
+#blPadroes{display:flex;flex-direction:column;gap:4px}
+#blPadroes[hidden]{display:none}
+#blPadroes .btn{border:1px solid var(--line);justify-content:flex-start}
+.blSalvo{display:flex;gap:3px}
+.blSalvo .btn:first-child{flex:1}
