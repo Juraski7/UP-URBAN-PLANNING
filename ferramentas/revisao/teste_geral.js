@@ -516,7 +516,18 @@ const espera = setInterval(async () => {
             E('render(); render()'); ok(E('S.floors.every(p => p.gen)'), 'pavimentos refeitos continuam montados por números nos redesenhos seguintes');
             ok(!/display:\s*none/.test(E('svgDaPlanta()')) && pd.querySelector('#lRooms > g[style*="none"]'), 'relatório no passo a passo: a planta inteira (a tela continua só com o pavimento)');
             E('irPasso(3)'); ok(!!pd.getElementById('cfLevar') && pd.getElementById('passoTipos').hidden, 'passo 3: Conferir com Levar ao Empreendimento');
-            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools .btn svg').length === 8 && pd.querySelectorAll('#tools .grpPorta .seta').length === 2, 'desenho completo: todas as ferramentas (portas e janelas em grupos com seta)');
+            E('irPasso(0)'); ok(pd.getElementById('passos').hidden && pd.querySelectorAll('#tools .btn svg').length === 8 && pd.querySelectorAll('#tools .grpPorta .seta').length === 3, 'desenho completo: todas as ferramentas (portas, janelas e escada com seta)');
+            // cota: clique no 1º ponto, o 2º segue o mouse (com ímã), clique no 2º grava; escada nasce na forma da seta (U com leque)
+            const cotaClique = E(`(() => { const n = S.dims.length, sv = svg.getBoundingClientRect(), r = S.rooms[0], b = bbox(r.pts);
+                const ev = (tipo, x, y) => { const px = sv.left + view.x + x * PX * view.z, py = sv.top + view.y + y * PX * view.z;
+                  svg.dispatchEvent(new PointerEvent(tipo, { clientX: px, clientY: py, button: 0, bubbles: true, pointerId: 1 })); };
+                setTool('measure'); ev('pointerdown', b.x0 + 0.3, b.y0 - 0.5); ev('pointerup', b.x0 + 0.3, b.y0 - 0.5);
+                const meio = !!measure; ev('pointerdown', b.x1 - 0.3, b.y0 - 0.5); ev('pointerup', b.x1 - 0.3, b.y0 - 0.5);
+                const ok = meio && S.dims.length === n + 1 && !measure; if (ok) { S.dims.pop(); } setTool('select');
+                ESCADA_FORMA = { forma: 'U', leque: true }; setTool('stair'); ev('pointerdown', b.x1 + 3, b.y0 + 1); ev('pointerup', b.x1 + 3, b.y0 + 1);
+                const st = S.stairs[S.stairs.length - 1], esc = st && st.forma === 'U' && st.leque === true; if (esc) { S.stairs.pop(); sel = null; }
+                ESCADA_FORMA = { forma: 'reta', leque: false }; setTool('select'); render(); return [ok, esc].join(); })()`);
+            ok(cotaClique === 'true,true', 'PlantaLab: cota por clique e clique (sem arrastar); escada na forma da seta (U com leque): ' + cotaClique);
         }
         pw.loadDemo(); await dorme(1200);                                       // exemplo: 7 cômodos, 1 varanda (área externa)
         // porta: o clique no meio da folha (dentro do cômodo) é do cômodo; só a faixa da parede pega a porta

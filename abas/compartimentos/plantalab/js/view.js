@@ -24,6 +24,9 @@ function buildTools(){
       const ativo=G.ids.includes(tool), c=ferramentaDe(ativo?tool:ATIVA_GRUPO[gk])||o, g=document.createElement('span'); g.className='grpPorta';
       g.innerHTML=`<button class="btn${ativo?' on':''}" title="${c.label} (${c.key})"><svg viewBox="0 0 24 24">${c.icon}</svg><span class="txt">${c.label}</span></button><button class="btn seta" title="Outros tipos de ${G.nome}" aria-label="Outros tipos de ${G.nome}">▾</button>`;
       g.firstChild.onclick=()=>toggleTool(c.id); g.lastChild.onclick=e=>{ e.stopPropagation(); menuGrupo(gk,g.lastChild); }; t.appendChild(g); return; }
+    if(o.id==='stair'){ const g=document.createElement('span'); g.className='grpPorta'; const f=ESCADA_FORMAS.find(x=>x.k===escadaChave());
+      g.innerHTML=`<button class="btn${tool==='stair'?' on':''}" title="Escada: ${f.nome} (${o.key})"><svg viewBox="0 0 24 24">${o.icon}</svg><span class="txt">${o.label} ${f.curto}</span></button><button class="btn seta" title="Forma da escada" aria-label="Forma da escada">▾</button>`;
+      g.firstChild.onclick=()=>toggleTool('stair'); g.lastChild.onclick=e=>{ e.stopPropagation(); menuEscada(g.lastChild); }; t.appendChild(g); return; }
     const b=document.createElement('button'); b.className='btn'+(tool===o.id?' on':''); b.title=`${o.label} (${o.key})`;
     b.innerHTML=`<svg viewBox="0 0 24 24">${o.icon}</svg><span class="txt">${o.label}</span>`; b.onclick=()=>toggleTool(o.id); t.appendChild(b);
   });
@@ -40,6 +43,17 @@ function buildTools(){
     WALL=r3(+v); buildTools(); render(); };
   $('dimBtn').onclick=()=>{ $('dimMenu').hidden?dimMenu():($('dimMenu').hidden=true); };
 }
+// escada: forma das próximas (reta, patamar, L, U; L e U com leque); muda depois no painel da escada
+const ESCADA_FORMAS=[{k:'reta',forma:'reta',nome:'Reta',curto:''},{k:'patamar',forma:'patamar',nome:'Reta com patamar',curto:'· patamar'},{k:'L',forma:'L',nome:'Em L (patamar)',curto:'· L'},
+  {k:'Ll',forma:'L',leque:true,nome:'Em L com leque',curto:'· L leque'},{k:'U',forma:'U',nome:'Em U (patamar)',curto:'· U'},{k:'Ul',forma:'U',leque:true,nome:'Em U com leque',curto:'· U leque'}];
+let ESCADA_FORMA={forma:'reta',leque:false};
+const escadaChave=()=>ESCADA_FORMA.forma+(ESCADA_FORMA.leque?'l':'');
+function menuEscada(seta){ let m=$('portaMenu'); if(!m){ m=document.createElement('div'); m.id='portaMenu'; m.className='ddm'; m.hidden=true; document.body.appendChild(m); }
+  if(!m.hidden&&m.dataset.grupo==='escada'){ m.hidden=true; return; }
+  m.innerHTML=ESCADA_FORMAS.map(f=>`<button type="button" data-esc="${f.k}" class="${f.k===escadaChave()?'on':''}"><span class="nm">${f.nome}</span></button>`).join('');
+  m.querySelectorAll('[data-esc]').forEach(x=>x.onclick=()=>{ m.hidden=true; const f=ESCADA_FORMAS.find(q=>q.k===x.dataset.esc); ESCADA_FORMA={forma:f.forma,leque:!!f.leque}; setTool('stair'); });
+  m.dataset.grupo='escada'; m.hidden=false;
+  const b=seta.getBoundingClientRect(), w=m.offsetWidth; m.style.left=Math.max(4,Math.min(innerWidth-w-4,b.left-8))+'px'; m.style.top=(b.bottom+4)+'px'; }
 // menu dos tipos do grupo, embaixo da seta (clicar na seta de novo fecha)
 function menuGrupo(gk,seta){ let m=$('portaMenu'); if(!m){ m=document.createElement('div'); m.id='portaMenu'; m.className='ddm'; m.hidden=true; document.body.appendChild(m); }
   if(!m.hidden&&m.dataset.grupo===gk){ m.hidden=true; return; }

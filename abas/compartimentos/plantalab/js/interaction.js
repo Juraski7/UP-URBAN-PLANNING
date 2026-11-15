@@ -13,7 +13,7 @@ function hitInfo(e){ let t=e.target; while(t&&t!==svg){ const d=t.dataset||{};
   if(d.kind) return {kind:d.kind,id:d.id}; t=t.parentNode; } return null; }
 
 svg.addEventListener('pointerdown',e=>{
-  svg.setPointerCapture(e.pointerId); const w=toWorld(e); mouseW=w; const h=hitInfo(e), duplo=ehDuplo(e);
+  try{ svg.setPointerCapture(e.pointerId); }catch(_){} const w=toWorld(e); mouseW=w; const h=hitInfo(e), duplo=ehDuplo(e);
   // o teclado (Esc, Del, setas) passa a valer no desenho: tira o foco do campo do painel e traz para a planta (dentro do UP, a moldura)
   if(document.activeElement&&document.activeElement!==document.body) document.activeElement.blur(); window.focus();
   if(e.button===1||e.button===2||tool==='pan'||spaceDown){ if(spaceDown) spaceUsed=true; drag={type:'pan',sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,btn:e.button,h,w}; svg.style.cursor='grabbing'; return; }
@@ -24,8 +24,11 @@ svg.addEventListener('pointerdown',e=>{
       const l=draft.pts[draft.pts.length-1]; if(Math.hypot(p.x-l.x,p.y-l.y)>1e-6) draft.pts.push(p); }
     renderOverlay(); updateStatus(); return; }
   if(OPEN_DEF[tool]){ const ne=nearestEdge(w,0.5); if(ne){ snapshot(); const {name,...d}=OPEN_DEF[tool]; const o={id:nid(),type:tool,room:ne.r.id,edge:ne.i,t:ne.t,...d,...camposDoModeloAtivo(tool)}; clampT(o); snapCenter(o); S.openings.push(o); sel={kind:'opening',id:o.id}; render(); } return; }
-  if(tool==='stair'){ snapshot(); const st=blondel({id:nid(),x:sn(w.x),y:sn(w.y),w:1.2,h:2.8,e:0.175,rot:0,dims:true}); S.stairs.push(st); sel={kind:'stair',id:st.id}; setTool('select'); return; }
-  if(tool==='measure'){ const s=snapDim(w,e.altKey); measure={a:s.p,b:{...s.p},sa:s,sb:null}; drag={type:'measure'}; return; }
+  if(tool==='stair'){ snapshot(); const st=blondel({id:nid(),x:sn(w.x),y:sn(w.y),w:1.2,h:2.8,e:0.175,rot:0,dims:true}); if(ESCADA_FORMA.forma!=='reta'){ st.forma=ESCADA_FORMA.forma; if(ESCADA_FORMA.leque) st.leque=true; } S.stairs.push(st); sel={kind:'stair',id:st.id}; setTool('select'); return; }
+  if(tool==='measure'){ // clique, mova e clique: o 1º clique fixa A, o 2º fixa B e grava a cota
+    if(!measure){ const s=snapDim(w,e.altKey); measure={a:s.p,b:{...s.p},sa:s,sb:null}; renderOverlay(); updateStatus(); return; }
+    medirAte(w,e); const a=measure.a,b=measure.b; if(Math.hypot(b.x-a.x,b.y-a.y)>0.05){ snapshot(); S.dims.push({id:nid(),a:{...a},b:{...b}}); }
+    measure=null; render(); return; }
   // select
   if(h&&h.kind==='doorpos'){ const o=op(sel.id), [hh,sy]=h.v.split('|').map(Number); snapshot(); o.hinge=!!hh; o.flip=sy!==inwardSign(room(o.room),o.edge); render(); return; }
   if(h&&h.kind==='dimtxt'&&!e.ctrlKey){ const [rid,i,L]=h.v.split('|'), cx=e.clientX, cy=e.clientY; setTimeout(()=>editDim(rid,+i,+L,cx,cy),0); return; }
@@ -61,6 +64,8 @@ svg.addEventListener('pointerdown',e=>{
     drag={type:'group',rs,hit:h.id,w0:w,orig:rs.map(r=>r.pts.map(p=>({...p}))),moved:false}; return; }
   if(h&&h.kind==='room'){ sel={kind:'room',id:h.id}; snapshot(); const r=room(h.id); drag={type:'room',r,w0:w,orig:r.pts.map(p=>({...p})),moved:false}; render(); return; }
 });
+// 2º ponto da cota: ímã na face interna, no eixo ou na face externa da parede (Alt = livre, Shift = ortogonal)
+function medirAte(w,e){ const sb=snapDim(w,e.altKey,measure.sa); let b={...sb.p}; if(e.shiftKey){ if(Math.abs(b.x-measure.a.x)>Math.abs(b.y-measure.a.y)) b.y=measure.a.y; else b.x=measure.a.x; } measure.b=b; measure.sb=sb; }
 // Shift no arrasto: só na horizontal ou na vertical (o eixo do maior deslocamento)
 const orto=(e,dx,dy)=>!e.shiftKey?[dx,dy]:Math.abs(dx)>=Math.abs(dy)?[dx,0]:[0,dy];
 // vértice repetido na posição j (cópia do ponto j; j = n repete o 1º no fim): cria um lado de comprimento zero em j
@@ -102,7 +107,7 @@ function onPointerMove(e){
     else if(drag.type==='box'){ drag.x1=w.x; drag.y1=w.y; }
     else if(drag.type==='stair'){ const st=drag.st, md=magDelta(stairCorners({...st,x:drag.x0,y:drag.y0}),sn(w.x-drag.w0.x),sn(w.y-drag.w0.y),null,'xy',faceCands());
       st.x=r3(drag.x0+md.dx); st.y=r3(drag.y0+md.dy); if(md.dx||md.dy) drag.moved=true; renderStairs(); }
-    else if(drag.type==='measure'){ const sb=snapDim(w,e.altKey,measure.sa); let b={...sb.p}; if(e.shiftKey){ if(Math.abs(b.x-measure.a.x)>Math.abs(b.y-measure.a.y)) b.y=measure.a.y; else b.x=measure.a.x; } measure.b=b; measure.sb=sb; }
+    else if(drag.type==='measure'){ medirAte(w,e); }
     else if(drag.type==='group'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig.flat(),gx,gy,drag.rs.map(r=>r.id),e.shiftKey?(gx?'x':'y'):undefined);
       drag.rs.forEach((r,k)=>r.pts=drag.orig[k].map(p=>({x:r3(p.x+md.dx),y:r3(p.y+md.dy)}))); if(md.dx||md.dy) drag.moved=true; renderAll(); }
     else if(drag.type==='room'){ const [gx,gy]=orto(e,sn(w.x-drag.w0.x),sn(w.y-drag.w0.y)), md=magDelta(drag.orig,gx,gy,drag.r.id,e.shiftKey?(gx?'x':'y'):undefined), dx=md.dx, dy=md.dy; drag.r.pts=drag.orig.map(p=>({x:r3(p.x+dx),y:r3(p.y+dy)})); if(dx||dy) drag.moved=true; renderAll(); }
@@ -122,7 +127,8 @@ function onPointerMove(e){
     else if(drag.type==='opening'){ const ne=nearestEdge(w,1.0); if(ne){ const o=drag.o; o.room=ne.r.id; o.edge=ne.i; const e2=edge(ne.r,ne.i);
       const along=SNAP? sn(ne.t*e2.L)/e2.L : ne.t; const k0=o.room+o.edge+'|'+o.t; o.t=along; clampT(o); snapCenter(o); if(k0!==o.room+o.edge+'|'+o.t) drag.moved=true; renderOpenings(); } }
   }
-  if(drag||draft||OPEN_DEF[tool]) renderOverlay();   // sem nada seguindo o mouse, o overlay não muda
+  if(!drag&&measure) medirAte(w,e);                   // cota em andamento: o 2º ponto segue o mouse
+  if(drag||draft||measure||OPEN_DEF[tool]) renderOverlay();   // sem nada seguindo o mouse, o overlay não muda
   updateStatus();
 }
 svg.addEventListener('pointerup',e=>{
@@ -132,7 +138,6 @@ svg.addEventListener('pointerup',e=>{
   if(drag.type==='newRect'){ const x0=Math.min(drag.x0,drag.x1),y0=Math.min(drag.y0,drag.y1),x1=Math.max(drag.x0,drag.x1),y1=Math.max(drag.y0,drag.y1);
     if(x1-x0>=0.3&&y1-y0>=0.3){ snapshot(); const r={id:nid(),name:'Cômodo '+(S.rooms.length+1),pts:[{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}].map(p=>({x:r3(p.x),y:r3(p.y)})),floor:'liso',h:2.8}; if(typeof aoCriarComodo==='function') aoCriarComodo(r); S.rooms.push(r); sel={kind:'room',id:r.id}; } }
   if(drag.moved===false&&drag.type!=='group') undoStack.pop();   // clicou sem mexer: não deixa passo vazio no desfazer
-  if(drag.type==='measure'){ const a=measure.a,b=measure.b; if(Math.hypot(b.x-a.x,b.y-a.y)>0.05){ snapshot(); S.dims.push({id:nid(),a:{...a},b:{...b}}); } measure=null; }
   if(drag.type==='box'){ const small=Math.abs(drag.x1-drag.x0)*PX*view.z<4&&Math.abs(drag.y1-drag.y0)*PX*view.z<4;
     if(small){ if(!drag.add) sel=null; }
     else { const ids=[...new Set([...(drag.add?selRoomIds():[]),...boxPick(drag)])]; sel=ids.length>1?{kind:'rooms',ids}:ids.length?{kind:'room',id:ids[0]}:(drag.add?sel:null); } }
@@ -213,7 +218,7 @@ function updateStatus(){
     stair:'Clique para posicionar a escada.'+out,
     rect:'Arraste para desenhar um cômodo retangular.'+out,
     poly:draft?`Clique para o próximo ponto · digite o comprimento + Enter · Enter/duplo clique fecha · Backspace volta · Esc descarta${numBuf?` · <b>${numBuf} m</b>`:''}`:'Clique para iniciar o contorno do cômodo.'+out,
-    measure:(measure&&measure.sa?`A: <b>${measure.sa.what||'livre'}</b> · B: <b>${(measure.sb&&measure.sb.what)||'livre'}</b>`:'Arraste para cotar: amarra em face interna, face externa ou eixo da parede')+' · Shift ortogonal · Alt livre'+out}[tool]
+    measure:(measure&&measure.sa?`A: <b>${measure.sa.what||'livre'}</b> · B: <b>${(measure.sb&&measure.sb.what)||'livre'}</b>`:'Clique no 1º ponto, mova e clique no 2º: amarra na face interna, no eixo ou na face externa da parede')+' · Shift ortogonal · Alt livre'+out}[tool]
     ?? (OPEN_DEF[tool]?`Clique perto de uma parede para inserir: <b>${OPEN_DEF[tool].name.toLowerCase()}</b>.`+out:'');
   $('status').innerHTML=`${m} &nbsp;|&nbsp; ${fmt(mouseW.x)} ; ${fmt(mouseW.y)} m &nbsp;|&nbsp; ${Math.round(view.z*100)}%`;
 }

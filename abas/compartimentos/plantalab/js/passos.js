@@ -536,7 +536,7 @@ if (PASSOS_ATIVOS) {
     if (PASSO === 3) { s.innerHTML = conferir(); ligarConferir(); return; }
     if (PASSO === 2) { s.innerHTML = painelEdificio(); ligarEdificio(); return; }
     renderSideOriginal(); if (PASSO !== 1) return;
-    if (!(sel && ['room', 'opening', 'rooms'].includes(sel.kind))) s.innerHTML = '';
+    if (!(sel && ['room', 'opening', 'rooms', 'stair', 'dim'].includes(sel.kind))) s.innerHTML = '';     // escada e cota mostram o painel delas
     s.insertAdjacentHTML('afterbegin', tabelaTipo()); ligarTabela(); };
   const buildToolsOriginal = buildTools;
   buildTools = () => {
