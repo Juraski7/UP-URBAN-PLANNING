@@ -25,13 +25,14 @@ const IMPL_CAMPOS = [
     ['afastBlocos', 'ENTRE BLOCOS (m)'], ['afastDivisa', 'DAS DIVISAS, NO MÍNIMO (m)'], ['calcada', 'PASSEIO EM VOLTA DO BLOCO (m)'],
     ['profBloco', 'PROFUNDIDADE DO BLOCO (m)'], ['areaApto', 'ÁREA POR APTO NO PAVIMENTO (m²)']
 ];
-const IMPL_OPCOES = [['vagasRecuoFrente', 'VAGAS NO RECUO DE FRENTE'], ['vagasRecuoLateral', 'VAGAS NOS RECUOS LATERAIS / FUNDOS']];
+const IMPL_OPCOES = [['vagasRecuoFrente', 'VAGAS NO RECUO DE FRENTE'], ['vagasRecuoLateral', 'VAGAS NOS RECUOS LATERAIS / FUNDOS'],
+    ['blocosPlanta', 'USAR OS TIPOS DE BLOCO DA PLANTA (A PROPOSTA ESCOLHE A COMBINAÇÃO)']];
 const IMPL_POSITIVOS = ['vagaL', 'vagaC', 'via', 'profBloco', 'areaApto'];         // os demais aceitam zero
 function padroesImplantacao() {
     const R = REGRAS.IMPLANTACAO;
     return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via, acumulo: implCtx.acumuloPista || 0,   // pista paralela da faixa de acúmulo (aba Empreendimento)
              afastBlocos: R.afastamentoBlocos, afastDivisa: R.afastamentoDivisaMin, calcada: R.calcada, profBloco: R.profundidadeBloco,
-             areaApto: R.areaPorApto, vagasRecuoFrente: R.vagasNoRecuoFrente, vagasRecuoLateral: R.vagasNoRecuoLateral };
+             areaApto: R.areaPorApto, vagasRecuoFrente: R.vagasNoRecuoFrente, vagasRecuoLateral: R.vagasNoRecuoLateral, blocosPlanta: true };
 }
 // número digitado ("2,5" ou "2.5"); vazio ou inválido -> null
 const numeroDigitado = v => { const n = numeroBR(v ?? ''); return Number.isFinite(n) ? n : null; };
@@ -86,6 +87,38 @@ function dimsTipologia(t, p) {
     if (fp) { Lp = fp.L; Pp = fp.P; }
     const s = IMPL.dims[t.i] || {}, L = numeroDigitado(s.L), P = numeroDigitado(s.P), digitado = L > 0 || P > 0;
     return { L: L > 0 ? L : Lp, P: P > 0 ? P : Pp, Lp, Pp, daAO: t.ao > 0, forma: fp && !digitado ? fp.pts : null };
+}
+/* TIPOS DE BLOCO DA PLANTA (passo Bloco da aba Compartimentos: edificioPlanta.blocos). Combinações que atendem as UHs:
+   cada tipo sozinho e os pares (n do 1º, o 2º completa); as de menor ocupação (com o entorno) vão ao motor, que escolhe.
+   Devolve { opcoes: [{ mix, defs, linhas, conta }], escolhida(mix) } ou null (sem tipos, sem UHs ou opção desligada) */
+const MAX_COMBINACOES = 6;
+function catalogoPlanta(uhs, p) {
+    const ed = typeof edificioPlanta !== 'undefined' && edificioPlanta, cat = ed && Array.isArray(ed.blocos) ? ed.blocos : [];
+    if (!p.blocosPlanta || !cat.length || !(uhs > 0)) return null;
+    const comEntorno = t => { const e = t.grama + t.calcada; return { ...t, e, cap: t.uhsPav * t.pav, W: t.L + 2 * e, H: t.P + 2 * e }; };
+    const tipos = cat.filter(t => (t.cat || 'res') === 'res').map(comEntorno);   // apartamentos: combinados pelas UHs
+    const fixos = cat.filter(t => (t.cat || 'res') !== 'res' && t.qtd > 0).map(comEntorno);   // lazer e apoio: a quantidade do tipo, em todas
+    if (!tipos.length) return null;
+    const listas = new Map(), add = ns => { const k = ns.join(','); if (ns.some(n => n > 0) && !listas.has(k)) listas.set(k, ns); };
+    tipos.forEach((t, i) => add(tipos.map((_, k) => k === i ? Math.ceil(uhs / t.cap) : 0)));
+    tipos.forEach((a, i) => tipos.forEach((b, j) => { if (j === i) return;
+        for (let n = 1; n * a.cap < uhs; n++) add(tipos.map((_, k) => k === i ? n : k === j ? Math.ceil((uhs - n * a.cap) / b.cap) : 0)); }));
+    const ocupa = ns => ns.reduce((s, n, i) => s + n * tipos[i].W * tipos[i].H, 0);
+    const montar = ns => {
+        let k = 0;
+        const def = (t, j, rotulo, legenda) => ({ id: `${t.id}-${j}`, tp: 'c-' + t.id, w: t.W, h: t.H, uhs: t.cap, forma: t.contorno.map(([x, y]) => [x + t.e, y + t.e]),
+            entorno: { grama: t.grama, calcada: t.calcada }, rotulo, legenda });
+        const defs = [...ns.flatMap((n, i) => Array.from({ length: n }, (_, j) => { const t = tipos[i];
+                return def(t, j, `BLOCO ${String(++k).padStart(2, '0')}`, `${t.nome} • ${t.pav} PAV. • ${t.uhsPav} AP/PAV`); })),
+            ...fixos.flatMap(t => Array.from({ length: t.qtd }, (_, j) => def(t, j, t.nome.toUpperCase(), t.cat === 'lazer' ? 'LAZER' : 'APOIO')))];
+        const linhas = [...tipos.map((t, i) => ({ cat: true, nome: t.nome, n: ns[i], pav: t.pav, L: t.L, P: t.P, W: t.W, H: t.H })).filter(l => l.n),
+                        ...fixos.map(t => ({ cat: true, nome: t.nome, n: t.qtd, pav: 1, L: t.L, P: t.P, W: t.W, H: t.H }))];
+        const total = ns.reduce((s, n, i) => s + n * tipos[i].cap, 0);
+        return { mix: ns.join(','), defs, linhas, conta: `${linhas.filter((_, i) => i < linhas.length - fixos.length).map(l => `${l.n} × ${l.nome}`).join(' + ')} = ${total} UHs para ${uhs}`
+            + (fixos.length ? ` • mais ${fixos.map(t => `${t.qtd} × ${t.nome}`).join(', ')}` : '') + ' (tipos de bloco da planta; a combinação é escolhida ao GERAR PROPOSTA).' };
+    };
+    const opcoes = [...listas.values()].sort((x, y) => ocupa(x) - ocupa(y)).slice(0, MAX_COMBINACOES).map(montar);
+    return { opcoes, escolhida: mix => opcoes.find(o => o.mix === mix) || opcoes[0] };
 }
 /* Forma do bloco vinda da planta (edificioPlanta.tipologias[i].contorno, m, canto do retângulo envolvente em 0,0) */
 function formaDoBloco(t) {
@@ -166,6 +199,8 @@ async function atualizarEstudo(nova = false) {
     }
     const p = parametrosEstudo(), rec = recuosEstudo(), cen = cenarioDeAneis(aneis, rec, p);
     const nec = blocosNecessarios(implCtx.uhs, p), exig = { vagas: implCtx.vagasExig || 0, lazer: implCtx.lazerExig || 0 };
+    const cat = catalogoPlanta(implCtx.uhs, p);                   // tipos de bloco da planta: a combinação guardada (IMPL.mix) ou a 1ª
+    if (cat) Object.assign(nec, { falta: '' }, cat.escolhida(IMPL.mix));
     const chave = () => JSON.stringify([cen.assinatura, cen.edificavel, cen.estacionavel, nec.defs.map(d => [d.id, d.w, d.h]), p, exig.lazer, IMPL.blocos, IMPL.lazer]);
     implCen = cen; implP = p; implNec = nec; implExig = exig; implRec = rec;
     if (!nova && chave() === implChave) { if (implEst || !nec.defs.length) desenharEstudoNaTela(); return; }    // nada mudou (ou já está calculando isso)
@@ -178,7 +213,8 @@ async function atualizarEstudo(nova = false) {
     desenharEstudoNaTela();
     let est;
     try {
-        est = await (gerar ? calcularNoMotor('gerarProposta', [cen, nec.defs, p, exig])
+        est = await (gerar && cat && cat.opcoes.length > 1 ? calcularNoMotor('gerarPropostaMista', [cen, cat.opcoes.map(o => o.defs), p, exig])
+                   : gerar ? calcularNoMotor('gerarProposta', [cen, nec.defs, p, exig])
                            : calcularNoMotor('completarEstudo', [cen, blocosDoEstado(cen, nec.defs, p), p, exig, IMPL.lazer, true]));
     } catch (e) {
         if (versao === implVersao) { mostrarCalculando(false); implChave = ''; aviso('Não foi possível calcular o estudo: ' + e.message); }
@@ -189,6 +225,8 @@ async function atualizarEstudo(nova = false) {
     mostrarCalculando(false);
     implEst = est;
     if (gerar) Object.assign(IMPL, { lote: cen.assinatura, lazer: null, editado: false });
+    if (gerar && cat) { const o = cat.opcoes[est.lista || 0] || cat.opcoes[0]; IMPL.mix = o.mix; Object.assign(nec, o); }   // combinação escolhida
+    else if (!cat) delete IMPL.mix;
     implEst.menor = conferirBlocos(cen, implEst.blocos, p);
     const r2 = v => Math.round(v * 100) / 100;
     IMPL.blocos = implEst.blocos.map(({ id, x, y, ang }) => ({ id, x: r2(x), y: r2(y), ang: r2(ang) }));
@@ -247,6 +285,9 @@ function renderQuadroEstudo(estudo) {
     const p = implP, nec = implNec;
     // BLOCOS: L x P editáveis (em cinza, o padrão); não troca a tabela enquanto o usuário digita nela
     if (!$('im-blocos').contains(document.activeElement)) html('im-blocos', nec.linhas.map(t => {
+        if (t.cat) return `<tr><td class="p-2 font-bold">${escHtml(t.nome.toUpperCase())} <span class="text-[10px] font-normal text-slate-500">(tipo de bloco da planta)</span></td>
+            <td class="p-2 text-center">${t.n}</td><td class="p-2 text-center">${t.pav}</td><td class="p-2 text-center">${fmt(t.L)}</td><td class="p-2 text-center">${fmt(t.P)}</td>
+            <td class="p-2 text-center whitespace-nowrap" title="Com o gramado e a calçada: ${fmt(t.W)} × ${fmt(t.H)} m">${fmt(t.W * t.H)} m²</td></tr>`;
         const d = dimsTipologia(t, p), s = IMPL.dims[t.i] || {};
         const inp = (k, pad, rot) => `<input type="text" inputmode="decimal" class="input-yellow im-dim" data-dim="${k}" data-tp="${t.i}" value="${escHtml(s[k] ?? '')}" placeholder="${fmt(pad)}" aria-label="${rot} do bloco da tipologia ${nTp(t.i)}">`;
         return `<tr><td class="p-2 font-bold">TIPOLOGIA ${nTp(t.i)}${d.daAO ? '' : ' <span class="text-[10px] font-normal text-slate-500">(área estimada)</span>'}</td>

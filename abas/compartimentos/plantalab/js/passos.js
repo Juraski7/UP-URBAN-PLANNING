@@ -389,68 +389,96 @@ function ligarEdificio(){ const p = pav(PAV_SEL); if (!p) return; const g = p.ge
   nuc('edNucW', 'w'); nuc('edNucD', 'd'); }
 
 // ================= passo Bloco (o primeiro) =================
-// O contorno do pavimento tipo (b.contorno: pontos na face externa, m) e as UHs por pavimento (b.uhsPav), sem apartamentos.
-// Com ele já se monta o Edifício (andares = o contorno) e o Estudo de Massas usa a forma real. Desenho: Retângulo ou Polígono
-// (substituem o contorno), largura × profundidade no painel, vértices arrastáveis (Shift: só H/V), ● no meio do lado cria
-// vértice, duplo clique no vértice tira.
+// Tipos de bloco: cada bloco tem o contorno do pavimento tipo (b.contorno: face externa, m), as UHs por pavimento (b.uhsPav),
+// os pavimentos (b.pavs) e o entorno: gramado (b.grama) e calçada (b.calcada) em volta, até o retângulo envolvente.
+// Os tipos vão ao Estudo de Massas (resumoEdificio().blocos), que escolhe a combinação que melhor ocupa o terreno.
+// Desenho: no passo Bloco o contorno vira um cômodo (r._blocoDe) e usa as mesmas ferramentas dos cômodos (arrastar parede
+// com degrau, vértices, botão direito, cota clicável, Shift); ao sair do passo a forma volta para o bloco.
+const ENTORNO_PADRAO = { grama: 1.0, calcada: 1.2 };     // m; projeto, editável por bloco
 function blocoComContorno(){ let b = blocoAtual(); if (!b) { b = { id: nid(), name: 'Bloco A', start: 1, floors: [] }; S.blocks.push(b); BLOCO_SEL = b.id; } return b; }
 function contornoRetangulo(b, L, P){ const o = b.contorno && b.contorno.length ? bbox(b.contorno) : { x0: 0, y0: 0 };
-  b.contorno = [{ x: o.x0, y: o.y0 }, { x: o.x0 + L, y: o.y0 }, { x: o.x0 + L, y: o.y0 + P }, { x: o.x0, y: o.y0 + P }].map(q => ({ x: r3(q.x), y: r3(q.y) })); }
+  b.contorno = [{ x: o.x0, y: o.y0 }, { x: o.x0 + L, y: o.y0 }, { x: o.x0 + L, y: o.y0 + P }, { x: o.x0, y: o.y0 + P }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
+  S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); }                                 // o cômodo do contorno é refeito
 const ehRetangulo = c => isRect({ pts: c });
-function painelBloco(){ const b = blocoAtual(), c = b && b.contorno, bb = c ? bbox(c) : null;
-  return `<h3>Bloco</h3>
-    ${S.blocks.length > 1 ? `<select id="blSel">${S.blocks.map(x => `<option value="${x.id}" ${x === b ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}
-    ${b ? `<label>Nome</label><input id="blNome" value="${esc(b.name)}">` : ''}
-    <h4>Contorno do pavimento tipo</h4>
+const entornoDe = b => ({ grama: b.grama ?? ENTORNO_PADRAO.grama, calcada: b.calcada ?? ENTORNO_PADRAO.calcada });
+// categoria do tipo: apartamentos (o estudo combina pelas UHs) ou lazer / apoio (quantidade fixa, ex.: piscina, guarita)
+const CATEGORIAS_BLOCO = { res: 'Apartamentos', lazer: 'Lazer', apoio: 'Apoio' };
+const SUGESTOES_BLOCO = { lazer: ['Churrasqueira', 'Piscina', 'Salão de festas', 'Playground', 'Quadra'], apoio: ['Guarita', 'Central de gás', 'Lixeira', 'Subestação', 'Bicicletário'] };
+const catDe = b => b.cat || 'res';
+const pavsDe = b => b.pavs || andaresDo(b).reduce((a, p) => a + (p.rep || 1), 0) || 0;
+const r3pts = pts => pts.map(q => ({ x: r3(q.x), y: r3(q.y) }));
+// cômodos do contorno (só no passo Bloco): o desenho volta para o bloco; fora do passo, saem
+function sincronizarBlocos(){
+  const novo = S.rooms.find(r => r._contorno);                                          // desenhado agora com Retângulo / Polígono
+  if (novo) { const b = blocoComContorno(); S.rooms = S.rooms.filter(r => r !== novo && r._blocoDe !== b.id); b.contorno = r3pts(novo.pts); sel = null; }
+  S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b && r.pts.length >= 3) b.contorno = r3pts(offsetPoly(r, -WALL / 2)); });
+  S.rooms = S.rooms.filter(r => !r._blocoDe || (PASSO === 4 && blk(r._blocoDe) && blk(r._blocoDe).contorno));
+  if (PASSO !== 4) return;
+  if (!S.blocks.length) blocoComContorno();                                             // o passo começa com o Bloco A para preencher
+  S.blocks.filter(b => b.contorno && b.contorno.length >= 3 && !S.rooms.some(r => r._blocoDe === b.id)).forEach(b =>
+    S.rooms.push({ id: 'bl_' + b.id, _blocoDe: b.id, auto: true, name: b.name, floor: 'liso', h: 2.8, pts: r3pts(offsetPoly({ pts: b.contorno }, WALL / 2)) }));
+  S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (b) r.name = b.name; });
+  if (_memo) _memo = indices(); }
+function painelBloco(){ const b = blocoAtual(), c = b && b.contorno, bb = c ? bbox(c) : null, en = b ? entornoDe(b) : ENTORNO_PADRAO;
+  const n = v => v ? fmt(v) : '';
+  return `<h3>Tipos de bloco</h3>
+    <div class="blTipos">${S.blocks.map(x => `<button type="button" class="blTipo${x === b ? ' on' : ''}" data-bl="${x.id}"><b>${esc(x.name)}</b>
+      <small>${x.contorno ? fmt(area(x.contorno)) + ' m²' : 'sem contorno'}${x.uhsPav ? ' · ' + x.uhsPav + ' UH/pav.' : ''}${pavsDe(x) ? ' · ' + pavsDe(x) + ' pav.' : ''}</small></button>`).join('')}
+      <button type="button" class="btn act" id="blNovo">＋ Tipo de bloco</button></div>
+    ${b ? `<h4>${esc(b.name)}</h4><label>Nome</label><input id="blNome" value="${esc(b.name)}">
     <div class="row"><div><label title="Face externa, na horizontal (m)">Largura (m)</label><input id="blL" value="${bb ? fmt(bb.x1 - bb.x0) : ''}" placeholder="ex.: 30"></div>
       <div><label title="Face externa, na vertical (m)">Profundidade (m)</label><input id="blP" value="${bb ? fmt(bb.y1 - bb.y0) : ''}" placeholder="ex.: 16"></div></div>
     ${c && !ehRetangulo(c) ? '<div class="small">Contorno em polígono: as medidas acima são do retângulo envolvente; digitar volta a ser retângulo.</div>' : ''}
-    <label title="Quantas UHs em cada pavimento tipo">UHs por pavimento</label><input id="blUhs" type="number" min="0" step="1" value="${b && b.uhsPav ? b.uhsPav : ''}" placeholder="ex.: 8" style="width:96px">
-    ${c ? kv('Área do pavimento', fmt(area(c)) + ' m²', 'Pela face externa do contorno') + kv('Vértices', c.length) : ''}
-    <div class="small" style="margin-top:8px">Desenhe com <b>Retângulo</b> ou <b>Polígono</b> (substitui o contorno) ou digite largura × profundidade. Arraste os vértices
-      (<kbd>Shift</kbd>: só na horizontal ou na vertical); clique no ● do meio de um lado para criar um vértice; duplo clique num vértice o tira.</div>
-    <div class="small">Com o bloco já dá para ir ao <b>Edifício</b> (os andares são o contorno) e ao Estudo de Massas; os apartamentos são opcionais e ficam dentro do contorno.</div>
-    <div class="ptBotoes"><button type="button" class="btn act" id="blNovo">＋ Outro bloco</button>${c ? '<button type="button" class="btn act" id="blApagar">🗑 Apagar o contorno</button>' : ''}</div>`; }
+    <label>Categoria</label><select id="blCat">${Object.entries(CATEGORIAS_BLOCO).map(([k, t]) => `<option value="${k}" ${catDe(b) === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    ${catDe(b) === 'res' ? `<div class="row"><div><label title="Quantas UHs em cada pavimento tipo">UHs por pavimento</label><input id="blUhs" type="number" min="0" step="1" value="${b.uhsPav || ''}" placeholder="ex.: 8"></div>
+      <div><label title="Pavimentos do bloco (o Estudo de Massas conta UHs por pavimento × pavimentos)">Pavimentos</label><input id="blPavs" type="number" min="1" step="1" value="${b.pavs || ''}" placeholder="${pavsDe(b) || 'ex.: 5'}"></div></div>`
+    : `<div class="row"><div><label title="Quantos destes o Estudo de Massas põe no terreno">Quantidade</label><input id="blQtd" type="number" min="0" step="1" value="${b.qtd ?? 1}"></div>
+      <div><label>Nome sugerido</label><select id="blSug"><option value="">—</option>${SUGESTOES_BLOCO[catDe(b)].map(n => `<option>${n}</option>`).join('')}</select></div></div>
+      ${/lixeira|res[ií]duo/i.test(b.name) ? '<div class="small">A lixeira é dimensionada na aba Empreendimento (abrigo de resíduos): desenhe aqui a forma com aquelas medidas.</div>' : ''}`}
+    <h4>Entorno</h4>
+    <div class="row"><div><label title="Faixa verde entre o bloco e a calçada, até o retângulo envolvente (m)">Gramado (m)</label><input id="blGrama" value="${fmt(en.grama)}"></div>
+      <div><label title="Calçada em volta de tudo (m)">Calçada (m)</label><input id="blCalcada" value="${fmt(en.calcada)}"></div></div>
+    ${c ? kv('Área do pavimento', fmt(area(c)) + ' m²', 'Pela face externa do contorno') + kv('UHs no bloco', (b.uhsPav || 0) * pavsDe(b) || '—')
+      + kv('Ocupação com o entorno', `${n(bb.x1 - bb.x0 + 2 * (en.grama + en.calcada))} × ${n(bb.y1 - bb.y0 + 2 * (en.grama + en.calcada))} m`) : ''}
+    <div class="ptBotoes">${c ? '<button type="button" class="btn act" id="blApagar">🗑 Apagar o contorno</button>' : ''}${S.blocks.length > 1 ? '<button type="button" class="btn act" id="blExcluir">✕ Excluir este tipo</button>' : ''}</div>` : ''}
+    <div class="small" style="margin-top:8px">Desenhe com <b>Retângulo</b> ou <b>Polígono</b> (substitui o contorno do tipo aberto) ou digite largura × profundidade. Edite como os cômodos:
+      arraste as paredes, clique na cota para digitar a medida, botão direito → <i>Adicionar vértice aqui</i>, <kbd>Shift</kbd> trava na horizontal/vertical.</div>
+    <div class="small">Com os blocos já dá para ir ao <b>Edifício</b> e ao Estudo de Massas, que escolhe a combinação de tipos que melhor ocupa o terreno.</div>`; }
 function ligarBloco(){ const num = v => parseFloat(String(v).replace(',', '.'));
   const muda = fn => { snapshot(); fn(); render(); };
-  if ($('blSel')) $('blSel').onchange = e => { BLOCO_SEL = e.target.value; render(); fit(); };
-  if ($('blNome')) $('blNome').onchange = e => muda(() => { const b = blocoAtual(); b.name = e.target.value.trim() || b.name; });
-  const dims = () => { const L = num($('blL').value), P = num($('blP').value); if (L >= 1 && P >= 1) { muda(() => contornoRetangulo(blocoComContorno(), L, P)); fit(); } };
+  $('side').querySelectorAll('[data-bl]').forEach(x => x.onclick = () => { BLOCO_SEL = x.dataset.bl; sel = null; render(); fit(); });
+  $('blNovo').onclick = () => { muda(() => { const n = { id: nid(), name: 'Bloco ' + String.fromCharCode(65 + S.blocks.length), start: 1, floors: [] }; S.blocks.push(n); BLOCO_SEL = n.id; }); };
+  const b = blocoAtual(); if (!b) return;
+  $('blNome').onchange = e => muda(() => { b.name = e.target.value.trim() || b.name; });
+  const dims = () => { const L = num($('blL').value), P = num($('blP').value); if (L >= 1 && P >= 1) { muda(() => contornoRetangulo(b, L, P)); fit(); } };
   $('blL').onchange = dims; $('blP').onchange = dims;
-  $('blUhs').onchange = e => muda(() => { blocoComContorno().uhsPav = Math.max(0, Math.round(num(e.target.value)) || 0); });
-  $('blNovo').onclick = () => muda(() => { const n = { id: nid(), name: 'Bloco ' + String.fromCharCode(65 + S.blocks.length), start: 1, floors: [] }; S.blocks.push(n); BLOCO_SEL = n.id; });
-  if ($('blApagar')) $('blApagar').onclick = () => muda(() => { delete blocoAtual().contorno; }); }
-// desenho do contorno: no passo Bloco, com alças; no Edifício, tracejado sobre o andar aberto (alinhado pelo canto do retângulo envolvente)
+  $('blCat').onchange = e => muda(() => { b.cat = e.target.value; });
+  if ($('blUhs')) $('blUhs').onchange = e => muda(() => { b.uhsPav = Math.max(0, Math.round(num(e.target.value)) || 0); });
+  if ($('blPavs')) $('blPavs').onchange = e => muda(() => { const v = Math.round(num(e.target.value)); if (v >= 1) b.pavs = v; else delete b.pavs; });
+  if ($('blQtd')) $('blQtd').onchange = e => muda(() => { b.qtd = Math.max(0, Math.round(num(e.target.value)) || 0); });
+  if ($('blSug')) $('blSug').onchange = e => { if (e.target.value) muda(() => { b.name = e.target.value; }); };
+  const faixa = (id, k) => { $(id).onchange = e => { const v = num(e.target.value); if (v >= 0) muda(() => { b[k] = r3(v); }); else render(); }; };
+  faixa('blGrama', 'grama'); faixa('blCalcada', 'calcada');
+  if ($('blApagar')) $('blApagar').onclick = () => muda(() => { delete b.contorno; S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); });
+  if ($('blExcluir')) $('blExcluir').onclick = () => { if (!confirm(`Excluir o tipo ${b.name}?${b.floors.length ? ' Os pavimentos dele ficam fora do bloco.' : ''}`)) return;
+    muda(() => { S.rooms = S.rooms.filter(r => r._blocoDe !== b.id); S.blocks = S.blocks.filter(x => x !== b); BLOCO_SEL = null; }); }; }
+// entorno (calçada cinza e gramado verde até o retângulo envolvente) no passo Bloco; no Edifício, o contorno tracejado sobre o andar
 function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco' }); $('world').insertBefore(g, $('lRooms')); }
-  g.innerHTML = ''; const b = blocoAtual(), c = b && b.contorno; if (!c || c.length < 3) return;
-  const z = view.z, d = pts => 'M' + pts.map(q => `${q.x * PX} ${q.y * PX}`).join('L') + 'Z';
-  if (PASSO === 4) {
-    el('path', { d: d(c), fill: '#2563eb', 'fill-opacity': .08, stroke: '#1d4ed8', 'stroke-width': 3 / z }, g);
-    const bb = bbox(c), m = { x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2 };
-    el('text', { x: m.x * PX, y: m.y * PX, 'text-anchor': 'middle', 'font-size': 14 / z, 'font-weight': 700, fill: '#1e3a8a' }, g).textContent = `${b.name} · ${fmt(area(c))} m²`;
-    c.forEach((q, i) => { const r = c[(i + 1) % c.length], L = Math.hypot(r.x - q.x, r.y - q.y);
-      el('text', { x: (q.x + r.x) / 2 * PX, y: (q.y + r.y) / 2 * PX - 8 / z, 'text-anchor': 'middle', 'font-size': 11 / z, fill: '#475569' }, g).textContent = fmt(L);
-      el('circle', { cx: (q.x + r.x) / 2 * PX, cy: (q.y + r.y) / 2 * PX, r: 5 / z, fill: '#1d4ed8', stroke: '#fff', 'stroke-width': 1.5 / z, 'data-be': i, style: 'cursor:copy' }, g); });
-    c.forEach((q, i) => el('rect', { x: q.x * PX - 6 / z, y: q.y * PX - 6 / z, width: 12 / z, height: 12 / z, fill: '#fff', stroke: '#1d4ed8', 'stroke-width': 2 / z, 'data-bv': i, style: 'cursor:move' }, g));
+  g.innerHTML = ''; const z = view.z, d = pts => 'M' + pts.map(q => `${q.x * PX} ${q.y * PX}`).join('L') + 'Z';
+  if (PASSO === 4) { S.blocks.filter(b => b.contorno && b.contorno.length >= 3).forEach(b => { const c = b.contorno, bb = bbox(c), en = entornoDe(b), e1 = en.grama, e2 = en.grama + en.calcada;
+      const ret = k => `M${(bb.x0 - k) * PX} ${(bb.y0 - k) * PX}H${(bb.x1 + k) * PX}V${(bb.y1 + k) * PX}H${(bb.x0 - k) * PX}Z`;
+      el('path', { d: ret(e2) + ret(e1), fill: '#9ca3af', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .75 : .35 }, g);
+      el('path', { d: ret(e1) + d(c), fill: '#22c55e', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .45 : .2, stroke: '#15803d', 'stroke-width': 1 / z }, g); });
     return; }
+  const b = blocoAtual(), c = b && b.contorno; if (!c || c.length < 3) return;
   const p = PASSO === 2 && pav(PAV_SEL); if (!p || (p.gen && p.gen.bloco) || blockOf(p.id) !== b) return;
   const ids = pavRooms(p); if (!ids.length) return;
   const bp = bbox(roomsDe(ids).flatMap(r => r.pts)), bc = bbox(c), dx = bp.x0 - WALL / 2 - bc.x0, dy = bp.y0 - WALL / 2 - bc.y0;
   el('path', { d: d(c.map(q => ({ x: q.x + dx, y: q.y + dy }))), fill: 'none', stroke: '#1d4ed8', 'stroke-width': 2 / z, 'stroke-dasharray': `${8 / z} ${5 / z}`, style: 'pointer-events:none' }, g); }
-// alças do contorno: arrastar vértice, criar vértice (● do lado), tirar vértice (duplo clique)
-let arrastoBloco = null, toqueBloco = { t: 0, i: -1 };
-function iniciarAlcasBloco(){
-  svg.addEventListener('pointerdown', e => { if (PASSO !== 4 || e.button !== 0) return; const d = e.target.dataset || {};
-    if (d.bv === undefined && d.be === undefined) return;
-    e.stopImmediatePropagation(); e.preventDefault(); const b = blocoAtual(), c = b.contorno;
-    if (d.be !== undefined) { snapshot(); const i = +d.be, q = c[i], r = c[(i + 1) % c.length]; c.splice(i + 1, 0, { x: r3(sn((q.x + r.x) / 2)), y: r3(sn((q.y + r.y) / 2)) }); render(); return; }
-    const i = +d.bv, agora = performance.now();
-    if (toqueBloco.i === i && agora - toqueBloco.t < 450) { toqueBloco = { t: 0, i: -1 }; if (c.length > 3) { snapshot(); c.splice(i, 1); render(); } return; }
-    toqueBloco = { t: agora, i }; snapshot(); arrastoBloco = { i, p0: { ...c[i] }, mexeu: false }; svg.setPointerCapture(e.pointerId); }, true);
-  svg.addEventListener('pointermove', e => { if (!arrastoBloco) return; e.stopImmediatePropagation();
-    const c = blocoAtual().contorno, a = arrastoBloco, w = toWorld(e); let [dx, dy] = orto(e, sn(w.x - a.p0.x), sn(w.y - a.p0.y));
-    c[a.i] = { x: r3(a.p0.x + dx), y: r3(a.p0.y + dy) }; if (dx || dy) a.mexeu = true; renderBloco(); }, true);
-  svg.addEventListener('pointerup', e => { if (!arrastoBloco) return; e.stopImmediatePropagation(); if (!arrastoBloco.mexeu) undoStack.pop(); arrastoBloco = null; render(); }, true); }
+// tipos de bloco para o Estudo de Massas: contorno (m, canto do retângulo envolvente em 0,0), UHs por pavimento, pavimentos e entorno
+const catalogoBlocos = () => S.blocks.filter(b => b.contorno && b.contorno.length >= 3 && (catDe(b) === 'res' ? b.uhsPav > 0 && pavsDe(b) > 0 : (b.qtd ?? 1) > 0)).map(b => { const bb = bbox(b.contorno), r2 = v => Math.round(v * 100) / 100;
+  return { id: b.id, nome: b.name, cat: catDe(b), qtd: catDe(b) === 'res' ? 0 : b.qtd ?? 1, contorno: b.contorno.map(q => [r2(q.x - bb.x0), r2(q.y - bb.y0)]),
+           L: r2(bb.x1 - bb.x0), P: r2(bb.y1 - bb.y0), uhsPav: catDe(b) === 'res' ? b.uhsPav : 0, pav: catDe(b) === 'res' ? pavsDe(b) : 1, ...entornoDe(b) }; });
 
 // ---- trocar de passo ----
 function larguraPainel(){ let w = SIDE_W; try { w = +localStorage.getItem('plantalab.painel') || SIDE_W; } catch (e) {}
@@ -488,10 +516,8 @@ if (PASSOS_ATIVOS) {
       S.units.forEach(u => { if (u.esq && u.esqSig !== assinaturaDesenho(u)) { delete u.esq; delete u.esqSig; } });
       conferirPavimentos();                                                             // pode refazer pavimentos (gerarPavimento refaz o índice)
       if (PASSO === 1) validarTipoSel(); if (PASSO === 2) validarPavSel();
-      // passo Bloco: o retângulo / polígono desenhado vira o contorno do bloco (não fica como cômodo)
-      const novo = S.rooms.find(r => r._contorno);
-      if (novo) { S.rooms = S.rooms.filter(r => !r._contorno); blocoComContorno().contorno = novo.pts.map(q => ({ x: r3(q.x), y: r3(q.y) })); sel = null; }
-      _visiveis = PASSO === 4 ? new Set() : PASSO && PASSO < 3 ? new Set(idsDoPasso()) : null;
+      sincronizarBlocos();                                                              // passo Bloco: contornos como cômodos editáveis
+      _visiveis = PASSO === 4 ? new Set(S.rooms.filter(r => r._blocoDe).map(r => r.id)) : PASSO && PASSO < 3 ? new Set(idsDoPasso()) : null;
       renderOriginal(); renderBloco(); renderBarraPassos(); renderTipos(); renderCorte();
     } finally { _memo = null; } };
   const renderSideOriginal = renderSide;
@@ -516,7 +542,6 @@ if (PASSOS_ATIVOS) {
     if (c) { const bb = bbox(c), r = svg.getBoundingClientRect(), z = Math.min(4, Math.max(.15, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
       view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render(); return; }
     fitOriginal(); };
-  iniciarAlcasBloco();
   // sem passo guardado: o Bloco, o primeiro
   let inicial = 4; try { const v = localStorage.getItem('plantalab.passo'); if (v !== null && NOMES_PASSO[+v] !== undefined || v === '0') inicial = +v; } catch (e) {}
   PASSO = inicial; classesPasso(PASSO);

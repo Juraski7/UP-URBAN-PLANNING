@@ -69,7 +69,11 @@ function desenharEstudo(c, est, o = {}) {
             const fs = Math.max(8, Math.min(13, larg / 4.5));
             let g = `<g data-bloco="${escHtml(b.id)}" class="${b.ok ? '' : 'im-erro'}">`
                 + `<path d="${caminho(poligonoBloco(b, p.calcada))}" fill="${COR_IM.passeio}" fill-opacity=".8" stroke="#94A3B8" stroke-width=".8" stroke-dasharray="4 3"/>`
-                + (b.forma   // forma real do bloco (passo Bloco da planta): o retângulo envolvente fica só tracejado
+                + (b.forma && b.entorno   // tipo de bloco da planta: calçada (cinza) e gramado (verde) até o retângulo envolvente, o bloco por cima
+                    ? `<path class="im-corpo" d="${caminho(b.pts)}" fill="#9CA3AF" stroke="${sel ? COR_IM.sel : '#64748B'}" stroke-width="${sel ? 3 : 1}"/>`
+                      + `<path d="${caminho(GEOM.retangulo(b.x, b.y, b.w - 2 * b.entorno.calcada, b.h - 2 * b.entorno.calcada, b.ang))}" fill="#86EFAC" stroke="#15803D" stroke-width=".8" pointer-events="none"/>`
+                      + `<path d="${caminho(formaNoTerreno(b))}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
+                  : b.forma   // forma real do bloco (passo Bloco da planta): o retângulo envolvente fica só tracejado
                     ? `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" fill-opacity=".12" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}" stroke-dasharray="5 3"/>`
                       + `<path d="${caminho(formaNoTerreno(b))}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
                     : `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}"/>`)

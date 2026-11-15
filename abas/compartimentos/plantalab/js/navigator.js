@@ -6,7 +6,7 @@ function renderNav(){ const nav=$('nav'); if(nav.hidden) return; const q=$('navQ
     return `<div class="nrow${isSel('unit',u.id)?' on':''}" data-nu="${u.id}"><span class="dot" style="background:${unitColor(u)}"></span>${nb?`<b>${nb.txt}</b>`:''} ${esc(u.name)}${u.typo?` <span class="tag" style="background:${typoColor(u.typo)};color:#fff">${esc(u.typo)}</span>`:''}<span class="ar">${fmt(unitArea(u))} m²</span></div>`; };
   const pRow=p=>{ const us=p.units.map(unit).filter(Boolean).map(uRow).join(''); if(q&&!us&&!hit(p.name+' '+p.type)) return '';
     return `<details open><summary class="${isSel('pav',p.id)?'on':''}" data-np="${p.id}">${cr}🏢 ${esc(p.name)} <span class="tag">${esc(p.type)}${(p.rep||1)>1?' ×'+p.rep:''}</span><span class="ar">${lvTxt(pavLevels(p))}</span></summary>${us}</details>`; };
-  const loneP=S.floors.filter(p=>!blockOf(p.id)), loneU=S.units.filter(u=>!pavOf(u.id)), loneR=S.rooms.filter(r=>!unitOf(r.id)&&!S.floors.some(p=>(p.common||[]).includes(r.id)));
+  const loneP=S.floors.filter(p=>!blockOf(p.id)), loneU=S.units.filter(u=>!pavOf(u.id)), loneR=S.rooms.filter(r=>!r._blocoDe&&!unitOf(r.id)&&!S.floors.some(p=>(p.common||[]).includes(r.id)));
   $('navT').innerHTML=
     (S.blocks.length?'<h5>Blocos / torres</h5>'+S.blocks.map(b=>{ const inner=[...b.floors].reverse().map(id=>pRow(pav(id))).join(''); if(q&&!inner&&!hit(b.name)) return '';
       return `<details open style="margin-left:0"><summary class="${isSel('block',b.id)?'on':''}" data-nb="${b.id}">${cr}🏙 <b>${esc(b.name)}</b><span class="ar">${blockStats(b).uh} UHs</span></summary>${inner}</details>`; }).join(''):'')

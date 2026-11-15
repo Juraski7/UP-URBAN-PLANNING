@@ -463,14 +463,29 @@ const espera = setInterval(async () => {
             ok(E('PASSO') === 4 && pd.querySelectorAll('#tools > .btn svg').length === 3 && /^1 ?Bloco \| 2 ?Apartamentos \| 3 ?Edifício \| 4 ?Conferir$/.test(ordem), 'planta abre no passo Bloco, com 3 ferramentas (' + ordem + ')');
             const pin = (id, v) => { const x = pd.getElementById(id); x.value = v; x.dispatchEvent(new Event('change')); };
             pin('blL', '30'); await dorme(100); pin('blP', '16'); await dorme(100); pin('blUhs', '8'); await dorme(100);
-            const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6 && pd.querySelectorAll('#lBloco [data-bv]').length === 4;
-            E(`(() => { const c = blocoAtual().contorno; snapshot(); c.splice(1, 0, { x: 15, y: 0 }); render(); })()`);   // um vértice a mais (polígono)
+            const temContorno = E('blocoAtual().contorno.length') === 4 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 1e-6
+                && E('S.rooms.filter(r => r._blocoDe).length') === 1 && pd.querySelectorAll('#lBloco path').length === 2;      // cômodo editável + entorno
+            E(`(() => { const r = S.rooms.find(x => x._blocoDe); snapshot(); inserirVertice(r, 0, 0.5); render(); })()`);   // vértice a mais, como num cômodo
+            const voltou = E('blocoAtual().contorno.length') === 5 && Math.abs(E('area(blocoAtual().contorno)') - 480) < 0.01;
+            ok(temContorno && voltou, 'passo Bloco: contorno editado como cômodo (vértice novo volta ao bloco), com calçada e gramado em volta'
+                + (temContorno && voltou ? '' : ' ' + JSON.stringify([temContorno, E('JSON.stringify(blocoAtual().contorno)'), E('S.rooms.filter(r => r._blocoDe).length'), pd.querySelectorAll('#lBloco path').length])));
             E('irPasso(2)'); pd.getElementById('ctNovo').click(); await dorme(200);
             const rp0 = pd.getElementById('edRep'); rp0.value = '5'; rp0.dispatchEvent(new Event('change')); await dorme(200);
             const ed0 = E('resumoEdificio()');
             ok(temContorno && E('S.floors[0].gen.bloco') === true && ed0.uhs === 40 && ed0.tipologias[0].aptos === 8 && ed0.tipologias[0].contorno.length === 5
                 && Math.abs(ed0.tipologias[0].acTerreo - 480) < 1, `Edifício só com o bloco: 5 andares × 8 UHs = ${ed0.uhs}; área do andar ${ed0.tipologias[0].acTerreo} m²; forma com ${ed0.tipologias[0].contorno.length} vértices`);
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
+            // Estudo de Massas: combinações dos tipos de apartamento pelas UHs; lazer / apoio em quantidade fixa em todas
+            const edSalvo = edificioPlanta, ret = (L, P) => [[0, 0], [L, 0], [L, P], [0, P]];
+            edificioPlanta = { tipologias: [], uhs: 0, avisos: [], blocos: [
+                { id: 'a', nome: 'Bloco A', cat: 'res', qtd: 0, contorno: ret(30, 16), L: 30, P: 16, uhsPav: 8, pav: 5, grama: 1, calcada: 1.2 },
+                { id: 'b', nome: 'Bloco B', cat: 'res', qtd: 0, contorno: ret(20, 12), L: 20, P: 12, uhsPav: 4, pav: 4, grama: 1, calcada: 1.2 },
+                { id: 'g', nome: 'Guarita', cat: 'apoio', qtd: 1, contorno: ret(3, 3), L: 3, P: 3, uhsPav: 0, pav: 1, grama: 0, calcada: 1 }] };
+            const cp = catalogoPlanta(100, { blocosPlanta: true }), uhsDe = o => o.defs.reduce((s, d) => s + d.uhs, 0);
+            ok(cp && cp.opcoes.length > 1 && cp.opcoes.every(o => uhsDe(o) >= 100 && o.defs.filter(d => d.legenda === 'APOIO').length === 1)
+                && cp.opcoes.some(o => new Set(o.defs.filter(d => d.uhs).map(d => d.id.split('-')[0])).size === 2) && Math.abs(cp.opcoes[0].defs[0].w - 34.4) < 1e-6,
+                'Estudo de Massas: ' + (cp ? cp.opcoes.length : 0) + ' combinações de tipos (mistas incluídas), guarita em todas, entorno no tamanho (' + (cp ? cp.opcoes[0].conta : '') + ')');
+            edificioPlanta = edSalvo;
             ok(E('PASSO') === 1 && pd.querySelectorAll('#tools > .btn svg').length === 5, 'passo Apartamentos, com 5 ferramentas');
             E("novaTipologia('2 quartos')"); await dorme(300);
             const sobre = E(`(() => { const rs = S.units[0].rooms.map(room).map(r => bbox(r.pts)); let n = 0; rs.forEach((a, i) => rs.slice(i + 1).forEach(b => {

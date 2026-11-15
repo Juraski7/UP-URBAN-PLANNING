@@ -127,7 +127,8 @@ function resumoEdificio(){
     if(igual){ igual.torres++; igual.uhs+=t.uhs; } else tps.push({torres:1,...t}); });
   const semPav=S.units.filter(u=>!pavOf(u.id)&&!S.units.some(c=>c.de===u.id)).length;     // tipologia com cópias nos pavimentos não conta
   if(semPav) avisos.add(`${semPav} UH(s) sem pavimento não entram no quadro`);
-  return {tipologias:tps, uhs:tps.reduce((a,t)=>a+t.uhs,0), avisos:[...avisos]}; }
+  // tipos de bloco do passo Bloco (passos.js): o Estudo de Massas escolhe entre eles
+  return {tipologias:tps, uhs:tps.reduce((a,t)=>a+t.uhs,0), avisos:[...avisos], blocos:typeof catalogoBlocos==='function'?catalogoBlocos():[]}; }
 // a moldura estava oculta (aba fechada no UP): ao ganhar tamanho, o desenho se reenquadra
 let _tamanho = 0;
 if(EMBUTIDO) window.addEventListener('resize', ()=>{ const t=svg.clientWidth*svg.clientHeight; if(_tamanho<100 && t>=100) fit(); _tamanho=t; });

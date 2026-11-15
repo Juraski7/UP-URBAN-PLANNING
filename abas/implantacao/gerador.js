@@ -397,7 +397,22 @@ function motorImplantacao() {
         return melhor.est;
     }
 
-    return { GEOM, poligonoBloco, posicionarBlocos, conferirBlocos, gerarVagas, comLazer, completarEstudo, gerarProposta };
+    /* Tipos de bloco da planta: cada lista é uma combinação (quantos blocos de cada tipo). Gera a proposta de cada uma e
+       fica com a melhor: todos os blocos no terreno; mais UHs no terreno; menor déficit de vagas e lazer; mais vagas.
+       Devolve o estudo com lista = índice da combinação escolhida */
+    function gerarPropostaMista(c, listas, p, exig) {
+        const m2PorVaga = p.vagaL * (p.vagaC + p.via / 2);
+        let melhor = null;
+        listas.forEach((defs, i) => {
+            const est = gerarProposta(c, defs, p, exig), dentro = est.blocos.filter(b => !b.fora);
+            const n = (dentro.length === defs.length ? 1e12 : 0) + dentro.reduce((s, b) => s + (b.uhs || 0), 0) * 1e6
+                - (Math.max(0, exig.vagas - est.vagas.length) * m2PorVaga + (exig.lazer > 0 && !est.lazer ? exig.lazer : 0)) * 1e3 + est.vagas.length;
+            if (!melhor || n > melhor.n) melhor = { n, est: { ...est, lista: i } };
+        });
+        return melhor.est;
+    }
+
+    return { GEOM, poligonoBloco, posicionarBlocos, conferirBlocos, gerarVagas, comLazer, completarEstudo, gerarProposta, gerarPropostaMista };
 }
 const MOTOR_IMPL = motorImplantacao();
 const { GEOM, poligonoBloco, posicionarBlocos, conferirBlocos, completarEstudo, gerarProposta } = MOTOR_IMPL;

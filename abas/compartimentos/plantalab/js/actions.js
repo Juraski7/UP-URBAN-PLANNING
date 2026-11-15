@@ -11,7 +11,7 @@ function deleteSel(){ if(!sel) return; snapshot(); const k=sel.kind;
   cleanGroups(); sel=null; render(); }
 // novo vértice na parede i, na fração f (0..1) dela: o retângulo vira polígono; portas e janelas ficam onde estavam
 function inserirVertice(r,i,f){ const a=r.pts[i], b=r.pts[(i+1)%r.pts.length];
-  r.pts.splice(i+1,0,{x:sn(a.x+(b.x-a.x)*f),y:sn(a.y+(b.y-a.y)*f)});
+  r.pts.splice(i+1,0,{x:r3(a.x+(b.x-a.x)*f),y:r3(a.y+(b.y-a.y)*f)});     // sobre a parede (sem a grade, que tiraria o ponto da linha)
   S.openings.filter(o=>o.room===r.id&&o.edge>i).forEach(o=>o.edge++);
   S.openings.filter(o=>o.room===r.id&&o.edge===i).forEach(o=>{ if(o.t>f){ o.edge++; o.t=(o.t-f)/(1-f); } else o.t=o.t/f; clampT(o); }); }
 // vértice no ponto da parede mais próxima de w (menu do botão direito)
