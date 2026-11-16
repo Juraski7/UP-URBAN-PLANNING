@@ -94,18 +94,22 @@ function desenhoAcumulo(o) {
     // via, calçada, lote e vizinho (ou via pública)
     s += ret(x0, yVia, W, VIA, 'acu-via') + ret(x0, -CAL, W, CAL, 'acu-calcada', ' fill="url(#acu-piso)"');
     s += ret(x0, 0, o.L - x0, y1, 'acu-lote') + ret(o.L, 0, x1v - o.L, y1, o.viaPublica ? 'acu-via' : 'acu-vizinho');
-    // área do acesso: portões + pistas até o último veículo + curva de entrada até a boca do último rebaixo (a 30°)
-    const xr = xc + 0.6, boca = xe - dx;
-    s += `<path d="M0,0V${r2(Y(topo))}H${r2(A)}V${r2(Y(H))}H${r2(xr)}C${r2(xr + 6)},${r2(Y(H))} ${r2(boca - 4)},${r2(Y(1.2))} ${r2(boca)},0Z" class="acu-pista"/>`;
+    // área do acesso: portões + pistas; a borda da entrada segue reta a 30° desde a via e só faz a curva no alto, ao encontrar a pista
+    const xr = xc + 0.6, boca = xe - dx, xt = Math.max(boca - H / t30, xr + 1), k = Math.min(2.5, (xt - xr) * .8);
+    const dl = Math.hypot(boca - xt, H), xk = xt + (boca - xt) * k / dl, yk = H - H * k / dl;   // ponto da reta onde a curva termina
+    s += `<path d="M0,0V${r2(Y(topo))}H${r2(A)}V${r2(Y(H))}H${r2(xt - k)}Q${r2(xt)},${r2(Y(H))} ${r2(xk)},${r2(Y(yk))}L${r2(boca)},0Z" class="acu-pista"/>`;
     entradas.forEach(([a, b]) => { s += pol([[a, -CAL], [b, -CAL], [b - dx, 0], [a - dx, 0]], 'acu-reb-e'); });
     saidas.forEach(([a, b]) => { s += ret(a, -CAL, b - a, CAL, 'acu-reb-s'); });
     // faixas de pedestre: saída (barras de 0,55 m a cada 1,05 m); antes dos veículos, a mesma girada 90°; na entrada, girada 30°
-    for (let x = saidas[0][0] + .45; x + .55 <= saidas[0][1] - .3; x += 1.05) s += ret(x, -CAL + .35, .55, CAL - .7, 'acu-zebra');
+    // (mínimo de 4 traços por rebaixo; a largura do traço se ajusta para caber)
+    const barras = (xa, xb, passo) => { const n = Math.max(4, Math.floor((xb - xa) / passo)), p = (xb - xa) / n;
+        return Array.from({ length: n }, (_, i) => [xa + i * p + p * .2, p * .6]); };
+    barras(saidas[0][0] + .3, saidas[0][1] - .3, 1.05).forEach(([x, w]) => { s += ret(x, -CAL + .35, w, CAL - .7, 'acu-zebra'); });
     const nz = Math.max(2, Math.round(H / .85)), pz = (H - .3) / nz, wz = pz * .55;
     for (let i = 0; i < nz; i++) s += ret(A + .15, .15 + i * pz + (pz - wz) / 2, ped - .3, wz, 'acu-zebra');
-    const lz = .55 / Math.sin(Math.PI / 6), passo = 1.05 / Math.sin(Math.PI / 6), d = (CAL - .7) / t30;
-    entradas.forEach(([a, b]) => { for (let t = a + .7; t + lz <= b - .3; t += passo)
-        s += pol([[t, -CAL + .35], [t + lz, -CAL + .35], [t + lz - d, -.35], [t - d, -.35]], 'acu-zebra'); });
+    const d = (CAL - .7) / t30;
+    entradas.forEach(([a, b]) => { barras(a + .4, b - .3, 1.05 / Math.sin(Math.PI / 6)).forEach(([t, w]) => {
+        s += pol([[t, -CAL + .35], [t + w, -CAL + .35], [t + w - d, -.35], [t - d, -.35]], 'acu-zebra'); }); });
     // meio-fio interrompido nos rebaixos; alinhamento predial e divisa
     const cortes = [...saidas, ...entradas].sort((p, q) => p[0] - q[0]);
     let xa = x0; cortes.forEach(([a, b]) => { if (a > xa) s += lin(xa, -CAL, a, -CAL, 'acu-guia'); xa = b; }); s += lin(xa, -CAL, x1v, -CAL, 'acu-guia');
