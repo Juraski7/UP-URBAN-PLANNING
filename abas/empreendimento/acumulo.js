@@ -108,7 +108,8 @@ function desenhoAcumulo(o) {
     const nz = Math.max(2, Math.round(H / .85)), pz = (H - .3) / nz, wz = pz * .55;
     for (let i = 0; i < nz; i++) s += ret(A + .15, .15 + i * pz + (pz - wz) / 2, ped - .3, wz, 'acu-zebra');
     const d = (CAL - .7) / t30;
-    entradas.forEach(([a, b]) => { barras(a + .4, b - .3, 1.05 / Math.sin(Math.PI / 6)).forEach(([t, w]) => {
+    const o35 = .35 / t30;                                                             // a faixa começa 0,35 acima do meio-fio: borda do rebaixo recua o35
+    entradas.forEach(([a, b]) => { barras(a - o35 + .4, b - o35 - .4,1.05 / Math.sin(Math.PI / 6)).forEach(([t, w]) => {
         s += pol([[t, -CAL + .35], [t + w, -CAL + .35], [t + w - d, -.35], [t - d, -.35]], 'acu-zebra'); }); });
     // meio-fio interrompido nos rebaixos; alinhamento predial e divisa
     const cortes = [...saidas, ...entradas].sort((p, q) => p[0] - q[0]);
