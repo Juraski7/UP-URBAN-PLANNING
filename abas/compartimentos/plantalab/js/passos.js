@@ -599,6 +599,7 @@ function renderListaBlocos(){ const L = $('passoTipos'); if (PASSO !== 4) return
     try { localStorage.setItem(CHAVE_PADROES, JSON.stringify(salvos.filter(q => q !== p))); } catch (e) {} render(); }); }
 function painelBloco(){ const b = blocoAtual(); if (!b) return '<h3>Bloco</h3><div class="small">Crie um tipo em <b>＋ Novo tipo de bloco</b>, à esquerda.</div>';
   const en = entornoDe(b), n = v => v ? fmt(v) : '', g = chaoDe(b), bg = g ? bbox(g) : null, res = catDe(b) === 'res';
+  const cat = `<label>Categoria</label><select id="blCat">${Object.entries(CATEGORIAS_BLOCO).map(([k, t]) => `<option value="${k}" ${catDe(b) === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const pl = res ? plantaAtual(b) : plantaDe(b, 'contorno'), f = formaPropria(b, pl.id), q = f && f.length >= 3 ? bbox(f) : null, ps = plantasDe(b);
   const medidas = `<div class="row"><div><label title="Face externa, na horizontal (m)">Largura (m)</label><input id="blFormaL" value="${q ? fmt(q.x1 - q.x0) : ''}" placeholder="ex.: 30"></div>
       <div><label title="Face externa, na vertical (m)">Profundidade (m)</label><input id="blFormaP" value="${q ? fmt(q.y1 - q.y0) : ''}" placeholder="ex.: 16"></div></div>
@@ -615,7 +616,7 @@ function painelBloco(){ const b = blocoAtual(); if (!b) return '<h3>Bloco</h3><d
       <div class="blTipologia"><select id="blPlanta">${ps.map(x => `<option value="${x.id}" ${x.id === pl.id ? 'selected' : ''}>${esc(x.nome)}</option>`).join('')}</select>
         <button type="button" class="btn act" id="blPlantaNova" title="Novo pavimento: térreo, tipo, garagem, cobertura…">＋ Pavimento</button></div>
       <div id="blPlantaMenu" class="blPlantaMenu" hidden>${TIPOS_PAVIMENTO.map(t => `<button type="button" class="btn" data-np="${t}">${t}</button>`).join('')}</div>
-      <label>Categoria</label><select id="blCat">${Object.entries(CATEGORIAS_BLOCO).map(([k, t]) => `<option value="${k}" ${catDe(b) === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      ${cat}
       <h4>Pavimento ${esc(pl.nome)}</h4>
       <div class="row"><div><label>Nome do pavimento</label><input id="blPlNome" value="${esc(pl.nome)}"></div>
         <div><label>Tipo</label><select id="blPlTipo">${TIPOS_PAVIMENTO.map(t => `<option ${t === pl.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select></div></div>
@@ -627,7 +628,7 @@ function painelBloco(){ const b = blocoAtual(); if (!b) return '<h3>Bloco</h3><d
       ${pl.id !== 'contorno' ? '<div class="ptBotoes"><button type="button" class="btn act" id="blPlExcluir">🗑 Excluir este pavimento</button></div>' : ''}
       <h4>Corte do bloco <small>(de cima para baixo)</small></h4><div class="blCorte">${linhas || '<div class="small">Sem andares.</div>'}</div>
       <div class="ptBotoes"><button type="button" class="btn act" id="blAndarNovo" title="Põe um andar do pavimento aberto no alto do corte">＋ Andar (${esc(pl.nome)})</button></div>`;
-  } else h += `<label>Categoria</label><select id="blCat">${Object.entries(CATEGORIAS_BLOCO).map(([k, t]) => `<option value="${k}" ${catDe(b) === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+  } else h += `${cat}
       <label title="Quantos destes o Estudo de Massas põe no terreno">Quantidade no terreno</label><input id="blQtd" type="number" min="0" step="1" value="${b.qtd ?? 1}" style="width:96px">
       ${/lixeira|res[ií]duo/i.test(b.name) ? '<div class="small">A lixeira é dimensionada na aba Empreendimento (abrigo de resíduos): use aquelas medidas.</div>' : ''}
       <h4>Contorno</h4>${medidas}`;
