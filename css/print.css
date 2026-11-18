@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de viabilidade urbanística"; font: 500 7pt Inter, sans-serif; color: #8F9A93; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.50.2"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.50.3"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -146,9 +146,9 @@
     .cartao-fonte { font-size: 6.6pt; }
     .cartao-nota, .cartao-notas { margin-top: 1.6mm; font-size: 6.8pt; line-height: 1.4; }
     .ficha-projeto { display: none !important; }                              /* o projeto é o título do relatório */
-    .ficha-colunas { grid-template-columns: 1fr 1fr !important; column-gap: 7mm; }     /* no papel o cartão é estreito para a regra de tela: colunas fixas */
+    .ficha-colunas { grid-template-columns: 1fr !important; }                  /* coluna única, como na tela (o endereço não corta) */     /* no papel o cartão é estreito para a regra de tela: colunas fixas */
     .ficha-colunas.ficha-tres { grid-template-columns: repeat(3, auto) !important; justify-content: start; column-gap: 10mm; }
-    .ficha-col + .ficha-col > .ficha-linha:first-child, .ficha-tres > .ficha-linha + .ficha-linha { border-top: 0 !important; }
+    .ficha-tres > .ficha-linha + .ficha-linha { border-top: 0 !important; }
     .indices { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; }
     .ficha-linha { grid-template-columns: 33mm minmax(0, 1fr); gap: 2mm; padding: .9mm 0; border-top-width: .25mm; }
     .ficha-tres > .ficha-linha { grid-template-columns: auto minmax(0, 1fr); }
