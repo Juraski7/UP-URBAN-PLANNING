@@ -860,12 +860,31 @@ const MSG_INSERCAO = {
     pronto: `Pela localização do lote em análise no mapa sobre as camadas do PDDUA / LOUOS (LC 341/2018) e das APAs. Vias e eixos: até ${DISTANCIA_LINHA} m do terreno `
         + '(distância ao eixo da via). Avaliação preliminar: confirmar com a Prefeitura.'
 };
+/* Respostas do quadro. Camadas em que o nome da feição não diz nada a mais (é a própria camada, ou a macrozona, que já está
+   no zoneamento): "SIM, 100% DO TERRENO" (as partes somadas). Nas outras: "SIM, ZEIS 1 (62,5% DO TERRENO)", uma por linha */
+const SO_A_PARTE = new Set(['PDDUA_ZONA_ESPECIAL_PROTECAO_AEROPORTO', 'PDDUA_ZONA_ESPECIAL_INTERESSE_URBANISTICO', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_RECEBER',
+    'PDDUA_OUTORGA_ONEROSA_DIREITO_CONSTRUIR', 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO', 'PDDUA_OPERACAO_URBANA_CONSORCIADA',
+    'PDDUA_PARCELAMENTO_EDIFICACAO_UTILIZACAO_COMPULSORIOS', 'PDDUA_IPTU_PROGRESSIVO', 'PDDUA_AGRICULTURA_URBANA', 'PDDUA_VAZIOS_URBANOS']);
+// siglas no nome da linha (o nome da camada vem do QGIS)
+const SIGLA_NO_QUADRO = { 'Transferência do Direito de Construir (Transferir)': 'TDC', 'Transferência do Direito de Construir (Receber)': 'TDC',
+    'Outorga Onerosa do Direito de Construir': 'OODC', 'Outorga Onerosa de Alteração do Uso': 'OOAUS', 'Operação Urbana Consorciada': 'OUC' };
+const rotuloNoQuadro = l => (SIGLA_NO_QUADRO[l.rotulo] ? l.rotulo + ' - ' + SIGLA_NO_QUADRO[l.rotulo] : l.rotulo).toUpperCase();
+const SIM = '<b>SIM,</b> ';
+function valorDaLinha(l, achados) {
+    if (l.apa) return valorApa(achados);
+    if (l.camadas.every(c => SO_A_PARTE.has(c.chave))) {
+        const soma = achados.reduce((t, a) => t + a.parte, 0);                     // NaN (geometria inválida) ou ponto: só SIM
+        return soma > 0 ? SIM + `<span class="ins-parte">${fmtParte(Math.min(soma, 1))}</span>` : '<b>SIM</b>';
+    }
+    return achados.map((a, i) => (i ? '' : SIM) + escHtml(a.r)
+        + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>` : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)})</span>` : '')).join('<br>');
+}
 /* APA: "SIM, APA DO LAJEADO" e, embaixo, cada zona com a parte do terreno (rótulo da feição: "APA — ZONA", do gerador) */
 function valorApa(achados) {
     const porApa = new Map();
     achados.forEach(a => { const [apa, zona] = a.r.split(' — '); (porApa.get(apa) || porApa.set(apa, []).get(apa)).push({ ...a, zona }); });
     return [...porApa].map(([apa, zonas]) => `<b>SIM, ${escHtml(apa)}</b><br>` + zonas.map(z => escHtml(z.zona || apa)
-        + (z.parte > 0 ? `: <span class="ins-parte">${fmt(z.parte * 100, z.parte > 0.9995 ? 0 : 1)}%</span>` : '')).join('<br>')).join('<br>');
+        + (z.parte > 0 ? `<span class="ins-parte ins-junto">: ${fmt(z.parte * 100, z.parte > 0.9995 ? 0 : 1)}%</span>` : '')).join('<br>')).join('<br>');   // o % não fica sozinho na linha
 }
 function renderInsercao() {
     if (!$('tb-insercao')) return;
@@ -875,11 +894,8 @@ function renderInsercao() {
         const valor = insercao.estado === 'carregando' ? '...'
             : !pronto || (insercao.ponto && l.camadas.every(c => c.tipo === 'ponto')) ? '-'      // ponto x ponto: não se aplica
             : !achados.length ? 'NÃO'
-            : l.apa ? valorApa(achados)
-            : achados.map(a => `<b>${escHtml(a.r)}</b>`
-                + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>`
-                   : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)})</span>` : '')).join('<br>');
-        return `<tr${achados.length ? ' class="ins-sim"' : ''}><td class="p-2 zu-item font-semibold">${escHtml(l.rotulo.toUpperCase())}</td>`
+            : valorDaLinha(l, achados);
+        return `<tr${achados.length ? ' class="ins-sim"' : ''}><td class="p-2 zu-item font-semibold">${escHtml(rotuloNoQuadro(l))}</td>`
             + `<td class="p-2 text-center">${valor}</td></tr>`;
     }).join(''));
     txt('txt-insercao-msg', MSG_INSERCAO[insercao.estado]);

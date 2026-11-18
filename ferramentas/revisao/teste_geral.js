@@ -90,7 +90,14 @@ const espera = setInterval(async () => {
         {
             const lApa = linhasDoQuadro().filter(l => l.apa), txtApa = valorApa([{ r: 'APA DO LAJEADO — ZONA DE OCUPAÇÃO DIRIGIDA', parte: .625, area: 1 }, { r: 'APA DO LAJEADO — ZONA DE PROTEÇÃO ESTRATÉGICA', parte: .28, area: 1 }]).replace(/<[^>]+>/g, '|');
             ok(lApa.length === 1 && lApa[0].camadas.length === 3 && !linhasDoQuadro().some(l => !l.apa && l.camadas.some(ehApa)) && $('tb-insercao').textContent.includes(PERGUNTA_APA)
-                && txtApa === '|SIM, APA DO LAJEADO||ZONA DE OCUPAÇÃO DIRIGIDA: |62,5%||ZONA DE PROTEÇÃO ESTRATÉGICA: |28,0%|', 'inserção: APAs numa linha (' + txtApa + ')');
+                && txtApa === '|SIM, APA DO LAJEADO||ZONA DE OCUPAÇÃO DIRIGIDA|: 62,5%||ZONA DE PROTEÇÃO ESTRATÉGICA|: 28,0%|', 'inserção: APAs numa linha (' + txtApa + ')');
+            // respostas: camada sem nome a mais = só a parte (somada); as outras, o nome da feição e a parte; siglas nos nomes
+            const sem = t => t.replace(/<[^>]+>/g, '');
+            const oodc = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO' }] }, [{ r: 'MZ 1', parte: .4 }, { r: 'MZ 2', parte: .6 }]));
+            const zeis = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL' }] }, [{ r: 'ZEIS 1', parte: .625 }, { r: 'ZEIS 2', parte: .1 }]));
+            ok(oodc === 'SIM, 100% DO TERRENO' && zeis === 'SIM, ZEIS 1 (62,5% DO TERRENO)ZEIS 2 (10,0% DO TERRENO)' && /OUTORGA ONEROSA DO DIREITO DE CONSTRUIR - OODC/.test($('tb-insercao').textContent)
+                && /\(RECEBER\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas "' + oodc + '" e "' + zeis + '"; siglas nos nomes');
+
         }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
@@ -307,6 +314,14 @@ const espera = setInterval(async () => {
         marcar('[data-pdf="inp-venda"]', false); tabEmp.querySelector('[data-pdf-todas]').checked = false; tabEmp.querySelector('[data-pdf-todas]').dispatchEvent(new Event('change', { bubbles: true }));
         ok($('inp-pdf-fora').value === 'inp-venda,inp-categoria-uso,inp-uhs-imovel,inp-fachada-ativa' && $('inp-venda').closest('tr').classList.contains('pdf-fora')
             && tabEmp.parentElement.classList.contains('pdf-fora') && document.querySelector('[data-pdf-todas]').indeterminate, 'caixa PDF: desmarcadas=' + $('inp-pdf-fora').value);
+        // ANÁLISE E COMENTÁRIOS: texto formatado, limpo (sem script / eventos), vai no projeto; caixa PDF do bloco
+        const ed = $('analise-texto');
+        ed.innerHTML = 'Texto <b>negrito</b><ol><li>um</li></ol><img src=x onerror="window.__x=1">'; ed.dispatchEvent(new Event('input'));
+        ok($('inp-analise-comentarios').value === 'Texto <b>negrito</b><ol><li>um</li></ol>' && !document.querySelector('.analise-bloco').classList.contains('vazio') && document.querySelectorAll('#analise-barra button').length === 14 && document.querySelectorAll('#analise-barra select').length === 2 && document.querySelector('#analise-barra input[type=color]'),
+            'análise e comentários: texto guardado limpo (' + $('inp-analise-comentarios').value + '), barra: fonte, tamanho, cor e 14 botões');
+        marcar('[data-pdf="analise"]', false);
+        ok(/analise/.test($('inp-pdf-fora').value) && document.querySelector('.analise-bloco').classList.contains('pdf-fora'), 'análise: caixa PDF desmarcada');
+
         // 5) salvar e abrir
         const texto = JSON.stringify(montarProjeto());
         const areaAntes = loteUniao.area;
@@ -319,9 +334,10 @@ const espera = setInterval(async () => {
         ok(ladosTerreno.filter(l => l.frente).length === 1, 'reaberto: frentes=' + ladosTerreno.filter(l => l.frente).length);
         ok(terrenos.filter(t => !t.visivel).length === 1, 'reaberto: ocultos=' + terrenos.filter(t => !t.visivel).length);
         ok(!alterado, 'reaberto sem "alterações não salvas"');
-        ok($('inp-pdf-fora').value.split(',').length === 4 && !document.querySelector('[data-pdf="inp-venda"]').checked && document.querySelector('[data-pdf="inp-projeto"]').checked
+        ok($('inp-pdf-fora').value.split(',').length === 5 && !document.querySelector('[data-pdf="analise"]').checked && $('analise-texto').innerHTML === 'Texto <b>negrito</b><ol><li>um</li></ol>' && !document.querySelector('[data-pdf="inp-venda"]').checked && document.querySelector('[data-pdf="inp-projeto"]').checked
             && tabEmp.parentElement.classList.contains('pdf-fora'), 'reaberto: caixas PDF desmarcadas=' + $('inp-pdf-fora').value);
         document.querySelectorAll('table.pdf-linhas [data-pdf-todas]').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
+        marcar('[data-pdf="analise"]', true); ed.innerHTML = ''; ed.dispatchEvent(new Event('input'));
         ok($('inp-pdf-fora').value === '' && !document.querySelector('.pdf-fora'), 'caixa PDF: todas de volta');
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }

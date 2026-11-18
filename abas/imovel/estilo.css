@@ -223,7 +223,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 /* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
 .ins-sim td { background: #FFFBEB; }
 .ins-sim td:first-child { color: #92400E; }
-.ins-parte { font-weight: 500; color: #475569; }
+.ins-parte { font-weight: 500; color: #475569; } .ins-junto { white-space: nowrap; }
 
 /* ZONEAMENTO em tabelas horizontais (títulos em colunas, valores embaixo); a INSERÇÃO DO IMÓVEL continua linha a linha */
 .zu-tabela th.zu-cab { background: #F1F5F9; color: #1B2E24; font-size: 10px; font-weight: 700; text-align: center; vertical-align: middle; line-height: 1.2; }
@@ -253,3 +253,21 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .pdf-linhas th.td-pdf label { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; cursor: pointer; }
 .pdf-linhas th.td-pdf input { width: 12px; height: 12px; accent-color: #1B2E24; }
 .pdf-linhas tr.pdf-fora > td:not(.td-pdf) { opacity: .4; }
+/* ANÁLISE E COMENTÁRIOS (analise.js): barra como a de um e-mail e o texto com listas, recuo e citação */
+.analise-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.analise-cab .td-pdf { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; cursor: pointer; }
+.analise-cab .td-pdf input { width: 12px; height: 12px; accent-color: #1B2E24; cursor: pointer; }
+.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; margin: 6px; background: #EEF2F6; border-radius: 999px; }
+.editor-barra button, .editor-cor { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #334155; font-size: 12px; cursor: pointer; }
+.editor-barra button:hover, .editor-cor:hover { background: #DCE3EA; }
+.editor-barra button.on { background: #2E7D32; color: #fff; }
+.editor-barra select { height: 26px; border: 0; background: transparent; font-size: 12px; color: #334155; padding: 0 4px; border-radius: 6px; cursor: pointer; }
+.editor-barra select:hover { background: #DCE3EA; }
+.editor-cor { position: relative; }
+.editor-cor input { position: absolute; inset: auto 4px 2px 4px; width: auto; height: 4px; padding: 0; border: 0; opacity: 1; cursor: pointer; }
+.editor-sep { width: 1px; height: 18px; background: #CBD5E1; margin: 0 4px; }
+.editor-texto { min-height: 140px; padding: 8px 12px 12px; font-size: 13px; line-height: 1.5; color: #1E293B; outline: none; overflow-wrap: anywhere; }
+.editor-texto:focus { box-shadow: inset 0 0 0 2px #FDE68A; }
+.analise-bloco.vazio .editor-texto::before { content: attr(data-placeholder); color: #94A3B8; pointer-events: none; }
+.editor-texto ul { list-style: disc; padding-left: 1.6em; } .editor-texto ol { list-style: decimal; padding-left: 1.6em; }
+.editor-texto blockquote { margin: 4px 0 4px 6px; padding-left: 10px; border-left: 3px solid #CBD5E1; color: #475569; }

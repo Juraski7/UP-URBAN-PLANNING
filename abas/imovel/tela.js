@@ -203,6 +203,20 @@ TELA('imovel', `
                     </table>
                     <p id="txt-insercao-msg" class="text-[10px] text-slate-500 mt-1"></p>
                 </div>
+
+                <!-- ANÁLISE E COMENTÁRIOS: texto com formatação (analise.js), no projeto em #inp-analise-comentarios; caixa PDF no cabeçalho (imovel.js) -->
+                <div class="overflow-x-auto analise-bloco pdf-bloco vazio">
+                    <table class="table-fixed-std">
+                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th class="p-2 text-left"><div class="analise-cab">ANÁLISE E COMENTÁRIOS
+                            <label class="td-pdf no-print" title="Sai no PDF (vazio, não sai)">PDF<input type="checkbox" data-nao-salvar data-pdf="analise" checked></label></div></th></tr></thead>
+                        <tbody><tr><td class="p-0">
+                            <input type="hidden" id="inp-analise-comentarios">
+                            <div id="analise-barra" class="editor-barra no-print" role="toolbar" aria-label="Formatação do texto"></div>
+                            <div id="analise-texto" class="editor-texto" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Análise e comentários"
+                                 data-placeholder="Arrazoamento para não evolução da área, justificativas, análises técnicas…"></div>
+                        </td></tr></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </section>
