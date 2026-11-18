@@ -43,31 +43,16 @@ function ajustarMapaImpressao() {
     terrenos.filter(t => t.visivel).forEach(t => bd.extend(t.layer.getBounds()));
     if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA });
 }
-/* Na impressão, o navegador descarta o mapa base quando o canvas das camadas está por cima (o PDF saía com o fundo
-   branco). Ao imprimir, cada canvas vira uma imagem igual, no mesmo lugar (só aparece no papel: print.css), e sai depois.
-   A imagem é feita no "Preparando..." e o PDF só abre depois de ela estar pronta: feita no beforeprint, o Chrome ainda não
-   a tinha decodificado e as camadas saíam em branco. No beforeprint, só é refeita se o mapa mudou */
-let vistaDasImagens = '';
-const vistaDoMapa = () => map ? map.getCenter().toString() + '|' + map.getZoom() + '|' + map.getSize().toString() : '';
-async function canvasParaImagem(esperar = false) {
+/* Camadas no papel: o canvas fica fora (com ele por cima o Chrome descartava o mapa base, e ele mesmo não saía) e as
+   feições à vista vão numa cópia em SVG (camadas.js, camadasEmSvg), feita no "Preparando..." ou, se faltar, no beforeprint.
+   O SVG acompanha o mapa se o enquadramento mudar ao abrir a impressão. Depois, a cópia sai e o canvas volta */
+function camadasParaImpressao() {
     if (!map) return;
-    if (document.querySelector('#map-container .canvas-impresso') && vistaDasImagens === vistaDoMapa()) return;
-    voltarCanvas();
-    map.eachLayer(l => { if (l instanceof L.Canvas && l._redrawRequest && typeof l._redraw === 'function') {   // redesenho pendente do enquadramento: agora (internos do Leaflet 1.x)
-        L.Util.cancelAnimFrame(l._redrawRequest); l._redrawRequest = null; l._redraw(); } });
-    document.querySelectorAll('#map-container .leaflet-pane > canvas').forEach(cv => {
-        const im = new Image();
-        im.src = cv.toDataURL();
-        im.className = 'canvas-impresso';
-        im.style.cssText = cv.style.cssText + ';position:absolute;left:0;top:0;max-width:none;pointer-events:none';
-        cv.after(im);
-        cv.classList.add('canvas-trocado');
-    });
-    vistaDasImagens = vistaDoMapa();
-    if (esperar) await Promise.all([...document.querySelectorAll('#map-container .canvas-impresso')].map(im => im.decode().catch(() => {})));
+    if (!document.querySelector('#map-container .svg-impresso') && typeof camadasEmSvg === 'function') camadasEmSvg();
+    document.querySelectorAll('#map-container .leaflet-pane > canvas').forEach(cv => cv.classList.add('canvas-trocado'));
 }
 function voltarCanvas() {
-    document.querySelectorAll('#map-container .canvas-impresso').forEach(im => im.remove());
+    if (typeof removerCopiaSvg === 'function') removerCopiaSvg();
     document.querySelectorAll('#map-container .canvas-trocado').forEach(cv => cv.classList.remove('canvas-trocado'));
 }
 /* Aguarda o mapa base terminar de carregar (máx. 20 s): cada camada de tiles diz se ainda está carregando; depois, o
@@ -195,10 +180,10 @@ MODULO('imovel', {
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             ajustarMapaImpressao();
             await aguardarTiles();
-            await canvasParaImagem(true);                      // camadas já como imagem pronta antes de abrir o PDF
+            voltarCanvas(); camadasParaImpressao();             // camadas em SVG no enquadramento do papel
         }
     },
-    ajustarImpressao() { ajustarMapaImpressao(); canvasParaImagem(); },
+    ajustarImpressao() { ajustarMapaImpressao(); camadasParaImpressao(); },
     aposImpressao() {
         voltarCanvas();
         if (!previaImpressao) document.body.classList.remove('print-prep');      // em prévia, continua no layout do papel

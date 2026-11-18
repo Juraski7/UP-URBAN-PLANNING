@@ -167,7 +167,7 @@ TELA('imovel', `
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-tabela zu-indices">
-                        <colgroup><col style="width: 10%"><col style="width: 24%"><col style="width: 12%"><col style="width: 12%"><col style="width: 12%"><col style="width: 14%"><col style="width: 16%"></colgroup>
+                        <colgroup><col style="width: 8%"><col style="width: 15%"><col style="width: 17%"><col style="width: 17%"><col style="width: 17%"><col style="width: 12%"><col style="width: 14%"></colgroup>
                         <tbody>
                             <tr><td colspan="7" class="zu-titulo">ÍNDICES E INSTRUMENTOS URBANÍSTICOS</td></tr>
                             <tr><th rowspan="2" class="p-1.5 zu-cab">LIMITE UHs</th><th rowspan="2" class="p-1.5 zu-cab">TAXA DE OCUPAÇÃO (TO)</th><th colspan="3" class="p-1.5 zu-cab">COEFICIENTE DE APROVEITAMENTO</th><th rowspan="2" class="p-1.5 zu-cab">OUTORGA ONEROSA / TDC</th><th rowspan="2" class="p-1.5 zu-cab">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</th></tr>
@@ -198,8 +198,8 @@ TELA('imovel', `
 
                 <!-- INSERÇÃO DO IMÓVEL: lote em análise x camadas do PDDUA + LOUOS (camadas.js) -->
                 <div class="overflow-x-auto insercao-bloco">
-                    <table class="table-fixed-std">
-                        <colgroup><col class="w-[50%]"><col class="w-[50%]"></colgroup>
+                    <!-- 1ª coluna na largura do nome mais longo (PEUC), numa linha; as respostas ficam com o resto -->
+                    <table class="table-fixed-std insercao-tabela">
                         <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">INSERÇÃO DO IMÓVEL - PDDUA + LOUOS</th></tr></thead>
                         <tbody id="tb-insercao" class="divide-y divide-slate-200"></tbody>
                     </table>

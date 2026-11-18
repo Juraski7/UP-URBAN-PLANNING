@@ -508,18 +508,20 @@ const espera = setInterval(async () => {
         preencherImpressao(); chamar('ajustarImpressao');
         const b = map.getBounds();
         ok(b.contains(loteUniao.layer.getBounds()), 'impressão enquadra o lote (só desenhado, sem KML)');
-        const nCanvas = document.querySelectorAll('#map-container .leaflet-pane > canvas').length;
-        ok(document.querySelectorAll('#map-container .canvas-impresso').length === nCanvas, 'impressão: canvas das camadas vira imagem (senão o mapa base sai branco): ' + nCanvas);
-        // no Preparando… a imagem fica pronta (decodificada) antes do PDF; o beforeprint, com o mapa igual, não a refaz
-        await canvasParaImagem(true); const im0 = document.querySelector('#map-container .canvas-impresso');
+        ok(/^v\d+\.\d+/.test($('menu-versao').textContent) && document.querySelector('body > footer').textContent.includes($('menu-versao').textContent), 'versão no pé do menu: ' + $('menu-versao').textContent);
+        // camadas no papel: cópia em SVG das feições à vista (o Chrome não imprimia o canvas nem a imagem dele); o canvas fica fora
+        ligarCamada('LIM_BAIRROS', true, false); await camadasMapa.LIM_BAIRROS.pedidos.tudo; voltarCanvas(); chamar('ajustarImpressao');
+        const svgImp = document.querySelector('#map-container .svg-impresso'), nPath = svgImp ? svgImp.querySelectorAll('path').length : 0, nCanvas = document.querySelectorAll('#map-container .leaflet-pane > canvas').length;
+        ok(nPath > 0 && document.querySelectorAll('#map-container .canvas-trocado').length === nCanvas && getComputedStyle(svgImp).display === 'none',
+            'impressão: camadas em SVG (' + nPath + ' traçados), canvas fora do papel; na tela a cópia não aparece');
         chamar('ajustarImpressao');
-        ok(im0 && im0.complete && im0.naturalWidth > 0 && document.querySelector('#map-container .canvas-impresso') === im0, 'impressão: imagem das camadas pronta antes do PDF e mantida no beforeprint');
+        ok(document.querySelector('#map-container .svg-impresso') === svgImp, 'impressão: a cópia em SVG do Preparando… é mantida no beforeprint');
         // legenda: só as camadas (e classes) à vista no mapa enquadrado
         ligarCamada('LIM_BAIRROS', true, false); ligarCamada('APA_CEROULA_ZONEAMENTO', true, false); await camadasMapa.APA_CEROULA_ZONEAMENTO.pedidos.tudo; await camadasMapa.LIM_BAIRROS.pedidos.tudo; await dorme(50); preencherImpressao();
         ok(/Bairros/.test($('map-legenda').textContent) && !/Ceroula/i.test($('map-legenda').textContent), 'legenda do PDF: só o que está à vista (Bairros sim, APA do Ceroula, longe do lote, não): ' + $('map-legenda').textContent.slice(0, 200) + ' / ligadas ' + camadasLigadas().map(c => c.chave).join(','));
         ligarCamada('APA_CEROULA_ZONEAMENTO', false, false); ligarCamada('LIM_BAIRROS', false, false);
         chamar('aposImpressao');
-        ok(!document.querySelector('#map-container .canvas-impresso, #map-container .canvas-trocado'), 'depois da impressão: o canvas volta');
+        ok(!document.querySelector('#map-container .svg-impresso, #map-container .canvas-trocado'), 'depois da impressão: a cópia sai e o canvas volta');
         window.baixarArquivo = () => log.push('kml baixado');
         exportarKml();
         // 7) desenho por descrição

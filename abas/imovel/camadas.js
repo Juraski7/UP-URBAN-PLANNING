@@ -76,8 +76,11 @@ function padraoHachura(h) {
     else if (a === 90) { ctx.moveTo(n / 2, 0); ctx.lineTo(n / 2, n); }
     else { ctx.moveTo(0, n / 2); ctx.lineTo(n, n / 2); }
     ctx.stroke();
-    return hachuras[chave] = ctx.createPattern(cv, 'repeat');
+    hachuras[chave] = ctx.createPattern(cv, 'repeat');
+    hachuraDoPadrao.set(hachuras[chave], h);                   // a cópia em SVG da impressão refaz a hachura (camadasEmSvg)
+    return hachuras[chave];
 }
+const hachuraDoPadrao = new Map();
 const tracejado = s => s && s.tracejado ? s.tracejado.replace(/;/g, ' ') : null;
 /* Estilo do Leaflet para um símbolo de área ou linha; op = opacidade da camada no QGIS */
 function estiloDoSimbolo(s, op) {
@@ -505,6 +508,47 @@ function legendaDasCamadas() {
             + '</span>';
     }).join('');
 }
+/* =========================================================
+   IMPRESSÃO: as camadas do mapa em SVG
+   O Chrome não imprimia o canvas das camadas (nem a imagem feita dele): no papel saíam só o fundo, o lote e o destaque,
+   que são SVG. Para imprimir, as feições à vista ganham uma cópia em SVG, com o mesmo estilo e na mesma ordem (a de cima
+   da lista por cima); o canvas fica fora do papel (print.css) e a cópia sai depois. Na tela, a cópia não aparece.
+   ========================================================= */
+let copiaImpressao = null, svgImpressao = null;
+function hachuraSvg(h) {
+    const id = 'hq-imp-' + [h.cor, h.larg, h.passo, h.ang].join('-').replace(/[^\w-]/g, '');
+    if (!svgImpressao._container.querySelector('#' + id)) {
+        const NS = 'http://www.w3.org/2000/svg', defs = svgImpressao._container.querySelector('defs') || svgImpressao._container.insertBefore(document.createElementNS(NS, 'defs'), svgImpressao._container.firstChild);
+        const pat = document.createElementNS(NS, 'pattern'), ln = document.createElementNS(NS, 'line'), n = Math.max(4, h.passo);
+        Object.entries({ id, width: n, height: n, patternUnits: 'userSpaceOnUse', patternTransform: `rotate(${-h.ang})` }).forEach(([k, v]) => pat.setAttribute(k, v));
+        Object.entries({ x1: 0, y1: n / 2, x2: n, y2: n / 2, stroke: h.cor, 'stroke-width': h.larg }).forEach(([k, v]) => ln.setAttribute(k, v));
+        pat.appendChild(ln); defs.appendChild(pat);
+    }
+    return `url(#${id})`;
+}
+function camadasEmSvg() {
+    removerCopiaSvg();
+    if (!map || !CAMADAS_ARVORE.length) return 0;
+    svgImpressao = L.svg({ pane: 'camadasCidade', padding: 0.3 }).addTo(map);
+    svgImpressao._container.classList.add('svg-impresso');
+    copiaImpressao = L.layerGroup().addTo(map);
+    const vista = map.getBounds().pad(0.3), ligadas = camadasLigadas().reverse();          // de baixo para cima
+    [...ligadas.filter(c => c.tipo !== 'ponto'), ...ligadas.filter(c => c.tipo === 'ponto')].forEach(c => camadasMapa[c.chave].passes.forEach(p => p.eachLayer(l => {
+        if (!(l instanceof L.Path)) return;                    // ícones (marcadores) já saem no papel
+        const b = l.getBounds ? l.getBounds() : L.latLngBounds([l.getLatLng(), l.getLatLng()]);
+        if (!b.isValid() || !vista.intersects(b)) return;
+        const op = { ...l.options, renderer: svgImpressao, interactive: false, pmIgnore: true, snapIgnore: true };
+        if (hachuraDoPadrao.has(op.fillColor)) op.fillColor = hachuraSvg(hachuraDoPadrao.get(op.fillColor));
+        copiaImpressao.addLayer(l instanceof L.CircleMarker ? L.circleMarker(l.getLatLng(), op)
+            : l instanceof L.Polygon ? L.polygon(l.getLatLngs(), op) : L.polyline(l.getLatLngs(), op));
+    })));
+    return copiaImpressao.getLayers().length;
+}
+function removerCopiaSvg() {
+    if (copiaImpressao) { map.removeLayer(copiaImpressao); copiaImpressao = null; }
+    if (svgImpressao) { map.removeLayer(svgImpressao); svgImpressao = null; }
+}
+
 /* Sobreposição como no QGIS: a camada de cima da lista fica por cima no mapa, e os pontos por cima das áreas e linhas.
    No canvas, o desenhado por último fica por cima e é o que recebe o clique: reordena de baixo para cima */
 let timerSobreposicao = 0;

@@ -118,6 +118,8 @@ function openTab(tabId) {
 }
 
 /* ---------- Menu lateral recolhível (a escolha fica guardada neste navegador) ---------- */
+// versão no pé do menu: a mesma do rodapé (UP! Urban Planning v3.48.2)
+$('menu-versao').textContent = ((document.querySelector('body > footer') || {}).textContent || '').match(/v\d+(?:\.\d+)+/)?.[0] || '';
 function alternarMenu(recolher = !$('menu-lateral').classList.contains('recolhido')) {
     $('menu-lateral').classList.toggle('recolhido', recolher);
     const btn = $('btn-menu');

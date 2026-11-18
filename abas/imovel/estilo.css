@@ -38,8 +38,8 @@ body.print-prep .map-legenda:not(:empty) { display: flex; flex-direction: column
 .legenda-titulo { display: flex; align-items: center; gap: 4px; }
 .legenda-camada b { font-weight: 700; }
 .legenda-classe { display: flex; align-items: center; gap: 4px; margin-left: 18px; color: #475569; }
-/* impressão: o canvas das camadas vira imagem (imovel.js, canvasParaImagem); na tela, a imagem não aparece */
-.canvas-impresso { display: none; }
+/* impressão: as camadas vão numa cópia em SVG (camadas.js, camadasEmSvg); na tela, a cópia não aparece */
+.svg-impresso { display: none; }
 .legenda-classe .camadas-amostra, .legenda-camada .camadas-amostra { width: 14px; height: 11px; }
 body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; padding: 4px 12px; border-top: 1px solid #CBD5E1; background: #F8FAFC; }
 #btn-previa-mapa.previa-ativa { background: #FEF08A; color: #92400E; border-color: #FACC15; }
@@ -221,6 +221,8 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-acoes button:hover { filter: brightness(1.08); background-color: #F0FDF4; }
 .ficha-acoes button.principal:hover { background: #256B29; }
 /* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
+.insercao-tabela { table-layout: auto; }                         /* a 1ª coluna na largura do nome mais longo */
+.insercao-tabela td:first-child { width: 1%; white-space: nowrap; }
 .ins-sim td { background: #FFFBEB; }
 .ins-sim td:first-child { color: #92400E; }
 .ins-parte { font-weight: 500; color: #475569; } .ins-junto { white-space: nowrap; }
