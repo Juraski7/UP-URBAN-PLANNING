@@ -235,11 +235,11 @@ MODULO('imovel', {
     calcular(ctx) {
         const areaLote = parseBR($('inp-area-lote').value), largVia = parseBR($('inp-faixa-dominio').value);
         const { amb, b, usos, zona } = renderZoneamento(areaLote);
-        const faixaVia = largVia > 0 ? faixaPelaVia(largVia) : null;
-        txt('txt-limite-unidades-max', faixaVia ? textoLimiteUH(faixaVia) : '-');
+        const faixaVia = largVia > 0 ? faixaPelaVia(largVia) : null, limiteUhZona = limiteUhDaZona(zona);   // Z5 / ZEU: sem olhar a via
+        html('txt-limite-unidades-max', limiteUhZona ? textoLimiteUhZona(limiteUhZona) : faixaVia ? textoLimiteUH(faixaVia) : '-');
         Object.assign(ctx, { areaLote, iptuVal: parseBR($('inp-iptu').value), largVia, temVia: largVia > 0, amb, b, usos, zona,
             semZon: !b || areaLote <= 0,                       // índices urbanísticos não podem ser avaliados
-            faixaVia, limiteUH: faixaVia ? faixaVia.maxUH : NaN });
+            faixaVia, limiteUhZona, limiteUH: limiteUhZona ?? (faixaVia ? faixaVia.maxUH : NaN) });
     },
     /* compatibilidade locacional: usa a área construída e as UHs da aba Empreendimento (quando o cliente tem a aba) */
     concluir(ctx) {

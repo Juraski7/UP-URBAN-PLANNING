@@ -12,6 +12,10 @@ const faixaPelaVia = via => REGRAS.UHS_VIA.faixas.filter(f => via >= f.viaMin).p
 // Faixa exigida pela quantidade de UHs (ex.: 200 UHs -> 15 m; 201 UHs -> 18 m)
 const faixaParaUHs = uhs => REGRAS.UHS_VIA.faixas.find(f => uhs <= f.maxUH);
 const textoLimiteUH = f => Number.isFinite(f.maxUH) ? `ATÉ ${f.maxUH} UHs` : 'MAIS DE 250 UHs';
+// limite da zona (REGRAS.UHS_ZONA: Z5 e Zona de Expansão Urbana), que vale no lugar do da via; null nas outras zonas
+// texto na tela, com o aviso A VALIDAR (sem artigo de lei registrado)
+const textoLimiteUhZona = n => `ATÉ ${n} UHs <span class="a-validar" title="Limite de UHs da zona sem artigo de lei registrado (normas: planilha)">A VALIDAR</span>`;
+const limiteUhDaZona = zona => zona && REGRAS.UHS_ZONA.zonas.some(z => chave(z) === chave(zona)) ? REGRAS.UHS_ZONA.maxUH : null;
 
 /* =========================================================
    VIA MÍNIMA POR CATEGORIA

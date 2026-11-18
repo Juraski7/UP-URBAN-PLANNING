@@ -133,10 +133,12 @@ const NORMAS = [
     {
         id: 'planilha', nome: 'Parâmetros da planilha de viabilidade (sem artigo de lei registrado)', lei: 'a confirmar',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Empreendimento: OODC, vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
+        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Empreendimento: OODC, vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
-        regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO'], tabelas: [],
+        regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO', 'UHS_ZONA'], tabelas: [],
         itens: [
+            { id: 'uhs-zona', ref: 'a identificar', texto: 'Limite de UHs na Z5 e na Zona de Expansão Urbana, qualquer que seja a largura do viário (no lugar do limite pela via)',
+              regra: 'UHS_ZONA', valor: () => `${regraEm('UHS_ZONA.zonas').join(' e ')}: até ${regraEm('UHS_ZONA.maxUH')} UHs` },
             { id: 'oodc', ref: 'a identificar', texto: 'Valor da OODC: área adquirida × valor do m² (IPTU) × percentual', regra: 'OODC.percentualIptu', valor: () => pct(regraEm('OODC.percentualIptu')) },
             { id: 'vagas-morador', ref: 'Lei 74/05, Anexo VI (1 por UH) • PcD a identificar (provável Lei 13.146/2015, Art. 47)', texto: 'Vagas de moradores: 1 por UH; PcD 3% das vagas oferecidas para moradores, para cima (no mínimo 1)',
               regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das oferecidas` },

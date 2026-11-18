@@ -45,6 +45,11 @@ const REGRAS = {
             { viaMin: 22, maxUH: Infinity }
         ]
     },
+    UHS_ZONA: {
+        fonte: 'a identificar (informado pelo escritório; normas.js: planilha.uhs-zona; na tela: A VALIDAR)',
+        // nestas zonas o limite de UHs é este, qualquer que seja a largura do viário (UHS_VIA não vale)
+        zonas: ['Z5', 'Zona de Expansão Urbana'], maxUH: 25
+    },
     VIA_MINIMA: {
         fonte: 'LOUOS, Anexo V - Compatibilidade locacional (notas 1 a 5)',
         // reduções da via mínima por nota da tabela. aplica(ctx) -> true / false / null (falta o dado)

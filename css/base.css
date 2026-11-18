@@ -70,6 +70,8 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .table-fixed-std th { border: 1px solid #94a3b8; }
 
 /* Observação abaixo de um quadro (setObs em utils.js) */
+/* parâmetro sem lei confirmada (norma 'planilha' em leis/<cidade>/normas.js) */
+.a-validar { font-size: 9px; font-weight: 700; font-style: italic; letter-spacing: .05em; color: #94A3B8; border: 1px dashed #CBD5E1; border-radius: 4px; padding: 0 4px; white-space: nowrap; }
 .obs-msg  { margin-top: .25rem; font-size: 11px; padding: .5rem; border-radius: .25rem; border: 1px solid; }
 .obs-ok   { color: #047857; font-weight: 600; font-style: italic; background: #ecfdf5; border-color: #a7f3d0; }
 .obs-fail { color: #b91c1c; font-weight: 700; background: #fef2f2; border-color: #fecaca; }

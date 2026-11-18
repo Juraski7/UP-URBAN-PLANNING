@@ -104,7 +104,7 @@ document.addEventListener('click', e => {
 
 function calcularEmpreendimento(ctx) {
     /* 1. TERRENO E ZONEAMENTO (calculados pela aba Imóvel) */
-    const { areaLote, iptuVal, largVia, amb, b, semZon, temVia, faixaVia, limiteUH } = ctx;
+    const { areaLote, iptuVal, largVia, amb, b, semZon, temVia, faixaVia, limiteUH, limiteUhZona } = ctx;
 
     /* 2. QUADRO DE ÁREAS */
     // tipologias: por tipologia BLOCOS x [(PAVIMENTOS - 1) x AC TIPO + AC TÉRREO] (quadro_areas.js)
@@ -116,17 +116,18 @@ function calcularEmpreendimento(ctx) {
     txt('calc-ac-total', fmt(acTotal) + ' m²');
     txt('calc-ao-total', fmt(aoTotal) + ' m²');
 
-    /* 3. UHs x LARGURA DO VIÁRIO (nucleo/compatibilidade.js) */
-    txt('tab-uh-max', faixaVia ? textoLimiteUH(faixaVia) : '-');
+    /* 3. UHs x LARGURA DO VIÁRIO (nucleo/compatibilidade.js); na Z5 e na ZEU, o limite da zona, sem olhar a via */
+    html('tab-uh-max', limiteUhZona ? textoLimiteUhZona(limiteUhZona) : faixaVia ? textoLimiteUH(faixaVia) : '-');
     const uhs = int('inp-uhs');
     const semUhs = vazio('inp-uhs');
     txt('calc-uh-fracao', semUhs || uhs <= 0 || areaLote <= 0 ? '-' : fmt(areaLote / uhs) + ' m²/UH');     // fração: área do terreno ÷ UHs
-    const sUhs = setStatus('st-uhs', est(uhs <= limiteUH, semUhs || !temVia));
+    const sUhs = setStatus('st-uhs', est(uhs <= limiteUH, semUhs || (!temVia && !limiteUhZona)));
     const faixaUH = semUhs ? null : faixaParaUHs(uhs);          // via exigida pela quantidade de UHs (200 -> 15 m; 201 -> 18 m)
     const viaUH = faixaUH ? fmt(faixaUH.viaMin) + ' m' : '';
     Object.assign(ctx, { acTotal, aoTotal, uhs, semUhs, faixaUH });           // para a compatibilidade locacional (aba Imóvel)
     setObs('txt-obs-uhs', sUhs === 'na' ? null : sUhs,
-        sUhs === 'fail' ? `OBS.: ${uhs} UHs exigem via de no mínimo ${viaUH}; a via informada tem ${fmt(largVia)} m.`
+        limiteUhZona ? `OBS.: Na zona do imóvel o limite é de ${limiteUhZona} UHs, qualquer que seja a largura do viário${sUhs === 'fail' ? `; o projeto tem ${uhs}` : ''}.`
+        : sUhs === 'fail' ? `OBS.: ${uhs} UHs exigem via de no mínimo ${viaUH}; a via informada tem ${fmt(largVia)} m.`
         : faixaUH && faixaUH.viaMin === 0 ? `OBS.: Com ${uhs} UHs fica dispensada a exigência de largura do viário (nota 5).`
         : `OBS.: ${uhs} UHs exigem via de no mínimo ${viaUH}; a via informada (${fmt(largVia)} m) atende.`);
 
@@ -359,7 +360,7 @@ function calcularEmpreendimento(ctx) {
     const resProj = pisoRes;
     const semZonTxt = 'informe bairro e área do lote';
     renderKpis([
-        { l: 'UNIDADES (UH)', v: String(uhs), m: !temVia ? 'informe a largura do viário' : sUhs === 'fail' ? `exige via ≥ ${viaUH}` : Number.isFinite(limiteUH) ? `máx. ${limiteUH} na via` : 'sem limite na via', p: clamp(uhs, limiteUH), s: sUhs },
+        { l: 'UNIDADES (UH)', v: String(uhs), m: limiteUhZona ? `máx. ${limiteUhZona} na zona` : !temVia ? 'informe a largura do viário' : sUhs === 'fail' ? `exige via ≥ ${viaUH}` : Number.isFinite(limiteUH) ? `máx. ${limiteUH} na via` : 'sem limite na via', p: clamp(uhs, limiteUH), s: sUhs },
         { l: 'OCUPAÇÃO (TO)', v: fmt(toProjPct) + '%', m: b ? `máx. ${fmt(b.to * 100)}%` : semZonTxt, p: clamp(aoTotal, toMaxM2), s: sTO },
         { l: 'APROVEITAMENTO (CA)', v: fmt(caProj, 2), m: b ? `básico ${fmt(b.caBas, 1)} • máx. ${fmt(b.caMax, 1)}` : semZonTxt, p: b ? clamp(caProj, b.caMax) : 0, s: sCA },
         { l: 'ELEVAÇÃO (IE)', v: fmt(ieProj, 2), m: b ? `máx. ${ieTxt(b.ie)}` + (b.ieOodc !== b.ie ? ` • c/ OODC ${ieTxt(b.ieOodc)}` : '') : semZonTxt, p: b && b.ie != null ? clamp(ieProj, b.ie) : 0, s: sIE },

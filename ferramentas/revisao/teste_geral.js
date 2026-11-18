@@ -109,6 +109,17 @@ const espera = setInterval(async () => {
                 && /L6\(\*\)/.test(ur.loteamento) && !indicesDaZona(rural.zona) && iZeu === linhas.findIndex(l => l.apa) + 1,
                 'ZEU e RURAL: bairro, região, zona ZEU (CA máx. ' + indicesDaZona(zeu.zona).caMax + ', usos sem (*)), ZRural só com usos; linha ZEU logo depois da APA');
         }
+        // limite de UHs da zona (REGRAS.UHS_ZONA): na Z5 e na ZEU, 25 UHs qualquer que seja a via (A VALIDAR); nas outras, pela via
+        {
+            const c0 = { b: $('inp-bairro').value, v: $('inp-faixa-dominio').value };
+            const bZ5 = Object.keys(ZONA_DB).find(n => ZONA_DB[n].zona === 'Z5'), bOutra = Object.keys(ZONA_DB).find(n => ZONA_DB[n].zona === 'Z3');
+            $('inp-faixa-dominio').value = '20,00 m'; $('inp-bairro').value = bZ5; calcularTudo();
+            const tZ5 = $('txt-limite-unidades-max').textContent;
+            $('inp-bairro').value = 'ZEU'; calcularTudo(); const tZeu = $('txt-limite-unidades-max').textContent;
+            $('inp-bairro').value = bOutra; calcularTudo(); const tZ3 = $('txt-limite-unidades-max').textContent;
+            ok(/^ATÉ 25 UHs A VALIDAR$/.test(tZ5) && /^ATÉ 25 UHs/.test(tZeu) && tZ3 === 'ATÉ 250 UHs', 'limite de UHs: Z5 (' + bZ5 + ') ' + tZ5 + ' • ZEU ' + tZeu + ' • Z3 pela via de 20 m: ' + tZ3);
+            $('inp-bairro').value = c0.b; $('inp-faixa-dominio').value = c0.v; calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
