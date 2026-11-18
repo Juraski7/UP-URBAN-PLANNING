@@ -139,14 +139,14 @@ TELA('imovel', `
                 </div>
 
                 <div class="overflow-x-auto space-y-2">
-                    <!-- enquadramento numa linha: rótulo e valor da macrozona, rótulo e valor da zona -->
-                    <table class="table-fixed-std zu-tabela zu-enquadramento">
-                        <colgroup><col style="width: 20%"><col style="width: 30%"><col style="width: 20%"><col style="width: 30%"></colgroup>
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="4" class="p-2 text-left">ZONEAMENTO URBANO</th></tr></thead>
+                    <!-- enquadramento e lotes mínimos numa linha: "RÓTULO: valor", rótulo e valor na mesma fonte (zu-par) -->
+                    <table class="table-fixed-std zu-tabela zu-pares">
+                        <colgroup><col style="width: 50%"><col style="width: 50%"></colgroup>
+                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">ZONEAMENTO URBANO</th></tr></thead>
                         <tbody>
-                            <tr><td colspan="4" class="zu-titulo">ENQUADRAMENTO</td></tr>
-                            <tr class="zu-valores"><th class="p-1.5 zu-cab">MACROZONA URBANA (MZ)</th><td class="p-2 font-bold text-[#1B2E24]" id="txt-macrozona">-</td>
-                                <th class="p-1.5 zu-cab">ZONA URBANA (Z)</th><td class="p-2 font-bold text-[#1B2E24]" id="txt-zona-urbana">-</td></tr>
+                            <tr><td colspan="2" class="zu-titulo">ENQUADRAMENTO</td></tr>
+                            <tr class="zu-valores"><td class="p-2 zu-par">MACROZONA URBANA (MZ): <span id="txt-macrozona">-</span></td>
+                                <td class="p-2 zu-par">ZONA URBANA (Z): <span id="txt-zona-urbana">-</span></td></tr>
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-tabela zu-categorias">
@@ -155,7 +155,7 @@ TELA('imovel', `
                             <tr><td colspan="7" class="zu-titulo">CATEGORIAS DE USO</td></tr>
                             <tr><th class="p-1.5 zu-cab whitespace-nowrap">RESIDENCIAL</th><th class="p-1.5 zu-cab whitespace-nowrap">LOTEAMENTO</th><th class="p-1.5 zu-cab">ESPECIAL</th><th class="p-1.5 zu-cab">COMÉRCIO VAREJISTA</th><th class="p-1.5 zu-cab">COMÉRCIO ATACADISTA</th><th class="p-1.5 zu-cab">SERVIÇOS</th><th class="p-1.5 zu-cab">INDUSTRIAL</th></tr>
                             <tr class="zu-valores zu-usos"><td class="p-2" id="txt-uso-residencial">-</td><td class="p-2" id="txt-uso-loteamento">-</td><td class="p-2" id="txt-uso-especial">-</td><td class="p-2" id="txt-uso-varejista">-</td><td class="p-2" id="txt-uso-atacadista">-</td><td class="p-2" id="txt-uso-servicos">-</td><td class="p-2" id="txt-uso-industrial">-</td></tr>
-                            <tr class="zu-notas"><td colspan="7"><p id="row-uso-legenda" class="hidden font-semibold text-red-700"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</p><div id="obs-categorias"></div></td></tr>
+                            <tr class="zu-notas"><td colspan="7"><p id="row-uso-legenda" class="hidden"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</p><div id="obs-categorias"></div></td></tr>
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-tabela">
@@ -167,20 +167,21 @@ TELA('imovel', `
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-tabela zu-indices">
-                        <colgroup><col style="width: 8%"><col style="width: 15%"><col style="width: 17%"><col style="width: 17%"><col style="width: 17%"><col style="width: 12%"><col style="width: 14%"></colgroup>
+                        <colgroup><col style="width: 8%"><col style="width: 12%"><col style="width: 17%"><col style="width: 17%"><col style="width: 17%"><col style="width: 17%"><col style="width: 12%"></colgroup>
                         <tbody>
                             <tr><td colspan="7" class="zu-titulo">ÍNDICES E INSTRUMENTOS URBANÍSTICOS</td></tr>
                             <tr><th rowspan="2" class="p-1.5 zu-cab">LIMITE UHs</th><th rowspan="2" class="p-1.5 zu-cab">TAXA DE OCUPAÇÃO (TO)</th><th colspan="3" class="p-1.5 zu-cab">COEFICIENTE DE APROVEITAMENTO</th><th rowspan="2" class="p-1.5 zu-cab">OUTORGA ONEROSA / TDC</th><th rowspan="2" class="p-1.5 zu-cab">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</th></tr>
                             <tr><th class="p-1.5 zu-cab">MÍNIMO (CAMin)</th><th class="p-1.5 zu-cab">BÁSICO (CABas)</th><th class="p-1.5 zu-cab">MÁXIMO (CAMax)</th></tr>
-                            <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700" id="txt-camax">-</td><td class="p-2 font-bold" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
+                            <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2 whitespace-pre-line" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700 whitespace-pre-line" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700 whitespace-pre-line" id="txt-camax">-</td><td class="p-2 font-bold whitespace-pre-line" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
                             <tr class="zu-notas"><td colspan="7"><div id="obs-indices"></div></td></tr>
                         </tbody>
                     </table>
-                    <table class="table-fixed-std zu-tabela">
+                    <table class="table-fixed-std zu-tabela zu-pares">
                         <tbody>
                             <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td></tr>
-                            <tr><th class="p-1.5 zu-cab">ÁREA MÍNIMA DO LOTE</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE ESQUINA</th><th class="p-1.5 zu-cab">TESTADA MÍNIMA DE MEIO DE QUADRA</th></tr>
-                            <tr class="zu-valores"><td class="p-2 font-bold" id="txt-lote-area">-</td><td class="p-2" id="txt-lote-testada-esquina">-</td><td class="p-2" id="txt-lote-testada-meio">-</td></tr>
+                            <tr class="zu-valores"><td class="p-2 zu-par">ÁREA MÍNIMA DO LOTE: <span id="txt-lote-area">-</span></td>
+                                <td class="p-2 zu-par">TESTADA MÍNIMA DE ESQUINA: <span id="txt-lote-testada-esquina">-</span></td>
+                                <td class="p-2 zu-par">TESTADA MÍNIMA DE MEIO DE QUADRA: <span id="txt-lote-testada-meio">-</span></td></tr>
                         </tbody>
                     </table>
                     <!-- recuos: frente estreita, laterais largas — cada faixa de IE numa linha -->

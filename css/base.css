@@ -52,7 +52,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 .tab-btn.ativa { background: #E8F3E9; color: #2E7D32; font-weight: 700; border-left-color: #2E7D32; }
 #btn-menu { border-top: 1px solid #E2E8F0; font-size: .75rem; }
 #menu-lateral.recolhido .tab-rotulo { display: none; }
-#menu-versao { padding: .1rem 1rem .55rem; font-size: .68rem; font-weight: 600; color: #94A3B8; white-space: nowrap; }   /* versão, embaixo do Recolher */
+#menu-versao { padding: .3rem 1rem .4rem; font-size: .68rem; font-weight: 600; color: #94A3B8; white-space: nowrap; }   /* versão, acima do Recolher */
 #menu-lateral.recolhido #menu-versao { padding-left: 0; padding-right: 0; text-align: center; font-size: .6rem; }
 #menu-lateral.recolhido .tab-btn, #menu-lateral.recolhido #btn-menu { justify-content: center; padding-left: 0; padding-right: 0; }
 /* a faixa escura com o título de cada aba sai da tela (o nome aparece na barra do topo e no menu); continua no relatório impresso */

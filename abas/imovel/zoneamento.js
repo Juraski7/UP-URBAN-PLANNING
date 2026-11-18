@@ -44,14 +44,13 @@ function renderZoneamento(areaLote) {
     const reg = regiaoDoBairro(bairro);                     // região urbana (ficha do imóvel): campo só de leitura
     $('txt-regiao-urbana').value = reg ? reg.regiao : '';
 
-    /* índices e instrumentos urbanísticos; coeficiente + área equivalente no lote, ex.: 2,00 (20.000,00 m²) */
-    const coef = v => fmt(v) + (areaLote > 0 ? ` (${fmt(areaLote * v)} m²)` : '');
-    const coefCA = v => fmt(v) + (areaLote > 0 ? ` (${fmt(areaLote * v)}\u00A0m²)` : '');      // CA: a área numa linha só, embaixo do coeficiente
+    /* índices e instrumentos urbanísticos; coeficiente e, na linha de baixo, a área equivalente no lote: 2,00 / (20.000,00 m²) */
+    const coef = (v, notas = '') => fmt(v) + notas + (areaLote > 0 ? `\n(${fmt(areaLote * v)}\u00A0m²)` : '');   // a área numa linha só (espaço fixo antes do m²)
     se(b, 'txt-to-limite-pct', () => (b.toTexto ? toEmPorcentagem(b.toTexto) : `${fmt(b.to * 100)}%`) + refs(b.toNotas));
-    se(b, 'txt-camin', () => coefCA(b.camin));
-    se(b, 'txt-cabas', () => coefCA(b.caBas));
-    se(b, 'txt-camax', () => coefCA(b.caMax));
-    se(b, 'txt-oodc-coef', () => b.oodc == null ? '-' : coef(b.oodc) + refs(b.oodcNotas));
+    se(b, 'txt-camin', () => coef(b.camin));
+    se(b, 'txt-cabas', () => coef(b.caBas));
+    se(b, 'txt-camax', () => coef(b.caMax));
+    se(b, 'txt-oodc-coef', () => b.oodc == null ? '-' : coef(b.oodc, refs(b.oodcNotas)));
     se(b, 'txt-ie-limites', () => `${ieTxt(b.ie)} / ${ieTxt(b.ieOodc)}` + refs(b.ieNotas));
     // referências da zona repetidas nos quadros da aba Empreendimento
     se(b, 'txt-ie-sem', () => ieTxt(b.ie));
