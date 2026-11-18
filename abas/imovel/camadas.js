@@ -5,7 +5,7 @@
    Tudo é carregado sob demanda (funciona aberto do disco).
    • Mapa (interface de SIG, abas/visualizador): painel CAMADAS na coluna da esquerda: mapa base, filtro (nome da camada, grupo
      ou classe; só as do mapa) e a árvore. Como no QGIS, a caixa do grupo o liga/desliga inteiro sem desmarcar as camadas dele;
-     ▸ mostra as classes. Em cada camada: enquadrar e rótulos no mapa; marcada, a transparência fica à vista. O que está
+     ▸ mostra as classes. Em cada camada: enquadrar, rótulos no mapa, exportar e a engrenagem da transparência. O que está
      marcado fica lembrado neste navegador. Clique no mapa: IDENTIFICAR, com a FICHA por seções de cada feição (nomes e
      formatos dos campos vêm do gerador), copiar e enquadrar; num lote (Lotes / Imóveis): analisá-lo, juntá-lo ao lote em
      análise ou tirá-lo dele (vira um terreno "Cadastro" da tabela TERRENOS).
@@ -441,7 +441,7 @@ function adicionarFeicoes(cm, features) {
     const novas = features.filter(f => f.properties.k == null || !cm.vistos.has(f.properties.k) && cm.vistos.add(f.properties.k));
     if (!novas.length) return;
     cm.passes.forEach(p => p.addData({ type: 'FeatureCollection', features: novas }));
-    if (cm.c.tipo !== 'ponto') pontosPorCima();
+    ordenarSobreposicao();                                         // as feições novas entram por cima de tudo
     if (rotulosLigados.has(cm.c.chave)) desenharRotulos();
 }
 
@@ -486,12 +486,16 @@ function legendaDasCamadas() {
         + (c.regras.length > 1 && c.regras.length <= 8 ? c.regras.map(r => `<span class="legenda-classe">${amostraRegra(r, c.tipo)}${escHtml(r.titulo)}</span>`).join('') : '')
         + '</span>').join('');
 }
-/* Pontos por cima das áreas e linhas: no canvas, o desenhado por último fica por cima e é o que recebe o clique */
-let timerPontos = 0;
-function pontosPorCima() {
-    clearTimeout(timerPontos);
-    timerPontos = setTimeout(() => camadasLigadas().filter(c => c.tipo === 'ponto')
-        .forEach(c => camadasMapa[c.chave].passes.forEach(p => p.eachLayer(l => l.bringToFront && l.bringToFront()))), 50);
+/* Sobreposição como no QGIS: a camada de cima da lista fica por cima no mapa, e os pontos por cima das áreas e linhas.
+   No canvas, o desenhado por último fica por cima e é o que recebe o clique: reordena de baixo para cima */
+let timerSobreposicao = 0;
+function ordenarSobreposicao() {
+    clearTimeout(timerSobreposicao);
+    timerSobreposicao = setTimeout(() => {
+        const ligadas = camadasLigadas().reverse();
+        [...ligadas.filter(c => c.tipo !== 'ponto'), ...ligadas.filter(c => c.tipo === 'ponto')]
+            .forEach(c => camadasMapa[c.chave].passes.forEach(p => p.eachLayer(l => l.bringToFront && l.bringToFront())));
+    }, 50);
 }
 
 /* Marca/desmarca a camada (caixa dela na árvore) */
@@ -519,7 +523,7 @@ function aplicarVisibilidade(lembrar) {
         if (ver === map.hasLayer(cm.grupo)) return;
         if (!ver) return map.removeLayer(cm.grupo);
         cm.grupo.addTo(map);
-        if (c.tipo !== 'ponto') pontosPorCima();
+        ordenarSobreposicao();
         if (!c.ladrilhos && !cm.pedidos.tudo) {
             cm.pedidos.tudo = feicoesDaCamada(c).then(fs => { adicionarFeicoes(cm, fs); atualizarPainelCamadas(); })
                 .catch(() => { delete cm.pedidos.tudo; aviso('Não foi possível carregar a camada ' + c.rotulo + '.'); });
@@ -588,8 +592,10 @@ function montarPainelCamadas() {
     });
     $('camadas-filtro').addEventListener('input', filtrarCamadas);
 }
-/* Botões da linha da camada: enquadrar (liga a camada), rótulos no mapa e exportar (abas/visualizador/exportar.js) */
+/* Botões da linha da camada: enquadrar (liga a camada), rótulos no mapa, exportar (abas/visualizador/exportar.js) e a
+   engrenagem, que abre / fecha a barra de opacidade */
 function acaoDaCamada(acao, item) {
+    if (acao === 'opac') { item.classList.toggle('opac-aberta'); return atualizarPainelCamadas(); }
     const chaves = item.querySelector('input[data-camada]').dataset.camada.split(','), cs = chaves.map(ch => camadasMapa[ch].c);
     if (acao === 'exportar') {
         if (!chaves.every(ch => marcadas.has(ch))) ligarCamada(chaves.join(','), true);
@@ -625,14 +631,14 @@ function htmlArvore(itens, acima = '') {
             + `<div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.conjunto)}"><input type="checkbox" data-camada="${it.itens.map(c => c.chave).join(',')}">`
             + ICONE(it.itens.map(c => amostraCamada(c).replace(/^<svg[^>]*>|<\/svg>$/g, '')).join('')) + `<span class="camadas-nome">${escHtml(it.conjunto)}</span></label>`
-            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="exportar" title="Exportar esta camada (SHP, KML, KMZ ou DXF)"><i class="fa-solid fa-file-export"></i></button></span></div>`
+            + `<span class="camadas-estado" id="camada-estado-${it.itens[0].chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="exportar" title="Exportar esta camada (SHP, KML, KMZ ou DXF)"><i class="fa-solid fa-file-export"></i></button><button type="button" data-acao-camada="opac" title="Opacidade da camada"><i class="fa-solid fa-gear"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.itens.map(c => c.chave).join(',')}"><span></span></div>`
             + `<div class="camadas-filhos">${it.itens.map(c => `<div class="camadas-classe">${amostraCamada(c)}<span>${escHtml(c.rotulo)}</span></div>`).join('')}</div></div>`;
         const varias = it.regras.length > 1;
         return `<div class="camadas-item" data-busca="${escHtml(textoBusca(acima + ' ' + it.rotulo))}" data-classes="${escHtml(textoBusca(it.regras.map(r => r.titulo).join(' | ')))}">`
             + `<div class="camadas-linha"><span class="camadas-seta"${varias ? ' data-abrir>▸' : '>'}</span>`
             + `<label class="camadas-rotulo" title="${escHtml(it.rotulo)}"><input type="checkbox" data-camada="${it.chave}">${amostraCamada(it)}<span class="camadas-nome">${escHtml(it.rotulo)}</span></label>`
-            + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="exportar" title="Exportar esta camada (SHP, KML, KMZ ou DXF)"><i class="fa-solid fa-file-export"></i></button></span></div>`
+            + `<span class="camadas-estado" id="camada-estado-${it.chave}"></span><span class="camadas-acoes"><button type="button" data-acao-camada="zoom" title="Enquadrar a camada"><i class="fa-solid fa-crosshairs"></i></button><button type="button" data-acao-camada="rotulos" title="Rótulos no mapa"><i class="fa-solid fa-font"></i></button><button type="button" data-acao-camada="exportar" title="Exportar esta camada (SHP, KML, KMZ ou DXF)"><i class="fa-solid fa-file-export"></i></button><button type="button" data-acao-camada="opac" title="Opacidade da camada"><i class="fa-solid fa-gear"></i></button></span></div>`
             + `<div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac="${it.chave}"><span></span></div>`
             + (varias ? `<div class="camadas-filhos">${it.regras.map(r => `<div class="camadas-classe">${amostraRegra(r, it.tipo)}<span>${escHtml(r.titulo)}</span></div>`).join('')}</div>` : '')
             + '</div>';
@@ -677,9 +683,10 @@ function atualizarPainelCamadas() {
         item.querySelector('[data-acao-camada=rotulos]').classList.toggle('on', chaves.every(ch => rotulosLigados.has(ch)));
         const marcada = chaves.every(ch => marcadas.has(ch));
         item.classList.toggle('marcada', marcada);
-        // a barra de opacidade de cada camada marcada fica à vista
-        const linha = item.querySelector('.camadas-opac'), faixa = linha.querySelector('input');
-        linha.hidden = !marcada;
+        // a barra de opacidade só aparece pela engrenagem
+        const linha = item.querySelector('.camadas-opac'), faixa = linha.querySelector('input'), aberta = item.classList.contains('opac-aberta');
+        linha.hidden = !aberta;
+        item.querySelector('[data-acao-camada=opac]').classList.toggle('on', aberta);
         if (document.activeElement !== faixa) { faixa.value = Math.round(camadasMapa[chaves[0]].op * 100); faixa.nextElementSibling.textContent = faixa.value + '%'; }
     });
     // quantas camadas estão marcadas em cada grupo (com os subgrupos), para achar e desligar
@@ -736,10 +743,17 @@ const AREA_MINIMA = 1, PARTE_MINIMA = 0.001;                   // m² e fração
 const DISTANCIA_LINHA = 30, FOLGA_GRAUS = 0.0004;              // m; folga do retângulo de busca (~40 m)
 let insercao = { estado: 'sem-terreno' }, assinaturaTerreno = null, timerTerreno = 0, versaoInsercao = 0;
 const camadasDoQuadro = () => listaCamadas().filter(c => c.quadro);
-/* Linhas do quadro: uma por camada; um conjunto (polígonos + pontos da mesma zona) vira uma linha só, com o nome dele */
-const linhasDoQuadro = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.grupo ? linhasDoQuadro(it.itens)
+/* Linhas do quadro: uma por camada; um conjunto (polígonos + pontos da mesma zona) vira uma linha só, com o nome dele;
+   o zoneamento das APAs (Lajeado, Guariroba, Ceroula) também, no lugar da primeira delas */
+const ehApa = c => /^APA_/.test(c.chave), PERGUNTA_APA = 'INSERIDO EM ÁREA DE PROTEÇÃO AMBIENTAL (APA)?';
+const linhasPorCamada = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.grupo ? linhasPorCamada(it.itens)
     : it.conjunto ? (cs => cs.length ? [{ rotulo: it.conjunto, camadas: cs }] : [])(it.itens.filter(c => c.quadro))
     : it.quadro ? [{ rotulo: it.rotulo, camadas: [it] }] : []);
+function linhasDoQuadro() {
+    const linhas = linhasPorCamada(), apas = linhas.filter(l => l.camadas.every(ehApa));
+    if (!apas.length) return linhas;
+    return linhas.flatMap(l => l === apas[0] ? [{ rotulo: PERGUNTA_APA, camadas: apas.flatMap(a => a.camadas), apa: true }] : apas.includes(l) ? [] : [l]);
+}
 
 /* O lote em análise em GeoJSON; sem ele, os pontos do arquivo importado (ex.: marcador do Google Earth). null = sem terreno */
 function terrenoGeoJSON() {
@@ -846,6 +860,13 @@ const MSG_INSERCAO = {
     pronto: `Pela localização do lote em análise no mapa sobre as camadas do PDDUA / LOUOS (LC 341/2018) e das APAs. Vias e eixos: até ${DISTANCIA_LINHA} m do terreno `
         + '(distância ao eixo da via). Avaliação preliminar: confirmar com a Prefeitura.'
 };
+/* APA: "SIM, APA DO LAJEADO" e, embaixo, cada zona com a parte do terreno (rótulo da feição: "APA — ZONA", do gerador) */
+function valorApa(achados) {
+    const porApa = new Map();
+    achados.forEach(a => { const [apa, zona] = a.r.split(' — '); (porApa.get(apa) || porApa.set(apa, []).get(apa)).push({ ...a, zona }); });
+    return [...porApa].map(([apa, zonas]) => `<b>SIM, ${escHtml(apa)}</b><br>` + zonas.map(z => escHtml(z.zona || apa)
+        + (z.parte > 0 ? `: <span class="ins-parte">${fmt(z.parte * 100, z.parte > 0.9995 ? 0 : 1)}%</span>` : '')).join('<br>')).join('<br>');
+}
 function renderInsercao() {
     if (!$('tb-insercao')) return;
     const pronto = insercao.estado === 'pronto';
@@ -854,6 +875,7 @@ function renderInsercao() {
         const valor = insercao.estado === 'carregando' ? '...'
             : !pronto || (insercao.ponto && l.camadas.every(c => c.tipo === 'ponto')) ? '-'      // ponto x ponto: não se aplica
             : !achados.length ? 'NÃO'
+            : l.apa ? valorApa(achados)
             : achados.map(a => `<b>${escHtml(a.r)}</b>`
                 + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>`
                    : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)})</span>` : '')).join('<br>');

@@ -86,6 +86,27 @@ const espera = setInterval(async () => {
         const linhasIns = [...document.querySelectorAll('#tb-insercao tr')];
         ok(insercao.estado === 'pronto' && linhasIns.length === linhasDoQuadro().length && linhasDoQuadro().length < camadasDoQuadro().length && !/MACROZONEAMENTO/i.test($('tb-insercao').textContent) && document.querySelectorAll('#tb-insercao tr.ins-sim').length > 0,
             'inserção do imóvel: ' + linhasIns.length + ' camadas, ' + document.querySelectorAll('#tb-insercao tr.ins-sim').length + ' com o lote (' + insercao.estado + ')');
+        // APAs numa linha só do quadro: "SIM, APA DO …" e cada zona com a parte do terreno
+        {
+            const lApa = linhasDoQuadro().filter(l => l.apa), txtApa = valorApa([{ r: 'APA DO LAJEADO — ZONA DE OCUPAÇÃO DIRIGIDA', parte: .625, area: 1 }, { r: 'APA DO LAJEADO — ZONA DE PROTEÇÃO ESTRATÉGICA', parte: .28, area: 1 }]).replace(/<[^>]+>/g, '|');
+            ok(lApa.length === 1 && lApa[0].camadas.length === 3 && !linhasDoQuadro().some(l => !l.apa && l.camadas.some(ehApa)) && $('tb-insercao').textContent.includes(PERGUNTA_APA)
+                && txtApa === '|SIM, APA DO LAJEADO||ZONA DE OCUPAÇÃO DIRIGIDA: |62,5%||ZONA DE PROTEÇÃO ESTRATÉGICA: |28,0%|', 'inserção: APAs numa linha (' + txtApa + ')');
+        }
+        // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
+        {
+            const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
+            ok(lim[0] === 'Imóveis' && lim[1] === 'Lotes' && lim[2] === 'Loteamentos' && lim[lim.length - 1] === 'Zona de Expansão Urbana', 'LIMITES: ' + lim.join(', '));
+            const ja = [...marcadas];
+            ligarCamada('LIM_ZONA_EXPANSAO_URBANA', true, false); ligarCamada('LIM_BAIRROS', true, false);
+            await Promise.all(['LIM_ZONA_EXPANSAO_URBANA', 'LIM_BAIRROS'].map(ch => camadasMapa[ch].pedidos.tudo)); await dorme(150);
+            const r = camadasMapa.LIM_BAIRROS.passes[0].options.renderer, topo = r._drawLast && r._drawLast.layer;
+            ok(topo && camadasMapa.LIM_BAIRROS.passes.some(p => p.hasLayer(topo)), 'sobreposição: Bairros (acima na lista) por cima da Zona de Expansão Urbana, mesmo ligada antes');
+            const item = document.querySelector('#camadas-arvore input[data-camada="LIM_BAIRROS"]').closest('.camadas-item'), barra = item.querySelector('.camadas-opac');
+            const fechada = barra.hidden; item.querySelector('[data-acao-camada=opac]').click(); const abriu = !barra.hidden;
+            item.querySelector('[data-acao-camada=opac]').click();
+            ok(fechada && abriu && barra.hidden, 'opacidade: camada marcada sem a barra; a engrenagem abre e fecha');
+            ['LIM_ZONA_EXPANSAO_URBANA', 'LIM_BAIRROS'].filter(ch => !ja.includes(ch)).forEach(ch => ligarCamada(ch, false, false));
+        }
         const grupos = CAMADAS_ARVORE.filter(g => g.grupo).map(g => g.grupo);
         ok(['LIMITES', 'LOUOS + PLANO DIRETOR', 'MOBILIDADE', 'EQUIPAMENTOS', 'SANEAMENTO'].every(g => grupos.includes(g)) && [...document.querySelectorAll('#camadas-painel input[data-camada]')].flatMap(i => i.dataset.camada.split(',')).length === listaCamadas().length,
             'árvore de camadas do QGIS: ' + grupos.join(', ') + ' (' + listaCamadas().length + ' camadas)');
@@ -235,10 +256,10 @@ const espera = setInterval(async () => {
         ligarCamada('LIM_BAIRROS', true);
         openTab('tab-visualizador'); await dorme(150);
         ok($('sig').parentNode.id === 'tab-visualizador' && $('bloco-mapa').parentNode.id === 'sig-lugar-mapa', 'mapa no visualizador');
-        // Visualizador em tela cheia: painel de camadas na coluna, opacidade à vista, Identificar no ponto, busca da cidade
+        // Visualizador em tela cheia: painel de camadas na coluna, opacidade fechada, Identificar no ponto, busca da cidade
         ok(document.body.classList.contains('sig-tela-cheia') && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
-            && !document.querySelector('#camadas-arvore input[data-camada="LIM_BAIRROS"]').closest('.camadas-item').querySelector('.camadas-opac').hidden,
-            'visualizador SIG: camadas na coluna, com opacidade');
+            && document.querySelector('#camadas-arvore input[data-camada="LIM_BAIRROS"]').closest('.camadas-item').querySelector('.camadas-opac').hidden,
+            'visualizador SIG: camadas na coluna, opacidade fechada (abre pela engrenagem)');
         for (let i = 0; i < 30 && !camadasMapa.LIM_BAIRROS.passes[0].getLayers().length; i++) await dorme(150);
         abrirIdentificar(loteUniao.layer.getBounds().getCenter()); await dorme(50);
         ok(!$('sig-ident').hidden && identSig.achados.some(a => a.c.chave === 'LIM_BAIRROS') && $('sig-ident-corpo').querySelector('.ficha'),

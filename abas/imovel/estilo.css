@@ -186,6 +186,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .camadas-opac { display: flex; align-items: center; gap: 6px; padding: 1px 0 3px 35px; color: #64748B; font-size: 10px; }
 .camadas-opac input { flex: 1; height: 12px; accent-color: #2E7D32; }
 .camadas-opac span { width: 30px; text-align: right; }
+.camadas-opac[hidden] { display: none; }                         /* abre pela engrenagem (camadas.js) */
 /* rótulos das feições no mapa */
 .camada-rotulo { width: 0; height: 0; }
 .camada-rotulo span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 10px/1 Inter, sans-serif; color: #0F172A;

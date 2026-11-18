@@ -39,7 +39,8 @@ projeto, exporte o `.sld` e rode o gerador. As camadas grandes (lotes, imóveis,
 ladrilhos em `camadas/<cidade>/ladrilhos/` (~500 MB): o mapa só baixa os da área visível, a partir de um zoom. Eles ficam
 FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reaproveitados, `--tudo` refaz todos).
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
-(mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e transparência), Identificar e ferramentas à direita.
+(mapa base, filtro, árvore; em cada camada: enquadrar, rótulos, exportar e a engrenagem da transparência), Identificar e
+ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS (`GRUPOS_INVERTIDOS` no gerador vira um grupo ao contrário).
 No Imóvel, em tela larga, o mapa fica à direita das tabelas CARACTERÍSTICAS BÁSICAS (painéis por cima do mapa); o botão ampliar do trilho
 (ou Esc) leva o mapa para a janela inteira e o devolve. Na impressão e na prévia, continua embaixo das tabelas.
 Cada linha das CARACTERÍSTICAS BÁSICAS tem, à direita, a caixa PDF (`abas/imovel/imovel.js`): só as marcadas saem no relatório;
@@ -49,7 +50,8 @@ O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos cam
 Nos lotes e imóveis, a ficha tem Analisar / Juntar (ou Tirar, se já está em análise): o lote vira um terreno "Cadastro" da tabela TERRENOS.
 O gerador também grava `camadas/<cidade>/busca.js` (ruas, bairros, loteamentos e equipamentos da busca do Visualizador) e
 aplica `AJUSTES_SIMBOLO` sobre o `.sld` (logradouros mais grossos, ícones dos equipamentos…): o QGIS fica como está. O quadro INSERÇÃO DO IMÓVEL (aba Imóvel) cruza o lote em análise com as camadas do
-grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador).
+grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador). As três APAs saem numa linha só,
+"INSERIDO EM ÁREA DE PROTEÇÃO AMBIENTAL (APA)?", com cada zona e a parte do terreno.
 
 ## Normas usadas: revisar e atualizar
 `leis/<cidade>/normas.js` lista cada norma usada (PDDUA, LOUOS, Código de Obras, TR S1002, AGETRAN, NBR 9050 e os parâmetros

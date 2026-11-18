@@ -58,6 +58,8 @@ CONJUNTOS = {'Transferência do Direito de Construir (Transferir)': ['CGR_PDDUA_
                                                                      'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS']}
 # subgrupos do QGIS que viram um conjunto (polígonos e pontos da mesma zona numa linha só)
 GRUPOS_CONJUNTO = {'Zona Especial de Interesse Cultural - ZEIC'}
+# grupos com a ordem ao contrário da do QGIS (lista e sobreposição: o de cima da lista fica por cima no mapa)
+GRUPOS_INVERTIDOS = {'LIMITES'}         # Imóveis, Lotes, Loteamentos... Zona de Expansão Urbana
 # nomes do QGIS que são só o nome do arquivo
 NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP_PRACAS': 'Praças', 'CGR_EQP_SAUDE': 'Saúde',
          'CGR_EQP_ACADEMIAS': 'Academias ao Ar Livre', 'CGR_EQP_ESCOLA_MUNICIPAL': 'Escolas Municipais',
@@ -203,7 +205,8 @@ def arvore_qgis():
         itens = []
         for c in no:
             if c.tag == 'layer-tree-group':
-                itens.append({'grupo': c.get('name'), 'itens': ler(c)})
+                filhos = ler(c)
+                itens.append({'grupo': c.get('name'), 'itens': filhos[::-1] if c.get('name') in GRUPOS_INVERTIDOS else filhos})
             elif c.tag == 'layer-tree-layer' and c.get('id') in camadas:
                 arquivo, opacidade = camadas[c.get('id')]
                 if arquivo not in FORA:
