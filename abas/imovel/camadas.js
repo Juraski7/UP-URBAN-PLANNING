@@ -414,7 +414,9 @@ async function fichaPeloLocal(limpeza = null) {                // limpeza: outro
     let r, de;
     if (sel.every(t => t.ficha)) {
         const [p, ...resto] = sel.map(t => t.ficha);
-        r = aplicarFicha(p.filter(([id, v]) => resto.every(o => o.some(([i, w]) => i === id && w === v))));
+        const comuns = p.filter(([id, v]) => id !== 'inp-inscricao' && resto.every(o => o.some(([i, w]) => i === id && w === v)));
+        const inscricoes = [...new Set(sel.flatMap(t => t.ficha.filter(([i]) => i === 'inp-inscricao').map(([, v]) => v)))];   // cada lote, a sua
+        r = aplicarFicha(inscricoes.length ? [...comuns, ['inp-inscricao', inscricoes.join(', '), inscricoes.length > 1 ? 'inscrições' : 'inscrição']] : comuns);
         if (!r.apagados.length && !limpeza) return;                                // lote clicado: a ficha já mostra
         de = sel.length > 1 ? 'Lotes do cadastro somados (só o que é igual em todos)' : 'Lote do cadastro';
     } else {

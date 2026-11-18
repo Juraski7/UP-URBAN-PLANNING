@@ -122,6 +122,7 @@ const espera = setInterval(async () => {
             ok(/^ATÉ 25 UHs A VALIDAR$/.test(tZ5) && /^ATÉ 25 UHs/.test(tZeu) && tZ3 === 'ATÉ 250 UHs', 'limite de UHs: Z5 (' + bZ5 + ') ' + tZ5 + ' • ZEU ' + tZeu + ' • Z3 pela via de 20 m: ' + tZ3);
             $('inp-bairro').value = c0.b; $('inp-faixa-dominio').value = c0.v; calcularTudo();
         }
+        ok(fmtInscricao('9520010073195200100741') === '95.20.010.073-1, 95.20.010.074-1' && fmtInscricao('95200100731') === '95.20.010.073-1', 'inscrição imobiliária: mais de uma, a cada 11 dígitos');
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);

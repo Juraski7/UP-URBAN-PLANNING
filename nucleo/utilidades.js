@@ -83,9 +83,9 @@ document.addEventListener('focusout', e => {
     schedule();
 });
 
-/* Inscrição imobiliária: 00.00.000.000-0 */
-const fmtInscricao = s => {
-    const d = String(s).replace(/\D/g, '').slice(0, 11);
+/* Inscrição imobiliária: 00.00.000.000-0; mais de uma (imóvel de vários lotes): a cada 11 dígitos começa outra, separadas por ", " */
+const fmtInscricao = s => (String(s).replace(/\D/g, '').match(/\d{1,11}/g) || ['']).map(umaInscricao).join(', ');
+const umaInscricao = d => {
     return d.slice(0, 2) + (d.length > 2 ? '.' + d.slice(2, 4) : '') + (d.length > 4 ? '.' + d.slice(4, 7) : '')
          + (d.length > 7 ? '.' + d.slice(7, 10) : '') + (d.length > 10 ? '-' + d.slice(10, 11) : '');
 };
