@@ -230,6 +230,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .zu-tabela .zu-titulo { background: #F1F5F9; font-weight: 700; color: #1B2E24; padding: .375rem .5rem; }
 .zu-tabela .zu-valores td { text-align: center; vertical-align: middle; }
 .zu-tabela .zu-usos td { font-size: 11px; line-height: 1.35; }
+.zu-enquadramento th.zu-cab { text-align: left; padding-left: .75rem; }              /* rótulo à esquerda, valor ao lado */
 
 /* notas no rodapé de cada tabela do zoneamento (a linha some sem nota) e ligadas às células (zoneamento.js) */
 .zu-notas td { text-align: left; font-size: 10.5px; line-height: 1.4; color: #475569; background: #F8FAFC; padding: .35rem .6rem; }

@@ -40,7 +40,7 @@ function renderZoneamento(areaLote) {
 
     /* enquadramento */
     se(zu, 'txt-zona-urbana', () => zu.zona);
-    se(zu, 'txt-macrozona', () => zu.macrozona);
+    se(zu, 'txt-macrozona', () => String(zu.macrozona).split(' - ').pop());      // "MACROZONA 2 - MZ 2" -> "MZ 2" (o rótulo já diz macrozona)
     const reg = regiaoDoBairro(bairro);                     // região urbana (ficha do imóvel): campo só de leitura
     $('txt-regiao-urbana').value = reg ? reg.regiao : '';
 

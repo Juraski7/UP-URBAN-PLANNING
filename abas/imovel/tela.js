@@ -139,12 +139,14 @@ TELA('imovel', `
                 </div>
 
                 <div class="overflow-x-auto space-y-2">
-                    <table class="table-fixed-std zu-tabela">
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">ZONEAMENTO URBANO</th></tr></thead>
+                    <!-- enquadramento numa linha: rótulo e valor da macrozona, rótulo e valor da zona -->
+                    <table class="table-fixed-std zu-tabela zu-enquadramento">
+                        <colgroup><col style="width: 20%"><col style="width: 30%"><col style="width: 20%"><col style="width: 30%"></colgroup>
+                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="4" class="p-2 text-left">ZONEAMENTO URBANO</th></tr></thead>
                         <tbody>
-                            <tr><td colspan="2" class="zu-titulo">ENQUADRAMENTO</td></tr>
-                            <tr><th class="p-1.5 zu-cab">MACROZONA URBANA (MZ)</th><th class="p-1.5 zu-cab">ZONA URBANA (Z)</th></tr>
-                            <tr class="zu-valores"><td class="p-2 font-bold text-[#1B2E24]" id="txt-macrozona">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-zona-urbana">-</td></tr>
+                            <tr><td colspan="4" class="zu-titulo">ENQUADRAMENTO</td></tr>
+                            <tr class="zu-valores"><th class="p-1.5 zu-cab">MACROZONA URBANA (MZ)</th><td class="p-2 font-bold text-[#1B2E24]" id="txt-macrozona">-</td>
+                                <th class="p-1.5 zu-cab">ZONA URBANA (Z)</th><td class="p-2 font-bold text-[#1B2E24]" id="txt-zona-urbana">-</td></tr>
                         </tbody>
                     </table>
                     <table class="table-fixed-std zu-tabela zu-categorias">
