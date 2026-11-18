@@ -335,6 +335,16 @@ const espera = setInterval(async () => {
         ok(ladosTerreno.filter(l => l.frente).length === 1, 'reaberto: frentes=' + ladosTerreno.filter(l => l.frente).length);
         ok(terrenos.filter(t => !t.visivel).length === 1, 'reaberto: ocultos=' + terrenos.filter(t => !t.visivel).length);
         ok(!alterado, 'reaberto sem "alterações não salvas"');
+        // botão Analisar (tabela TERRENOS): do Visualizador, só este terreno em análise, a aba Imóvel e a análise completa
+        {
+            const antes = emAnalise(), campos0 = coletarCampos(), alvo = terrenos.find(t => !t.analise);
+            openTab('tab-visualizador'); await dorme(150);
+            document.querySelector(`#lista-terrenos tr[data-terreno="${alvo.id}"] [data-acao=analisar]`).click(); await dorme(300);
+            ok(!$('tab-basico').classList.contains('hidden') && emAnalise().length === 1 && emAnalise()[0] === alvo && $('inp-area-lote').value === MASKS.area(alvo.area)
+                && map.getBounds().contains(alvo.layer.getBounds()), 'botão Analisar: aba Imóvel, só ' + alvo.nome + ' em análise, ÁREA DO LOTE ' + $('inp-area-lote').value);
+            await dorme(800); document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
+            definirAnalise(antes, true); Object.entries(campos0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         ok($('inp-pdf-fora').value.split(',').length === 5 && !document.querySelector('[data-pdf="analise"]').checked && $('analise-texto').innerHTML === 'Texto <b>negrito</b><ol><li>um</li></ol>' && !document.querySelector('[data-pdf="inp-venda"]').checked && document.querySelector('[data-pdf="inp-projeto"]').checked
             && tabEmp.parentElement.classList.contains('pdf-fora'), 'reaberto: caixas PDF desmarcadas=' + $('inp-pdf-fora').value);
         document.querySelectorAll('table.pdf-linhas [data-pdf-todas]').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });

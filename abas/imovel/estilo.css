@@ -92,6 +92,8 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .terreno-btn:hover { background: #F1F5F9; border-color: #CBD5E1; }
 .terreno-btn.ativo { background: #FEF08A; color: #92400E; border-color: #FACC15; }
 .terreno-btn.perigo:hover { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+.terreno-analisar { height: 28px; padding: 0 10px; margin-right: 4px; border-radius: 6px; background: #2E7D32; color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }   /* Analisar (terrenos.js) */
+.terreno-analisar:hover { background: #236327; }
 /* comprimento ao vivo do trecho que está sendo desenhado */
 .medida-viva > span { border-color: #CA8A04; background: #FEF9C3; color: #713F12; }
 /* barra de ferramentas: grupo MEDIR (azul, só mede) e grupo TERRENO (verde, preenche campos) */

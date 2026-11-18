@@ -103,7 +103,7 @@ TELA('imovel', `
                         </div>
                         <div class="overflow-x-auto">
                             <table class="table-fixed-std terrenos-tabela">
-                                <colgroup><col style="width: 56px"><col style="width: 64px"><col><col style="width: 110px"><col style="width: 140px"><col style="width: 120px"><col style="width: 130px"></colgroup>
+                                <colgroup><col style="width: 56px"><col style="width: 64px"><col><col style="width: 110px"><col style="width: 140px"><col style="width: 120px"><col style="width: 230px"></colgroup>
                                 <thead>
                                     <tr class="bg-[#2E7D32] text-white font-bold uppercase">
                                         <th class="p-1.5 text-center" title="Visível no mapa">VER</th>

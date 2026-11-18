@@ -370,9 +370,18 @@ function cliqueTabela(e) {
     if (!t) return;
     if (acao === 'ver') return alternarVisivel(t);
     if (acao === 'analise') return alternarAnalise(t);
+    if (acao === 'analisar') return analisarTerreno(t);
     if (acao === 'editar') return alternarEdicao(t);
     if (acao === 'zoom') { mostrarTerreno(t); return map.fitBounds(t.layer.getBounds(), { padding: PADDING_MAPA }); }
     if (acao === 'apagar') return pedirApagarTerreno(t);
+}
+/* Botão Analisar: só este terreno em análise, a aba Imóvel e a análise completa (ÁREA DO LOTE, ficha pela posição,
+   zoneamento, quadro INSERÇÃO DO IMÓVEL), com o mapa no terreno */
+function analisarTerreno(t) {
+    if (t.layer.pm && t.layer.pm.enabled()) terminarEdicoes();
+    definirAnalise([t]);
+    if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
+    requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(t.layer.getBounds(), { padding: PADDING_MAPA }); });
 }
 function renderTerrenos() {
     const tb = $('lista-terrenos');
@@ -397,7 +406,7 @@ function renderTerrenos() {
             <td class="p-1 text-center">${ORIGEM_TERRENO[t.origem]}</td>
             <td class="p-1 text-center font-bold">${fmtM2(t.area)}</td>
             <td class="p-1 text-center">${fmtM(t.perimetro)}</td>
-            <td class="p-1 text-center whitespace-nowrap">${botao('editar', 'fa-solid fa-pen', editando ? 'Terminar a edição' : 'Editar os vértices', editando ? 'ativo' : '')}${botao('zoom', 'fa-solid fa-magnifying-glass', 'Mostrar no mapa')}${botao('apagar', 'fa-solid fa-trash-can', 'Apagar o terreno', 'perigo')}</td>
+            <td class="p-1 text-center whitespace-nowrap"><button type="button" data-acao="analisar" class="terreno-analisar" title="Só este terreno em análise: vai para a aba Imóvel e faz a análise completa"><i class="fa-solid fa-magnifying-glass-chart"></i> Analisar</button>${botao('editar', 'fa-solid fa-pen', editando ? 'Terminar a edição' : 'Editar os vértices', editando ? 'ativo' : '')}${botao('zoom', 'fa-solid fa-magnifying-glass', 'Mostrar no mapa')}${botao('apagar', 'fa-solid fa-trash-can', 'Apagar o terreno', 'perigo')}</td>
         </tr>`;
     }).join('');
     // linha do LOTE EM ANÁLISE: composição, área da união e perímetro
