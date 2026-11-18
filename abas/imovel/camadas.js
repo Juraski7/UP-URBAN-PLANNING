@@ -380,7 +380,8 @@ function aplicarFicha(campos) {
 
 /* TERRENO DESENHADO (desenho, descrição, arquivo ou vários somados) -> os mesmos dados do lote do cadastro, pela posição no mapa:
    o lote do cadastro que coincide com o terreno (≥ 80% de um no outro) preenche a ficha como o Analisar da ficha do lote;
-   senão, o bairro de maior área comum. Região, zonas e o quadro INSERÇÃO DO IMÓVEL seguem o bairro e o lote em análise. */
+   senão, o bairro de maior área comum; com mais área na Zona de Expansão Urbana, ZEU; fora dos bairros, RURAL.
+   Região, zonas e o quadro INSERÇÃO DO IMÓVEL seguem o bairro e o lote em análise. */
 const COINCIDE = 0.8;
 async function dadosDoLocal() {
     const t = terrenoGeoJSON();
@@ -398,10 +399,11 @@ async function dadosDoLocal() {
         });
         return m;
     };
-    const lote = await maior('LIM_LOTES').catch(() => null);
-    if (lote && lote.parte >= COINCIDE && lote.area / turf.area(lote.f) >= COINCIDE) return { lote };
-    const bairro = await maior('LIM_BAIRROS').catch(() => null);
-    return { bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO') };
+    const lote = await maior('LIM_LOTES').catch(() => null), bairro = await maior('LIM_BAIRROS').catch(() => null);
+    const zeu = await maior('LIM_ZONA_EXPANSAO_URBANA').catch(() => null);
+    const naZeu = !!zeu && zeu.area > (bairro ? bairro.area : 0);                        // mais do terreno na ZEU que no bairro
+    return { lote: lote && lote.parte >= COINCIDE && lote.area / turf.area(lote.f) >= COINCIDE ? lote : null,
+             bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO'), naZeu };
 }
 /* Ficha do imóvel pelo LOTE EM ANÁLISE, a cada mudança da composição (terrenos.js, aposMudarAnalise):
    lotes do cadastro clicados: os dados deles (vários: só o que é igual em todos); senão, pela posição no mapa (dadosDoLocal) */
@@ -418,7 +420,12 @@ async function fichaPeloLocal() {
     } else {
         const d = await dadosDoLocal();
         if (!d || vez !== vezDaFicha) return;                                      // outra mudança chegou antes
-        r = aplicarFicha(d.lote ? fichaDoCadastro(d.lote.c, d.lote.f) : d.bairro ? [['inp-bairro', bairroCanonico(d.bairro), 'bairro']] : []);
+        // bairro: o do lote do cadastro; senão o do mapa; na Zona de Expansão Urbana, ZEU; fora de tudo, RURAL (nucleo/consultas.js)
+        let campos = d.lote ? fichaDoCadastro(d.lote.c, d.lote.f) : [];
+        if (d.naZeu || !campos.some(([id]) => id === 'inp-bairro'))
+            campos = [...campos.filter(([id]) => id !== 'inp-bairro'), d.naZeu ? ['inp-bairro', BAIRRO_ZEU, 'bairro e região: ZEU']
+                : d.bairro ? ['inp-bairro', bairroCanonico(d.bairro), 'bairro'] : ['inp-bairro', BAIRRO_RURAL, 'bairro e região: RURAL']];
+        r = aplicarFicha(campos);
         de = 'Pela posição no mapa' + (d.lote ? ' (lote do cadastro ' + tituloFeicao(d.lote.c, d.lote.f) + ')' : '');
     }
     const msg = (r.feitos.length ? `${de}: ${r.feitos.join(', ')} preenchidos. Região e zonas seguem o bairro.`
@@ -815,7 +822,10 @@ const linhasPorCamada = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.grupo
 function linhasDoQuadro() {
     const linhas = linhasPorCamada(), apas = linhas.filter(l => l.camadas.every(ehApa));
     if (!apas.length) return linhas;
-    return linhas.flatMap(l => l === apas[0] ? [{ rotulo: PERGUNTA_APA, camadas: apas.flatMap(a => a.camadas), apa: true }] : apas.includes(l) ? [] : [l]);
+    const juntas = linhas.flatMap(l => l === apas[0] ? [{ rotulo: PERGUNTA_APA, camadas: apas.flatMap(a => a.camadas), apa: true }] : apas.includes(l) ? [] : [l]);
+    const zeu = juntas.findIndex(l => l.camadas.some(c => c.chave === 'LIM_ZONA_EXPANSAO_URBANA'));          // logo depois da APA
+    if (zeu >= 0) { const [l] = juntas.splice(zeu, 1); juntas.splice(juntas.findIndex(x => x.apa) + 1, 0, l); }
+    return juntas;
 }
 
 /* O lote em análise em GeoJSON; sem ele, os pontos do arquivo importado (ex.: marcador do Google Earth). null = sem terreno */
@@ -926,7 +936,7 @@ const MSG_INSERCAO = {
 /* Respostas do quadro, sem "SIM": a resposta já diz. Camadas em que o nome da feição não diz nada a mais (é a própria
    camada, ou a macrozona, que já está no zoneamento): "100% DO TERRENO" (as partes somadas). Nas outras, uma por linha:
    "ZEIA 4 (27,7% DO TERRENO)", "VIA ARTERIAL (TOCA O TERRENO)" */
-const SO_A_PARTE = new Set(['PDDUA_ZONA_ESPECIAL_PROTECAO_AEROPORTO', 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL', 'PDDUA_ZONA_ESPECIAL_INTERESSE_URBANISTICO',
+const SO_A_PARTE = new Set(['LIM_ZONA_EXPANSAO_URBANA', 'PDDUA_ZONA_ESPECIAL_PROTECAO_AEROPORTO', 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL', 'PDDUA_ZONA_ESPECIAL_INTERESSE_URBANISTICO',
     'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_RECEBER',
     'PDDUA_OUTORGA_ONEROSA_DIREITO_CONSTRUIR', 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO', 'PDDUA_OPERACAO_URBANA_CONSORCIADA',
     'PDDUA_PARCELAMENTO_EDIFICACAO_UTILIZACAO_COMPULSORIOS', 'PDDUA_IPTU_PROGRESSIVO', 'PDDUA_AGRICULTURA_URBANA', 'PDDUA_VAZIOS_URBANOS']);

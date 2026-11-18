@@ -2607,6 +2607,7 @@ CAMADAS_ARVORE = [
     "chave": "LIM_ZONA_EXPANSAO_URBANA",
     "rotulo": "Zona de Expansão Urbana",
     "tipo": "poligono",
+    "quadro": true,
     "opacidade": 1.0,
     "versao": 1793751109,
     "regras": [

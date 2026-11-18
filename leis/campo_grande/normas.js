@@ -34,6 +34,9 @@ const NORMAS = [
             { id: 'categorias-zona', ref: 'Anexo 8.1', texto: 'Categorias de uso permitidas em cada zona', tabela: 'PDDUA_A81_CATEGORIA_USO' },
             { id: 'indices', ref: 'Anexo 8.2', texto: 'Índices urbanísticos (TO, CA mínimo/básico/máximo, IE), lotes mínimos e recuos mínimos por zona',
               tabela: 'PDDUA_A82_INDICES_URBANISTICOS • PDDUA_A82_LOTES_MINIMOS • PDDUA_A82_RECUOS_MINIMOS' },
+            { id: 'fora-bairros', ref: 'Anexos 8.1 e 8.2 (linhas "Zona de Expansão Urbana" e "ZRural")', codigo: 'nucleo/consultas.js',
+              texto: 'Imóvel fora dos bairros: na Zona de Expansão Urbana (camada LIM_ZONA_EXPANSAO_URBANA), bairro e região "ZEU" e a linha própria da ZEU nos Anexos 8.1 e 8.2, sem as categorias (*) ("Na Zona de Expansão Urbana não serão permitidos"); fora dela, "RURAL" e as categorias da linha ZRural (sem índices, lotes e recuos)',
+              valor: () => 'ZEU: zona "Zona de Expansão Urbana" • RURAL: zona "ZRural"' },
             { id: 'altura', ref: 'Art. 38, § 1º', texto: 'Altura da edificação: do piso do térreo até a laje do piso do último pavimento, mais um acréscimo',
               regra: 'ALTURA', valor: () => `+ ${fmt(regraEm('ALTURA.acrescimo'))} m (sem altura informada: ${fmt(regraEm('ALTURA.peDireitoEstimado'))} m por pavimento)` }
         ]

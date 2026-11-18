@@ -47,6 +47,8 @@ Cada linha das CARACTERÍSTICAS BÁSICAS tem, à direita, a caixa PDF (`abas/imo
 a do cabeçalho marca ou desmarca a tabela toda. As desmarcadas vão para o projeto em `inp-pdf-fora`.
 Depois do quadro INSERÇÃO DO IMÓVEL, ANÁLISE E COMENTÁRIOS (`abas/imovel/analise.js`): texto com formatação simples, como num
 e-mail (o HTML é limpo ao salvar, abrir e colar); vai no projeto em `inp-analise-comentarios`; vazio ou com a caixa PDF desmarcada, não sai no relatório.
+Fora dos bairros, o BAIRRO e a REGIÃO URBANA são "ZEU" (na Zona de Expansão Urbana: a linha própria dela nos Anexos 8.1 e 8.2,
+sem as categorias (*)) ou "RURAL" (categorias da linha ZRural, sem índices); a regra fica em `nucleo/consultas.js` e a ficha pela posição escolhe sozinha.
 O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,
 `SECAO_CAMPO`, `FORMATO_CAMPO`); mudou um nome, rode o gerador de novo (rápido: os ladrilhos são reaproveitados).
 Nos lotes e imóveis, a ficha tem Analisar / Juntar (ou Tirar, se já está em análise): o lote vira um terreno "Cadastro" da tabela TERRENOS.

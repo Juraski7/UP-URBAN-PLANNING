@@ -100,6 +100,15 @@ const espera = setInterval(async () => {
                 && /\(RECEBER\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas sem SIM "' + oodc + '", "' + zeis + '" e "' + zeia + '"; siglas nos nomes');
 
         }
+        // fora dos bairros: ZEU (linha própria da Zona de Expansão Urbana, sem as categorias (*)) e RURAL (usos da ZRural, sem índices)
+        {
+            const zeu = zonaDoBairro('zeu'), rural = zonaDoBairro('Rural'), uz = usosDaZona(zeu.zona), ur = usosDaZona(rural.zona);
+            const linhas = linhasDoQuadro(), iZeu = linhas.findIndex(l => l.camadas.some(c => c.chave === 'LIM_ZONA_EXPANSAO_URBANA'));
+            ok(bairroCanonico('zeu') === 'ZEU' && bairroCanonico('rural') === 'RURAL' && regiaoDoBairro('ZEU').regiao === 'ZEU' && regiaoDoBairro('RURAL').regiao === 'RURAL'
+                && zeu.sigla === 'ZEU' && indicesDaZona(zeu.zona).caMax === 2 && indicesDaZona(zeu.zona).ie == null && uz.residencial === 'R1' && uz.loteamento === '-'
+                && /L6\(\*\)/.test(ur.loteamento) && !indicesDaZona(rural.zona) && iZeu === linhas.findIndex(l => l.apa) + 1,
+                'ZEU e RURAL: bairro, região, zona ZEU (CA máx. ' + indicesDaZona(zeu.zona).caMax + ', usos sem (*)), ZRural só com usos; linha ZEU logo depois da APA');
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);

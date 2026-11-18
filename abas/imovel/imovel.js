@@ -8,7 +8,7 @@
 SELECTS['inp-fachada-ativa'] = [['SIM', 'SIM'], ['NAO', 'NÃO']];
 SELECTS['inp-matricula-cri'] = [['1', '1º CRI'], ['2', '2º CRI'], ['3', '3º CRI']];
 COMBOS['inp-bairro'] = {
-    itens: () => BAIRROS, canon: bairroCanonico,
+    itens: () => [...BAIRROS, BAIRRO_ZEU, BAIRRO_RURAL], canon: bairroCanonico,          // ZEU e RURAL: fora dos bairros (nucleo/consultas.js)
     vazio: 'Nenhum bairro encontrado', invalido: 'Bairro não encontrado na lista de bairros da cidade'
 };
 COMBOS['inp-categoria-uso'] = {
