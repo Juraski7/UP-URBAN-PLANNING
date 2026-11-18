@@ -44,10 +44,15 @@ function ajustarMapaImpressao() {
     if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA });
 }
 /* Na impressão, o navegador descarta o mapa base quando o canvas das camadas está por cima (o PDF saía com o fundo
-   branco). Ao imprimir, cada canvas vira uma imagem igual, no mesmo lugar (só aparece no papel: print.css), e sai depois */
-function canvasParaImagem() {
-    voltarCanvas();
+   branco). Ao imprimir, cada canvas vira uma imagem igual, no mesmo lugar (só aparece no papel: print.css), e sai depois.
+   A imagem é feita no "Preparando..." e o PDF só abre depois de ela estar pronta: feita no beforeprint, o Chrome ainda não
+   a tinha decodificado e as camadas saíam em branco. No beforeprint, só é refeita se o mapa mudou */
+let vistaDasImagens = '';
+const vistaDoMapa = () => map ? map.getCenter().toString() + '|' + map.getZoom() + '|' + map.getSize().toString() : '';
+async function canvasParaImagem(esperar = false) {
     if (!map) return;
+    if (document.querySelector('#map-container .canvas-impresso') && vistaDasImagens === vistaDoMapa()) return;
+    voltarCanvas();
     map.eachLayer(l => { if (l instanceof L.Canvas && l._redrawRequest && typeof l._redraw === 'function') {   // redesenho pendente do enquadramento: agora (internos do Leaflet 1.x)
         L.Util.cancelAnimFrame(l._redrawRequest); l._redrawRequest = null; l._redraw(); } });
     document.querySelectorAll('#map-container .leaflet-pane > canvas').forEach(cv => {
@@ -58,6 +63,8 @@ function canvasParaImagem() {
         cv.after(im);
         cv.classList.add('canvas-trocado');
     });
+    vistaDasImagens = vistaDoMapa();
+    if (esperar) await Promise.all([...document.querySelectorAll('#map-container .canvas-impresso')].map(im => im.decode().catch(() => {})));
 }
 function voltarCanvas() {
     document.querySelectorAll('#map-container .canvas-impresso').forEach(im => im.remove());
@@ -188,6 +195,7 @@ MODULO('imovel', {
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
             ajustarMapaImpressao();
             await aguardarTiles();
+            await canvasParaImagem(true);                      // camadas já como imagem pronta antes de abrir o PDF
         }
     },
     ajustarImpressao() { ajustarMapaImpressao(); canvasParaImagem(); },

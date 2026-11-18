@@ -188,7 +188,7 @@ async function initCamadas() {
     lerLista(CHAVE_GRUPOS).forEach(g => gruposDesligados.add(g));
     html('camadas-arvore', htmlArvore(CAMADAS_ARVORE) + '<p class="camadas-vazio" hidden>Nenhuma camada com esse nome.</p>');
     aplicarVisibilidade(false);
-    map.on('moveend', () => { carregarLadrilhosVisiveis(); desenharRotulos(); });
+    map.on('moveend', () => { carregarLadrilhosVisiveis(); desenharRotulos(); if (document.body.classList.contains('print-prep')) preencherImpressao(); });   // prévia: legenda do que está à vista
     map.on('zoomend', atualizarPainelCamadas);
     renderInsercao();
     observarTerreno();
@@ -480,11 +480,30 @@ function desenharRotulos() {
 /* =========================================================
    LEGENDA DO MAPA IMPRESSO: camadas no mapa, com os ícones e as classes
    ========================================================= */
+/* Só o que aparece no mapa enquadrado: as camadas com alguma feição à vista e, de cada uma, as classes à vista */
+function classesAVista(c) {
+    if (c.ladrilhos && map.getZoom() < c.ladrilhos.zoom) return null;                  // camada grande longe: não aparece
+    const vista = map.getBounds(), classes = new Set();
+    const ret = window.turf && turf.bboxPolygon([vista.getWest(), vista.getSouth(), vista.getEast(), vista.getNorth()]);
+    camadasMapa[c.chave].passes[0].eachLayer(l => {
+        const s = l.feature.properties.s || 0;
+        if (classes.has(s)) return;
+        const b = l.getBounds ? l.getBounds() : l.getLatLng && L.latLngBounds([l.getLatLng(), l.getLatLng()]);
+        if (!b || !b.isValid() || !vista.intersects(b)) return;
+        // o retângulo cruza o mapa: confere a forma (um polígono grande em volta pode não aparecer)
+        if (!ret || !l.getBounds || vista.contains(b)) return classes.add(s);
+        try { if (turf.booleanIntersects(l.feature, ret)) classes.add(s); } catch (e) { classes.add(s); }
+    });
+    return classes.size ? classes : null;
+}
 function legendaDasCamadas() {
-    const ligadas = CAMADAS_ARVORE.length ? camadasLigadas() : [];
-    return ligadas.map(c => `<span class="legenda-camada"><span class="legenda-titulo">${amostraCamada(c)}<b>${escHtml(c.rotulo)}</b></span>`
-        + (c.regras.length > 1 && c.regras.length <= 8 ? c.regras.map(r => `<span class="legenda-classe">${amostraRegra(r, c.tipo)}${escHtml(r.titulo)}</span>`).join('') : '')
-        + '</span>').join('');
+    const ligadas = CAMADAS_ARVORE.length && map ? camadasLigadas() : [];
+    return ligadas.map(c => [c, classesAVista(c)]).filter(([, vis]) => vis).map(([c, vis]) => {
+        const regras = c.regras.filter((r, i) => vis.has(i));
+        return `<span class="legenda-camada"><span class="legenda-titulo">${amostraCamada(c)}<b>${escHtml(c.rotulo)}</b></span>`
+            + (c.regras.length > 1 && regras.length <= 8 ? regras.map(r => `<span class="legenda-classe">${amostraRegra(r, c.tipo)}${escHtml(r.titulo)}</span>`).join('') : '')
+            + '</span>';
+    }).join('');
 }
 /* Sobreposição como no QGIS: a camada de cima da lista fica por cima no mapa, e os pontos por cima das áreas e linhas.
    No canvas, o desenhado por último fica por cima e é o que recebe o clique: reordena de baixo para cima */

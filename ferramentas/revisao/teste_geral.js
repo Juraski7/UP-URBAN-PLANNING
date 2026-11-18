@@ -510,6 +510,14 @@ const espera = setInterval(async () => {
         ok(b.contains(loteUniao.layer.getBounds()), 'impressão enquadra o lote (só desenhado, sem KML)');
         const nCanvas = document.querySelectorAll('#map-container .leaflet-pane > canvas').length;
         ok(document.querySelectorAll('#map-container .canvas-impresso').length === nCanvas, 'impressão: canvas das camadas vira imagem (senão o mapa base sai branco): ' + nCanvas);
+        // no Preparando… a imagem fica pronta (decodificada) antes do PDF; o beforeprint, com o mapa igual, não a refaz
+        await canvasParaImagem(true); const im0 = document.querySelector('#map-container .canvas-impresso');
+        chamar('ajustarImpressao');
+        ok(im0 && im0.complete && im0.naturalWidth > 0 && document.querySelector('#map-container .canvas-impresso') === im0, 'impressão: imagem das camadas pronta antes do PDF e mantida no beforeprint');
+        // legenda: só as camadas (e classes) à vista no mapa enquadrado
+        ligarCamada('LIM_BAIRROS', true, false); ligarCamada('APA_CEROULA_ZONEAMENTO', true, false); await camadasMapa.APA_CEROULA_ZONEAMENTO.pedidos.tudo; await camadasMapa.LIM_BAIRROS.pedidos.tudo; await dorme(50); preencherImpressao();
+        ok(/Bairros/.test($('map-legenda').textContent) && !/Ceroula/i.test($('map-legenda').textContent), 'legenda do PDF: só o que está à vista (Bairros sim, APA do Ceroula, longe do lote, não): ' + $('map-legenda').textContent.slice(0, 200) + ' / ligadas ' + camadasLigadas().map(c => c.chave).join(','));
+        ligarCamada('APA_CEROULA_ZONEAMENTO', false, false); ligarCamada('LIM_BAIRROS', false, false);
         chamar('aposImpressao');
         ok(!document.querySelector('#map-container .canvas-impresso, #map-container .canvas-trocado'), 'depois da impressão: o canvas volta');
         window.baixarArquivo = () => log.push('kml baixado');
