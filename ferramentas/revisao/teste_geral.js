@@ -90,13 +90,14 @@ const espera = setInterval(async () => {
         {
             const lApa = linhasDoQuadro().filter(l => l.apa), txtApa = valorApa([{ r: 'APA DO LAJEADO — ZONA DE OCUPAÇÃO DIRIGIDA', parte: .625, area: 1 }, { r: 'APA DO LAJEADO — ZONA DE PROTEÇÃO ESTRATÉGICA', parte: .28, area: 1 }]).replace(/<[^>]+>/g, '|');
             ok(lApa.length === 1 && lApa[0].camadas.length === 3 && !linhasDoQuadro().some(l => !l.apa && l.camadas.some(ehApa)) && $('tb-insercao').textContent.includes(PERGUNTA_APA)
-                && txtApa === '|SIM, APA DO LAJEADO||ZONA DE OCUPAÇÃO DIRIGIDA|: 62,5%||ZONA DE PROTEÇÃO ESTRATÉGICA|: 28,0%|', 'inserção: APAs numa linha (' + txtApa + ')');
+                && txtApa === '|APA DO LAJEADO||ZONA DE OCUPAÇÃO DIRIGIDA|: 62,5%||ZONA DE PROTEÇÃO ESTRATÉGICA|: 28,0%|', 'inserção: APAs numa linha (' + txtApa + ')');
             // respostas: camada sem nome a mais = só a parte (somada); as outras, o nome da feição e a parte; siglas nos nomes
             const sem = t => t.replace(/<[^>]+>/g, '');
             const oodc = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO' }] }, [{ r: 'MZ 1', parte: .4 }, { r: 'MZ 2', parte: .6 }]));
             const zeis = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL' }] }, [{ r: 'ZEIS 1', parte: .625 }, { r: 'ZEIS 2', parte: .1 }]));
-            ok(oodc === 'SIM, 100% DO TERRENO' && zeis === 'SIM, ZEIS 1 (62,5% DO TERRENO)ZEIS 2 (10,0% DO TERRENO)' && /OUTORGA ONEROSA DO DIREITO DE CONSTRUIR - OODC/.test($('tb-insercao').textContent)
-                && /\(RECEBER\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas "' + oodc + '" e "' + zeis + '"; siglas nos nomes');
+            const zeia = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_AMBIENTAL' }] }, [{ r: 'ZEIA 4', parte: .277 }, { r: 'ZEIA 1', parte: .01 }]));
+            ok(oodc === '100% DO TERRENO' && zeis === '72,5% DO TERRENO' && zeia === 'ZEIA 4 (27,7% DO TERRENO)ZEIA 1 (1,0% DO TERRENO)' && /OUTORGA ONEROSA DO DIREITO DE CONSTRUIR - OODC/.test($('tb-insercao').textContent)
+                && /\(RECEBER\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas sem SIM "' + oodc + '", "' + zeis + '" e "' + zeia + '"; siglas nos nomes');
 
         }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
