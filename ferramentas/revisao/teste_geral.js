@@ -226,6 +226,23 @@ const espera = setInterval(async () => {
         ok(!tLote.analise && terrenos.includes(tLote) && emAnalise().length === 2, '× do LOTE EM ANÁLISE tira o terreno (continua na lista)');
         alternarAnalise(tLote);
         alternarAnalise(tLote); terrenos.splice(terrenos.indexOf(tLote), 1); grupoTerrenos.removeLayer(tLote.layer); if (tLote.rotulo) rotulosTerrenos.removeLayer(tLote.rotulo); recompor(); renderTerrenos();
+        // outro imóvel (arquivo novo / terreno novo depois de apagar o anterior): a ficha do anterior sai, também o digitado; Desfazer volta
+        {
+            const antes = emAnalise(), campos0 = coletarCampos();
+            const tA = adicionarTerreno(L.polygon([[-20.470,-54.590],[-20.470,-54.586],[-20.473,-54.586],[-20.473,-54.590]]), 'desenho', { nome: 'Imóvel A', silencioso: true });
+            analisarTerreno(tA); await dorme(300);
+            [['inp-proprietario', 'DONO DO A'], ['inp-matricula', '47.744'], ['inp-venda', 'R$ 400,00'], ['inp-condicoes-negocio', 'PERMUTA']].forEach(([id, v]) => { $(id).value = v; });
+            removerTerreno(tA);
+            const tB = adicionarTerreno(L.polygon([[-20.480,-54.600],[-20.480,-54.596],[-20.484,-54.596],[-20.484,-54.600]]), 'desenho', { nome: 'Imóvel B', silencioso: true });
+            analisarTerreno(tB); await dorme(300);
+            const limpo = ['inp-proprietario', 'inp-matricula', 'inp-venda', 'inp-condicoes-negocio'].every(id => !$(id).value) && $('inp-area-lote').value === MASKS.area(tB.area);
+            for (let i = 0; i < 40 && !document.querySelector('.aviso-acao'); i++) await dorme(100);
+            const av = document.querySelector('.aviso-acao'), temDesfazer = !!av && /Desfazer/.test(av.textContent) && /Outro imóvel/.test(av.textContent);
+            if (av) av.querySelector('button').click();
+            ok(limpo && temDesfazer && $('inp-proprietario').value === 'DONO DO A' && $('inp-matricula').value === '47.744',
+                'outro imóvel em análise: ficha do anterior limpa (também o digitado), área do novo; Desfazer devolve (' + [limpo, temDesfazer, $('inp-proprietario').value].join(', ') + ')');
+            removerTerreno(tB, true); definirAnalise(antes, true); Object.entries(campos0).forEach(([id, v]) => { $(id).value = v; }); analiseAnterior = antes.map(t => t.id); calcularTudo();
+        }
         // como o usuário: Analisar um lote do cadastro, apagá-lo e pôr um terreno desenhado em análise pela estrela: a ficha segue o novo lote
         {
             const antes = emAnalise(), campos0 = coletarCampos();

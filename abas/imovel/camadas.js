@@ -408,14 +408,14 @@ async function dadosDoLocal() {
 /* Ficha do imóvel pelo LOTE EM ANÁLISE, a cada mudança da composição (terrenos.js, aposMudarAnalise):
    lotes do cadastro clicados: os dados deles (vários: só o que é igual em todos); senão, pela posição no mapa (dadosDoLocal) */
 let vezDaFicha = 0;
-async function fichaPeloLocal() {
+async function fichaPeloLocal(limpeza = null) {                // limpeza: outro imóvel, a ficha do anterior saiu (terrenos.js)
     const sel = emAnalise(), vez = ++vezDaFicha;
     if (!sel.length) return;
     let r, de;
     if (sel.every(t => t.ficha)) {
         const [p, ...resto] = sel.map(t => t.ficha);
         r = aplicarFicha(p.filter(([id, v]) => resto.every(o => o.some(([i, w]) => i === id && w === v))));
-        if (!r.apagados.length) return;                                            // lote clicado: a ficha já mostra
+        if (!r.apagados.length && !limpeza) return;                                // lote clicado: a ficha já mostra
         de = sel.length > 1 ? 'Lotes do cadastro somados (só o que é igual em todos)' : 'Lote do cadastro';
     } else {
         const d = await dadosDoLocal();
@@ -428,9 +428,10 @@ async function fichaPeloLocal() {
         r = aplicarFicha(campos);
         de = 'Pela posição no mapa' + (d.lote ? ' (lote do cadastro ' + tituloFeicao(d.lote.c, d.lote.f) + ')' : '');
     }
-    const msg = (r.feitos.length ? `${de}: ${r.feitos.join(', ')} preenchidos. Região e zonas seguem o bairro.`
-        : 'Terreno fora dos bairros e lotes do cadastro: preencha a ficha do imóvel.')
+    const msg = (limpeza && limpeza.antes.length ? 'Outro imóvel em análise: a ficha do anterior foi limpa. ' : '')
+        + (r.feitos.length ? `${de}: ${r.feitos.join(', ')} preenchidos. Região e zonas seguem o bairro.` : 'Preencha a ficha do imóvel.')
         + (r.apagados.length ? ` Apagados (eram do lote anterior): ${r.apagados.join(', ')}.` : '');
+    if (limpeza && limpeza.antes.length) return avisoAcao(msg, 'Desfazer', () => limpeza.desfazer(), 15000);
     if (!$('tab-basico').classList.contains('hidden')) return aviso(msg, 7000);
     avisoAcao(msg, 'Analisar no Imóvel', () => openTab('tab-basico'), 12000);
 }

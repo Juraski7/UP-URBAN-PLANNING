@@ -134,8 +134,29 @@ function recompor({ salvo = null, anteriores = [] } = {}) {
     observarTerreno();                                           // quadro INSERÇÃO DO IMÓVEL (camadas.js)
 }
 
+/* OUTRO IMÓVEL: a análise passa a ter só terrenos que não estavam na anterior (ex.: arquivo novo, terreno desenhado depois de
+   apagar o outro). A ficha do imóvel anterior sai, também o que foi digitado (o aviso tem Desfazer); somar terrenos não limpa */
+let analiseAnterior = [];                                      // ids dos terrenos da última análise (com algum terreno)
+const FICHA_DO_IMOVEL = ['inp-proprietario', 'inp-inscricao', 'inp-matricula', 'inp-matricula-cri', 'inp-endereco', 'inp-quadra', 'inp-lote',
+    'inp-area-lote', 'inp-faixa-dominio', 'inp-iptu', 'inp-venda', 'inp-condicoes-negocio'];
+function definirCampo(id, valor) {
+    const el = $(id);
+    el.value = valor;
+    const box = el.closest('.custom-select-container'), opt = el.options && el.options[el.selectedIndex];
+    if (box) box.querySelector('.custom-select-label').textContent = opt ? rotuloOpcao(opt.value, opt.textContent) : '';
+}
+function limparFichaDoImovel() {
+    const antes = FICHA_DO_IMOVEL.map(id => [id, $(id).value]).filter(([, v]) => v);
+    antes.forEach(([id]) => definirCampo(id, ''));
+    const cad = $('inp-ficha-cadastro').value;                 // o que veio do cadastro também era do anterior
+    $('inp-ficha-cadastro').value = '';
+    return { antes, cad, desfazer() { antes.forEach(([id, v]) => definirCampo(id, v)); $('inp-ficha-cadastro').value = cad; schedule(); verificarAlteracao(); } };
+}
 /* Depois de mudar a composição: ÁREA DO LOTE acompanha (pergunta se tinha outro valor digitado), aviso e recálculo */
 function aposMudarAnalise(areaAntes) {
+    const sel = emAnalise(), outro = analiseAnterior.length && sel.length && !sel.some(t => analiseAnterior.includes(t.id));
+    if (sel.length) analiseAnterior = sel.map(t => t.id);
+    const limpeza = outro ? limparFichaDoImovel() : null;
     mapaVer++; verificarAlteracao(); schedule(); preencherImpressao();
     if (!loteUniao) return aviso('Nenhum terreno em análise: marque a estrela na tabela TERRENOS.');
     const atual = $('inp-area-lote').value, novo = MASKS.area(loteUniao.area);
@@ -144,7 +165,7 @@ function aposMudarAnalise(areaAntes) {
     const comp = n === 1 ? emAnalise()[0].nome : `${n} terrenos (${loteUniao.partes === 1 ? 'contíguos: um lote só' : loteUniao.partes + ' partes separadas'})`;
     const frentes = ladosTerreno.some(l => l.frente) ? '' : ' • clique no(s) lado(s) da FRENTE no mapa';
     aviso(`LOTE EM ANÁLISE: ${comp}${ok ? ' • ÁREA DO LOTE: ' + novo : ''}${frentes}`, 5000);
-    if (typeof fichaPeloLocal === 'function') fichaPeloLocal();           // proprietário, inscrição, bairro… do novo lote (camadas.js)
+    if (typeof fichaPeloLocal === 'function') fichaPeloLocal(limpeza);    // proprietário, inscrição, bairro… do novo lote (camadas.js)
 }
 /* Só estes terrenos em análise */
 function definirAnalise(lista, silencioso = false) {
@@ -351,6 +372,7 @@ function restaurarTerrenos(p) {
     let refs = p.analise || (p.lote ? [p.lote] : p.lados ? [{ origem: p.lados.origem === 'desenho' ? 'desenho' : 'kml', indice: 0 }] : null);
     if (!refs && terrenos.length === 1) refs = [{ origem: terrenos[0].origem, indice: 0 }];
     terrenosDasRefs(refs).forEach(t => { t.analise = true; mostrarTerreno(t, true); });
+    analiseAnterior = emAnalise().map(t => t.id);              // a ficha aberta é a deste lote
     recompor({ salvo: p.lados || {} });
 }
 
