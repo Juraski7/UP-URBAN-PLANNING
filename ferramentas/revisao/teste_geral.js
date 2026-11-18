@@ -106,8 +106,15 @@ const espera = setInterval(async () => {
         {
             const local = await dadosDoLocal();
             ok(local && (local.lote || local.bairro), 'dados do local do terreno desenhado: ' + (local ? local.lote ? 'lote do cadastro ' + tituloFeicao(local.lote.c, local.lote.f) : 'bairro ' + local.bairro : 'nada'));
-            $('inp-bairro').value = ''; await verificarLocalDoTerreno(); await dorme(50);
+            $('inp-bairro').value = ''; await fichaPeloLocal(); await dorme(50);
             ok($('inp-bairro').value && /Pela posição no mapa/.test(document.body.textContent), 'terreno desenhado: BAIRRO preenchido pela posição (' + $('inp-bairro').value + ')');
+            // trocar o lote em análise: o que o lote ANTERIOR pôs na ficha sai ou é trocado; o que foi mudado à mão fica
+            aplicarFicha([['inp-proprietario', 'DONO DO LOTE ANTIGO', 'proprietário'], ['inp-inscricao', '99.99.999.999-9', 'inscrição'], ['inp-endereco', 'RUA DO LOTE ANTIGO', 'endereço'], ['inp-bairro', 'BAIRRO ANTIGO', 'bairro']]);
+            $('inp-endereco').value = 'RUA DIGITADA';
+            await fichaPeloLocal(); await dorme(50);
+            ok($('inp-proprietario').value !== 'DONO DO LOTE ANTIGO' && $('inp-inscricao').value !== '99.99.999.999-9' && $('inp-bairro').value && $('inp-bairro').value !== 'BAIRRO ANTIGO'
+                && (local.lote || $('inp-endereco').value === 'RUA DIGITADA'), 'novo lote em análise: ficha do lote anterior trocada (bairro ' + $('inp-bairro').value + ', proprietário "' + $('inp-proprietario').value + '", endereço digitado "' + $('inp-endereco').value + '")');
+            ['inp-proprietario', 'inp-inscricao', 'inp-endereco', 'inp-quadra', 'inp-lote', 'inp-iptu', 'inp-ficha-cadastro'].forEach(id => { $(id).value = ''; });
             document.querySelectorAll('.aviso-acao').forEach(e => e.remove()); $('inp-bairro').value = ''; calcularTudo();
         }
         // exportar camada (abas/visualizador/exportar.js): SHP lido de volta pelo mesmo leitor da importação (shpjs), KML, KMZ e DXF
@@ -170,6 +177,20 @@ const espera = setInterval(async () => {
         ok(!tLote.analise && terrenos.includes(tLote) && emAnalise().length === 2, '× do LOTE EM ANÁLISE tira o terreno (continua na lista)');
         alternarAnalise(tLote);
         alternarAnalise(tLote); terrenos.splice(terrenos.indexOf(tLote), 1); grupoTerrenos.removeLayer(tLote.layer); if (tLote.rotulo) rotulosTerrenos.removeLayer(tLote.rotulo); recompor(); renderTerrenos();
+        // como o usuário: Analisar um lote do cadastro, apagá-lo e pôr um terreno desenhado em análise pela estrela: a ficha segue o novo lote
+        {
+            const antes = emAnalise(), campos0 = coletarCampos();
+            analisarLoteDoCadastro(lotes, fLote, false); await dorme(50);
+            const tC = terrenos.find(t => t.origem === 'cadastro' && t.analise), qd = $('inp-quadra').value, end = $('inp-endereco').value;
+            const fichaSalva = (terrenosParaSalvar().find(x => x.origem === 'cadastro') || {}).ficha;
+            removerTerreno(tC);
+            alternarAnalise(antes.find(t => t.origem !== 'cadastro'));
+            for (let i = 0; i < 60 && $('inp-quadra').value === qd; i++) await dorme(50);
+            ok(fichaSalva && fichaSalva.length === tC.ficha.length && qd && end && $('inp-quadra').value !== qd && $('inp-endereco').value !== end && $('inp-bairro').value,
+                'lote do cadastro apagado, terreno desenhado em análise pela estrela: ficha trocada (quadra ' + qd + ' → "' + $('inp-quadra').value + '", endereço → "' + $('inp-endereco').value + '", bairro ' + $('inp-bairro').value + ')');
+            document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
+            definirAnalise(antes, true); Object.entries(campos0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // grupo como no QGIS: desligar tira do mapa sem desmarcar; religar traz de volta só as marcadas
         ligarGrupo('LIMITES', false);
         const foraDoMapa = !map.hasLayer(camadasMapa.LIM_BAIRROS.grupo) && marcadas.has('LIM_BAIRROS') && !marcadas.has('LIM_DISTRITOS');

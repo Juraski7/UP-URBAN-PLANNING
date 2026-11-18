@@ -18,6 +18,8 @@ TELA('imovel', `
             <div class="imovel-dados space-y-3">
                 <!-- caixa à direita de cada linha: só as marcadas saem no PDF; as desmarcadas ficam aqui (chaves separadas por vírgula, imovel.js) -->
                 <input type="hidden" id="inp-pdf-fora">
+                <!-- o que veio do cadastro na ficha (camadas.js, aplicarFicha): ao trocar o lote em análise, o que era do anterior sai -->
+                <input type="hidden" id="inp-ficha-cadastro">
 
                 <div class="overflow-x-auto">
                     <table class="table-fixed-std pdf-linhas">

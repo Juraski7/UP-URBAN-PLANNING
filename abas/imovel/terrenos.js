@@ -144,6 +144,7 @@ function aposMudarAnalise(areaAntes) {
     const comp = n === 1 ? emAnalise()[0].nome : `${n} terrenos (${loteUniao.partes === 1 ? 'contíguos: um lote só' : loteUniao.partes + ' partes separadas'})`;
     const frentes = ladosTerreno.some(l => l.frente) ? '' : ' • clique no(s) lado(s) da FRENTE no mapa';
     aviso(`LOTE EM ANÁLISE: ${comp}${ok ? ' • ÁREA DO LOTE: ' + novo : ''}${frentes}`, 5000);
+    if (typeof fichaPeloLocal === 'function') fichaPeloLocal();           // proprietário, inscrição, bairro… do novo lote (camadas.js)
 }
 /* Só estes terrenos em análise */
 function definirAnalise(lista, silencioso = false) {
@@ -152,8 +153,6 @@ function definirAnalise(lista, silencioso = false) {
     recompor();
     if (silencioso) return;
     aposMudarAnalise(antes);
-    // terreno desenhado (não é lote do cadastro) sozinho em análise: bairro / lote do cadastro pela posição (camadas.js)
-    if (lista.length === 1 && lista[0].origem !== 'cadastro' && typeof verificarLocalDoTerreno === 'function') verificarLocalDoTerreno();
 }
 /* Junta ou tira um terreno da composição */
 function alternarAnalise(t) {
@@ -340,13 +339,14 @@ const terrenosDasRefs = refs => (refs || []).map(r => terrenosDaOrigem(r.origem)
 const analiseParaSalvar = () => refsDe(emAnalise());
 const ocultosParaSalvar = () => refsDe(terrenos.filter(t => !t.visivel));
 const terrenosParaSalvar = () => terrenos.filter(t => t.origem !== 'kml').map(t => ({
-    nome: t.nome, origem: t.origem, poligono: poligonosDe(t.layer.getLatLngs()).map(pol => pol.map(anel => anel.map(p => [p.lat, p.lng])))
+    nome: t.nome, origem: t.origem, poligono: poligonosDe(t.layer.getLatLngs()).map(pol => pol.map(anel => anel.map(p => [p.lat, p.lng]))),
+    ...(t.ficha ? { ficha: t.ficha } : {})                         // lote do cadastro: os dados dele para a ficha do imóvel (camadas.js)
 }));
 /* Projeto aberto (a camada do arquivo já foi carregada). Projetos antigos: proj.lote (um terreno), ou um terreno
    desenhado em lados.poligono e o lote implícito (o desenhado, ou o arquivo) */
 function restaurarTerrenos(p) {
     const desenhados = p.terrenos || (p.lados && p.lados.poligono ? [{ origem: 'desenho', poligono: p.lados.poligono }] : []);
-    desenhados.forEach(d => adicionarTerreno(L.polygon(d.poligono), d.origem || 'desenho', { nome: d.nome, silencioso: true }));
+    desenhados.forEach(d => { const t = adicionarTerreno(L.polygon(d.poligono), d.origem || 'desenho', { nome: d.nome, silencioso: true }); if (d.ficha) t.ficha = d.ficha; });
     terrenosDasRefs(p.ocultos).forEach(t => { t.visivel = false; map.removeLayer(t.layer); });
     let refs = p.analise || (p.lote ? [p.lote] : p.lados ? [{ origem: p.lados.origem === 'desenho' ? 'desenho' : 'kml', indice: 0 }] : null);
     if (!refs && terrenos.length === 1) refs = [{ origem: terrenos[0].origem, indice: 0 }];

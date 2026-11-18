@@ -348,22 +348,34 @@ function analisarLoteDoCadastro(c, f, juntar) {
         t = adicionarTerreno(poligonoDoLote(f), 'cadastro', { nome: nome && !terrenos.some(x => x.nome === nome) ? nome : '', silencioso: true });
         mapaVer++; verificarAlteracao();
     }
+    t.ficha = fichaDoCadastro(c, f);                                               // a ficha vem do lote clicado (fichaPeloLocal)
     if (juntar) { if (!t.analise) alternarAnalise(t); return; }                     // continua no mapa, para juntar mais lotes
     definirAnalise([t]);
-    preencherDoCadastro(c, f);
     if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
 }
-/* Ficha do imóvel com os dados do lote do cadastro (os que ele tem); devolve os nomes dos campos preenchidos */
-function preencherDoCadastro(c, f) {
+/* Dados do lote do cadastro para a ficha do imóvel (os que ele tem): [id do campo, valor, nome] */
+const NOME_NA_FICHA = { 'inp-proprietario': 'proprietário', 'inp-inscricao': 'inscrição', 'inp-endereco': 'endereço', 'inp-quadra': 'quadra',
+    'inp-lote': 'lote', 'inp-bairro': 'bairro', 'inp-iptu': 'IPTU' };
+function fichaDoCadastro(c, f) {
     const v = n => valorDoCampo(c, f, n), valorIptu = numeroDe(v('VR_AVAL'));
-    const campos = [['inp-proprietario', v('PROPRIETAR'), 'proprietário'], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO')), 'inscrição'],
-        ['inp-endereco', v('ENDERECO'), 'endereço'], ['inp-quadra', v('QUADRA'), 'quadra'], ['inp-lote', v('LOTE'), 'lote'],
-        ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO')), 'bairro'], ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu), 'IPTU']].filter(([, valor]) => valor);
+    return [['inp-proprietario', v('PROPRIETAR')], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))],
+        ['inp-endereco', v('ENDERECO')], ['inp-quadra', v('QUADRA')], ['inp-lote', v('LOTE')],
+        ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))], ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu)]]
+        .filter(([, valor]) => valor).map(([id, valor]) => [id, valor, NOME_NA_FICHA[id]]);
+}
+/* Preenche a ficha e apaga o que o lote ANTERIOR tinha preenchido e o novo não tem (só se o campo não foi mudado à mão).
+   O que veio do cadastro fica em #inp-ficha-cadastro (vai no projeto). Devolve { feitos, apagados } (nomes dos campos). */
+function aplicarFicha(campos) {
+    let antes = {};
+    try { antes = JSON.parse($('inp-ficha-cadastro').value || '{}'); } catch (e) {}
+    const novos = Object.fromEntries(campos.map(([id, valor]) => [id, valor]));
+    const apagados = Object.entries(antes).filter(([id, v]) => !(id in novos) && $(id) && $(id).value === v).map(([id]) => (preencherCampo(id, '', true), NOME_NA_FICHA[id]));
     campos.forEach(([id, valor]) => preencherCampo(id, valor, true));
-    return campos.map(x => x[2]);
+    $('inp-ficha-cadastro').value = campos.length ? JSON.stringify(novos) : '';
+    return { feitos: campos.map(x => x[2]), apagados };
 }
 
-/* TERRENO DESENHADO (desenho, descrição ou arquivo) -> os mesmos dados do lote do cadastro, pela posição no mapa:
+/* TERRENO DESENHADO (desenho, descrição, arquivo ou vários somados) -> os mesmos dados do lote do cadastro, pela posição no mapa:
    o lote do cadastro que coincide com o terreno (≥ 80% de um no outro) preenche a ficha como o Analisar da ficha do lote;
    senão, o bairro de maior área comum. Região, zonas e o quadro INSERÇÃO DO IMÓVEL seguem o bairro e o lote em análise. */
 const COINCIDE = 0.8;
@@ -388,13 +400,28 @@ async function dadosDoLocal() {
     const bairro = await maior('LIM_BAIRROS').catch(() => null);
     return { bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO') };
 }
-async function verificarLocalDoTerreno() {
-    const d = await dadosDoLocal();
-    if (!d) return;
-    const feitos = d.lote ? preencherDoCadastro(d.lote.c, d.lote.f) : d.bairro ? (preencherCampo('inp-bairro', bairroCanonico(d.bairro), true), ['bairro']) : [];
-    const msg = feitos.length ? `Pela posição no mapa${d.lote ? ' (lote do cadastro ' + tituloFeicao(d.lote.c, d.lote.f) + ')' : ''}: ${feitos.join(', ')} preenchidos. Região e zonas seguem o bairro.`
-        : 'Terreno fora dos bairros e lotes do cadastro: preencha a ficha do imóvel.';
-    if (!$('tab-basico').classList.contains('hidden')) return aviso(msg, 6000);
+/* Ficha do imóvel pelo LOTE EM ANÁLISE, a cada mudança da composição (terrenos.js, aposMudarAnalise):
+   lotes do cadastro clicados: os dados deles (vários: só o que é igual em todos); senão, pela posição no mapa (dadosDoLocal) */
+let vezDaFicha = 0;
+async function fichaPeloLocal() {
+    const sel = emAnalise(), vez = ++vezDaFicha;
+    if (!sel.length) return;
+    let r, de;
+    if (sel.every(t => t.ficha)) {
+        const [p, ...resto] = sel.map(t => t.ficha);
+        r = aplicarFicha(p.filter(([id, v]) => resto.every(o => o.some(([i, w]) => i === id && w === v))));
+        if (!r.apagados.length) return;                                            // lote clicado: a ficha já mostra
+        de = sel.length > 1 ? 'Lotes do cadastro somados (só o que é igual em todos)' : 'Lote do cadastro';
+    } else {
+        const d = await dadosDoLocal();
+        if (!d || vez !== vezDaFicha) return;                                      // outra mudança chegou antes
+        r = aplicarFicha(d.lote ? fichaDoCadastro(d.lote.c, d.lote.f) : d.bairro ? [['inp-bairro', bairroCanonico(d.bairro), 'bairro']] : []);
+        de = 'Pela posição no mapa' + (d.lote ? ' (lote do cadastro ' + tituloFeicao(d.lote.c, d.lote.f) + ')' : '');
+    }
+    const msg = (r.feitos.length ? `${de}: ${r.feitos.join(', ')} preenchidos. Região e zonas seguem o bairro.`
+        : 'Terreno fora dos bairros e lotes do cadastro: preencha a ficha do imóvel.')
+        + (r.apagados.length ? ` Apagados (eram do lote anterior): ${r.apagados.join(', ')}.` : '');
+    if (!$('tab-basico').classList.contains('hidden')) return aviso(msg, 7000);
     avisoAcao(msg, 'Analisar no Imóvel', () => openTab('tab-basico'), 12000);
 }
 
