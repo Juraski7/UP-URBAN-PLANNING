@@ -9,15 +9,11 @@
 .uso-fail { color: #b91c1c; text-decoration: line-through; cursor: help; }
 .uso-cond { color: #b45309; text-decoration: underline dotted; cursor: help; }
 .uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
-/* Zoneamento urbano: cada grupo (categorias, compatibilidade, índices, lotes, recuos) é uma tabela, com afastamento */
 
 /* tabelas e mapa um embaixo do outro (tela estreita e prévia de impressão); em tela larga, lado a lado (abas/visualizador/estilo.css) */
 .imovel-split > * + * { margin-top: .75rem; }
 /* compatibilidade locacional: valor e selo lado a lado */
 .cl-valor { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
-
-/* Zoneamento urbano: itens recuados sob o título de cada grupo */
-.zu-item { padding-left: 1.5rem !important; }
 
 /* Preparação da impressão: mapa na tela com a mesma largura/altura do papel */
 /* Visualizador: na tela ocupa toda a largura, com a MESMA altura do mapa impresso;
@@ -222,24 +218,9 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-acoes button[data-acao=juntar] { flex: 1; border-color: #2E7D32; }
 .ficha-acoes button:hover { filter: brightness(1.08); background-color: #F0FDF4; }
 .ficha-acoes button.principal:hover { background: #256B29; }
-/* quadro INSERÇÃO DO IMÓVEL: camadas em que o lote está */
-.insercao-tabela { table-layout: auto; }                         /* a 1ª coluna na largura do nome mais longo */
-.insercao-tabela td:first-child { width: 1%; white-space: nowrap; }
-.ins-sim td { background: #FFFBEB; }
-.ins-sim td:first-child { color: #92400E; }
 .ins-parte { font-weight: 500; color: #475569; } .ins-junto { white-space: nowrap; }
 
-/* ZONEAMENTO em tabelas horizontais (títulos em colunas, valores embaixo); a INSERÇÃO DO IMÓVEL continua linha a linha */
-.zu-tabela th.zu-cab { background: #F1F5F9; color: #1B2E24; font-size: 10px; font-weight: 700; text-align: center; vertical-align: middle; line-height: 1.2; }
-.zu-tabela .zu-titulo { background: #F1F5F9; font-weight: 700; color: #1B2E24; padding: .375rem .5rem; }
-.zu-tabela .zu-valores td { text-align: center; vertical-align: middle; }
-.zu-tabela .zu-usos td { font-size: 11px; line-height: 1.35; }
-.zu-tabela .zu-par { font-weight: 700; color: #1B2E24; white-space: nowrap; }   /* "RÓTULO: valor" numa linha, a mesma fonte (enquadramento, lotes mínimos) */
-.zu-pares { table-layout: auto; }                                        /* cada coluna na largura do seu texto (o maior: MEIO DE QUADRA) */
-
-/* notas no rodapé de cada tabela do zoneamento (a linha some sem nota) e ligadas às células (zoneamento.js) */
-.zu-notas td { text-align: left; font-size: 10.5px; line-height: 1.4; color: #475569; background: #F8FAFC; padding: .35rem .6rem; }
-.zu-notas:not(:has(p:not(.hidden))) { display: none; }          /* sem nota nem legenda visível */
+/* notas ligadas às marcas dos valores (zoneamento.js) */
 .nota-ref { color: #1D4ED8; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
 .nota-ref:hover { color: #1E3A8A; background: #FEF9C3; }
 .nota-marca { color: #1D4ED8; font-weight: 700; padding: 0 2px; border-radius: 3px; cursor: pointer; }
@@ -252,17 +233,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
     box-shadow: 0 1px 4px rgba(0,0,0,.55); line-height: 1; }
 .amostra-icone { display: inline-flex; width: 18px; height: 14px; align-items: center; justify-content: center; }
 .amostra-icone .ic-eq { box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
-/* CARACTERÍSTICAS BÁSICAS: caixa "sai no PDF" à direita de cada linha (imovel.js); desmarcada, a linha fica apagada na tela */
-.pdf-linhas col.col-pdf { width: 44px; }
-.pdf-linhas .td-pdf { text-align: center; padding: 0 !important; }
-.pdf-linhas .td-pdf input { width: 15px; height: 15px; accent-color: #2E7D32; cursor: pointer; vertical-align: middle; }
-.pdf-linhas th.td-pdf label { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; cursor: pointer; }
-.pdf-linhas th.td-pdf input { width: 12px; height: 12px; accent-color: #1B2E24; }
-.pdf-linhas tr.pdf-fora > td:not(.td-pdf) { opacity: .4; }
 /* ANÁLISE E COMENTÁRIOS (analise.js): barra como a de um e-mail e o texto com listas, recuo e citação */
-.analise-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.analise-cab .td-pdf { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; cursor: pointer; }
-.analise-cab .td-pdf input { width: 12px; height: 12px; accent-color: #1B2E24; cursor: pointer; }
 .editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; margin: 6px; background: #EEF2F6; border-radius: 999px; }
 .editor-barra button, .editor-cor { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #334155; font-size: 12px; cursor: pointer; }
 .editor-barra button:hover, .editor-cor:hover { background: #DCE3EA; }
@@ -277,3 +248,83 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .analise-bloco.vazio .editor-texto::before { content: attr(data-placeholder); color: #94A3B8; pointer-events: none; }
 .editor-texto ul { list-style: disc; padding-left: 1.6em; } .editor-texto ol { list-style: decimal; padding-left: 1.6em; }
 .editor-texto blockquote { margin: 4px 0 4px 6px; padding-left: 10px; border-left: 3px solid #CBD5E1; color: #475569; }
+
+/* =========================================================
+   CARTÕES da aba Imóvel (tela e relatório: css/print.css compacta no papel). Título à esquerda e, à direita,
+   de onde vêm os dados; rótulos em cinza, valores em tinta; linhas finas tracejadas, sem grade
+   ========================================================= */
+.imovel-cartoes { --c-ink: #1E2B24; --c-mut: #5D6A62; --c-fai: #8F9A93; --c-rule: #E1E8E3; --c-tint: #F2F7F3; --c-green: #2E7D32; --c-deep: #1B2E24; }
+.cartao { container-type: inline-size; background: #fff; border: 1px solid var(--c-rule); border-radius: 12px; padding: 14px 18px; }
+.cartao-cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.cartao-cab h3 { margin: 0; font: 600 14px/1.25 Inter, sans-serif; color: var(--c-deep); }
+.cartao-fonte { margin-left: auto; font-size: 11px; color: var(--c-fai); white-space: nowrap; }
+.cartao-cab .pdf-caixa { margin-left: auto; }
+.cartao-fonte + .pdf-caixa { margin-left: 8px; }
+.cartao-nota, .cartao-notas { margin: 8px 0 0; font-size: 11px; line-height: 1.45; color: var(--c-mut); }
+.cartao-notas p { margin: 0; }
+.cartao-notas:not(:has(p:not(.hidden))) { display: none; }          /* sem nota nem legenda visível */
+/* caixa "sai no PDF" (imovel.js): à direita de cada linha da ficha e no título do cartão; desmarcada, a linha fica apagada */
+.pdf-caixa { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: var(--c-mut); cursor: pointer; }
+.pdf-caixa input { width: 15px; height: 15px; accent-color: var(--c-green); cursor: pointer; }
+.cartao-cab .pdf-caixa input { width: 13px; height: 13px; }
+/* ficha: rótulo | campo | caixa PDF; duas colunas (a da esquerda pode ter mais linhas); estreita, uma só */
+.ficha-colunas { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
+.ficha-colunas.ficha-tres { grid-template-columns: repeat(3, 1fr); }
+.ficha-linha { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px dashed var(--c-rule); }
+.ficha-col > .ficha-linha:first-child, .ficha-tres > .ficha-linha, .ficha-projeto { border-top: 0; }
+.ficha-projeto { padding-bottom: 8px; }
+.ficha-rot { font-size: 12.5px; color: var(--c-mut); }
+.ficha-campo { min-width: 0; }
+.ficha-linha.pdf-fora > :not(.pdf-caixa) { opacity: .4; }
+@container (max-width: 760px) {
+    .ficha-colunas, .ficha-colunas.ficha-tres { grid-template-columns: 1fr; }
+    .ficha-col + .ficha-col > .ficha-linha:first-child, .ficha-tres > .ficha-linha + .ficha-linha { border-top: 1px dashed var(--c-rule); }
+}
+/* números (zoneamento urbano e ambiental) e quadros dos índices: rótulo pequeno, valor grande; "duas-linhas": o valor na 1ª
+   linha e a área equivalente embaixo, menor (zoneamento.js escreve com \n) */
+.cartoes-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
+@media (max-width: 900px) { .cartoes-par { grid-template-columns: 1fr; } }
+.numeros { display: flex; flex-wrap: wrap; gap: 10px 30px; }
+.numeros.cinco { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 18px; }   /* zoneamento ambiental numa linha */
+@container (max-width: 520px) { .numeros.cinco { grid-template-columns: repeat(3, auto); justify-content: start; } }
+.numeros span, .indices span, .compat > div > span, .recuos span { display: block; font-size: 11px; font-weight: 600; color: var(--c-mut); }
+.numeros b, .indices b { display: block; margin-top: 2px; font-size: 18px; font-weight: 600; color: var(--c-deep); }
+b.duas-linhas { white-space: pre-line; font-size: 11px; font-weight: 500; color: var(--c-mut); line-height: 1.4; }
+b.duas-linhas::first-line { font-size: 18px; font-weight: 600; color: var(--c-deep); }
+#txt-limite-unidades-max { white-space: nowrap; }
+.indices { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+@container (max-width: 860px) { .indices { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@container (max-width: 480px) { .indices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.indices > div { min-width: 0; background: var(--c-tint); border-radius: 8px; padding: 8px 10px; }
+.indices small { display: block; font-size: 11px; color: var(--c-mut); }
+/* categorias de uso: grupo | categorias */
+.usos { margin: 0; }
+.usos > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 10px; padding: 5px 0; border-top: 1px dashed var(--c-rule); font-size: 12.5px; line-height: 1.5; }
+.usos > div:first-child { border-top: 0; }
+.usos dt { color: var(--c-mut); }
+.usos dd { margin: 0; color: var(--c-ink); }
+/* compatibilidade locacional: três colunas */
+.compat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.compat > div + div { border-left: 1px dashed var(--c-rule); padding-left: 14px; }
+.compat .cl-valor { justify-content: flex-start; margin-top: 4px; }
+.compat b { color: var(--c-deep); font-weight: 600; }
+#txt-cl-infra { margin-top: 4px; font-size: 12.5px; color: var(--c-ink); }
+/* lotes mínimos numa linha; recuos em três colunas, cada faixa de IE numa linha (sem quebrar) */
+.pares-linha { display: flex; flex-wrap: wrap; gap: 6px 36px; margin: 0; }
+.pares-linha > div { display: flex; gap: 10px; white-space: nowrap; font-size: 13px; }
+.pares-linha dt { color: var(--c-mut); }
+.pares-linha dd { margin: 0; color: var(--c-ink); font-weight: 500; }
+.recuos { display: grid; grid-template-columns: .8fr 1.2fr 1.45fr; gap: 16px; }
+.recuos > div { min-width: 0; }
+.recuos > div + div { border-left: 1px dashed var(--c-rule); padding-left: 16px; }
+.recuos p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--c-ink); white-space: pre; overflow-x: auto; }
+/* ANÁLISE GERAL (camadas.js): o que se aplica, linha a linha; o resto numa linha só */
+.ins-lista { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.ins-lista li { display: grid; grid-template-columns: minmax(12rem, 22rem) minmax(0, 1fr); gap: 14px; padding: 6px 0; border-top: 1px dashed var(--c-rule); }
+.ins-lista li:first-child { border-top: 0; }
+.ins-nome { color: var(--c-mut); }
+.ins-resp { color: var(--c-ink); }
+.ins-nao { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12px; line-height: 1.5; color: var(--c-mut); }
+.ins-nao b { color: var(--c-ink); font-weight: 600; }
+.analise-bloco .editor-barra { margin: 4px 0 6px; }
+.analise-bloco .editor-texto { padding: 8px 4px 10px; }

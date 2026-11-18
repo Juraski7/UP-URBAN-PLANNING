@@ -816,7 +816,7 @@ let insercao = { estado: 'sem-terreno' }, assinaturaTerreno = null, timerTerreno
 const camadasDoQuadro = () => listaCamadas().filter(c => c.quadro);
 /* Linhas do quadro: uma por camada; um conjunto (polígonos + pontos da mesma zona) vira uma linha só, com o nome dele;
    o zoneamento das APAs (Lajeado, Guariroba, Ceroula) também, no lugar da primeira delas */
-const ehApa = c => /^APA_/.test(c.chave), PERGUNTA_APA = 'INSERIDO EM ÁREA DE PROTEÇÃO AMBIENTAL (APA)?';
+const ehApa = c => /^APA_/.test(c.chave), PERGUNTA_APA = 'Área de proteção ambiental (APA)';
 const linhasPorCamada = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.grupo ? linhasPorCamada(it.itens)
     : it.conjunto ? (cs => cs.length ? [{ rotulo: it.conjunto, camadas: cs }] : [])(it.itens.filter(c => c.quadro))
     : it.quadro ? [{ rotulo: it.rotulo, camadas: [it] }] : []);
@@ -923,10 +923,10 @@ function insercaoNaCamada(terreno, c, feicoes) {
 }
 
 /* =========================================================
-   QUADRO INSERÇÃO DO IMÓVEL
+   ANÁLISE GERAL (quadro da inserção do imóvel): o que se aplica, linha a linha; o que não se aplica, numa linha só
    ========================================================= */
-const fmtParte = p => fmt(p * 100, p > 0.9995 ? 0 : 1) + '% DO TERRENO';
-const fmtDistancia = d => d < 0.5 ? 'TOCA O TERRENO' : `A ${fmt(d, 0)} M DO TERRENO`;
+const fmtParte = p => fmt(p * 100, p > 0.9995 ? 0 : 1) + '% do terreno';
+const fmtDistancia = d => d < 0.5 ? 'toca o terreno' : `a ${fmt(d, 0)} m do terreno`;
 const MSG_INSERCAO = {
     'sem-terreno': 'Marque o lote em análise (estrela na tabela TERRENOS) para verificar.',
     carregando: 'Verificando o terreno nas camadas...',
@@ -934,9 +934,9 @@ const MSG_INSERCAO = {
     pronto: `Pela localização do lote em análise no mapa sobre as camadas do PDDUA / LOUOS (LC 341/2018) e das APAs. Vias e eixos: até ${DISTANCIA_LINHA} m do terreno `
         + '(distância ao eixo da via). Avaliação preliminar: confirmar com a Prefeitura.'
 };
-/* Respostas do quadro, sem "SIM": a resposta já diz. Camadas em que o nome da feição não diz nada a mais (é a própria
-   camada, ou a macrozona, que já está no zoneamento): "100% DO TERRENO" (as partes somadas). Nas outras, uma por linha:
-   "ZEIA 4 (27,7% DO TERRENO)", "VIA ARTERIAL (TOCA O TERRENO)" */
+/* Respostas, sem "SIM": a resposta já diz. Camadas em que o nome da feição não diz nada a mais (é a própria camada, ou a
+   macrozona, que já está no zoneamento): "100% do terreno" (as partes somadas). Nas outras, uma por linha:
+   "ZEIA 4 (27,7% do terreno)", "VIA ARTERIAL (toca o terreno)" */
 const SO_A_PARTE = new Set(['LIM_ZONA_EXPANSAO_URBANA', 'PDDUA_ZONA_ESPECIAL_PROTECAO_AEROPORTO', 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL', 'PDDUA_ZONA_ESPECIAL_INTERESSE_URBANISTICO',
     'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_RECEBER',
     'PDDUA_OUTORGA_ONEROSA_DIREITO_CONSTRUIR', 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO', 'PDDUA_OPERACAO_URBANA_CONSORCIADA',
@@ -944,7 +944,7 @@ const SO_A_PARTE = new Set(['LIM_ZONA_EXPANSAO_URBANA', 'PDDUA_ZONA_ESPECIAL_PRO
 // siglas no nome da linha (o nome da camada vem do QGIS)
 const SIGLA_NO_QUADRO = { 'Transferência do Direito de Construir (Transferir)': 'TDC', 'Transferência do Direito de Construir (Receber)': 'TDC',
     'Outorga Onerosa do Direito de Construir': 'OODC', 'Outorga Onerosa de Alteração do Uso': 'OOAUS', 'Operação Urbana Consorciada': 'OUC' };
-const rotuloNoQuadro = l => (SIGLA_NO_QUADRO[l.rotulo] ? l.rotulo + ' - ' + SIGLA_NO_QUADRO[l.rotulo] : l.rotulo).toUpperCase();
+const rotuloNoQuadro = l => SIGLA_NO_QUADRO[l.rotulo] ? l.rotulo + ' - ' + SIGLA_NO_QUADRO[l.rotulo] : l.rotulo;
 function valorDaLinha(l, achados) {
     if (l.apa) return valorApa(achados);
     if (l.camadas.every(c => SO_A_PARTE.has(c.chave))) {
@@ -963,15 +963,13 @@ function valorApa(achados) {
 }
 function renderInsercao() {
     if (!$('tb-insercao')) return;
-    const pronto = insercao.estado === 'pronto';
-    html('tb-insercao', linhasDoQuadro().map(l => {
+    const pronto = insercao.estado === 'pronto', espera = insercao.estado === 'carregando' ? '...' : '-';
+    const linhas = linhasDoQuadro().map(l => {                 // antes do resultado, todas as linhas com "-" ou "..."
         const achados = pronto ? l.camadas.flatMap(c => insercao.camadas[c.chave]) : [];
-        const valor = insercao.estado === 'carregando' ? '...'
-            : !pronto || (insercao.ponto && l.camadas.every(c => c.tipo === 'ponto')) ? '-'      // ponto x ponto: não se aplica
-            : !achados.length ? 'NÃO'
-            : valorDaLinha(l, achados);
-        return `<tr${achados.length ? ' class="ins-sim"' : ''}><td class="p-2 zu-item font-semibold">${escHtml(rotuloNoQuadro(l))}</td>`
-            + `<td class="p-2 text-center">${valor}</td></tr>`;
-    }).join(''));
+        return { nome: rotuloNoQuadro(l), valor: !pronto ? espera : achados.length ? valorDaLinha(l, achados) : null };
+    });
+    const sim = linhas.filter(x => x.valor), nao = linhas.filter(x => !x.valor);
+    html('tb-insercao', (sim.length ? `<ul class="ins-lista">${sim.map(x => `<li><span class="ins-nome">${escHtml(x.nome)}</span><span class="ins-resp">${x.valor}</span></li>`).join('')}</ul>` : '')
+        + (nao.length ? `<p class="ins-nao"><b>Não se aplica:</b> ${nao.map(x => escHtml(x.nome)).join(', ')}.</p>` : ''));
     txt('txt-insercao-msg', MSG_INSERCAO[insercao.estado]);
 }

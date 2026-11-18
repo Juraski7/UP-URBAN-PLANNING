@@ -27,11 +27,14 @@ const val = id => ($(id).value || '').trim().toUpperCase() || '-';
 function preencherCabecalhoImpressao() {
     const agora = new Date();
     $('ph-emissao').textContent = agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-    $('ph-projeto').textContent = val('inp-projeto');
-    $('ph-inscricao').textContent = ($('inp-inscricao').value || '').trim() || '-';
-    $('ph-endereco').textContent = val('inp-endereco');
-    $('map-caption').textContent = `Situação do imóvel - ${val('inp-endereco')} • ${quadraLote() || '-'} • Base: ${baseMapa}` + (loteUniao ? ' • Lote em análise em verde' : '')
-;
+    // título do relatório: o nome do projeto e, embaixo, onde ele fica (endereço · bairro · região)
+    const projeto = ($('inp-projeto').value || '').trim();
+    $('ph-projeto').textContent = projeto ? projeto.toUpperCase() : 'Relatório de viabilidade urbanística';
+    $('ph-local').textContent = [$('inp-endereco').value, $('inp-bairro').value, $('txt-regiao-urbana').value && 'REGIÃO ' + $('txt-regiao-urbana').value]
+        .map(v => (v || '').trim().toUpperCase()).filter(Boolean).join(' · ');
+    // rodapé do mapa: situação e base à esquerda, lote em análise à direita
+    html('map-caption', `<span>Situação do imóvel${quadraLote() ? ' · ' + escHtml(quadraLote()) : ''} · base ${escHtml(baseMapa)}</span>`
+        + (loteUniao ? `<span>Lote em análise: <b>${fmtM2(loteUniao.area)}</b> · perímetro ${fmtM(loteUniao.perimetro)}</span>` : ''));
     if ($('map-legenda')) html('map-legenda', legendaDasCamadas());      // camadas no mapa, com ícones e classes (camadas.js)
 }
 /* Enquadra a camada importada e os terrenos visíveis (inclusive os só desenhados ou por descrição) */
@@ -126,19 +129,20 @@ async function carregarMapaDoProjeto(p) {
 }
 
 /* =========================================================
-   LINHAS NO PDF: caixa à direita de cada linha das CARACTERÍSTICAS BÁSICAS (tabelas .pdf-linhas); desmarcada, a linha
-   não sai no PDF. Um bloco inteiro (.pdf-bloco, ex.: ANÁLISE E COMENTÁRIOS) tem a dele no cabeçalho, já na tela.
-   As desmarcadas vão para o projeto em #inp-pdf-fora (chave = id do primeiro campo da linha, ou o data-pdf do bloco).
+   LINHAS NO PDF: caixa à direita de cada linha da ficha (cartões .pdf-linhas, linhas .ficha-linha); desmarcada, a linha
+   não sai no PDF; a do título do cartão marca ou desmarca todas. Um bloco inteiro (.pdf-bloco, ex.: ANÁLISE E
+   COMENTÁRIOS) tem a dele no título. As desmarcadas vão para o projeto em #inp-pdf-fora (chave = id do primeiro campo da
+   linha, ou o data-pdf do bloco).
    ========================================================= */
 function montarCaixasPdf() {
-    document.querySelectorAll('table.pdf-linhas').forEach(t => {
-        t.querySelector('thead tr').insertAdjacentHTML('beforeend', '<th class="td-pdf no-print" title="Marque as linhas que saem no PDF; esta marca ou desmarca todas"><label>PDF<input type="checkbox" data-nao-salvar data-pdf-todas checked></label></th>');
-        t.querySelectorAll('tbody tr').forEach(tr => tr.insertAdjacentHTML('beforeend',
-            `<td class="td-pdf no-print"><input type="checkbox" data-nao-salvar data-pdf="${tr.querySelector('[id]').id}" checked title="Sai no PDF"></td>`));
+    document.querySelectorAll('.pdf-linhas').forEach(t => {
+        t.querySelector('.cartao-cab').insertAdjacentHTML('beforeend', '<label class="pdf-caixa no-print" title="Marque as linhas que saem no PDF; esta marca ou desmarca todas">PDF<input type="checkbox" data-nao-salvar data-pdf-todas checked></label>');
+        t.querySelectorAll('.ficha-linha').forEach(l => l.insertAdjacentHTML('beforeend',
+            `<label class="pdf-caixa no-print" title="Sai no PDF"><input type="checkbox" data-nao-salvar data-pdf="${l.querySelector('[id]').id}" checked></label>`));
     });
     $('tab-basico').addEventListener('change', e => {
         const c = e.target;
-        if ('pdfTodas' in c.dataset) c.closest('table').querySelectorAll('[data-pdf]').forEach(x => { x.checked = c.checked; });
+        if ('pdfTodas' in c.dataset) c.closest('.pdf-linhas').querySelectorAll('[data-pdf]').forEach(x => { x.checked = c.checked; });
         else if (!('pdf' in c.dataset)) return;
         $('inp-pdf-fora').value = [...document.querySelectorAll('[data-pdf]')].filter(x => !x.checked).map(x => x.dataset.pdf).join(',');
         aplicarPdfFora(); verificarAlteracao();
@@ -147,11 +151,11 @@ function montarCaixasPdf() {
 function aplicarPdfFora() {
     const fora = new Set($('inp-pdf-fora').value.split(',').filter(Boolean));
     document.querySelectorAll('.pdf-bloco [data-pdf]').forEach(c => { c.checked = !fora.has(c.dataset.pdf); c.closest('.pdf-bloco').classList.toggle('pdf-fora', !c.checked); });
-    document.querySelectorAll('table.pdf-linhas').forEach(t => {
+    document.querySelectorAll('.pdf-linhas').forEach(t => {
         const cs = [...t.querySelectorAll('[data-pdf]')], todas = t.querySelector('[data-pdf-todas]');
-        cs.forEach(c => { c.checked = !fora.has(c.dataset.pdf); c.closest('tr').classList.toggle('pdf-fora', !c.checked); });
+        cs.forEach(c => { c.checked = !fora.has(c.dataset.pdf); c.closest('.ficha-linha').classList.toggle('pdf-fora', !c.checked); });
         todas.checked = cs.every(c => c.checked); todas.indeterminate = !todas.checked && cs.some(c => c.checked);
-        t.parentElement.classList.toggle('pdf-fora', !cs.some(c => c.checked));          // nenhuma linha: a tabela não sai
+        t.classList.toggle('pdf-fora', !cs.some(c => c.checked));          // nenhuma linha: o cartão não sai
     });
 }
 

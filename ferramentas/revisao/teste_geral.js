@@ -83,9 +83,11 @@ const espera = setInterval(async () => {
         marcadas.clear(); gruposDesligados.clear(); aplicarVisibilidade(true);
         // camadas da cidade (camadas.js): árvore do QGIS, camada inteira e em ladrilhos; quadro INSERÇÃO DO IMÓVEL pelo lote em análise
         for (let i = 0; i < 40 && insercao.estado !== 'pronto'; i++) await dorme(150);
-        const linhasIns = [...document.querySelectorAll('#tb-insercao tr')];
-        ok(insercao.estado === 'pronto' && linhasIns.length === linhasDoQuadro().length && linhasDoQuadro().length < camadasDoQuadro().length && !/MACROZONEAMENTO/i.test($('tb-insercao').textContent) && document.querySelectorAll('#tb-insercao tr.ins-sim').length > 0,
-            'inserção do imóvel: ' + linhasIns.length + ' camadas, ' + document.querySelectorAll('#tb-insercao tr.ins-sim').length + ' com o lote (' + insercao.estado + ')');
+        // ANÁLISE GERAL: o que se aplica em lista; o resto numa linha "Não se aplica"
+        const insSim = document.querySelectorAll('#tb-insercao .ins-lista li').length, insNao = linhasDoQuadro().filter(l => !l.camadas.some(c => (insercao.camadas[c.chave] || []).length)).length;
+        ok(insercao.estado === 'pronto' && insSim + insNao === linhasDoQuadro().length && linhasDoQuadro().length < camadasDoQuadro().length && !/MACROZONEAMENTO/i.test($('tb-insercao').textContent)
+            && insSim > 0 && (!insNao || /Não se aplica/.test($('tb-insercao').textContent)),
+            'análise geral: ' + linhasDoQuadro().length + ' linhas, ' + insSim + ' com o lote e ' + insNao + ' em "Não se aplica" (' + insercao.estado + ')');
         // APAs numa linha só do quadro: "SIM, APA DO …" e cada zona com a parte do terreno
         {
             const lApa = linhasDoQuadro().filter(l => l.apa), txtApa = valorApa([{ r: 'APA DO LAJEADO — ZONA DE OCUPAÇÃO DIRIGIDA', parte: .625, area: 1 }, { r: 'APA DO LAJEADO — ZONA DE PROTEÇÃO ESTRATÉGICA', parte: .28, area: 1 }]).replace(/<[^>]+>/g, '|');
@@ -96,8 +98,8 @@ const espera = setInterval(async () => {
             const oodc = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO' }] }, [{ r: 'MZ 1', parte: .4 }, { r: 'MZ 2', parte: .6 }]));
             const zeis = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL' }] }, [{ r: 'ZEIS 1', parte: .625 }, { r: 'ZEIS 2', parte: .1 }]));
             const zeia = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_AMBIENTAL' }] }, [{ r: 'ZEIA 4', parte: .277 }, { r: 'ZEIA 1', parte: .01 }]));
-            ok(oodc === '100% DO TERRENO' && zeis === '72,5% DO TERRENO' && zeia === 'ZEIA 4 (27,7% DO TERRENO)ZEIA 1 (1,0% DO TERRENO)' && /OUTORGA ONEROSA DO DIREITO DE CONSTRUIR - OODC/.test($('tb-insercao').textContent)
-                && /\(RECEBER\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas sem SIM "' + oodc + '", "' + zeis + '" e "' + zeia + '"; siglas nos nomes');
+            ok(oodc === '100% do terreno' && zeis === '72,5% do terreno' && zeia === 'ZEIA 4 (27,7% do terreno)ZEIA 1 (1,0% do terreno)' && /Outorga Onerosa do Direito de Construir - OODC/.test($('tb-insercao').textContent)
+                && /\(Receber\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas sem SIM "' + oodc + '", "' + zeis + '" e "' + zeia + '"; siglas nos nomes');
 
         }
         // fora dos bairros: ZEU (linha própria da Zona de Expansão Urbana, sem as categorias (*)) e RURAL (usos da ZRural, sem índices)
@@ -347,11 +349,11 @@ const espera = setInterval(async () => {
         ok(uhImovelParaEmp && $('inp-uhs-imovel').value === '52', 'NÚMERO DE UHs: Imóvel ↔ Empreendimento');
         // caixa PDF das CARACTERÍSTICAS BÁSICAS: desmarcar a linha e a tabela do empreendimento inteira (caixa do cabeçalho)
         const marcar = (sel, v) => { const c = document.querySelector(sel); c.checked = v; c.dispatchEvent(new Event('change', { bubbles: true })); };
-        const tabEmp = $('inp-categoria-uso').closest('table');
-        ok(document.querySelectorAll('table.pdf-linhas [data-pdf]').length === 16 && document.querySelectorAll('table.pdf-linhas [data-pdf]:checked').length === 16, 'caixa PDF: 16 linhas, todas marcadas (' + document.querySelectorAll('table.pdf-linhas [data-pdf]').length + '/' + document.querySelectorAll('table.pdf-linhas [data-pdf]:checked').length + ' ' + $('inp-pdf-fora').value + ')');
+        const tabEmp = $('inp-categoria-uso').closest('.pdf-linhas');
+        ok(document.querySelectorAll('.pdf-linhas [data-pdf]').length === 16 && document.querySelectorAll('.pdf-linhas [data-pdf]:checked').length === 16, 'caixa PDF: 16 linhas, todas marcadas (' + document.querySelectorAll('.pdf-linhas [data-pdf]').length + '/' + document.querySelectorAll('.pdf-linhas [data-pdf]:checked').length + ' ' + $('inp-pdf-fora').value + ')');
         marcar('[data-pdf="inp-venda"]', false); tabEmp.querySelector('[data-pdf-todas]').checked = false; tabEmp.querySelector('[data-pdf-todas]').dispatchEvent(new Event('change', { bubbles: true }));
-        ok($('inp-pdf-fora').value === 'inp-venda,inp-categoria-uso,inp-uhs-imovel,inp-fachada-ativa' && $('inp-venda').closest('tr').classList.contains('pdf-fora')
-            && tabEmp.parentElement.classList.contains('pdf-fora') && document.querySelector('[data-pdf-todas]').indeterminate, 'caixa PDF: desmarcadas=' + $('inp-pdf-fora').value);
+        ok($('inp-pdf-fora').value === 'inp-venda,inp-categoria-uso,inp-uhs-imovel,inp-fachada-ativa' && $('inp-venda').closest('.ficha-linha').classList.contains('pdf-fora')
+            && tabEmp.classList.contains('pdf-fora') && document.querySelector('[data-pdf-todas]').indeterminate, 'caixa PDF: desmarcadas=' + $('inp-pdf-fora').value);
         // ANÁLISE E COMENTÁRIOS: texto formatado, limpo (sem script / eventos), vai no projeto; caixa PDF do bloco
         const ed = $('analise-texto');
         ed.innerHTML = 'Texto <b>negrito</b><ol><li>um</li></ol><img src=x onerror="window.__x=1">'; ed.dispatchEvent(new Event('input'));
@@ -390,8 +392,8 @@ const espera = setInterval(async () => {
             definirAnalise(antes, true); Object.entries(campos0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
         ok($('inp-pdf-fora').value.split(',').length === 5 && !document.querySelector('[data-pdf="analise"]').checked && $('analise-texto').innerHTML === 'Texto <b>negrito</b><ol><li>um</li></ol>' && !document.querySelector('[data-pdf="inp-venda"]').checked && document.querySelector('[data-pdf="inp-projeto"]').checked
-            && tabEmp.parentElement.classList.contains('pdf-fora'), 'reaberto: caixas PDF desmarcadas=' + $('inp-pdf-fora').value);
-        document.querySelectorAll('table.pdf-linhas [data-pdf-todas]').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
+            && tabEmp.classList.contains('pdf-fora'), 'reaberto: caixas PDF desmarcadas=' + $('inp-pdf-fora').value);
+        document.querySelectorAll('.pdf-linhas [data-pdf-todas]').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
         marcar('[data-pdf="analise"]', true); ed.innerHTML = ''; ed.dispatchEvent(new Event('input'));
         ok($('inp-pdf-fora').value === '' && !document.querySelector('.pdf-fora'), 'caixa PDF: todas de volta');
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada

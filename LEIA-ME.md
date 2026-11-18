@@ -41,11 +41,12 @@ FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reapr
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
 (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos, exportar e a engrenagem da transparência), Identificar e
 ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS (`GRUPOS_INVERTIDOS` no gerador vira um grupo ao contrário).
-No Imóvel, em tela larga, o mapa fica à direita das tabelas CARACTERÍSTICAS BÁSICAS (painéis por cima do mapa); o botão ampliar do trilho
-(ou Esc) leva o mapa para a janela inteira e o devolve. Na impressão e na prévia, continua embaixo das tabelas.
-Cada linha das CARACTERÍSTICAS BÁSICAS tem, à direita, a caixa PDF (`abas/imovel/imovel.js`): só as marcadas saem no relatório;
-a do cabeçalho marca ou desmarca a tabela toda. As desmarcadas vão para o projeto em `inp-pdf-fora`.
-Depois do quadro INSERÇÃO DO IMÓVEL, ANÁLISE E COMENTÁRIOS (`abas/imovel/analise.js`): texto com formatação simples, como num
+A aba Imóvel é feita de CARTÕES (título, fonte dos dados à direita, linhas finas), iguais na tela e no relatório impresso (`css/print.css` só compacta).
+Em tela larga, o mapa fica à direita das características do imóvel e do empreendimento (painéis por cima do mapa); o botão ampliar do trilho
+(ou Esc) leva o mapa para a janela inteira e o devolve. Na impressão e na prévia, continua embaixo da ficha.
+Cada linha da ficha (características do imóvel e do empreendimento) tem, à direita, a caixa PDF (`abas/imovel/imovel.js`): só as marcadas saem no relatório;
+a do título do cartão marca ou desmarca o cartão todo. As desmarcadas vão para o projeto em `inp-pdf-fora`.
+Depois da ANÁLISE GERAL (a inserção do imóvel: o que se aplica em lista, o resto em "Não se aplica"), ANÁLISE E COMENTÁRIOS (`abas/imovel/analise.js`): texto com formatação simples, como num
 e-mail (o HTML é limpo ao salvar, abrir e colar); vai no projeto em `inp-analise-comentarios`; vazio ou com a caixa PDF desmarcada, não sai no relatório.
 Fora dos bairros, o BAIRRO e a REGIÃO URBANA são "ZEU" (na Zona de Expansão Urbana: a linha própria dela nos Anexos 8.1 e 8.2,
 sem as categorias (*)) ou "RURAL" (categorias da linha ZRural, sem índices); a regra fica em `nucleo/consultas.js` e a ficha pela posição escolhe sozinha.
@@ -53,7 +54,7 @@ O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos cam
 `SECAO_CAMPO`, `FORMATO_CAMPO`); mudou um nome, rode o gerador de novo (rápido: os ladrilhos são reaproveitados).
 Nos lotes e imóveis, a ficha tem Analisar / Juntar (ou Tirar, se já está em análise): o lote vira um terreno "Cadastro" da tabela TERRENOS.
 O gerador também grava `camadas/<cidade>/busca.js` (ruas, bairros, loteamentos e equipamentos da busca do Visualizador) e
-aplica `AJUSTES_SIMBOLO` sobre o `.sld` (logradouros mais grossos, ícones dos equipamentos…): o QGIS fica como está. O quadro INSERÇÃO DO IMÓVEL (aba Imóvel) cruza o lote em análise com as camadas do
+aplica `AJUSTES_SIMBOLO` sobre o `.sld` (logradouros mais grossos, ícones dos equipamentos…): o QGIS fica como está. A ANÁLISE GERAL (aba Imóvel) cruza o lote em análise com as camadas do
 grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador). As três APAs saem numa linha só,
 "INSERIDO EM ÁREA DE PROTEÇÃO AMBIENTAL (APA)?", com cada zona e a parte do terreno.
 

@@ -1,6 +1,11 @@
 /* UP! Urban Planning — tela (HTML) da aba IMÓVEL: montada na página por nucleo/carregar.js (TELA).
-   Para mudar o que aparece na aba, altere o HTML abaixo; o código está nos outros arquivos desta pasta. */
+   Para mudar o que aparece na aba, altere o HTML abaixo; o código está nos outros arquivos desta pasta.
+   Layout em CARTÕES (o mesmo na tela e no relatório impresso): cada cartão tem o título e, à direita, de onde vêm os dados. */
 'use strict';
+
+/* linha da ficha: rótulo, campo (e a caixa PDF, posta por imovel.js) */
+const linhaFicha = (rotulo, campo, extra = '') => `<div class="ficha-linha${extra}"><span class="ficha-rot">${rotulo}</span><div class="ficha-campo">${campo}</div></div>`;
+const cabCartao = (titulo, fonte = '') => `<div class="cartao-cab"><h3>${titulo}</h3>${fonte ? `<span class="cartao-fonte">${fonte}</span>` : ''}</div>`;
 
 TELA('imovel', `
 <section id="tab-basico" class="tab-content bg-white rounded-xl shadow-sm border border-slate-200">
@@ -11,64 +16,53 @@ TELA('imovel', `
             <span class="text-[10px] sm:text-xs bg-white/10 text-slate-200 px-2 py-0.5 rounded font-mono">ENQUADRAMENTO LEGAL</span>
         </div>
 
-        <div class="p-4 sm:p-6 mt-4 space-y-3">
+        <div class="p-4 sm:p-6 mt-4 space-y-3 imovel-cartoes">
             <div class="print-page-1 space-y-3">
-            <!-- tela larga: tabelas à esquerda e mapa à direita (o mapa amplia para a janela e volta); na impressão, um embaixo do outro -->
+            <!-- tela larga: ficha à esquerda e mapa à direita (o mapa amplia para a janela e volta); na impressão, um embaixo do outro -->
             <div class="imovel-split">
             <div class="imovel-dados space-y-3">
-                <!-- caixa à direita de cada linha: só as marcadas saem no PDF; as desmarcadas ficam aqui (chaves separadas por vírgula, imovel.js) -->
+                <!-- caixa PDF à direita de cada linha: só as marcadas saem no PDF; as desmarcadas ficam aqui (chaves separadas por vírgula, imovel.js) -->
                 <input type="hidden" id="inp-pdf-fora">
                 <!-- o que veio do cadastro na ficha (camadas.js, aplicarFicha): ao trocar o lote em análise, o que era do anterior sai -->
                 <input type="hidden" id="inp-ficha-cadastro">
 
-                <div class="overflow-x-auto">
-                    <table class="table-fixed-std pdf-linhas">
-                        <colgroup><col class="w-[42%]"><col><col class="col-pdf"></colgroup>
-                        <thead>
-                            <tr class="bg-[#2E7D32] text-white font-bold uppercase">
-                                <th class="p-1.5 text-left">CARACTERÍSTICAS BÁSICAS DO IMÓVEL</th>
-                                <th class="p-1.5 text-center">DADOS DE ENTRADA DO PROJETO</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200 bg-slate-50/50">
-                            <tr><td class="p-1.5 font-bold bg-white">PROJETO</td><td class="p-1"><input type="text" id="inp-projeto" class="input-yellow uppercase"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">PROPRIETÁRIO</td><td class="p-1"><input type="text" id="inp-proprietario" class="input-yellow uppercase"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">INSCRIÇÃO IMOBILIÁRIA</td><td class="p-1"><input type="text" inputmode="numeric" id="inp-inscricao" data-fmt="inscricao" maxlength="15" placeholder="00.00.000.000-0" class="input-yellow"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">MATRÍCULA / CRI</td><td class="p-1"><div class="campo-duplo">
+                <!-- CARACTERÍSTICAS DO IMÓVEL: à esquerda quem e onde; à direita área, valores e negócio (o projeto é o título do relatório) -->
+                <article class="cartao pdf-linhas">
+                    ${cabCartao('Características do imóvel')}
+                    ${linhaFicha('Projeto', '<input type="text" id="inp-projeto" class="input-yellow uppercase">', ' ficha-projeto')}
+                    <div class="ficha-colunas">
+                        <div class="ficha-col">
+                            ${linhaFicha('Proprietário', '<input type="text" id="inp-proprietario" class="input-yellow uppercase">')}
+                            ${linhaFicha('Matrícula / CRI', `<div class="campo-duplo">
                                 <input type="text" inputmode="numeric" id="inp-matricula" data-fmt="milhar" placeholder="000.000" aria-label="Número da matrícula" class="input-yellow">
-                                <div data-select="inp-matricula-cri"></div></div></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">ENDEREÇO</td><td class="p-1"><input type="text" id="inp-endereco" class="input-yellow uppercase"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">QUADRA E LOTE</td><td class="p-1"><div class="campo-duplo">
+                                <div data-select="inp-matricula-cri"></div></div>`)}
+                            ${linhaFicha('Inscrição imobiliária', '<input type="text" inputmode="numeric" id="inp-inscricao" data-fmt="inscricao" maxlength="15" placeholder="00.00.000.000-0" class="input-yellow">')}
+                            ${linhaFicha('Quadra e lote', `<div class="campo-duplo">
                                 <label class="campo-prefixo"><span>QUADRA</span><input type="text" id="inp-quadra" class="input-yellow uppercase"></label>
-                                <label class="campo-prefixo"><span>LOTE</span><input type="text" id="inp-lote" class="input-yellow uppercase"></label></div></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">BAIRRO</td><td class="p-1"><input type="text" id="inp-bairro" placeholder="DIGITE PARA BUSCAR O BAIRRO" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-bairro" class="input-yellow uppercase"><ul id="lista-bairro" role="listbox" class="ac-list no-print hidden"></ul></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">REGIÃO URBANA</td><td class="p-1"><input type="text" id="txt-regiao-urbana" readonly tabindex="-1" data-nao-salvar placeholder="PREENCHIDA PELO BAIRRO" class="input-yellow uppercase" title="Preenchida pelo bairro (planilha TABELAS.xlsx, aba BAIRROS)"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">ÁREA DO LOTE</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-area-lote" data-mask="area" class="input-yellow font-bold"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">LARGURA DO VIÁRIO (MURO A MURO)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-faixa-dominio" data-mask="metro" class="input-yellow font-bold"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">VALOR DO IMÓVEL (IPTU)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-iptu" data-mask="iptu" class="input-yellow font-bold"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">VALOR DO IMÓVEL (VENDA)</td><td class="p-1"><input type="text" inputmode="decimal" id="inp-venda" data-mask="moeda" class="input-yellow font-bold"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">CONDIÇÕES DO NEGÓCIO</td><td class="p-1"><input type="text" id="inp-condicoes-negocio" class="input-yellow uppercase font-bold"></td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                                <label class="campo-prefixo"><span>LOTE</span><input type="text" id="inp-lote" class="input-yellow uppercase"></label></div>`)}
+                            ${linhaFicha('Endereço', '<input type="text" id="inp-endereco" class="input-yellow uppercase">')}
+                            ${linhaFicha('Bairro', '<input type="text" id="inp-bairro" placeholder="DIGITE PARA BUSCAR O BAIRRO" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-bairro" class="input-yellow uppercase"><ul id="lista-bairro" role="listbox" class="ac-list no-print hidden"></ul>')}
+                            ${linhaFicha('Região urbana', '<input type="text" id="txt-regiao-urbana" readonly tabindex="-1" data-nao-salvar placeholder="PREENCHIDA PELO BAIRRO" class="input-yellow uppercase" title="Preenchida pelo bairro (planilha TABELAS.xlsx, aba BAIRROS)">')}
+                        </div>
+                        <div class="ficha-col">
+                            ${linhaFicha('Área do lote', '<input type="text" inputmode="decimal" id="inp-area-lote" data-mask="area" class="input-yellow font-bold">')}
+                            ${linhaFicha('Largura do viário', '<input type="text" inputmode="decimal" id="inp-faixa-dominio" data-mask="metro" class="input-yellow font-bold" title="Muro a muro">')}
+                            ${linhaFicha('Valor do imóvel (IPTU)', '<input type="text" inputmode="decimal" id="inp-iptu" data-mask="iptu" class="input-yellow font-bold">')}
+                            ${linhaFicha('Valor do imóvel (venda)', '<input type="text" inputmode="decimal" id="inp-venda" data-mask="moeda" class="input-yellow font-bold">')}
+                            ${linhaFicha('Condições do negócio', '<input type="text" id="inp-condicoes-negocio" class="input-yellow uppercase font-bold">')}
+                        </div>
+                    </div>
+                </article>
 
                 <!-- NÚMERO DE UHs: o mesmo campo UHs da aba Empreendimento (um preenche o outro, empreendimento.js) -->
-                <div class="overflow-x-auto">
-                    <table class="table-fixed-std pdf-linhas">
-                        <colgroup><col class="w-[42%]"><col><col class="col-pdf"></colgroup>
-                        <thead>
-                            <tr class="bg-[#2E7D32] text-white font-bold uppercase">
-                                <th class="p-1.5 text-left">CARACTERÍSTICAS BÁSICAS DO EMPREENDIMENTO</th>
-                                <th class="p-1.5 text-center">DADOS DE ENTRADA DO PROJETO</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-200 bg-slate-50/50">
-                            <tr><td class="p-1.5 font-bold bg-white">CATEGORIA DE USO</td><td class="p-1"><input type="text" id="inp-categoria-uso" placeholder="DIGITE PARA BUSCAR (EX.: R3, RESIDENCIAL)" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-categoria" class="input-yellow uppercase"><ul id="lista-categoria" role="listbox" class="ac-list no-print hidden"></ul></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">NÚMERO DE UHs</td><td class="p-1"><input type="number" id="inp-uhs-imovel" min="0" data-nao-salvar class="input-yellow font-bold"></td></tr>
-                            <tr><td class="p-1.5 font-bold bg-white">FACHADA ATIVA?</td><td class="p-1"><div data-select="inp-fachada-ativa"></div></td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                <article class="cartao pdf-linhas">
+                    ${cabCartao('Características do empreendimento')}
+                    <div class="ficha-colunas ficha-tres">
+                        ${linhaFicha('Categoria de uso', '<input type="text" id="inp-categoria-uso" placeholder="DIGITE PARA BUSCAR (EX.: R3, RESIDENCIAL)" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lista-categoria" class="input-yellow uppercase"><ul id="lista-categoria" role="listbox" class="ac-list no-print hidden"></ul>')}
+                        ${linhaFicha('Número de UHs', '<input type="number" id="inp-uhs-imovel" min="0" data-nao-salvar class="input-yellow font-bold">')}
+                        ${linhaFicha('Fachada ativa', '<div data-select="inp-fachada-ativa"></div>')}
+                    </div>
+                </article>
             </div>
 
                 <!-- MAPA: a interface de SIG (#sig, abas/visualizador) vem para cá com este bloco dentro; no Visualizador, vai para lá (levarSigPara) -->
@@ -90,6 +84,7 @@ TELA('imovel', `
                         <input type="file" id="map-file-upload" accept=".kml,.kmz,.zip" class="hidden">
                     </div>
                     <div id="map-container" class="w-full relative bg-slate-100 z-10"></div>
+                    <!-- rodapé do mapa no papel: situação e base à esquerda, lote em análise à direita (imovel.js) -->
                     <div id="map-caption" class="print-only"></div>
                     <!-- TERRENOS do mapa e LOTE EM ANÁLISE (terrenos.js) -->
                     <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
@@ -126,100 +121,100 @@ TELA('imovel', `
             </div>
 
             <div class="print-page-2 space-y-3">
-                <!-- ZONEAMENTO em tabelas horizontais: títulos em colunas, valores embaixo (zoneamento.js preenche pelos ids) -->
-                <div class="overflow-x-auto">
-                    <table class="table-fixed-std zu-tabela">
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="5" class="p-2 text-left">ZONEAMENTO AMBIENTAL</th></tr></thead>
-                        <tbody>
-                            <tr><th class="p-1.5 zu-cab">ZONA AMBIENTAL (ZA)</th><th class="p-1.5 zu-cab">TAXA DE PERMEABILIDADE MÍNIMA (% | m²)</th><th class="p-1.5 zu-cab">TAXA DE RELEVÂNCIA AMBIENTAL (TRA)</th><th class="p-1.5 zu-cab">FATOR ALFA (α)</th><th class="p-1.5 zu-cab">FATOR BETA (β)</th></tr>
-                            <tr class="zu-valores"><td class="p-2 font-bold text-[#1B2E24]" id="txt-za">-</td><td class="p-2 font-bold text-[#2E7D32]" id="txt-taxa-perm-min">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-tra-min">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-fator-alfa">-</td><td class="p-2 font-bold text-[#1B2E24]" id="txt-fator-beta">-</td></tr>
-                            <tr class="bg-slate-50"><td colspan="5" class="p-1.5 text-center font-bold text-[#1B2E24]">TRA = V<sup>α</sup> × D<sup>β</sup> &nbsp;|&nbsp; V: INDICADOR DE VEGETAÇÃO E D: INDICADOR DE DRENAGEM</td></tr>
-                        </tbody>
-                    </table>
+                <!-- ZONEAMENTO: urbano (enquadramento) e ambiental lado a lado (zoneamento.js preenche pelos ids) -->
+                <div class="cartoes-par">
+                    <article class="cartao">
+                        ${cabCartao('Zoneamento urbano', 'PDDUA · Anexos 5.2 e 6')}
+                        <div class="numeros"><div><span>Macrozona</span><b id="txt-macrozona">-</b></div><div><span>Zona urbana</span><b id="txt-zona-urbana">-</b></div></div>
+                    </article>
+                    <article class="cartao">
+                        ${cabCartao('Zoneamento ambiental', 'PDDUA · Anexos 7 e 7.1')}
+                        <div class="numeros cinco">
+                            <div><span>Zona ambiental</span><b id="txt-za">-</b></div>
+                            <div class="largo"><span>Permeabilidade mínima</span><b class="duas-linhas" id="txt-taxa-perm-min">-</b></div>
+                            <div><span>TRA</span><b id="txt-tra-min">-</b></div>
+                            <div><span>Fator α</span><b id="txt-fator-alfa">-</b></div>
+                            <div><span>Fator β</span><b id="txt-fator-beta">-</b></div>
+                        </div>
+                        <p class="cartao-nota">TRA = V<sup>α</sup> × D<sup>β</sup> · V: indicador de vegetação · D: indicador de drenagem</p>
+                    </article>
                 </div>
 
-                <div class="overflow-x-auto space-y-2">
-                    <!-- enquadramento e lotes mínimos numa linha: "RÓTULO: valor", rótulo e valor na mesma fonte (zu-par) -->
-                    <table class="table-fixed-std zu-tabela zu-pares">
-                        <colgroup><col style="width: 50%"><col style="width: 50%"></colgroup>
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">ZONEAMENTO URBANO</th></tr></thead>
-                        <tbody>
-                            <tr><td colspan="2" class="zu-titulo">ENQUADRAMENTO</td></tr>
-                            <tr class="zu-valores"><td class="p-2 zu-par">MACROZONA URBANA (MZ): <span id="txt-macrozona">-</span></td>
-                                <td class="p-2 zu-par">ZONA URBANA (Z): <span id="txt-zona-urbana">-</span></td></tr>
-                        </tbody>
-                    </table>
-                    <table class="table-fixed-std zu-tabela zu-categorias">
-                        <colgroup><col style="width: 11%"><col style="width: 11%"><col style="width: 17%"><col style="width: 15%"><col style="width: 15%"><col style="width: 19%"><col style="width: 12%"></colgroup>
-                        <tbody>
-                            <tr><td colspan="7" class="zu-titulo">CATEGORIAS DE USO</td></tr>
-                            <tr><th class="p-1.5 zu-cab whitespace-nowrap">RESIDENCIAL</th><th class="p-1.5 zu-cab whitespace-nowrap">LOTEAMENTO</th><th class="p-1.5 zu-cab">ESPECIAL</th><th class="p-1.5 zu-cab">COMÉRCIO VAREJISTA</th><th class="p-1.5 zu-cab">COMÉRCIO ATACADISTA</th><th class="p-1.5 zu-cab">SERVIÇOS</th><th class="p-1.5 zu-cab">INDUSTRIAL</th></tr>
-                            <tr class="zu-valores zu-usos"><td class="p-2" id="txt-uso-residencial">-</td><td class="p-2" id="txt-uso-loteamento">-</td><td class="p-2" id="txt-uso-especial">-</td><td class="p-2" id="txt-uso-varejista">-</td><td class="p-2" id="txt-uso-atacadista">-</td><td class="p-2" id="txt-uso-servicos">-</td><td class="p-2" id="txt-uso-industrial">-</td></tr>
-                            <tr class="zu-notas"><td colspan="7"><p id="row-uso-legenda" class="hidden"><span class="uso-fail">RISCADA</span>: NÃO PERMITIDA NA ZONA OU NÃO COMPORTADA PELA LARGURA DO VIÁRIO</p><div id="obs-categorias"></div></td></tr>
-                        </tbody>
-                    </table>
-                    <table class="table-fixed-std zu-tabela">
-                        <tbody>
-                            <tr id="row-comp-locacional"><td colspan="3" class="zu-titulo">COMPATIBILIDADE LOCACIONAL</td></tr>
-                            <tr><th class="p-1.5 zu-cab">CATEGORIA DO EMPREENDIMENTO</th><th class="p-1.5 zu-cab">VIA MÍNIMA EXIGIDA</th><th class="p-1.5 zu-cab">INFRAESTRUTURA EXIGIDA</th></tr>
-                            <tr class="zu-valores"><td class="p-2"><div class="cl-valor"><div class="font-bold text-[#1B2E24]" id="txt-cl-categoria"></div><span id="st-cl-zona" class="status-badge-fixed"></span></div></td><td class="p-2"><div class="cl-valor"><div class="font-bold text-[#1B2E24]" id="txt-cl-via"></div><span id="st-cl-via" class="status-badge-fixed"></span></div></td><td class="p-2" id="txt-cl-infra">-</td></tr>
-                            <tr class="zu-notas"><td colspan="3"><div id="obs-comp-locacional"></div></td></tr>
-                        </tbody>
-                    </table>
-                    <table class="table-fixed-std zu-tabela zu-indices">
-                        <colgroup><col style="width: 8%"><col style="width: 12%"><col style="width: 17%"><col style="width: 17%"><col style="width: 17%"><col style="width: 17%"><col style="width: 12%"></colgroup>
-                        <tbody>
-                            <tr><td colspan="7" class="zu-titulo">ÍNDICES E INSTRUMENTOS URBANÍSTICOS</td></tr>
-                            <tr><th rowspan="2" class="p-1.5 zu-cab">LIMITE UHs</th><th rowspan="2" class="p-1.5 zu-cab">TAXA DE OCUPAÇÃO (TO)</th><th colspan="3" class="p-1.5 zu-cab">COEFICIENTE DE APROVEITAMENTO</th><th rowspan="2" class="p-1.5 zu-cab">OUTORGA ONEROSA / TDC</th><th rowspan="2" class="p-1.5 zu-cab">ÍNDICE DE ELEVAÇÃO (SEM / COM OODC)</th></tr>
-                            <tr><th class="p-1.5 zu-cab">MÍNIMO (CAMin)</th><th class="p-1.5 zu-cab">BÁSICO (CABas)</th><th class="p-1.5 zu-cab">MÁXIMO (CAMax)</th></tr>
-                            <tr class="zu-valores"><td class="p-2 font-bold text-emerald-800 bg-emerald-50" id="txt-limite-unidades-max">ATÉ 250 UHs</td><td class="p-2 font-bold whitespace-pre-line" id="txt-to-limite-pct">-</td><td class="p-2 whitespace-pre-line" id="txt-camin">-</td><td class="p-2 font-bold text-emerald-700 whitespace-pre-line" id="txt-cabas">-</td><td class="p-2 font-bold text-amber-700 whitespace-pre-line" id="txt-camax">-</td><td class="p-2 font-bold whitespace-pre-line" id="txt-oodc-coef">-</td><td class="p-2" id="txt-ie-limites">-</td></tr>
-                            <tr class="zu-notas"><td colspan="7"><div id="obs-indices"></div></td></tr>
-                        </tbody>
-                    </table>
-                    <table class="table-fixed-std zu-tabela zu-pares">
-                        <tbody>
-                            <tr><td colspan="3" class="zu-titulo">LOTES MÍNIMOS</td></tr>
-                            <tr class="zu-valores"><td class="p-2 zu-par">ÁREA MÍNIMA DO LOTE: <span id="txt-lote-area">-</span></td>
-                                <td class="p-2 zu-par">TESTADA MÍNIMA DE ESQUINA: <span id="txt-lote-testada-esquina">-</span></td>
-                                <td class="p-2 zu-par">TESTADA MÍNIMA DE MEIO DE QUADRA: <span id="txt-lote-testada-meio">-</span></td></tr>
-                        </tbody>
-                    </table>
-                    <!-- recuos: frente estreita, laterais largas — cada faixa de IE numa linha -->
-                    <table class="table-fixed-std zu-tabela zu-recuos">
-                        <colgroup><col style="width: 22%"><col style="width: 39%"><col style="width: 39%"></colgroup>
-                        <tbody>
-                            <tr><td colspan="3" class="zu-titulo">RECUOS MÍNIMOS</td></tr>
-                            <tr><th class="p-1.5 zu-cab">FRENTE</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS</th><th class="p-1.5 zu-cab">LATERAIS E FUNDOS (OODC/TDC)</th></tr>
-                            <tr class="zu-valores"><td class="p-2 whitespace-pre-line" id="txt-recuo-frente">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-lateral">-</td><td class="p-2 whitespace-pre-line" id="txt-recuo-oodc">-</td></tr>
-                            <tr class="zu-notas"><td colspan="3"><div id="obs-recuos"></div></td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                <!-- ÍNDICES: um quadro por índice; coeficiente na 1ª linha e a área equivalente embaixo -->
+                <article class="cartao">
+                    ${cabCartao('Índices e instrumentos urbanísticos', 'PDDUA · Anexo 8.2 · LOUOS, Anexo V')}
+                    <div class="indices">
+                        <div><span>Limite de UHs</span><b id="txt-limite-unidades-max">-</b></div>
+                        <div><span>Taxa de ocupação</span><b class="duas-linhas" id="txt-to-limite-pct">-</b></div>
+                        <div><span>CA mínimo</span><b class="duas-linhas" id="txt-camin">-</b></div>
+                        <div><span>CA básico</span><b class="duas-linhas" id="txt-cabas">-</b></div>
+                        <div><span>CA máximo</span><b class="duas-linhas" id="txt-camax">-</b></div>
+                        <div><span>Outorga / TDC</span><b class="duas-linhas" id="txt-oodc-coef">-</b></div>
+                        <div><span>Índice de elevação</span><b class="duas-linhas" id="txt-ie-limites">-</b><small>sem / com OODC</small></div>
+                    </div>
+                    <div class="cartao-notas"><div id="obs-indices"></div></div>
+                </article>
 
+                <article class="cartao">
+                    ${cabCartao('Categorias de uso na zona', 'PDDUA · Anexo 8.1')}
+                    <dl class="usos">
+                        <div><dt>Residencial</dt><dd id="txt-uso-residencial">-</dd></div>
+                        <div><dt>Loteamento</dt><dd id="txt-uso-loteamento">-</dd></div>
+                        <div><dt>Especial</dt><dd id="txt-uso-especial">-</dd></div>
+                        <div><dt>Comércio varejista</dt><dd id="txt-uso-varejista">-</dd></div>
+                        <div><dt>Comércio atacadista</dt><dd id="txt-uso-atacadista">-</dd></div>
+                        <div><dt>Serviços</dt><dd id="txt-uso-servicos">-</dd></div>
+                        <div><dt>Industrial</dt><dd id="txt-uso-industrial">-</dd></div>
+                    </dl>
+                    <div class="cartao-notas"><p id="row-uso-legenda" class="hidden"><span class="uso-fail">Riscada</span>: não permitida na zona ou não comportada pela largura do viário.</p><div id="obs-categorias"></div></div>
+                </article>
 
-                <!-- INSERÇÃO DO IMÓVEL: lote em análise x camadas do PDDUA + LOUOS (camadas.js) -->
-                <div class="overflow-x-auto insercao-bloco">
-                    <!-- 1ª coluna na largura do nome mais longo (PEUC), numa linha; as respostas ficam com o resto -->
-                    <table class="table-fixed-std insercao-tabela">
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th colspan="2" class="p-2 text-left">INSERÇÃO DO IMÓVEL - PDDUA + LOUOS</th></tr></thead>
-                        <tbody id="tb-insercao" class="divide-y divide-slate-200"></tbody>
-                    </table>
-                    <p id="txt-insercao-msg" class="text-[10px] text-slate-500 mt-1"></p>
-                </div>
+                <article class="cartao" id="row-comp-locacional">
+                    ${cabCartao('Compatibilidade locacional', 'LOUOS · Anexo V')}
+                    <div class="compat">
+                        <div><span>Categoria do empreendimento</span><div class="cl-valor"><b id="txt-cl-categoria"></b><span id="st-cl-zona" class="status-badge-fixed"></span></div></div>
+                        <div><span>Via mínima exigida</span><div class="cl-valor"><b id="txt-cl-via"></b><span id="st-cl-via" class="status-badge-fixed"></span></div></div>
+                        <div><span>Infraestrutura exigida</span><div id="txt-cl-infra">-</div></div>
+                    </div>
+                    <div class="cartao-notas"><div id="obs-comp-locacional"></div></div>
+                </article>
 
-                <!-- ANÁLISE E COMENTÁRIOS: texto com formatação (analise.js), no projeto em #inp-analise-comentarios; caixa PDF no cabeçalho (imovel.js) -->
-                <div class="overflow-x-auto analise-bloco pdf-bloco vazio">
-                    <table class="table-fixed-std">
-                        <thead><tr class="bg-[#2E7D32] text-white font-bold uppercase"><th class="p-2 text-left"><div class="analise-cab">ANÁLISE E COMENTÁRIOS
-                            <label class="td-pdf no-print" title="Sai no PDF (vazio, não sai)">PDF<input type="checkbox" data-nao-salvar data-pdf="analise" checked></label></div></th></tr></thead>
-                        <tbody><tr><td class="p-0">
-                            <input type="hidden" id="inp-analise-comentarios">
-                            <div id="analise-barra" class="editor-barra no-print" role="toolbar" aria-label="Formatação do texto"></div>
-                            <div id="analise-texto" class="editor-texto" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Análise e comentários"
-                                 data-placeholder="Arrazoamento para não evolução da área, justificativas, análises técnicas…"></div>
-                        </td></tr></tbody>
-                    </table>
-                </div>
+                <article class="cartao">
+                    ${cabCartao('Lotes mínimos', 'PDDUA · Anexo 8.2')}
+                    <dl class="pares-linha">
+                        <div><dt>Área mínima</dt><dd id="txt-lote-area">-</dd></div>
+                        <div><dt>Testada de esquina</dt><dd id="txt-lote-testada-esquina">-</dd></div>
+                        <div><dt>Testada de meio de quadra</dt><dd id="txt-lote-testada-meio">-</dd></div>
+                    </dl>
+                </article>
+
+                <!-- recuos: cada faixa de IE numa linha, sem quebrar -->
+                <article class="cartao">
+                    ${cabCartao('Recuos mínimos', 'PDDUA · Anexo 8.2')}
+                    <div class="recuos">
+                        <div><span>Frente</span><p id="txt-recuo-frente">-</p></div>
+                        <div><span>Laterais e fundos</span><p id="txt-recuo-lateral">-</p></div>
+                        <div><span>Laterais e fundos com OODC / TDC</span><p id="txt-recuo-oodc">-</p></div>
+                    </div>
+                    <div class="cartao-notas"><div id="obs-recuos"></div></div>
+                </article>
+
+                <!-- ANÁLISE GERAL: lote em análise x camadas do PDDUA + LOUOS (camadas.js); o que não se aplica vai numa linha só -->
+                <article class="cartao insercao-bloco">
+                    ${cabCartao('Análise geral', 'PDDUA + LOUOS (LC 341/2018)')}
+                    <div id="tb-insercao"></div>
+                    <p id="txt-insercao-msg" class="cartao-nota"></p>
+                </article>
+
+                <!-- ANÁLISE E COMENTÁRIOS: texto com formatação (analise.js), no projeto em #inp-analise-comentarios; caixa PDF no título (imovel.js) -->
+                <article class="cartao analise-bloco pdf-bloco vazio">
+                    <div class="cartao-cab"><h3>Análise e comentários</h3>
+                        <label class="pdf-caixa no-print" title="Sai no PDF (vazio, não sai)">PDF<input type="checkbox" data-nao-salvar data-pdf="analise" checked></label></div>
+                    <input type="hidden" id="inp-analise-comentarios">
+                    <div id="analise-barra" class="editor-barra no-print" role="toolbar" aria-label="Formatação do texto"></div>
+                    <div id="analise-texto" class="editor-texto" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Análise e comentários"
+                         data-placeholder="Arrazoamento para não evolução da área, justificativas, análises técnicas…"></div>
+                </article>
             </div>
         </div>
     </section>
