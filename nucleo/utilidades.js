@@ -89,8 +89,12 @@ const umaInscricao = d => {
     return d.slice(0, 2) + (d.length > 2 ? '.' + d.slice(2, 4) : '') + (d.length > 4 ? '.' + d.slice(4, 7) : '')
          + (d.length > 7 ? '.' + d.slice(7, 10) : '') + (d.length > 10 ? '-' + d.slice(10, 11) : '');
 };
-/* Matrícula: só dígitos, com ponto de milhar (123.456) */
-const fmtMilhar = s => String(s).replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/* Matrícula: só dígitos, com ponto de milhar (123.456); mais de uma: separadas por vírgula ou ponto e vírgula ("47.744, 47.745") */
+const milhar = s => s.replace(/\D/g, '').replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const fmtMilhar = s => {
+    const partes = String(s).split(/[,;]/), fim = partes.length > 1 && !partes[partes.length - 1].trim() ? ', ' : '';   // vírgula digitada: começa a próxima
+    return partes.map(milhar).filter(Boolean).join(', ') + fim;
+};
 const FORMATOS = { inscricao: fmtInscricao, milhar: fmtMilhar };
 document.addEventListener('input', e => {                       // por delegação: vale para os campos das telas das abas
     const el = e.target;

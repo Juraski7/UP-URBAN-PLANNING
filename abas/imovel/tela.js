@@ -34,7 +34,7 @@ TELA('imovel', `
                         <div class="ficha-col">
                             ${linhaFicha('Proprietário', '<input type="text" id="inp-proprietario" class="input-yellow uppercase">')}
                             ${linhaFicha('Matrícula / CRI', `<div class="campo-duplo">
-                                <input type="text" inputmode="numeric" id="inp-matricula" data-fmt="milhar" placeholder="000.000" aria-label="Número da matrícula" class="input-yellow">
+                                <input type="text" inputmode="numeric" id="inp-matricula" data-fmt="milhar" placeholder="000.000, 000.000…" aria-label="Número da matrícula" title="Mais de uma: separe com vírgula" class="input-yellow">
                                 <div data-select="inp-matricula-cri"></div></div>`)}
                             ${linhaFicha('Inscrição imobiliária', '<input type="text" inputmode="numeric" id="inp-inscricao" data-fmt="inscricao" placeholder="00.00.000.000-0, 00.00.000.000-0…" title="Mais de uma: continue digitando; a cada 11 dígitos começa outra" class="input-yellow">')}
                             ${linhaFicha('Quadra e lote', `<div class="campo-duplo">
