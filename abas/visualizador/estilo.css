@@ -22,9 +22,9 @@ body.sig-tela-cheia footer:not(.sig-rodape) { display: none; }
 .sig-mapa { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: #F1F5F9; }
 /* o bloco do mapa preenche a coluna: sem a faixa de título (os botões dela estão no trilho); TERRENOS numa gaveta embaixo */
 #sig-lugar-mapa { flex: 1; min-height: 0; display: flex; }
-/* Imóvel em tela larga: tabelas à esquerda, mapa à direita, da altura das tabelas; os painéis abrem por cima do mapa */
+/* Imóvel em tela larga: a ficha em cima (largura toda, para digitar) e o mapa embaixo, como no relatório; os painéis abrem por cima do mapa */
 @media screen and (min-width: 1100px) {
-    body:not(.print-prep) .imovel-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+    body:not(.print-prep) .imovel-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     body:not(.print-prep) .imovel-split #lugar-mapa-imovel { margin-top: 0; min-height: 640px; }
     body:not(.print-prep) .imovel-split .sig { height: 100%; }
     body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }

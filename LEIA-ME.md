@@ -42,7 +42,7 @@ O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/
 (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos, exportar e a engrenagem da transparência), Identificar e
 ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS (`GRUPOS_INVERTIDOS` no gerador vira um grupo ao contrário).
 A aba Imóvel é feita de CARTÕES (título, fonte dos dados à direita, linhas finas), iguais na tela e no relatório impresso (`css/print.css` só compacta).
-Em tela larga, o mapa fica à direita das características do imóvel e do empreendimento (painéis por cima do mapa); o botão ampliar do trilho
+O mapa fica embaixo das características do imóvel e do empreendimento, como no relatório (painéis por cima do mapa); o botão ampliar do trilho
 (ou Esc) leva o mapa para a janela inteira e o devolve. Na impressão e na prévia, continua embaixo da ficha.
 Cada linha da ficha (características do imóvel e do empreendimento) tem, à direita, a caixa PDF (`abas/imovel/imovel.js`): só as marcadas saem no relatório;
 a do título do cartão marca ou desmarca o cartão todo. As desmarcadas vão para o projeto em `inp-pdf-fora`.

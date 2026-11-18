@@ -10,7 +10,7 @@
 .uso-cond { color: #b45309; text-decoration: underline dotted; cursor: help; }
 .uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
 
-/* tabelas e mapa um embaixo do outro (tela estreita e prévia de impressão); em tela larga, lado a lado (abas/visualizador/estilo.css) */
+/* ficha e mapa um embaixo do outro (em tela larga, o mapa com altura fixa: abas/visualizador/estilo.css) */
 .imovel-split > * + * { margin-top: .75rem; }
 /* compatibilidade locacional: valor e selo lado a lado */
 .cl-valor { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }

@@ -18,7 +18,7 @@ TELA('imovel', `
 
         <div class="p-4 sm:p-6 mt-4 space-y-3 imovel-cartoes">
             <div class="print-page-1 space-y-3">
-            <!-- tela larga: ficha à esquerda e mapa à direita (o mapa amplia para a janela e volta); na impressão, um embaixo do outro -->
+            <!-- a ficha em cima e o mapa embaixo, na tela e na impressão (o mapa amplia para a janela e volta) -->
             <div class="imovel-split">
             <div class="imovel-dados space-y-3">
                 <!-- caixa PDF à direita de cada linha: só as marcadas saem no PDF; as desmarcadas ficam aqui (chaves separadas por vírgula, imovel.js) -->
