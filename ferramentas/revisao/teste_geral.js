@@ -329,6 +329,13 @@ const espera = setInterval(async () => {
         ed.innerHTML = 'Texto <b>negrito</b><ol><li>um</li></ol><img src=x onerror="window.__x=1">'; ed.dispatchEvent(new Event('input'));
         ok($('inp-analise-comentarios').value === 'Texto <b>negrito</b><ol><li>um</li></ol>' && !document.querySelector('.analise-bloco').classList.contains('vazio') && document.querySelectorAll('#analise-barra button').length === 14 && document.querySelectorAll('#analise-barra select').length === 2 && document.querySelector('#analise-barra input[type=color]'),
             'análise e comentários: texto guardado limpo (' + $('inp-analise-comentarios').value + '), barra: fonte, tamanho, cor e 14 botões');
+        // numeração seguida: listas separadas por marcadores e linhas em branco continuam (1, 2, 3); depois de um parágrafo com texto, recomeça
+        const salvoAnalise = ed.innerHTML;
+        ed.innerHTML = '<div>Texto</div><ol><li>A</li></ol><ul><li>a</li></ul><div><br></div><ol><li>B</li></ol><ul><li>b</li></ul><ol><li>C</li><li>D</li></ol><div>Outro texto</div><ol><li>E</li></ol>';
+        ed.dispatchEvent(new Event('input'));
+        const starts = [...ed.querySelectorAll('ol')].map(o => o.getAttribute('start') || '1').join(',');
+        ok(starts === '1,2,3,1' && /<ol start="3">/.test($('inp-analise-comentarios').value), 'análise: numeração seguida entre as listas (' + starts + '), recomeça depois de texto');
+        ed.innerHTML = salvoAnalise; ed.dispatchEvent(new Event('input'));
         marcar('[data-pdf="analise"]', false);
         ok(/analise/.test($('inp-pdf-fora').value) && document.querySelector('.analise-bloco').classList.contains('pdf-fora'), 'análise: caixa PDF desmarcada');
 

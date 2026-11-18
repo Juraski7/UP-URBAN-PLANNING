@@ -30,7 +30,8 @@ function limparHtmlAnalise(html) {
         limpar(f);
         if (!TAGS_ANALISE.has(f.tagName)) return f.replaceWith(...f.childNodes);           // outras marcas: fica só o texto
         const alinhar = /text-align:\s*(left|center|right|justify)/i.exec(f.getAttribute('style') || ''), cor = /(?:^|;)\s*color:\s*([#\w(),.\s%]+)/i.exec(f.getAttribute('style') || '');
-        const manter = f.tagName === 'FONT' ? ['face', 'size', 'color'].map(a => [a, f.getAttribute(a)]).filter(([, v]) => v && /^[\w\s#,."'-]+$/.test(v)) : [];
+        const manter = f.tagName === 'FONT' ? ['face', 'size', 'color'].map(a => [a, f.getAttribute(a)]).filter(([, v]) => v && /^[\w\s#,."'-]+$/.test(v))
+            : f.tagName === 'OL' && /^\d+$/.test(f.getAttribute('start') || '') ? [['start', f.getAttribute('start')]] : [];      // numeração seguida
         [...f.attributes].forEach(a => f.removeAttribute(a.name));
         manter.forEach(([a, v]) => f.setAttribute(a, v));
         const estilo = [alinhar && 'text-align:' + alinhar[1], cor && /^[#\w(),.\s%]+$/.test(cor[1]) && 'color:' + cor[1].trim()].filter(Boolean).join(';');
@@ -40,10 +41,25 @@ function limparHtmlAnalise(html) {
     return raiz.innerHTML;
 }
 
+/* Numeração seguida (1, 2, 3...): uma lista numerada continua a anterior quando entre elas só há marcadores e linhas em
+   branco; depois de um parágrafo com texto, recomeça do 1. Vai no HTML (start), então sai igual no PDF e no projeto */
+function numerarListasAnalise() {
+    let n = 0, ant = null;
+    [...textoAnalise().querySelectorAll('ol')].filter(ol => !ol.parentElement.closest('li')).forEach(ol => {
+        if (ant) {
+            const r = document.createRange(); r.setStartAfter(ant); r.setEndBefore(ol);
+            const entre = r.cloneContents(); entre.querySelectorAll('ul').forEach(u => u.remove());
+            if (entre.textContent.trim()) n = 0;
+        }
+        if (n) ol.setAttribute('start', n + 1); else ol.removeAttribute('start');
+        n += ol.querySelectorAll(':scope > li').length; ant = ol;
+    });
+}
 let selecaoAnalise = null;                                     // a seleção no texto, para os menus (que tiram o foco)
 const textoAnalise = () => $('analise-texto');
 function guardarAnalise() {
     const ed = textoAnalise(), vazio = !ed.textContent.trim() && !ed.querySelector('li');
+    numerarListasAnalise();
     $('inp-analise-comentarios').value = vazio ? '' : limparHtmlAnalise(ed.innerHTML);
     ed.closest('.analise-bloco').classList.toggle('vazio', vazio);
     verificarAlteracao();
@@ -95,5 +111,6 @@ function carregarAnalise() {
     const ed = textoAnalise();
     if (!ed) return;
     ed.innerHTML = limparHtmlAnalise($('inp-analise-comentarios').value);
+    numerarListasAnalise();                                    // projetos salvos antes da numeração seguida
     ed.closest('.analise-bloco').classList.toggle('vazio', !ed.textContent.trim() && !ed.querySelector('li'));
 }
