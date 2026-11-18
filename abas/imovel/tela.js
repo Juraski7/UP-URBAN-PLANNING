@@ -146,11 +146,11 @@ TELA('imovel', `
                     <div class="indices">
                         <div><span>Limite de UHs</span><b id="txt-limite-unidades-max">-</b></div>
                         <div><span>Taxa de ocupação</span><b class="duas-linhas" id="txt-to-limite-pct">-</b></div>
+                        <div><span>Índice de elevação</span><b class="duas-linhas" id="txt-ie-limites">-</b><small>sem / com OODC</small></div>
                         <div><span>CA mínimo</span><b class="duas-linhas" id="txt-camin">-</b></div>
                         <div><span>CA básico</span><b class="duas-linhas" id="txt-cabas">-</b></div>
                         <div><span>CA máximo</span><b class="duas-linhas" id="txt-camax">-</b></div>
                         <div><span>Outorga / TDC</span><b class="duas-linhas" id="txt-oodc-coef">-</b></div>
-                        <div><span>Índice de elevação</span><b class="duas-linhas" id="txt-ie-limites">-</b><small>sem / com OODC</small></div>
                     </div>
                     <div class="cartao-notas"><div id="obs-indices"></div></div>
                 </article>

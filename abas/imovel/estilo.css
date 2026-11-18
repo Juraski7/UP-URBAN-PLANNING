@@ -293,9 +293,9 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 b.duas-linhas { white-space: pre-line; font-size: 11px; font-weight: 500; color: var(--c-mut); line-height: 1.4; }
 b.duas-linhas::first-line { font-size: 18px; font-weight: 600; color: var(--c-deep); }
 #txt-limite-unidades-max { white-space: nowrap; }
-.indices { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-@container (max-width: 860px) { .indices { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@container (max-width: 480px) { .indices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.indices { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }   /* 1ª linha: limite, TO e IE; 2ª: os CA e a outorga */
+.indices > div:nth-child(-n+3) { grid-column: span 4; } .indices > div:nth-child(n+4) { grid-column: span 3; }
+@container (max-width: 480px) { .indices > div { grid-column: span 6 !important; } }
 .indices > div { min-width: 0; background: var(--c-tint); border-radius: 8px; padding: 8px 10px; }
 .indices small { display: block; font-size: 11px; color: var(--c-mut); }
 /* categorias de uso: grupo | categorias */
