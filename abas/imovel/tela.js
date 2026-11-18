@@ -16,10 +16,12 @@ TELA('imovel', `
             <!-- tela larga: tabelas à esquerda e mapa à direita (o mapa amplia para a janela e volta); na impressão, um embaixo do outro -->
             <div class="imovel-split">
             <div class="imovel-dados space-y-3">
+                <!-- caixa à direita de cada linha: só as marcadas saem no PDF; as desmarcadas ficam aqui (chaves separadas por vírgula, imovel.js) -->
+                <input type="hidden" id="inp-pdf-fora">
 
                 <div class="overflow-x-auto">
-                    <table class="table-fixed-std">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
+                    <table class="table-fixed-std pdf-linhas">
+                        <colgroup><col class="w-[42%]"><col><col class="col-pdf"></colgroup>
                         <thead>
                             <tr class="bg-[#2E7D32] text-white font-bold uppercase">
                                 <th class="p-1.5 text-left">CARACTERÍSTICAS BÁSICAS DO IMÓVEL</th>
@@ -50,8 +52,8 @@ TELA('imovel', `
 
                 <!-- NÚMERO DE UHs: o mesmo campo UHs da aba Empreendimento (um preenche o outro, empreendimento.js) -->
                 <div class="overflow-x-auto">
-                    <table class="table-fixed-std">
-                        <colgroup><col class="w-[42%]"><col class="w-[58%]"></colgroup>
+                    <table class="table-fixed-std pdf-linhas">
+                        <colgroup><col class="w-[42%]"><col><col class="col-pdf"></colgroup>
                         <thead>
                             <tr class="bg-[#2E7D32] text-white font-bold uppercase">
                                 <th class="p-1.5 text-left">CARACTERÍSTICAS BÁSICAS DO EMPREENDIMENTO</th>

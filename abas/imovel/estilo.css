@@ -245,3 +245,10 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
     box-shadow: 0 1px 4px rgba(0,0,0,.55); line-height: 1; }
 .amostra-icone { display: inline-flex; width: 18px; height: 14px; align-items: center; justify-content: center; }
 .amostra-icone .ic-eq { box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
+/* CARACTERÍSTICAS BÁSICAS: caixa "sai no PDF" à direita de cada linha (imovel.js); desmarcada, a linha fica apagada na tela */
+.pdf-linhas col.col-pdf { width: 44px; }
+.pdf-linhas .td-pdf { text-align: center; padding: 0 !important; }
+.pdf-linhas .td-pdf input { width: 15px; height: 15px; accent-color: #2E7D32; cursor: pointer; vertical-align: middle; }
+.pdf-linhas th.td-pdf label { display: inline-flex; align-items: center; gap: 3px; font-size: 9px; cursor: pointer; }
+.pdf-linhas th.td-pdf input { width: 12px; height: 12px; accent-color: #1B2E24; }
+.pdf-linhas tr.pdf-fora > td:not(.td-pdf) { opacity: .4; }

@@ -133,10 +133,39 @@ async function carregarMapaDoProjeto(p) {
     mapaVer++;
 }
 
+/* =========================================================
+   LINHAS NO PDF: caixa à direita de cada linha das CARACTERÍSTICAS BÁSICAS (tabelas .pdf-linhas); desmarcada, a linha
+   não sai no PDF. As desmarcadas vão para o projeto em #inp-pdf-fora (chave = id do primeiro campo da linha).
+   ========================================================= */
+function montarCaixasPdf() {
+    document.querySelectorAll('table.pdf-linhas').forEach(t => {
+        t.querySelector('thead tr').insertAdjacentHTML('beforeend', '<th class="td-pdf no-print" title="Marque as linhas que saem no PDF; esta marca ou desmarca todas"><label>PDF<input type="checkbox" data-nao-salvar data-pdf-todas checked></label></th>');
+        t.querySelectorAll('tbody tr').forEach(tr => tr.insertAdjacentHTML('beforeend',
+            `<td class="td-pdf no-print"><input type="checkbox" data-nao-salvar data-pdf="${tr.querySelector('[id]').id}" checked title="Sai no PDF"></td>`));
+        t.addEventListener('change', e => {
+            const c = e.target;
+            if ('pdfTodas' in c.dataset) t.querySelectorAll('[data-pdf]').forEach(x => { x.checked = c.checked; });
+            else if (!('pdf' in c.dataset)) return;
+            $('inp-pdf-fora').value = [...document.querySelectorAll('[data-pdf]')].filter(x => !x.checked).map(x => x.dataset.pdf).join(',');
+            aplicarPdfFora(); verificarAlteracao();
+        });
+    });
+}
+function aplicarPdfFora() {
+    const fora = new Set($('inp-pdf-fora').value.split(',').filter(Boolean));
+    document.querySelectorAll('table.pdf-linhas').forEach(t => {
+        const cs = [...t.querySelectorAll('[data-pdf]')], todas = t.querySelector('[data-pdf-todas]');
+        cs.forEach(c => { c.checked = !fora.has(c.dataset.pdf); c.closest('tr').classList.toggle('pdf-fora', !c.checked); });
+        todas.checked = cs.every(c => c.checked); todas.indeterminate = !todas.checked && cs.some(c => c.checked);
+        t.parentElement.classList.toggle('pdf-fora', !cs.some(c => c.checked));          // nenhuma linha: a tabela não sai
+    });
+}
+
 MODULO('imovel', {
-    pronto() { initMap(); initMedicao(); initCamadas(); },
+    iniciar: montarCaixasPdf,
+    pronto() { initMap(); initMedicao(); initCamadas(); aplicarPdfFora(); },
     aoAbrir() { if (typeof levarSigPara === 'function') levarSigPara('lugar-mapa-imovel'); },     // o mapa (interface de SIG) vem do Visualizador
-    carregarCampos: migrarCamposImovel,
+    carregarCampos(c) { migrarCamposImovel(c); aplicarPdfFora(); },
     carregarProjeto: carregarMapaDoProjeto,
     salvarProjeto(proj) {
         proj.mapa = currentLayer ? { nome: mapaNome, geojson: currentLayer.toGeoJSON(false) } : null;     // false = sem arredondar (padrão: 6 casas ≈ 10 cm)

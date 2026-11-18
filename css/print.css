@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de Viabilidade Urbanística"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.46.3"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.47"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -14,6 +14,7 @@
     html, body { background: #fff !important; font-size: 9pt; }
     .no-print, header, footer { display: none !important; }
     .print-only { display: block !important; }
+    .pdf-fora { display: none !important; }                                  /* Imóvel: linhas desmarcadas na caixa PDF (imovel.js) */
     main { max-width: none !important; padding: 0 !important; margin: 0 !important; display: block !important; }
     .space-y-2 > * + *, .space-y-3 > * + *, .space-y-6 > * + * { margin-top: 1.8mm !important; }
     main > * + * { margin-top: 2mm !important; }
@@ -48,6 +49,7 @@
     colgroup col:nth-child(2):nth-last-child(2), colgroup col:nth-child(3):nth-last-child(1) { width: 26.3046% !important; }   /* 3 colunas: 29% */
     colgroup col:nth-child(2):nth-last-child(3), colgroup col:nth-child(3):nth-last-child(2) { width: 18.1411% !important; }   /* 4 colunas: 20% */
     colgroup col:nth-child(4):nth-last-child(1) { width: 16.327% !important; }                         /* 4 colunas: 18% */
+    .pdf-linhas colgroup col:nth-child(2) { width: 52.6092% !important; } .pdf-linhas colgroup col.col-pdf { width: 0 !important; }   /* Imóvel: a coluna da caixa PDF não sai */
     .table-fixed-std tbody tr:hover > td { background-color: inherit; }
     .overflow-x-auto { overflow: visible !important; width: 100% !important; }
     ::-webkit-scrollbar { display: none !important; }

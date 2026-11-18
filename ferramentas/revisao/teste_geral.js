@@ -258,6 +258,13 @@ const espera = setInterval(async () => {
         const uhImovelParaEmp = $('inp-uhs').value === '48';
         $('inp-uhs').value = '52'; $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true }));
         ok(uhImovelParaEmp && $('inp-uhs-imovel').value === '52', 'NÚMERO DE UHs: Imóvel ↔ Empreendimento');
+        // caixa PDF das CARACTERÍSTICAS BÁSICAS: desmarcar a linha e a tabela do empreendimento inteira (caixa do cabeçalho)
+        const marcar = (sel, v) => { const c = document.querySelector(sel); c.checked = v; c.dispatchEvent(new Event('change', { bubbles: true })); };
+        const tabEmp = $('inp-categoria-uso').closest('table');
+        ok(document.querySelectorAll('table.pdf-linhas [data-pdf]').length === 16 && document.querySelectorAll('table.pdf-linhas [data-pdf]:checked').length === 16, 'caixa PDF: 16 linhas, todas marcadas (' + document.querySelectorAll('table.pdf-linhas [data-pdf]').length + '/' + document.querySelectorAll('table.pdf-linhas [data-pdf]:checked').length + ' ' + $('inp-pdf-fora').value + ')');
+        marcar('[data-pdf="inp-venda"]', false); tabEmp.querySelector('[data-pdf-todas]').checked = false; tabEmp.querySelector('[data-pdf-todas]').dispatchEvent(new Event('change', { bubbles: true }));
+        ok($('inp-pdf-fora').value === 'inp-venda,inp-categoria-uso,inp-uhs-imovel,inp-fachada-ativa' && $('inp-venda').closest('tr').classList.contains('pdf-fora')
+            && tabEmp.parentElement.classList.contains('pdf-fora') && document.querySelector('[data-pdf-todas]').indeterminate, 'caixa PDF: desmarcadas=' + $('inp-pdf-fora').value);
         // 5) salvar e abrir
         const texto = JSON.stringify(montarProjeto());
         const areaAntes = loteUniao.area;
@@ -270,6 +277,10 @@ const espera = setInterval(async () => {
         ok(ladosTerreno.filter(l => l.frente).length === 1, 'reaberto: frentes=' + ladosTerreno.filter(l => l.frente).length);
         ok(terrenos.filter(t => !t.visivel).length === 1, 'reaberto: ocultos=' + terrenos.filter(t => !t.visivel).length);
         ok(!alterado, 'reaberto sem "alterações não salvas"');
+        ok($('inp-pdf-fora').value.split(',').length === 4 && !document.querySelector('[data-pdf="inp-venda"]').checked && document.querySelector('[data-pdf="inp-projeto"]').checked
+            && tabEmp.parentElement.classList.contains('pdf-fora'), 'reaberto: caixas PDF desmarcadas=' + $('inp-pdf-fora').value);
+        document.querySelectorAll('table.pdf-linhas [data-pdf-todas]').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
+        ok($('inp-pdf-fora').value === '' && !document.querySelector('.pdf-fora'), 'caixa PDF: todas de volta');
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }
         ok(!!document.querySelector('#tab-empreendimento svg, #tab-implantacao svg'), 'desenho de recuos/implantação');
