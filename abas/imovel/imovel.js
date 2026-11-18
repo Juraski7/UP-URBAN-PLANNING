@@ -30,8 +30,8 @@ function preencherCabecalhoImpressao() {
     // título do relatório: o nome do projeto e, embaixo, onde ele fica (endereço · bairro · região)
     const projeto = ($('inp-projeto').value || '').trim();
     $('ph-projeto').textContent = projeto ? projeto.toUpperCase() : 'Relatório de viabilidade urbanística';
-    $('ph-local').textContent = [$('inp-endereco').value, $('inp-bairro').value, $('txt-regiao-urbana').value && 'REGIÃO ' + $('txt-regiao-urbana').value]
-        .map(v => (v || '').trim().toUpperCase()).filter(Boolean).join(' · ');
+    html('ph-local', [['', $('inp-endereco').value], ['BAIRRO ', $('inp-bairro').value], ['REGIÃO URBANA ', $('txt-regiao-urbana').value]]   // um embaixo do outro
+        .filter(([, v]) => (v || '').trim()).map(([r, v]) => `<div>${r}${escHtml(v.trim().toUpperCase())}</div>`).join(''));
     // rodapé do mapa: situação e base à esquerda, lote em análise à direita
     html('map-caption', `<span>Situação do imóvel${quadraLote() ? ' · ' + escHtml(quadraLote()) : ''} · base ${escHtml(baseMapa)}</span>`
         + (loteUniao ? `<span>Lote em análise: <b>${fmtM2(loteUniao.area)}</b> · perímetro ${fmtM(loteUniao.perimetro)}</span>` : ''));
