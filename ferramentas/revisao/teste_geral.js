@@ -168,6 +168,16 @@ const espera = setInterval(async () => {
             $('inp-enquadramento').value = ''; removerTerreno(tz, true); definirAnalise(antes, true); analiseAnterior = antes.map(t => t.id);
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
+        // TO com fachada ativa (nota 1 do Anexo 8.2): 0,7 no térreo e 1º pavimento, 0,5 nos demais
+        {
+            const c0 = coletarCampos(), tf = indicesDaZona('Z3').toFachada;
+            $('inp-bairro').value = 'TIRADENTES'; $('inp-area-lote').value = '1.000,00 m²'; $('inp-fachada-ativa').value = 'SIM'; calcularTudo();
+            const com = [$('calc-to-max-pct').textContent, $('calc-to-max-m2').textContent, $('txt-to-limite-pct').textContent.split('\n')[0]].join('|');
+            $('inp-fachada-ativa').value = 'NAO'; calcularTudo(); const sem = $('calc-to-max-pct').textContent;
+            ok(tf && tf.terreo === 0.7 && tf.demais === 0.5 && com === '70,00% (fachada ativa)|700,00 m²|70,00% térreo e 1º pav.' && sem === '50,00%' && !indicesDaZona('Z4').toFachada,
+                'TO com fachada ativa: ' + com + ' · sem: ' + sem);
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);

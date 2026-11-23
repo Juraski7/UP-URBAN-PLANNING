@@ -73,7 +73,8 @@ const { CATEGORIA_USO_DB, CATEGORIA_USO_NOTAS } = ler('PDDUA_A81_CATEGORIA_USO',
 });
 
 /* ---------- Índices urbanísticos (PDDUA, Anexo 8.2)
-   to = TO (do térreo, quando a zona diferencia; toTexto = texto original) • camin/caBas/caMax • oodc (null = "-")
+   to = TO (do térreo, quando a zona diferencia; toTexto = texto original) • toFachada = { nota, terreo, demais } com fachada ativa
+   (multirresidencial; nota citada na TO) • camin/caBas/caMax • oodc (null = "-")
    ie (null = Livre) • ieOodc = IE com outorga, tirado da nota citada ("... passa a ser X") • *Notas = notas citadas */
 const { INDICES_DB, INDICES_NOTAS } = ler('PDDUA_A82_INDICES_URBANISTICOS', { INDICES_DB: {}, INDICES_NOTAS: {} }, () => {
     const T = abrir('PDDUA_A82_INDICES_URBANISTICOS');
@@ -101,9 +102,12 @@ const { INDICES_DB, INDICES_NOTAS } = ler('PDDUA_A82_INDICES_URBANISTICOS', { IN
             to = numTab(m[1]);                                                       // a verificação usa a TO do térreo (AO)
             toTexto = toV.replace(/\s+(?=Demais)/g, '\n');
         }
+        // TO com fachada ativa: a nota citada na TO que diz "fachada ativa ... Térreo e 1º Pavimento - 0,7 - Demais Pavimentos - 0,5"
+        const toFachada = toN.map(k => [k, (notas[k] || '').match(/fachada ativa.*?T[ée]rreo e 1º Pavimento\s*-\s*([\d,]+).*?Demais Pavimentos\s*-\s*([\d,]+)/i)])
+            .filter(([, m]) => m).map(([k, m]) => ({ nota: k, terreo: numTab(m[1]), demais: numTab(m[2]) }))[0] || null;
         const [odV, odN] = separa(T.cel(r, 'oodc')), [ieV, ieN] = separa(T.cel(r, 'ie'));
         const ie = ieV.toLowerCase() === 'livre' ? null : numTab(ieV);
-        db[zona] = { to, ...(toTexto ? { toTexto } : {}), toNotas: toN,
+        db[zona] = { to, ...(toTexto ? { toTexto } : {}), toNotas: toN, toFachada,
             camin: numTab(separa(T.cel(r, 'camin'))[0]), caBas: numTab(separa(T.cel(r, 'caBas'))[0]), caMax: numTab(separa(T.cel(r, 'caMax'))[0]),
             oodc: odV === '' || odV === '-' ? null : numTab(odV), oodcNotas: odN,
             ie, ieOodc: ieComOodc(ie, ieN), ieNotas: ieN };

@@ -167,18 +167,20 @@ function calcularEmpreendimento(ctx) {
     txt('calc-perm-deficit-m3', fmt(permDeficit, 4) + ' m³');
     const sPerm = semPerm ? setStatus('st-perm', 'na') : permComp ? setStatus('st-perm', 'warn', 'COMPENSAR') : setStatus('st-perm', 'ok');
 
-    /* 6. TAXA DE OCUPAÇÃO */
-    const toMaxM2 = b ? areaLote * b.to : 0;
+    /* 6. TAXA DE OCUPAÇÃO: com fachada ativa (Imóvel) e a nota da zona (ex.: (1) do Anexo 8.2), a do térreo e 1º pavimento */
+    const fachada = b && $('inp-fachada-ativa').value === 'SIM' ? b.toFachada : null, toMax = fachada ? fachada.terreo : b ? b.to : 0;
+    const toMaxM2 = b ? areaLote * toMax : 0;
     const toProjPct = safeDiv(aoTotal * 100, areaLote);
     txt('calc-to-max-m2', fmt(toMaxM2) + ' m²');
     txt('calc-to-proj-m2', fmt(aoTotal) + ' m²');
-    txt('calc-to-max-pct', b ? fmt(b.to * 100) + '%' : '-');
+    txt('calc-to-max-pct', b ? fmt(toMax * 100) + '%' + (fachada ? ' (fachada ativa)' : '') : '-');
     txt('calc-to-proj-pct', fmt(toProjPct) + '%');
     const sTO = setStatus('st-to', est(aoTotal <= toMaxM2, semZon || aoTotal <= 0));
     const diffTO = toMaxM2 - aoTotal;
-    setObs('txt-obs-to', sTO === 'na' ? null : diffTO >= 0 ? 'ok' : 'fail', diffTO >= 0
+    setObs('txt-obs-to', sTO === 'na' ? null : diffTO >= 0 ? 'ok' : 'fail', (diffTO >= 0
         ? `OBS.: A Taxa de Ocupação está ${fmt(diffTO)} m² abaixo do limite máximo permitido.`
-        : `OBS.: A Taxa de Ocupação está ${fmt(-diffTO)} m² ACIMA do limite máximo!`);
+        : `OBS.: A Taxa de Ocupação está ${fmt(-diffTO)} m² ACIMA do limite máximo!`)
+        + (fachada ? ` Com fachada ativa (nota ${fachada.nota} do Anexo 8.2): térreo e 1º pavimento até ${fmt(fachada.terreo * 100)}%; demais pavimentos até ${fmt(fachada.demais * 100)}% (${fmt(areaLote * fachada.demais)} m²): confira a projeção da torre.` : ''));
 
     /* 7. COEFICIENTE DE APROVEITAMENTO */
     const caProj = safeDiv(acTotal, areaLote);
@@ -364,7 +366,7 @@ function calcularEmpreendimento(ctx) {
     const semZonTxt = 'informe bairro e área do lote';
     renderKpis([
         { l: 'UNIDADES (UH)', v: String(uhs), m: limiteUhZona ? `máx. ${limiteUhZona} na zona` : !temVia ? 'informe a largura do viário' : sUhs === 'fail' ? `exige via ≥ ${viaUH}` : Number.isFinite(limiteUH) ? `máx. ${limiteUH} na via` : 'sem limite na via', p: clamp(uhs, limiteUH), s: sUhs },
-        { l: 'OCUPAÇÃO (TO)', v: fmt(toProjPct) + '%', m: b ? `máx. ${fmt(b.to * 100)}%` : semZonTxt, p: clamp(aoTotal, toMaxM2), s: sTO },
+        { l: 'OCUPAÇÃO (TO)', v: fmt(toProjPct) + '%', m: b ? `máx. ${fmt(toMax * 100)}%` : semZonTxt, p: clamp(aoTotal, toMaxM2), s: sTO },
         { l: 'APROVEITAMENTO (CA)', v: fmt(caProj, 2), m: b ? `básico ${fmt(b.caBas, 1)} • máx. ${fmt(b.caMax, 1)}` : semZonTxt, p: b ? clamp(caProj, b.caMax) : 0, s: sCA },
         { l: 'ELEVAÇÃO (IE)', v: fmt(ieProj, 2), m: b ? `máx. ${ieTxt(b.ie)}` + (b.ieOodc !== b.ie ? ` • c/ OODC ${ieTxt(b.ieOodc)}` : '') : semZonTxt, p: b && b.ie != null ? clamp(ieProj, b.ie) : 0, s: sIE },
         { l: 'PERMEABILIDADE', v: fmt(permProjPct) + '%', m: amb ? `mín. ${fmt(amb.permMin)}%` : semZonTxt, p: clamp(permProjM2, permExigM2), s: sPerm },

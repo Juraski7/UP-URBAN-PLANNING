@@ -80,7 +80,10 @@ function renderZoneamento(areaLote) {
 
     /* índices e instrumentos urbanísticos; coeficiente e, na linha de baixo, a área equivalente no lote: 2,00 / (20.000,00 m²) */
     const coef = (v, notas = '') => fmt(v) + notas + (areaLote > 0 ? `\n(${fmt(areaLote * v)}\u00A0m²)` : '');   // a área numa linha só (espaço fixo antes do m²)
-    se(b, 'txt-to-limite-pct', () => (b.toTexto ? toEmPorcentagem(b.toTexto) : `${fmt(b.to * 100)}%`) + refs(b.toNotas));
+    const fachada = b && $('inp-fachada-ativa').value === 'SIM' && b.toFachada;     // multirresidencial com fachada ativa (nota da TO)
+    se(b, 'txt-to-limite-pct', () => (fachada ? `${fmt(fachada.terreo * 100)}% térreo e 1º pav.
+${fmt(fachada.demais * 100)}% demais pav.`
+        : b.toTexto ? toEmPorcentagem(b.toTexto) : `${fmt(b.to * 100)}%`) + refs(b.toNotas));
     se(b, 'txt-camin', () => coef(b.camin));
     se(b, 'txt-cabas', () => coef(b.caBas));
     se(b, 'txt-camax', () => coef(b.caMax));
