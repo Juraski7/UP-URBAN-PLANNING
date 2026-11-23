@@ -399,11 +399,13 @@ async function dadosDoLocal() {
         });
         return m;
     };
-    const lote = await maior('LIM_LOTES').catch(() => null), bairro = await maior('LIM_BAIRROS').catch(() => null);
-    const zeu = await maior('LIM_ZONA_EXPANSAO_URBANA').catch(() => null);
+    // camada que não carregou (rede): falhou = true, e o bairro não vira RURAL por engano
+    let falhou = false;
+    const ler = chave => maior(chave).catch(() => { falhou = true; return null; });
+    const lote = await maior('LIM_LOTES').catch(() => null), bairro = await ler('LIM_BAIRROS'), zeu = await ler('LIM_ZONA_EXPANSAO_URBANA');
     const naZeu = !!zeu && zeu.area > (bairro ? bairro.area : 0);                        // mais do terreno na ZEU que no bairro
     return { lote: lote && lote.parte >= COINCIDE && lote.area / turf.area(lote.f) >= COINCIDE ? lote : null,
-             bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO'), naZeu };
+             bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO'), naZeu, falhou };
 }
 /* Ficha do imóvel pelo LOTE EM ANÁLISE, a cada mudança da composição (terrenos.js, aposMudarAnalise):
    lotes do cadastro clicados: os dados deles (vários: só o que é igual em todos); senão, pela posição no mapa (dadosDoLocal) */
@@ -424,7 +426,11 @@ async function fichaPeloLocal(limpeza = null) {                // limpeza: outro
         if (!d || vez !== vezDaFicha) return;                                      // outra mudança chegou antes
         // bairro: o do lote do cadastro; senão o do mapa; na Zona de Expansão Urbana, ZEU; fora de tudo, RURAL (nucleo/consultas.js)
         let campos = d.lote ? fichaDoCadastro(d.lote.c, d.lote.f) : [];
-        if (d.naZeu || !campos.some(([id]) => id === 'inp-bairro'))
+        const semBairro = !campos.some(([id]) => id === 'inp-bairro');
+        if (d.falhou && semBairro && !d.naZeu && !d.bairro)                        // sem as camadas, não dá para dizer que é RURAL
+            return avisoAcao('Não foi possível ler as camadas de bairros e da Zona de Expansão Urbana (conexão?): o bairro não foi trocado.',
+                'Analisar de novo', () => fichaPeloLocal(), 15000);
+        if (d.naZeu || semBairro)
             campos = [...campos.filter(([id]) => id !== 'inp-bairro'), d.naZeu ? ['inp-bairro', BAIRRO_ZEU, 'bairro e região: ZEU']
                 : d.bairro ? ['inp-bairro', bairroCanonico(d.bairro), 'bairro'] : ['inp-bairro', BAIRRO_RURAL, 'bairro e região: RURAL']];
         r = aplicarFicha(campos);

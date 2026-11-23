@@ -223,6 +223,20 @@ const espera = setInterval(async () => {
             $('terrenos-alca').dispatchEvent(new MouseEvent('dblclick')); $('terrenos-bloco').classList.remove('aberto');
             ok(noVis && noImo && h === 200 && alca && (larg > 760 || cabe), 'camadas: abertas no Visualizador (' + noVis + '), fechadas no Imóvel (' + noImo + '); TERRENOS: altura ' + h + ' px, alça ' + alca + ', tabela cabe em ' + larg + ' px: ' + cabe);
         }
+        // camada de bairros que não carrega (rede): o bairro não vira RURAL; aviso para analisar de novo
+        {
+            const c0 = coletarCampos(), fdc = feicoesDaCamada, ld = terrenos.find(t => t.analise && t.origem !== 'cadastro');
+            if (ld) {
+                $('inp-bairro').value = 'TIRADENTES';
+                feicoesDaCamada = async (c, r) => { if (c.chave === 'LIM_BAIRROS' || c.chave === 'LIM_ZONA_EXPANSAO_URBANA') throw new Error('rede'); return fdc(c, r); };
+                const fichaLd = ld.ficha; ld.ficha = null;
+                await fichaPeloLocal(); feicoesDaCamada = fdc; ld.ficha = fichaLd;
+                const av = [...document.querySelectorAll('.aviso-acao')].map(e => e.textContent).join(' ');
+                ok($('inp-bairro').value === 'TIRADENTES' && /não foi possível ler as camadas de bairros/i.test(av), 'camada de bairros sem carregar: bairro mantido (' + $('inp-bairro').value + '), aviso para analisar de novo');
+                document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
+            } else ok(true, 'camada de bairros sem carregar: sem terreno desenhado em análise neste ponto do teste (não testado)');
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
         {
             const c0 = coletarCampos(); $('inp-bairro').value = 'TIRADENTES'; calcularTudo();
