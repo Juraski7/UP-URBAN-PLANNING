@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de viabilidade urbanística"; font: 500 7pt Inter, sans-serif; color: #8F9A93; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.51"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.52"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -139,7 +139,7 @@
 
     /* IMÓVEL em cartões (abas/imovel/estilo.css), compactos no papel */
     #tab-basico > div:first-child { display: none !important; }            /* sem a faixa escura do título: o cabeçalho do relatório já diz */
-    .imovel-cartoes .space-y-3 > * + * { margin-top: 2.6mm !important; }
+    .imovel-cartoes .space-y-3 > * + *, .cartoes.space-y-3 > * + * { margin-top: 2.6mm !important; }
     .cartao { border: .25mm solid #E1E8E3; border-radius: 2.5mm; padding: 2.6mm 3.6mm; break-inside: avoid; }
     .cartao-cab { margin-bottom: 1.6mm; }
     .cartao-cab h3 { font-size: 9.5pt; }

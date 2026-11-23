@@ -79,8 +79,12 @@ const REGRAS = {
         peDireitoEstimado: 3           // sem a altura informada: h ≈ pavimentos x 3 m
     },
     OODC: {
-        fonte: 'a confirmar (planilha de viabilidade)',
-        percentualIptu: 0.40           // valor ≈ área adquirida x valor do m² (IPTU) x 40%
+        fonte: 'LC 469/2022, Art. 6º (fórmula e Fid) • PDDUA, Anexo 8.2, notas 6 e 8 (desconto) • simulador da PLANURB (ITBI)',
+        // VO = ((Ac − Ap) / At) × (Fid × Vt) (nucleo/outorga.js); Fid = fator infraestrutura densidade, por zona
+        fid: { Z1: 0.1, Z2: 0.25, ZC: 0.25, EA1: 0.25, EA2: 0.25, EA3: 0.25, ZEIE: 0.25, Z3: 0.4, Z4: 0.5, Z5: 2, ZEU: 4 },
+        // multirresidencial com fachada ativa de no mínimo 20% da TO: 20% de desconto; na Z2 e na ZC, só depois do 1º CA adquirido
+        desconto: { percentual: 0.2, fachadaMinTO: 0.2, zonas: { Z1: 'tudo', Z2: 'aposPrimeiroCA', ZC: 'aposPrimeiroCA' } },
+        itbi: 0.02                     // ITBI estimado sobre o valor da OODC (simulador da PLANURB; sem lei registrada)
     },
     VAGAS: {
         fonte: 'LOUOS (Lei 74/05, Anexo VI; Art. 38, VII, VIII e § 2º) • quadro de vagas do escritório (PcD, idoso, 70/30, carga e descarga)',

@@ -131,15 +131,30 @@ const NORMAS = [
         ]
     },
     {
+        id: 'lc469', nome: 'LC 469/2022 - Outorga Onerosa do Direito de Construir (OODC)', lei: 'Lei Complementar n. 469, de 5 de setembro de 2022',
+        situacao: 'a revisar', revisadaEm: '', revisor: '',
+        onde: 'Outorga Onerosa (aba) e Empreendimento: valor da OODC, requisito, isenções e desconto',
+        regras: ['OODC'], tabelas: [],
+        itens: [
+            { id: 'formula', ref: 'Art. 6º', texto: 'VO = ((Ac − Ap) / At) × (Fid × Vt), até o CA máximo (parágrafo único)', codigo: 'nucleo/outorga.js', valor: () => 'VO = ((Ac − Ap) / At) × (Fid × Vt)' },
+            { id: 'fid', ref: 'Art. 6º (tabela do Fid)', texto: 'Fator infraestrutura densidade por zona', regra: 'OODC.fid', valor: () => lista(regraEm('OODC.fid'), ([z, v]) => `${z}: ${fmt(v, 3)}`) },
+            { id: 'vt-zeu', ref: 'Art. 6º (Vt)', texto: 'Vt: valor do lote no IPTU mais atual; na ZEU, área do lote × valor médio do m² da MZ3', codigo: 'nucleo/outorga.js' },
+            { id: 'requisito', ref: 'Art. 4º, I', texto: 'Lote ou gleba na área do Anexo 18.1 do PDDUA (camada Outorga Onerosa do Direito de Construir)', codigo: 'abas/outorga/oodc.js' },
+            { id: 'isencoes', ref: 'Art. 8º', texto: 'Isentos: órgãos do Município; HIS; ensino superior, cinemas, centros de convenção e teatros na Z1 e nas centralidades', codigo: 'abas/outorga/oodc.js' },
+            { id: 'desconto', ref: 'PDDUA, Anexo 8.2, notas 6 e 8', texto: 'Multirresidencial com fachada ativa de no mínimo 20% da TO: 20% de desconto (Z2 e ZC: após o 1º CA adquirido)', regra: 'OODC.desconto',
+              valor: () => `${pct(regraEm('OODC.desconto.percentual'))} • ${lista(regraEm('OODC.desconto.zonas'), ([z, m]) => `${z}: ${m === 'tudo' ? 'sobre tudo' : 'após o 1º CA'}`)}` }
+        ]
+    },
+    {
         id: 'planilha', nome: 'Parâmetros da planilha de viabilidade (sem artigo de lei registrado)', lei: 'a confirmar',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Empreendimento: OODC, vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
+        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Outorga Onerosa: ITBI sobre a OODC • Empreendimento: vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
         regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO', 'UHS_ZONA'], tabelas: [],
         itens: [
             { id: 'uhs-zona', ref: 'a identificar', texto: 'Limite de UHs na Z5 e na Zona de Expansão Urbana, qualquer que seja a largura do viário (no lugar do limite pela via)',
               regra: 'UHS_ZONA', valor: () => `${regraEm('UHS_ZONA.zonas').join(' e ')}: até ${regraEm('UHS_ZONA.maxUH')} UHs` },
-            { id: 'oodc', ref: 'a identificar', texto: 'Valor da OODC: área adquirida × valor do m² (IPTU) × percentual', regra: 'OODC.percentualIptu', valor: () => pct(regraEm('OODC.percentualIptu')) },
+            { id: 'oodc', ref: 'simulador da PLANURB (sem lei registrada)', texto: 'ITBI estimado sobre o valor da OODC', regra: 'OODC.itbi', valor: () => pct(regraEm('OODC.itbi')) },
             { id: 'vagas-morador', ref: 'Lei 74/05, Anexo VI (1 por UH) • PcD a identificar (provável Lei 13.146/2015, Art. 47)', texto: 'Vagas de moradores: 1 por UH; PcD 3% das vagas oferecidas para moradores, para cima (no mínimo 1)',
               regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das oferecidas` },
             { id: 'vagas-visitante', ref: 'a identificar (provável Lei 13.146/2015, Art. 47, e Lei 10.741/2003, Art. 41)', texto: 'Visitantes PcD (2%) e idoso (5%) das vagas oferecidas para visitantes, para baixo (no mínimo 1), dentro do total; o comum é o restante',

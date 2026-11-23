@@ -135,6 +135,23 @@ const espera = setInterval(async () => {
                 'quadro de áreas: modo simplificado (AC/AO digitadas) e detalhado (partes)');
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); aplicarModoQuadro(); openTab('tab-basico'); calcularTudo();
         }
+        // OODC (LC 469/2022): o exemplo da planilha SIMULADOR OODC - JSK rev02 (Z3, At 15.500, Ac 34.717,03, Vt R$ 2.200.000)
+        {
+            const r = calcularOodc({ zona: 'Z3', at: 15500, acTotal: 34717.03, vt: 2200000 }), perto = (a, b) => Math.abs(a - b) < 0.01;
+            const z1 = calcularOodc({ zona: 'Z1', at: 1000, acTotal: 4500, vt: 1000000, fachadaAtiva: true });          // CA adq 0,5 -> 20% de desconto
+            const z2 = calcularOodc({ zona: 'Z2', at: 1000, acTotal: 4500, vt: 1000000, fachadaAtiva: true });          // CA adq 1,5 -> desconto só no 0,5 acima do 1º
+            const zeu = calcularOodc(parametrosOodc({ zona: 'Zona de Expansão Urbana', areaLote: 1000, acTotal: 1500, iptuVal: 99 }));
+            ok(r && perto(r.adquirida, 3717.03) && perto(r.valor, 211031.38) && perto(r.itbi, 4220.63) && perto(r.caAdq, 0.2398083871) && r.fid === 0.4
+                && perto(z1.desconto, 0.5 * 0.1 * 1e6 * 0.2) && perto(z2.desconto, 0.5 * 0.25 * 1e6 * 0.2) && zeu.fid === 4 && zeu.valor === 0
+                && isencaoOodc('cultura', 'ZC') && !isencaoOodc('cultura', 'Z3') && isencaoOodc('his', 'Z3'),
+                'OODC: exemplo da planilha rev02 (R$ ' + (r ? fmt(r.valor) : '-') + ', ITBI ' + (r ? fmt(r.itbi) : '-') + '), descontos Z1/Z2, ZEU sem Vt e isenções');
+            // a aba: com os dados digitados nela, a mesma conta
+            const c0 = coletarCampos(); openTab('tab-outorga'); await dorme(100);
+            $('inp-area-lote').value = '15.500,00 m²'; $('inp-oodc-zona').value = 'Z3'; $('inp-oodc-ac').value = '34.717,03 m²'; $('inp-oodc-vt').value = 'R$ 2.200.000,00'; calcularTudo();
+            ok($('txt-oodc-valor').textContent === fmtMoeda(r.valor) && $('txt-oodc-adquirida').textContent === '3.717,03 m²' && /211\.031,38/.test($('txt-oodc-msg').textContent),
+                'aba Outorga Onerosa: OODC ' + $('txt-oodc-valor').textContent + ' · ' + $('txt-oodc-msg').textContent);
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); openTab('tab-basico'); calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);

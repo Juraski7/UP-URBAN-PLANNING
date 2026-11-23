@@ -209,13 +209,14 @@ function calcularEmpreendimento(ctx) {
     const sIEv = !b || !temIE ? 'na' : cabe(ieProj, b.ie) ? 'ok' : cabe(ieProj, b.ieOodc) ? 'warn' : 'fail';
     const sIE = setStatus('st-ie', sIEv, sIEv === 'warn' ? 'REQUER OODC' : undefined);
 
-    /* 9. OUTORGA ONEROSA */
+    /* 9. OUTORGA ONEROSA: a mesma conta da aba OUTORGA ONEROSA (nucleo/outorga.js, LC 469/2022) */
     let oodcArea = 0, oodcValor = 0;
     ['row-oodc-aplicar', 'row-oodc-area', 'row-oodc-valor'].forEach(id => $(id).classList.toggle('hidden', !caRequerOodc));
     txt('txt-oodc-aplicavel', sCA === 'na' ? '-' : caRequerOodc ? 'SIM (CA SUPERIOR AO BÁSICO)' : 'NÃO (CA DENTRO DO BÁSICO)');
     if (caRequerOodc) {
-        oodcArea = acTotal - areaLote * b.caBas;
-        if ($('inp-aplicar-oodc').value === 'SIM' && oodcArea > 0) oodcValor = oodcArea * iptuVal * REGRAS.OODC.percentualIptu;
+        const r = calcularOodc(parametrosOodc({ ...ctx, acTotal }));
+        oodcArea = r ? r.adquirida : acTotal - areaLote * b.caBas;
+        if ($('inp-aplicar-oodc').value === 'SIM' && r) oodcValor = r.valor;
     }
     txt('calc-oodc-area', fmt(oodcArea) + ' m²');
     txt('calc-oodc-valor', fmtMoeda(oodcValor));

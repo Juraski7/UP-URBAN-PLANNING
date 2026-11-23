@@ -293,7 +293,7 @@ TELA('empreendimento', `
                         <tr><td class="p-2.5 font-bold bg-slate-50">OODC APLICÁVEL</td><td class="p-2.5 font-bold text-center text-slate-700" id="txt-oodc-aplicavel">-</td></tr>
                         <tr id="row-oodc-aplicar" class="hidden"><td class="p-2.5 font-bold bg-slate-50">APLICAR OUTORGA ONEROSA?</td><td class="p-1.5"><div data-select="inp-aplicar-oodc"></div></td></tr>
                         <tr id="row-oodc-area" class="hidden"><td class="p-2.5 font-bold bg-slate-50">ÁREA A SER ADQUIRIDA POR OUTORGA ONEROSA (m²)</td><td class="p-2.5 font-bold text-center text-slate-800" id="calc-oodc-area">0,00 m²</td></tr>
-                        <tr id="row-oodc-valor" class="bg-amber-50 hidden"><td class="p-2.5 font-bold text-amber-900 text-xs">VALOR ESTIMADO DA OUTORGA ONEROSA (R$)</td><td class="p-2.5 font-extrabold text-center text-amber-900 text-xs" id="calc-oodc-valor">R$ 0,00</td></tr>
+                        <tr id="row-oodc-valor" class="bg-amber-50 hidden"><td class="p-2.5 font-bold text-amber-900 text-xs">VALOR ESTIMADO DA OUTORGA ONEROSA (R$)<div class="text-[10px] font-normal text-amber-800">LC 469/2022 · o cálculo detalhado está na aba Outorga Onerosa</div></td><td class="p-2.5 font-extrabold text-center text-amber-900 text-xs" id="calc-oodc-valor">R$ 0,00</td></tr>
                     </tbody>
                 </table>
             </div>

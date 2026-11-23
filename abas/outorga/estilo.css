@@ -1,0 +1,29 @@
+/* UP! Urban Planning — estilos da aba OUTORGA ONEROSA (os cartões vêm de abas/imovel/estilo.css) */
+.oodc-dados .ficha-linha[hidden] { display: none; }
+.oodc-dados .ficha-campo b { font-size: 13px; font-weight: 600; color: var(--c-deep); }
+.oodc-requisito { margin: 0 0 8px; padding: 7px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12.5px; color: var(--c-mut); }
+.oodc-requisito.oodc-ok { background: #ECFDF3; color: #166534; }
+.oodc-requisito.oodc-fail { background: #FEF2F2; color: #991B1B; }
+.oodc-formula { margin: 10px 0 0; font: 500 12.5px/1.5 "JetBrains Mono", Consolas, monospace; color: var(--c-ink); overflow-wrap: anywhere; }
+.oodc-valores { margin: 10px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }   /* o valor em destaque, o resto em duas colunas */
+.oodc-valores .oodc-total { grid-column: 1 / -1; }
+@media (max-width: 640px) { .oodc-valores { grid-template-columns: 1fr; } }
+.oodc-valores > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px dashed var(--c-rule); font-size: 13px; }
+.oodc-valores dt { color: var(--c-mut); }
+.oodc-valores dd { margin: 0; color: var(--c-ink); font-weight: 600; white-space: nowrap; }
+.oodc-valores .oodc-total { border-top: 0; font-size: 15px; }
+.oodc-valores .oodc-total dd { color: var(--c-deep); font-size: 17px; }
+.oodc-valores [hidden] { display: none; }
+.oodc-msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12.5px; color: var(--c-mut); }
+.oodc-msg:empty { display: none; }
+.oodc-msg.oodc-ok { background: #ECFDF3; color: #166534; }
+.oodc-msg.oodc-warn { background: #FFFBEB; color: #92400E; }
+.oodc-msg.oodc-fail { background: #FEF2F2; color: #991B1B; }
+.oodc-breve .a-validar { margin-right: 6px; }
+@media print {
+    #tab-outorga > div:first-child { display: none !important; }             /* como no Imóvel: o cabeçalho do relatório já diz */
+    .oodc-requisito, .oodc-msg { padding: 1.6mm 3mm; border-radius: 2mm; font-size: 7.6pt; }
+    .oodc-formula { font-size: 7.6pt; }
+    .oodc-valores { gap: 1mm 8mm; } .oodc-valores > div { font-size: 8pt; padding: 1mm 0; }
+    .oodc-valores .oodc-total, .oodc-valores .oodc-total dd { font-size: 9.5pt; }
+}

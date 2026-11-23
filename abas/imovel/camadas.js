@@ -876,6 +876,7 @@ async function analisarInsercao(terreno) {
     camadasDoQuadro().forEach((c, i) => { camadas[c.chave] = insercaoNaCamada(terreno, c, dados[i]); });
     insercao = { estado: 'pronto', ponto: terreno.geometry.type === 'MultiPoint', camadas };
     renderInsercao();
+    schedule();                                                    // quem usa a análise geral (ex.: requisito da OODC) recalcula
 }
 
 /* Área comum (m²) entre o terreno e a feição; geometria inválida na base: NaN se toca (sabe que está, não quanto) */

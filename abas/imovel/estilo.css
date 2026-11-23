@@ -253,7 +253,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
    CARTÕES da aba Imóvel (tela e relatório: css/print.css compacta no papel). Título à esquerda e, à direita,
    de onde vêm os dados; rótulos em cinza, valores em tinta; linhas finas tracejadas, sem grade
    ========================================================= */
-.imovel-cartoes { --c-ink: #1E2B24; --c-mut: #5D6A62; --c-fai: #8F9A93; --c-rule: #E1E8E3; --c-tint: #F2F7F3; --c-green: #2E7D32; --c-deep: #1B2E24; }
+.imovel-cartoes, .cartoes { --c-ink: #1E2B24; --c-mut: #5D6A62; --c-fai: #8F9A93; --c-rule: #E1E8E3; --c-tint: #F2F7F3; --c-green: #2E7D32; --c-deep: #1B2E24; }
 .cartao { container-type: inline-size; background: #fff; border: 1px solid var(--c-rule); border-radius: 12px; padding: 14px 18px; }
 .cartao-cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .cartao-cab h3 { margin: 0; font: 600 14px/1.25 Inter, sans-serif; color: var(--c-deep); }
