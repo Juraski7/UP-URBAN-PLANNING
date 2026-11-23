@@ -86,7 +86,8 @@ TELA('imovel', `
                     <div id="map-container" class="w-full relative bg-slate-100 z-10"></div>
                     <!-- rodapé do mapa no papel: situação e base à esquerda, lote em análise à direita (imovel.js) -->
                     <div id="map-caption" class="print-only"></div>
-                    <!-- TERRENOS do mapa e LOTE EM ANÁLISE (terrenos.js) -->
+                    <!-- TERRENOS do mapa e LOTE EM ANÁLISE (terrenos.js); a alça, com a gaveta aberta, muda a altura (abas/visualizador) -->
+                    <div id="terrenos-alca" class="terrenos-alca no-print" title="Arraste para mudar a altura da tabela (duplo clique volta ao padrão)"></div>
                     <div id="terrenos-bloco" class="no-print border-t border-emerald-800 bg-white">
                         <div class="terrenos-titulo">
                             <span><i class="fa-solid fa-vector-square"></i> TERRENOS <span id="terrenos-qtd"></span></span>

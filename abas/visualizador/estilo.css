@@ -52,7 +52,26 @@ body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display
     #sig #bloco-mapa > div:first-child { display: none; }
     body:not(.print-prep) #sig #map-container { flex: 1 1 auto; height: auto; min-height: 0; }
     #sig #terrenos-bloco { flex: none; max-height: 34px; overflow: hidden; }
-    #sig #terrenos-bloco.aberto { max-height: 38%; overflow: auto; }
+    #sig #terrenos-bloco.aberto { max-height: none; height: var(--terrenos-h, 38%); overflow: auto; }
+    /* alça da altura: só com a gaveta aberta */
+    #sig .terrenos-alca { display: none; flex: none; height: 7px; margin-bottom: -4px; position: relative; z-index: 2; cursor: row-resize; }
+    #sig .map-block:has(#terrenos-bloco.aberto) .terrenos-alca { display: block; }
+    #sig .terrenos-alca:hover, #sig .terrenos-alca.arrastando { background: linear-gradient(transparent 2px, #2E7D32 2px, #2E7D32 5px, transparent 5px); }
+    body.sig-arrastando-v { cursor: row-resize; user-select: none; }
+    body.sig-arrastando-v #map-container { pointer-events: none; }
+    /* mapa estreito (ao lado da ficha): a tabela sem Origem e Perímetro e o Analisar só com o ícone, para caber sem rolar */
+    #sig #terrenos-bloco { container-type: inline-size; }
+    @container (max-width: 760px) {
+        #sig .terrenos-tabela { min-width: 0; }
+        #sig .terrenos-tabela col:nth-child(4), #sig .terrenos-tabela col:nth-child(6) { width: 0 !important; }
+        #sig .terrenos-tabela tr > :nth-child(4):not(:last-child), #sig .terrenos-tabela tr > :nth-child(6):not(:last-child) { padding: 0 !important; border: 0 !important; font-size: 0; overflow: hidden; }
+        #sig .terrenos-tabela col:nth-child(1), #sig .terrenos-tabela col:nth-child(2) { width: 40px !important; }
+        #sig .terrenos-tabela col:nth-child(5) { width: 108px !important; }
+        #sig .terrenos-tabela col:nth-child(7) { width: 136px !important; }
+        #sig .terrenos-tabela th { font-size: 10px; }
+        #sig .terreno-analisar { font-size: 0; padding: 0 8px; }
+        #sig .terreno-analisar i { font-size: 12px; }
+    }
     #sig #terrenos-bloco .terrenos-titulo { cursor: pointer; }
     #sig #terrenos-bloco .terrenos-dica { display: none; }
     #sig #terrenos-bloco .terrenos-titulo::after { content: '▴ abrir'; font-size: 11px; color: #64748B; }

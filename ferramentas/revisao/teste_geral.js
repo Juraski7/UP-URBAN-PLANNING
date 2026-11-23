@@ -213,6 +213,16 @@ const espera = setInterval(async () => {
                 'categorias de uso: ' + zona + ' fora da zona (vermelho), ' + via + ' fora pela via de 8 m (roxo), ' + via60 + ' com 60 m');
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
+        // camadas abertas no Visualizador e fechadas no Imóvel; TERRENOS: alça da altura e, no mapa estreito, sem Origem e Perímetro
+        {
+            openTab('tab-visualizador'); await dorme(100); const noVis = !$('sig-camadas').hidden;
+            openTab('tab-basico'); await dorme(100); const noImo = $('sig-camadas').hidden;
+            mapaEmbaixo(false); $('terrenos-bloco').classList.add('aberto'); await dorme(100);
+            alturaTerrenos(200); await dorme(50); const h = Math.round($('terrenos-bloco').getBoundingClientRect().height), alca = $('terrenos-alca').offsetHeight > 0;
+            const larg = $('terrenos-bloco').clientWidth, cabe = document.querySelector('.terrenos-tabela').scrollWidth <= larg + 1;
+            $('terrenos-alca').dispatchEvent(new MouseEvent('dblclick')); $('terrenos-bloco').classList.remove('aberto');
+            ok(noVis && noImo && h === 200 && alca && (larg > 760 || cabe), 'camadas: abertas no Visualizador (' + noVis + '), fechadas no Imóvel (' + noImo + '); TERRENOS: altura ' + h + ' px, alça ' + alca + ', tabela cabe em ' + larg + ' px: ' + cabe);
+        }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
         {
             const c0 = coletarCampos(); $('inp-bairro').value = 'TIRADENTES'; calcularTudo();

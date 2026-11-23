@@ -31,6 +31,7 @@ function levarSigPara(idLugar) {
     ampliarSig(false);
     if (sig.parentNode !== lugar) lugar.appendChild(sig);
     document.body.classList.toggle('sig-tela-cheia', idLugar === 'tab-visualizador');
+    painelSig('camadas', idLugar === 'tab-visualizador');                // camadas: abertas no Visualizador, fechadas no Imóvel (mapa menor)
     $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false');
     atualizarEscalaSig();
     if (map) setTimeout(() => map.invalidateSize(), 50);           // mantém o centro; o tamanho do mapa muda
@@ -134,6 +135,29 @@ mapaEmbaixo(embaixoGuardado);
 $('sig-b-posicao').onclick = () => { ampliarSig(false); mapaEmbaixo(!document.body.classList.contains('mapa-embaixo')); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') ampliarSig(false); });
 $('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
+// altura da tabela TERRENOS aberta: arrasta a alça de cima (de 90 px até deixar 120 px de mapa); duplo clique volta aos 38%
+const ALTURA_TERRENOS = 'up-terrenos-altura';
+function alturaTerrenos(h) {
+    const sig = $('sig'), bloco = $('bloco-mapa');
+    if (h) sig.style.setProperty('--terrenos-h', Math.round(Math.max(90, Math.min(h, bloco.clientHeight - 120))) + 'px');
+    else sig.style.removeProperty('--terrenos-h');
+    if (mapaCriado()) map.invalidateSize();
+}
+let alturaGuardada = 0;
+try { alturaGuardada = +localStorage.getItem(ALTURA_TERRENOS) || 0; } catch (e) {}
+if (alturaGuardada) $('sig').style.setProperty('--terrenos-h', alturaGuardada + 'px');
+$('terrenos-alca').addEventListener('pointerdown', e => {
+    const alca = e.currentTarget, baixo = $('terrenos-bloco').getBoundingClientRect().bottom;
+    alca.setPointerCapture(e.pointerId); alca.classList.add('arrastando'); document.body.classList.add('sig-arrastando-v');
+    const mover = ev => alturaTerrenos(baixo - ev.clientY);
+    alca.addEventListener('pointermove', mover);
+    alca.addEventListener('pointerup', () => {
+        alca.removeEventListener('pointermove', mover); alca.classList.remove('arrastando'); document.body.classList.remove('sig-arrastando-v');
+        try { localStorage.setItem(ALTURA_TERRENOS, parseInt($('sig').style.getPropertyValue('--terrenos-h')) || ''); } catch (er) {}
+    }, { once: true });
+    e.preventDefault();
+});
+$('terrenos-alca').addEventListener('dblclick', () => { alturaTerrenos(0); try { localStorage.removeItem(ALTURA_TERRENOS); } catch (e) {} });
 // tabela TERRENOS: gaveta embaixo do mapa (o título abre e fecha; os botões dele continuam funcionando)
 $('terrenos-bloco').addEventListener('click', e => {
     if (!e.target.closest('.terrenos-titulo') || e.target.closest('button, input, a')) return;
