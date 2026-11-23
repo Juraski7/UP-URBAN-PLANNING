@@ -12,7 +12,14 @@ function montarOodc() {
         + ZONAS_OODC.map(z => `<option value="${z}">${zonaOodc(z) === 'ZEU' ? 'ZEU – Zona de Expansão Urbana' : z} · Fid ${fmt(fidDaZona(z), 2)}</option>`).join('');
 }
 
+/* menu da aba: OODC ou OOAUS (uma por vez) */
+function mostrarModalidadeOutorga() {
+    const ooaus = $('inp-outorga-tipo').value === 'ooaus';
+    $('outorga-oodc').hidden = ooaus; $('outorga-ooaus').hidden = !ooaus;
+}
+
 function renderOodc(ctx) {
+    mostrarModalidadeOutorga();
     const p = parametrosOodc(ctx), r = calcularOodc(p), z = zonaOodc(p.zona);
     const zu = ctx.zona ? (zonaDoImovel() || {}).sigla || ctx.zona : '';
     $('inp-oodc-zona').options[0].textContent = 'Zona do imóvel' + (zu ? ` (${zu})` : '');

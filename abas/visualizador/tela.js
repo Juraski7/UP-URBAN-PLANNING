@@ -13,6 +13,7 @@ TELA('visualizador', `
                 <div class="sig-cab"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><h2>Camadas</h2>
                     <button type="button" class="sig-x" id="sig-fechar-camadas" aria-label="Fechar camadas"><i class="fa-solid fa-xmark"></i></button></div>
                 <div id="sig-lugar-camadas" class="sig-painel-corpo"></div>
+                <div class="sig-alca" id="sig-alca-camadas" title="Arraste para alargar as camadas (duplo clique volta ao tamanho padrão)"></div>
             </aside>
             <div class="sig-mapa">
                 <div class="sig-topo no-print">

@@ -74,6 +74,27 @@ function painelSig(qual, abrir) {
 }
 $('sig-b-camadas').onclick = () => painelSig('camadas', $('sig-camadas').hidden);
 $('sig-fechar-camadas').onclick = () => painelSig('camadas', false);
+// largura das camadas: arrasta a alça da borda direita (de 240 px até deixar 300 px de mapa); duplo clique volta aos 320 px
+const LARGURA_CAMADAS = 'up-camadas-largura';
+function larguraCamadas(l) {
+    const sig = $('sig');
+    if (l) sig.style.setProperty('--sig-camadas-l', Math.round(Math.max(240, Math.min(l, sig.clientWidth - 300, 900))) + 'px');
+    else sig.style.removeProperty('--sig-camadas-l');
+    if (map) map.invalidateSize();
+}
+try { larguraCamadas(+localStorage.getItem(LARGURA_CAMADAS) || 0); } catch (e) {}
+$('sig-alca-camadas').addEventListener('pointerdown', e => {
+    const alca = e.currentTarget, esq = $('sig-camadas').getBoundingClientRect().left;
+    alca.setPointerCapture(e.pointerId); alca.classList.add('arrastando'); document.body.classList.add('sig-arrastando');
+    const mover = ev => larguraCamadas(ev.clientX - esq);
+    alca.addEventListener('pointermove', mover);
+    alca.addEventListener('pointerup', () => {
+        alca.removeEventListener('pointermove', mover); alca.classList.remove('arrastando'); document.body.classList.remove('sig-arrastando');
+        try { localStorage.setItem(LARGURA_CAMADAS, parseInt($('sig').style.getPropertyValue('--sig-camadas-l')) || ''); } catch (er) {}
+    }, { once: true });
+    e.preventDefault();
+});
+$('sig-alca-camadas').addEventListener('dblclick', () => { larguraCamadas(0); try { localStorage.removeItem(LARGURA_CAMADAS); } catch (e) {} });
 $('sig-b-ident').onclick = () => painelSig('ident', $('sig-ident').hidden);
 $('sig-fechar-ident').onclick = () => { painelSig('ident', false); destacarFeicao(null); };
 // os botões da faixa de título do mapa (escondida aqui): carregar arquivo e layout de impressão

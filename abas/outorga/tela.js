@@ -15,6 +15,15 @@ TELA('outorga', `
         </div>
 
         <div class="p-4 sm:p-6 mt-4 space-y-3 cartoes">
+            <!-- uma modalidade por vez (quase sempre é uma ou outra): o menu escolhe; a impressão leva só a escolhida -->
+            <div class="outorga-menu">
+                <label for="inp-outorga-tipo">Modalidade</label>
+                <select id="inp-outorga-tipo" class="input-yellow">
+                    <option value="oodc">OODC · Outorga Onerosa do Direito de Construir</option>
+                    <option value="ooaus">OOAUS · Outorga Onerosa de Alteração do Uso</option>
+                </select>
+            </div>
+            <div id="outorga-oodc" class="space-y-3">
             <!-- OODC: os dados vêm das abas Imóvel e Empreendimento; aqui dá para trocar a zona e informar o que só a OODC usa -->
             <article class="cartao" id="row-oodc">
                 <div class="cartao-cab"><h3>Outorga Onerosa do Direito de Construir (OODC)</h3><span class="cartao-fonte">LC 469/2022</span></div>
@@ -63,10 +72,13 @@ TELA('outorga', `
                 <p class="oodc-msg" id="txt-oodc-msg"></p>
             </article>
 
+            </div>
+            <div id="outorga-ooaus" class="space-y-3" hidden>
             <article class="cartao oodc-breve">
                 <div class="cartao-cab"><h3>Outorga Onerosa de Alteração do Uso (OOAUS)</h3><span class="cartao-fonte">PDDUA</span></div>
                 <p class="cartao-nota"><span class="a-validar">EM CRIAÇÃO</span> A camada da OOAUS já aparece na Análise geral (aba Imóvel).</p>
             </article>
+            </div>
         </div>
     </section>
 `);

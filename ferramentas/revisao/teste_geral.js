@@ -150,6 +150,11 @@ const espera = setInterval(async () => {
             $('inp-area-lote').value = '15.500,00 m²'; $('inp-oodc-zona').value = 'Z3'; $('inp-oodc-ac').value = '34.717,03 m²'; $('inp-oodc-vt').value = 'R$ 2.200.000,00'; calcularTudo();
             ok($('txt-oodc-valor').textContent === fmtMoeda(r.valor) && $('txt-oodc-adquirida').textContent === '3.717,03 m²' && /211\.031,38/.test($('txt-oodc-msg').textContent),
                 'aba Outorga Onerosa: OODC ' + $('txt-oodc-valor').textContent + ' · ' + $('txt-oodc-msg').textContent);
+            // menu da aba: uma modalidade por vez
+            const vis = () => [$('outorga-oodc').hidden, $('outorga-ooaus').hidden].join(',');
+            const v1 = vis(); $('inp-outorga-tipo').value = 'ooaus'; $('inp-outorga-tipo').dispatchEvent(new Event('change', { bubbles: true })); calcularTudo();
+            const v2 = vis(); $('inp-outorga-tipo').value = 'oodc'; calcularTudo();
+            ok(v1 === 'false,true' && v2 === 'true,false' && vis() === 'false,true' && 'inp-outorga-tipo' in coletarCampos(), 'Outorga: menu OODC/OOAUS mostra uma por vez (' + v1 + ' → ' + v2 + ')');
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); openTab('tab-basico'); calcularTudo();
         }
         // ENQUADRAMENTO (Decreto 15.123/2022): o lote do projeto do usuário (Tiradentes, Z3) dentro da ZC Cidade Jardim usa usos e índices da ZC
@@ -177,6 +182,12 @@ const espera = setInterval(async () => {
             ok(tf && tf.terreo === 0.7 && tf.demais === 0.5 && com === '70,00% (fachada ativa)|700,00 m²|70,00% térreo e 1º pav.' && sem === '50,00%' && !indicesDaZona('Z4').toFachada,
                 'TO com fachada ativa: ' + com + ' · sem: ' + sem);
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
+        // largura das camadas: a alça muda a variável da largura (com limites) e o duplo clique volta ao padrão
+        {
+            larguraCamadas(500); const l1 = $('sig').style.getPropertyValue('--sig-camadas-l'); larguraCamadas(100); const l2 = $('sig').style.getPropertyValue('--sig-camadas-l');
+            $('sig-alca-camadas').dispatchEvent(new MouseEvent('dblclick')); const l3 = $('sig').style.getPropertyValue('--sig-camadas-l');
+            ok(l1 === '500px' && l2 === '240px' && l3 === '' && !!$('sig-alca-camadas'), 'camadas: largura ajustável (' + [l1, l2, l3 || 'padrão'].join(' → ') + ')');
         }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
