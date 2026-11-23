@@ -8,7 +8,8 @@
    • Na impressão, volta para a aba Imóvel e sai só o bloco do mapa (o resto é no-print). */
 'use strict';
 
-const FUSO_SIG = 21;                                            // Campo Grande: SIRGAS 2000 / UTM 21S
+const FUSO_SIG = 21;
+const mapaCriado = () => typeof map !== 'undefined' && !!map;       // o mapa é criado pelo Imóvel (carregado depois deste arquivo)                                            // Campo Grande: SIRGAS 2000 / UTM 21S
 
 /* Depois que o Imóvel criou o mapa e as camadas (pronto): o bloco do mapa e o painel de camadas entram em #sig */
 function montarSig() {
@@ -74,15 +75,19 @@ function painelSig(qual, abrir) {
 }
 $('sig-b-camadas').onclick = () => painelSig('camadas', $('sig-camadas').hidden);
 $('sig-fechar-camadas').onclick = () => painelSig('camadas', false);
-// largura das camadas: arrasta a alça da borda direita (de 240 px até deixar 300 px de mapa); duplo clique volta aos 320 px
+// largura das camadas: arrasta a alça da borda direita (de 240 a 900 px; no Visualizador, deixando 300 px de mapa; no Imóvel o
+// painel abre por cima do mapa, até 80% dele); duplo clique volta aos 320 px
 const LARGURA_CAMADAS = 'up-camadas-largura';
 function larguraCamadas(l) {
     const sig = $('sig');
-    if (l) sig.style.setProperty('--sig-camadas-l', Math.round(Math.max(240, Math.min(l, sig.clientWidth - 300, 900))) + 'px');
+    const max = document.body.classList.contains('sig-tela-cheia') ? sig.clientWidth - 300 : 900;
+    if (l) sig.style.setProperty('--sig-camadas-l', Math.round(Math.max(240, Math.min(l, max, 900))) + 'px');
     else sig.style.removeProperty('--sig-camadas-l');
-    if (map) map.invalidateSize();
+    if (mapaCriado()) map.invalidateSize();
 }
-try { larguraCamadas(+localStorage.getItem(LARGURA_CAMADAS) || 0); } catch (e) {}
+let larguraGuardada = 0;
+try { larguraGuardada = +localStorage.getItem(LARGURA_CAMADAS) || 0; } catch (e) {}
+larguraCamadas(larguraGuardada);
 $('sig-alca-camadas').addEventListener('pointerdown', e => {
     const alca = e.currentTarget, esq = $('sig-camadas').getBoundingClientRect().left;
     alca.setPointerCapture(e.pointerId); alca.classList.add('arrastando'); document.body.classList.add('sig-arrastando');
@@ -112,6 +117,21 @@ function ampliarSig(ampliar) {
     if (map) setTimeout(() => map.invalidateSize(), 50);
 }
 $('sig-b-ampliar').onclick = () => ampliarSig(!document.body.classList.contains('sig-ampliado'));
+// Imóvel: o mapa ao lado da ficha (padrão) ou embaixo dela, na largura toda; a escolha fica guardada neste navegador
+const MAPA_EMBAIXO = 'up-mapa-embaixo';
+function mapaEmbaixo(embaixo) {
+    document.body.classList.toggle('mapa-embaixo', embaixo);
+    const b = $('sig-b-posicao');
+    b.setAttribute('aria-pressed', embaixo);
+    b.title = embaixo ? 'Levar o mapa para o lado da ficha' : 'Levar o mapa para baixo da ficha (largura toda)';
+    b.querySelector('i').className = 'fa-solid ' + (embaixo ? 'fa-table-columns' : 'fa-table-cells-large');
+    try { localStorage.setItem(MAPA_EMBAIXO, embaixo ? '1' : ''); } catch (e) {}
+    if (mapaCriado()) setTimeout(() => map.invalidateSize(), 50);
+}
+let embaixoGuardado = false;
+try { embaixoGuardado = localStorage.getItem(MAPA_EMBAIXO) === '1'; } catch (e) {}
+mapaEmbaixo(embaixoGuardado);
+$('sig-b-posicao').onclick = () => { ampliarSig(false); mapaEmbaixo(!document.body.classList.contains('mapa-embaixo')); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') ampliarSig(false); });
 $('sig-b-previa').onclick = () => { $('btn-previa-mapa').click(); $('sig-b-previa').setAttribute('aria-pressed', $('btn-previa-mapa').getAttribute('aria-pressed') || 'false'); };
 // tabela TERRENOS: gaveta embaixo do mapa (o título abre e fecha; os botões dele continuam funcionando)

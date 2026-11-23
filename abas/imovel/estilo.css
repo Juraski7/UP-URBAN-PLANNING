@@ -5,8 +5,11 @@
 .ac-item { padding: 6px 10px; text-align: center; font-weight: 700; color: #1e293b; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
 .ac-item:hover, .ac-item.ac-ativo { background: #fef9c3; }
 .ac-vazio { padding: 8px 10px; text-align: center; color: #64748b; font-style: italic; }
-/* Categorias de uso x via: riscada = a via não comporta; pontilhada = depende de nota; destaque = categoria do projeto */
-.uso-fail { color: #b91c1c; text-decoration: line-through; cursor: help; }
+/* Categorias de uso, filtro duplo: riscada em vermelho = a zona não permite; em roxo = a via não comporta (compatibilidade
+   locacional); pontilhada = depende de nota; destaque = categoria do projeto */
+.uso-zona { color: #b91c1c; text-decoration: line-through; cursor: help; }
+.uso-via  { color: #7e22ce; text-decoration: line-through; cursor: help; }
+#row-uso-legenda [hidden] { display: none; }
 .uso-cond { color: #b45309; text-decoration: underline dotted; cursor: help; }
 .uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
 
@@ -277,6 +280,14 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-rot { font-size: 12.5px; color: var(--c-mut); }
 .ficha-campo { min-width: 0; }
 .ficha-linha.pdf-fora > :not(.pdf-caixa) { opacity: .4; }
+/* tela: campos e rótulos de 12 px, como no Empreendimento (o papel tem os seus tamanhos, print.css) */
+@media screen {
+    .cartao .input-yellow { height: 26px; padding: 0 8px; font-size: 12px; }
+    .cartao .input-yellow::placeholder { font-size: 11px; }
+    .cartao .custom-select-label { font-size: 12px; }
+    .cartao .ficha-rot { font-size: 12px; }
+    .cartao .ficha-linha { grid-template-columns: 8.75rem minmax(0, 1fr) auto; padding: 3px 0; }
+}
 @container (max-width: 760px) {
     .ficha-colunas, .ficha-colunas.ficha-tres { grid-template-columns: 1fr; }
     .ficha-col + .ficha-col > .ficha-linha:first-child, .ficha-tres > .ficha-linha + .ficha-linha { border-top: 1px dashed var(--c-rule); }

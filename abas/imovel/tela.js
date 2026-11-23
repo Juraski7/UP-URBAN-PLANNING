@@ -173,7 +173,7 @@ TELA('imovel', `
                         <div><dt>Serviços</dt><dd id="txt-uso-servicos">-</dd></div>
                         <div><dt>Industrial</dt><dd id="txt-uso-industrial">-</dd></div>
                     </dl>
-                    <div class="cartao-notas"><p id="row-uso-legenda" class="hidden"><span class="uso-fail">Riscada</span>: não permitida na zona ou não comportada pela largura do viário.</p><div id="obs-categorias"></div></div>
+                    <div class="cartao-notas"><p id="row-uso-legenda" class="hidden"><span id="leg-uso-zona"><span class="uso-zona">Riscada em vermelho</span>: não permitida na zona.</span> <span id="leg-uso-via"><span class="uso-via">Riscada em roxo</span>: permitida na zona, mas não comportada pela largura do viário (compatibilidade locacional).</span></p><div id="obs-categorias"></div></div>
                 </article>
 
                 <article class="cartao" id="row-comp-locacional">

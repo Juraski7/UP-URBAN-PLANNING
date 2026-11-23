@@ -4,7 +4,7 @@
     size: A4 portrait;
     margin: 13mm 9mm 12mm 15.5mm;   /* esquerda maior: grampo / encadernação */
     @top-left     { content: "UP! Urban Planning \2022  Relatório de viabilidade urbanística"; font: 500 7pt Inter, sans-serif; color: #8F9A93; vertical-align: bottom; padding-bottom: 2mm; }
-    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.53.2"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
+    @bottom-left  { content: "JSK Engenharia \2022  UP! Urban Planning v3.54"; font: 600 7pt Inter, sans-serif; color: #64748B; vertical-align: top; padding-top: 2mm; }
     @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 700 7pt Inter, sans-serif; color: #1B2E24; vertical-align: top; padding-top: 2mm; }
 }
 @page :first { @top-left { content: none; } }
@@ -156,6 +156,10 @@
     .cartao .custom-select-container { justify-content: flex-start !important; padding: 0 !important; }
     .cartao .campo-duplo { gap: 2mm; }
     .cartao .campo-prefixo span { font-size: 6.6pt !important; color: #8F9A93; }
+    /* quadra e lote juntos (no papel o lote não fica solto no meio da linha): cada campo do tamanho do texto */
+    .cartao .campo-duplo:has(.campo-prefixo) { display: flex; justify-content: flex-start; gap: 5mm; }
+    .cartao .campo-prefixo { flex: none; gap: 1.5mm; }
+    .cartao .campo-prefixo input { width: auto !important; field-sizing: content; min-width: 3ch; padding: 0 !important; }
     .cartoes-par { gap: 2.6mm; grid-template-columns: minmax(0, 1.35fr) minmax(0, 2fr); }
     .numeros { gap: 2mm 7mm; }
     .numeros.cinco { grid-template-columns: repeat(5, auto) !important; justify-content: space-between !important; gap: 2mm 3mm; }

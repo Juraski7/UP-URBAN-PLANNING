@@ -27,10 +27,14 @@ body.sig-arrastando #map-container { pointer-events: none; }
 .sig-mapa { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: #F1F5F9; }
 /* o bloco do mapa preenche a coluna: sem a faixa de título (os botões dela estão no trilho); TERRENOS numa gaveta embaixo */
 #sig-lugar-mapa { flex: 1; min-height: 0; display: flex; }
-/* Imóvel em tela larga: a ficha em cima (largura toda, para digitar) e o mapa embaixo, como no relatório; os painéis abrem por cima do mapa */
+/* Imóvel em tela larga: a ficha (características do imóvel e do empreendimento) à esquerda, na largura que cabe o maior endereço
+   do cadastro sem cortar, e o mapa à direita, da altura da ficha; o botão do trilho (body.mapa-embaixo) leva o mapa para baixo,
+   na largura toda. O papel não muda (print.css). Os painéis abrem por cima do mapa */
 @media screen and (min-width: 1100px) {
     body:not(.print-prep) .imovel-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    body:not(.print-prep):not(.mapa-embaixo) .imovel-split { grid-template-columns: var(--ficha-l, 650px) minmax(0, 1fr); }
     body:not(.print-prep) .imovel-split #lugar-mapa-imovel { margin-top: 0; min-height: 640px; }
+    body:not(.print-prep):not(.mapa-embaixo) .imovel-split #lugar-mapa-imovel { min-height: 560px; }
     body:not(.print-prep) .imovel-split .sig { height: 100%; }
     body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
     body:not(.print-prep):not(.sig-ampliado) .imovel-split #sig-camadas { left: 0; width: min(var(--sig-camadas-l, 320px), 80%); }
@@ -41,7 +45,8 @@ body.sig-arrastando #map-container { pointer-events: none; }
     body.sig-ampliado { overflow: hidden; }
     body.sig-ampliado #sig { position: fixed; top: var(--hdr); left: 0; right: 0; bottom: 0; height: auto; z-index: 990; border: 0; border-radius: 0; }
 }
-body.sig-tela-cheia #sig-b-ampliar { display: none; }         /* no Visualizador o mapa já ocupa a janela */
+body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display: none; }   /* no Visualizador o mapa já ocupa a janela */
+@media (max-width: 1099px) { #sig-b-posicao { display: none; } }                 /* tela estreita: o mapa já fica embaixo */
 @media screen {
     .sig-mapa .map-block { flex: 1; min-height: 0; width: 100%; border-radius: 0; border: 0; box-shadow: none; }
     #sig #bloco-mapa > div:first-child { display: none; }

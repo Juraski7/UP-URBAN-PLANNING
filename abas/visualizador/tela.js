@@ -40,6 +40,7 @@ TELA('visualizador', `
                 <button type="button" id="sig-b-arquivo" title="Importar KML / KMZ / ZIP (SHP)" aria-label="Importar arquivo"><i class="fa-solid fa-file-import"></i></button>
                 <button type="button" id="sig-b-exportar" title="Exportar a camada selecionada (SHP, KML, KMZ ou DXF)" aria-label="Exportar camada"><i class="fa-solid fa-file-export"></i></button>
                 <button type="button" id="sig-b-previa" aria-pressed="false" title="Layout de impressão: o mapa no tamanho e enquadramento do papel"><i class="fa-solid fa-print"></i></button>
+                <button type="button" id="sig-b-posicao" aria-pressed="false" title="Levar o mapa para baixo da ficha (largura toda)"><i class="fa-solid fa-table-cells-large"></i></button>
                 <button type="button" id="sig-b-ampliar" aria-pressed="false" title="Ampliar o mapa (Esc volta)"><i class="fa-solid fa-expand"></i></button>
                 <div class="sig-zoom">
                     <button type="button" id="sig-zoom-mais" aria-label="Aproximar" title="Aproximar"><i class="fa-solid fa-plus"></i></button>

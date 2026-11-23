@@ -189,6 +189,30 @@ const espera = setInterval(async () => {
             $('sig-alca-camadas').dispatchEvent(new MouseEvent('dblclick')); const l3 = $('sig').style.getPropertyValue('--sig-camadas-l');
             ok(l1 === '500px' && l2 === '240px' && l3 === '' && !!$('sig-alca-camadas'), 'camadas: largura ajustável (' + [l1, l2, l3 || 'padrão'].join(' → ') + ')');
         }
+        // Imóvel: ficha à esquerda (cabe o maior endereço do cadastro) e mapa à direita; o botão do trilho leva o mapa para baixo
+        {
+            openTab('tab-basico'); await dorme(100);
+            const e0 = $('inp-endereco').value, emb0 = document.body.classList.contains('mapa-embaixo');
+            mapaEmbaixo(false); $('inp-endereco').value = 'RODOVIA ANEL RODOVIARIO RADIALISTA EDGAR L. DE FARIAS, 6895';
+            const cols = () => getComputedStyle(document.querySelector('.imovel-split')).gridTemplateColumns.split(' ').length;
+            const lado = cols(), cabe = $('inp-endereco').scrollWidth <= $('inp-endereco').clientWidth, fs = getComputedStyle($('inp-endereco')).fontSize;
+            $('sig-b-posicao').click(); const baixo = cols(), pressed = $('sig-b-posicao').getAttribute('aria-pressed');
+            mapaEmbaixo(emb0); $('inp-endereco').value = e0;
+            ok(lado === 2 && cabe && fs === '12px' && baixo === 1 && pressed === 'true' && !document.querySelector('[data-acao-camada="exportar"]'),
+                'Imóvel: mapa ao lado (' + lado + ' colunas, endereço cabe: ' + cabe + ', ' + fs + '), embaixo (' + baixo + '); camadas sem exportar na linha');
+            openTab('tab-basico');
+        }
+        // categorias de uso, filtro duplo: vermelho = a zona não permite; roxo = a largura do viário não comporta
+        {
+            const c0 = coletarCampos();
+            $('inp-bairro').value = 'TIRADENTES'; $('inp-area-lote').value = '1.000,00 m²'; $('inp-faixa-dominio').value = '8,00 m'; calcularTudo();
+            const q = s => document.querySelectorAll('[id^="txt-uso-"] .' + s).length;
+            const zona = q('uso-zona'), via = q('uso-via'), legZ = !$('leg-uso-zona').hidden, legV = !$('leg-uso-via').hidden;
+            $('inp-faixa-dominio').value = '60,00 m'; calcularTudo(); const via60 = q('uso-via');
+            ok(zona > 0 && via > 0 && legZ && legV && via60 === 0 && !document.querySelector('.uso-fail'),
+                'categorias de uso: ' + zona + ' fora da zona (vermelho), ' + via + ' fora pela via de 8 m (roxo), ' + via60 + ' com 60 m');
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
@@ -352,9 +376,11 @@ const espera = setInterval(async () => {
         const cmB = camadasMapa.LIM_BAIRROS; cmB.op = 0.3; cmB.reestilizar(); const opB = cmB.passes[0].getLayers()[0].options.opacity; cmB.op = cmB.c.opacidade; cmB.reestilizar();
         ok(opB === 0.3, 'transparência da camada (bairros a 30%)');
         const itemLotes = document.querySelector('#camadas-arvore input[data-camada="LIM_LOTES"]').closest('.camadas-item');
+        if (map.getZoom() < 17) { map.setZoom(17, { animate: false }); await dorme(300); }        // rótulos dos lotes: zoom 17 ou mais (o mapa ao lado da ficha é mais estreito)
         acaoDaCamada('rotulos', itemLotes); await dorme(400);
         const nRotulos = camadaRotulos.getLayers().length; acaoDaCamada('rotulos', itemLotes);
-        ok(nRotulos > 0, 'rótulos dos lotes no mapa: ' + nRotulos);
+        ok(nRotulos > 0, 'rótulos dos lotes no mapa: ' + nRotulos + ' (mapa ' + map.getSize().x + 'x' + map.getSize().y + ', zoom ' + map.getZoom() + ', lotes ' + camadasMapa.LIM_LOTES.passes[0].getLayers().length
+            + ', no mapa ' + map.hasLayer(camadasMapa.LIM_LOTES.grupo) + ', centros à vista ' + camadasMapa.LIM_LOTES.passes[0].getLayers().filter(l => map.getBounds().contains(l.getCenter())).length + ')');
         // logradouros: a ficha traz a largura do viário (D_MEDIA) e as do início, meio e fim
         ligarCamada('LIM_LOGRADOUROS', true);
         for (let i = 0; i < 40 && !camadasMapa.LIM_LOGRADOUROS.passes[0].getLayers().length; i++) await dorme(150);

@@ -1,6 +1,6 @@
 /* UP! Urban Planning — EXPORTAR uma camada do mapa (Visualizador e Imóvel): SHP (ZIP), KML, KMZ ou DXF
-   • Qual camada: a do botão de exportar da linha da camada (painel CAMADAS); pelo botão do trilho, a da feição aberta no
-     IDENTIFICAR ou, sem ela, a última camada ligada. Na janela dá para trocar por qualquer camada que está no mapa.
+   • Qual camada (botão do trilho; o painel CAMADAS não exporta): a da feição aberta no IDENTIFICAR ou, sem ela, a última
+     camada ligada. Na janela dá para trocar por qualquer camada que está no mapa.
    • Exportar (na janela: Seleção | Área visível | Camada Inteira): só a feição aberta no IDENTIFICAR, as feições que tocam a tela ou a camada inteira. Camada
      grande (em ladrilhos: lotes, imóveis, curvas, redes): a inteira baixa todos os ladrilhos (com aviso do tamanho e
      progresso) e depois os solta da memória, menos os que o mapa está mostrando.

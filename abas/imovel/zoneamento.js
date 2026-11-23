@@ -141,10 +141,11 @@ function categoriasDoGrupo(letra) {
 }
 const numeroCategoria = c => +c.replace(/\D/g, '');
 
-/* Categorias de uso de cada grupo, em ordem: as que a zona não permite e as que a via não comporta ficam riscadas em
-   vermelho, as que dependem de nota pontilhadas e a categoria do projeto destacada. Notas dependentes vão para `notas`. */
+/* Categorias de uso de cada grupo, em ordem. Filtro duplo: riscada em vermelho, a zona não permite; riscada em roxo, a zona
+   permite mas a largura do viário não comporta (compatibilidade locacional); pontilhada, depende de nota; a categoria do
+   projeto destacada. Notas dependentes vão para `notas`. */
 function renderUsos(usos, via, ctx, catSel, notas, zona) {
-    let riscou = false;
+    let foraZona = false, foraVia = false;
     CAMPOS_USO.forEach(c => {
         if (!usos) return html('txt-uso-' + c, '-');
         const permitidas = [...usos[c].matchAll(/([A-Z]+\d+)\s*(\(\*+\))?/g)].map(m => ({ cod: m[1], tok: m[1] + (m[2] || '') }));
@@ -152,18 +153,19 @@ function renderUsos(usos, via, ctx, catSel, notas, zona) {
         const foraDaZona = [...doGrupo.keys()].filter(k => !vistas.has(k)).map(cod => ({ cod, fora: true }));
         html('txt-uso-' + c, [...permitidas, ...foraDaZona].sort((p, q) => numeroCategoria(p.cod) - numeroCategoria(q.cod)).map(({ cod, tok, fora }) => {
             if (fora) {
-                riscou = true;
-                return `<span class="uso-fail" title="Não permitida na zona ${escHtml(zona || '')} - ${escHtml(doGrupo.get(cod))}">${cod}</span>`;
+                foraZona = true;
+                return `<span class="uso-zona" title="Não permitida na zona ${escHtml(zona || '')} - ${escHtml(doGrupo.get(cod))}">${cod}</span>`;
             }
             const sv = Number.isFinite(via) ? situacaoVia(cod, via, ctx) : null;
-            const cls = [cod === catSel ? 'uso-sel' : '', sv && sv.s !== 'ok' ? 'uso-' + sv.s : ''].filter(Boolean).join(' ');
+            const cls = [cod === catSel ? 'uso-sel' : '', sv && sv.s !== 'ok' ? (sv.s === 'fail' ? 'uso-via' : 'uso-' + sv.s) : ''].filter(Boolean).join(' ');
             if (sv && sv.s === 'cond') notas.add(sv.nota);
-            if (sv && sv.s === 'fail') riscou = true;
-            const dica = sv && sv.s !== 'ok' ? ` title="Exige via ≥ ${fmt(sv.base)} m${sv.s === 'cond' ? ` (VERIFICAR NOTA (${sv.nota}))` : ''}"` : '';
+            if (sv && sv.s === 'fail') foraVia = true;
+            const dica = sv && sv.s !== 'ok' ? ` title="${sv.s === 'fail' ? 'Permitida na zona, mas não comportada pela largura do viário: e' : 'E'}xige via ≥ ${fmt(sv.base)} m${sv.s === 'cond' ? ` (VERIFICAR NOTA (${sv.nota}))` : ''}"` : '';
             return cls ? `<span class="${cls}"${dica}>${tok}</span>` : tok;
         }).join(', ') || '-');
     });
-    $('row-uso-legenda').classList.toggle('hidden', !riscou);
+    $('row-uso-legenda').classList.toggle('hidden', !foraZona && !foraVia);
+    $('leg-uso-zona').hidden = !foraZona; $('leg-uso-via').hidden = !foraVia;
 }
 
 /* Avalia a categoria escolhida; devolve os estados { zona, via } para o resumo/pendências */
