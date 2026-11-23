@@ -31,6 +31,8 @@ Edite `cliente/cliente.js`: `abas` lista as abas que ele recebe, na ordem da tel
 A aba `visualizador` é o mapa do Imóvel em tela de SIG: busca da cidade no topo, camadas fixas à esquerda (opacidade à vista), clique no mapa = IDENTIFICAR todas as camadas ligadas no ponto, escala e coordenada UTM no rodapé. É o mesmo mapa (ele muda de aba), então o que se faz numa aparece na outra.
 A aba `compartimentos` traz o editor de plantas PlantaLab (`abas/compartimentos/plantalab/`, cópia de `_WOCA/plantalab` com a ponte `js/ponte.js`): os cômodos desenhados viram os compartimentos verificados no Código de Obras.
 A aba `implantacao` (Estudo de Massas: estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
+O QUADRO DE ÁREAS (Empreendimento) tem dois modos (`quadro_areas.js`, salvo em `inp-quadro-modo`): SIMPLIFICADO, só a área construída e a
+ocupada digitadas; DETALHADO (padrão e projetos antigos), tipologias, lazer e outras áreas, ou a planta da aba Compartimentos.
 
 ## Camadas do mapa (Imóvel e Visualizador)
 `python ferramentas/gerar_camadas.py` lê o projeto QGIS `J:\JSK\GEO\JSK\MS_CGR\_CAMPO_GRANDE.qgz` (grupos, ordem, nomes e

@@ -72,6 +72,7 @@ function renderPlantaNoQuadro() {
         </div></td></tr>`);
 }
 function usarPlanta() {
+    if (quadroSimples()) { $('inp-quadro-modo').value = 'detalhado'; aplicarModoQuadro(); }      // a planta preenche as tipologias: modo detalhado
     const ed = edificioPlantaAtual();
     if (!ed) return;
     const digitado = tipologias.some(t => TP_CAMPOS.some(c => String(t[c]).trim()));
@@ -189,10 +190,25 @@ function carregarQuadro(campos = {}) {
     LIVRES.lazer.linhas.push(...lazerEmOutras.filter(l => !semArea(l)));
     LIVRES.lazer.linhas.sort((a, b) => naoComputa(a) - naoComputa(b));          // computadas primeiro (mantém a ordem entre elas)
     Object.values(LIVRES).forEach(renderLivres);
+    aplicarModoQuadro();
+}
+
+/* ---------------------------------------------------------------- MODO: simplificado ou detalhado (sem valor: detalhado, como nos
+   projetos antigos). No simplificado, AC e AO são as digitadas (empreendimento.js) e as partes do detalhado somem */
+const quadroSimples = () => $('inp-quadro-modo').value === 'simples';
+function aplicarModoQuadro() {
+    const simples = quadroSimples();
+    $('row-quadro-areas').classList.toggle('qa-simples', simples);
+    document.querySelectorAll('input[name="qa-modo"]').forEach(r => { r.checked = r.value === (simples ? 'simples' : 'detalhado'); });
 }
 
 /* ---------------------------------------------------------------- EVENTOS */
 function initQuadro() {
+    document.querySelectorAll('input[name="qa-modo"]').forEach(r => r.addEventListener('change', () => {
+        $('inp-quadro-modo').value = r.value;
+        aplicarModoQuadro(); schedule(); verificarAlteracao();
+    }));
+    aplicarModoQuadro();
     const tp = $('qa-tipologias');
     const guardarTp = e => {
         const el = e.target;

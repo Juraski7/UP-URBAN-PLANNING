@@ -111,8 +111,10 @@ function calcularEmpreendimento(ctx) {
     const tp = calcularTipologias();
     // LAZER: a linha LAZER e as linhas que computam entram na AC/AO; a não coberta e as que não computam, não. OUTRAS: linhas livres
     const m2 = id => parseBR($(id).value);                 // campos com máscara "1.234,56 m²"
-    const acTotal = tp.ac + m2('inp-lazer-construida') + somaLivres('lazer', 'ac') + somaLivres('outras', 'ac');
-    const aoTotal = tp.ao + m2('inp-lazer-ocupada') + somaLivres('lazer', 'ao') + somaLivres('outras', 'ao');
+    // quadro SIMPLIFICADO: só a área construída e a ocupada digitadas; DETALHADO: a soma das partes (quadro_areas.js)
+    const simples = quadroSimples();
+    const acTotal = simples ? m2('inp-ac-simples') : tp.ac + m2('inp-lazer-construida') + somaLivres('lazer', 'ac') + somaLivres('outras', 'ac');
+    const aoTotal = simples ? m2('inp-ao-simples') : tp.ao + m2('inp-lazer-ocupada') + somaLivres('lazer', 'ao') + somaLivres('outras', 'ao');
     txt('calc-ac-total', fmt(acTotal) + ' m²');
     txt('calc-ao-total', fmt(aoTotal) + ' m²');
 
@@ -132,7 +134,7 @@ function calcularEmpreendimento(ctx) {
         : `OBS.: ${uhs} UHs exigem via de no mínimo ${viaUH}; a via informada (${fmt(largVia)} m) atende.`);
 
     /* soma das tipologias (BLOCOS x PAVIMENTOS x APARTAMENTOS POR PAVIMENTO) deve dar as UHs do projeto */
-    const sAptos = !tp.completas || semUhs ? 'na' : tp.uhs === uhs ? 'ok' : 'warn';      // só confere com tudo preenchido
+    const sAptos = simples || !tp.completas || semUhs ? 'na' : tp.uhs === uhs ? 'ok' : 'warn';      // só confere com tudo preenchido
     setObs('txt-obs-aptos', sAptos === 'warn' ? 'fail' : null,              // só alerta quando diverge
         `ATENÇÃO: ${tp.conta} = ${tp.uhs} UHs, diferente das UHs do projeto (${uhs}). Confira as tipologias ou as UHs.`);
 

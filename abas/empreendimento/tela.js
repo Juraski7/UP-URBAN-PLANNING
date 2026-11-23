@@ -76,6 +76,17 @@ TELA('empreendimento', `
                             <th class="p-2 text-center">ÁREA CONSTRUÍDA (m²)</th>
                             <th class="p-2 text-center">ÁREA OCUPADA (AO) (m²)</th>
                         </tr></thead>
+                        <!-- MODO do quadro (quadro_areas.js): SIMPLIFICADO = só a área construída e a ocupada; DETALHADO = tipologias, lazer e outras
+                             áreas, ou a planta da aba COMPARTIMENTOS. No simplificado, as partes do detalhado somem (e não entram na conta) -->
+                        <tbody class="qa-sempre no-print"><tr><td colspan="3" class="p-1.5">
+                            <div class="qa-modo" role="radiogroup" aria-label="Como preencher o quadro de áreas"><span>Preencher:</span>
+                                <label><input type="radio" name="qa-modo" value="simples"> <b>Simplificado</b> <small>só a área construída e a ocupada</small></label>
+                                <label><input type="radio" name="qa-modo" value="detalhado"> <b>Detalhado</b> <small>tipologias, lazer e outras áreas, ou a planta da aba Compartimentos</small></label>
+                                <input type="hidden" id="inp-quadro-modo"></div></td></tr></tbody>
+                        <tbody id="qa-simples" class="qa-sempre"><tr>
+                            <td class="p-1.5 pl-6 font-bold">ÁREAS DO EMPREENDIMENTO</td>
+                            <td class="p-1"><input type="text" inputmode="decimal" id="inp-ac-simples" data-mask="area" class="input-yellow" aria-label="Área construída total"></td>
+                            <td class="p-1"><input type="text" inputmode="decimal" id="inp-ao-simples" data-mask="area" class="input-yellow" aria-label="Área ocupada total"></td></tr></tbody>
                         <!-- o que a planta (aba COMPARTIMENTOS) tem de blocos, pavimentos e UHs: preenche as tipologias (quadro_areas.js) -->
                         <tbody id="qa-planta" class="no-print"></tbody>
                         <!-- tipologias de bloco / torre: o usuário acrescenta e remove (quadro_areas.js) -->
@@ -110,6 +121,8 @@ TELA('empreendimento', `
                             <tr class="no-print"><td colspan="3" class="p-1.5 pl-6">
                                 <button type="button" id="qa-acrescentar" class="qa-acrescentar"><i class="fa-solid fa-plus mr-1"></i>ACRESCENTAR OUTRAS ÁREAS</button>
                                 <input type="hidden" id="inp-quadro-linhas"></td></tr>
+                        </tbody>
+                        <tbody class="qa-sempre">
                             <tr class="bg-emerald-50 font-extrabold text-slate-900 border-t-2 border-slate-400"><td class="p-2.5">ÁREA TOTAL</td>
                                 <td class="p-2.5 text-center text-emerald-800" id="calc-ac-total">0,00 m²</td>
                                 <td class="p-2.5 text-center text-emerald-800" id="calc-ao-total">0,00 m²</td></tr>

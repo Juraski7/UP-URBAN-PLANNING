@@ -123,6 +123,18 @@ const espera = setInterval(async () => {
             $('inp-bairro').value = c0.b; $('inp-faixa-dominio').value = c0.v; calcularTudo();
         }
         ok(fmtInscricao('9520010073195200100741') === '95.20.010.073-1, 95.20.010.074-1' && fmtInscricao('95200100731') === '95.20.010.073-1', 'inscrição imobiliária: mais de uma, a cada 11 dígitos'); ok(fmtMilhar('47744, 047745;1234') === '47.744, 47.745, 1.234' && fmtMilhar('47744,') === '47.744, ' && fmtMilhar('47744') === '47.744', 'matrícula: mais de uma, separadas por vírgula');
+        // QUADRO DE ÁREAS: simplificado (só AC e AO digitadas) ou detalhado (as partes); sem valor salvo: detalhado
+        {
+            const c0 = coletarCampos(); openTab('tab-empreendimento'); await dorme(100);
+            const detalhadoNoInicio = !$('row-quadro-areas').classList.contains('qa-simples');
+            const rs = document.querySelector('input[name="qa-modo"][value="simples"]'); rs.checked = true; rs.dispatchEvent(new Event('change', { bubbles: true }));
+            $('inp-ac-simples').value = '1.000,00 m²'; $('inp-ao-simples').value = '400,00 m²'; calcularTudo();
+            const simplesOk = $('calc-ac-total').textContent === '1.000,00 m²' && $('calc-ao-total').textContent === '400,00 m²' && $('qa-tipologias').offsetParent === null && $('qa-simples').offsetParent !== null;
+            const rd = document.querySelector('input[name="qa-modo"][value="detalhado"]'); rd.checked = true; rd.dispatchEvent(new Event('change', { bubbles: true })); calcularTudo();
+            ok(detalhadoNoInicio && simplesOk && $('inp-quadro-modo').value === 'detalhado' && $('qa-simples').offsetParent === null && $('qa-tipologias').offsetParent !== null,
+                'quadro de áreas: modo simplificado (AC/AO digitadas) e detalhado (partes)');
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); aplicarModoQuadro(); openTab('tab-basico'); calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
