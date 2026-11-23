@@ -1,6 +1,8 @@
 /* UP! Urban Planning — estilos da aba OUTORGA ONEROSA (os cartões vêm de abas/imovel/estilo.css) */
 .oodc-dados .ficha-linha[hidden] { display: none; }
 .oodc-dados .ficha-campo b { font-size: 13px; font-weight: 600; color: var(--c-deep); }
+.oodc-indices > div { grid-column: span 4 !important; }                   /* três por linha: CA e Fid · áreas · CA adquirido e total */
+#txt-oodc-catotal-sit { font-weight: 600; } #txt-oodc-catotal-sit.oodc-dentro { color: #166534; } #txt-oodc-catotal-sit.oodc-fora { color: #B91C1C; }
 .oodc-requisito { margin: 0 0 8px; padding: 7px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12.5px; color: var(--c-mut); }
 .oodc-requisito.oodc-ok { background: #ECFDF3; color: #166534; }
 .oodc-requisito.oodc-fail { background: #FEF2F2; color: #991B1B; }

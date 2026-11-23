@@ -52,6 +52,8 @@ Cada linha da ficha (características do imóvel e do empreendimento) tem, à di
 a do título do cartão marca ou desmarca o cartão todo. As desmarcadas vão para o projeto em `inp-pdf-fora`.
 Depois da ANÁLISE GERAL (a inserção do imóvel: o que se aplica em lista, o resto em "Não se aplica"), ANÁLISE E COMENTÁRIOS (`abas/imovel/analise.js`): texto com formatação simples, como num
 e-mail (o HTML é limpo ao salvar, abrir e colar); vai no projeto em `inp-analise-comentarios`; vazio ou com a caixa PDF desmarcada, não sai no relatório.
+ENQUADRAMENTO (Decreto 15.123/2022, `zonaDoImovel()` em `abas/imovel/zoneamento.js`): o lote que toca ZEIE, centralidade ou eixo de
+adensamento usa os usos e os índices dessa zona em todas as abas; o seletor no cartão Zoneamento urbano volta à zona do bairro ou escolhe outra.
 Fora dos bairros, o BAIRRO e a REGIÃO URBANA são "ZEU" (na Zona de Expansão Urbana: a linha própria dela nos Anexos 8.1 e 8.2,
 sem as categorias (*)) ou "RURAL" (categorias da linha ZRural, sem índices); a regra fica em `nucleo/consultas.js` e a ficha pela posição escolhe sozinha.
 O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,

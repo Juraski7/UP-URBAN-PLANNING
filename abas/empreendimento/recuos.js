@@ -66,7 +66,7 @@ function avaliarRegra(regra, { ie, h }) {
     return { terreo: lt ? resolver(lt) : demais, demais, porPiso: !!lt };
 }
 
-const recuosDoImovel = () => { const zu = zonaDoBairro($('inp-bairro').value); return zu ? { zona: zu.zona, rec: recuosDaZona(zu.zona) } : null; };
+const recuosDoImovel = () => { const zu = zonaDoImovel(); return zu ? { zona: zu.zona, rec: recuosDaZona(zu.zona) } : null; };
 /* Altura h (PDDUA, Art. 38, § 1º): do piso do térreo até a laje do piso do último pavimento + 3 m.
    Com a altura informada na tabela RECUOS MÍNIMOS: h = altura + 3; sem ela, estimada pelo maior nº de pavimentos x 3 m
    (último piso a (pav - 1) x 3 m do térreo, + 3 m). Devolve { h, altura, estimada, pav } */

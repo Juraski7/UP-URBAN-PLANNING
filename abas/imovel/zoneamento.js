@@ -17,13 +17,41 @@ function renderNotas(id, linhas) {
 }
 
 /* =========================================================
+   ENQUADRAMENTO (Decreto 15.123/2022): o lote que toca uma ZEIE (Art. 6º), uma centralidade (Art. 4º) ou um eixo de
+   adensamento (Art. 7º) usa os usos e os índices dessa zona (nessa ordem), no lugar da zona do bairro; basta tocar a camada
+   (acima do mínimo da Análise geral). O zoneamento ambiental continua pelo bairro. O seletor ENQUADRAMENTO troca:
+   zona do bairro (ex.: parcelamento do solo, Art. 8º) ou outra zona (opção do Art. 11).
+   ========================================================= */
+const SOBREPOSTAS = [
+    { camada: 'PDDUA_ZONA_ESPECIAL_INTERESSE_ECONOMICO', zona: () => 'ZEIE', artigo: 'Art. 6º' },
+    { camada: 'PDDUA_ZONAS_CENTRALIDADES', zona: () => 'ZC', artigo: 'Art. 4º' },
+    { camada: 'PDDUA_EIXOS_ADENSAMENTO', zona: r => (m => m ? 'EA' + m[1] : null)(/EA\s*(\d)/.exec(r)), artigo: 'Art. 7º' }];
+// zonas sobrepostas que o lote em análise toca: [{ zona, nome, parte, artigo }], na ordem de prioridade (a de maior parte antes)
+function sobrepostasDoLote() {
+    if (typeof insercao === 'undefined' || insercao.estado !== 'pronto') return [];
+    return SOBREPOSTAS.flatMap(s => (insercao.camadas[s.camada] || []).map(a => ({ zona: s.zona(a.r), nome: a.r, parte: a.parte, artigo: s.artigo }))
+        .filter(x => x.zona).sort((p, q) => (q.parte || 0) - (p.parte || 0)));
+}
+/* zona que vale para o imóvel: { zona, sigla, macrozona, bairro (zona do bairro), por (a sobreposta, 'escolha' ou null) } */
+function zonaDoImovel() {
+    const base = zonaDoBairro($('inp-bairro').value), escolha = ($('inp-enquadramento') || {}).value || '', sobre = sobrepostasDoLote();
+    const alvo = escolha === 'bairro' ? null : escolha || (sobre[0] && sobre[0].zona);
+    const daBase = base ? { ...base, bairro: base.sigla || base.zona, por: null } : null;
+    if (!alvo || !indicesDaZona(alvo)) return daBase;
+    return { zona: alvo, sigla: alvo, macrozona: base ? base.macrozona : '-', bairro: base ? base.sigla || base.zona : null,
+             por: escolha ? 'escolha' : sobre[0] };
+}
+
+document.addEventListener('change', e => { if (e.target.id === 'inp-enquadramento') schedule(); });     // select: o recálculo geral só escuta os input
+
+/* =========================================================
    ZONEAMENTO DO BAIRRO
    Preenche os quadros a partir das bases; devolve o que foi encontrado (null = sem dado)
    ========================================================= */
 function renderZoneamento(areaLote) {
     const bairro = $('inp-bairro').value;
     const amb = ambientalDoBairro(bairro);                  // zoneamento ambiental
-    const zu = zonaDoBairro(bairro);                        // zona urbana e macrozona
+    const zu = zonaDoImovel();                              // zona que vale (enquadramento) e macrozona
     const zona = zu && zu.zona;
     const b = zona && indicesDaZona(zona);                  // índices urbanísticos
     const usos = zona && usosDaZona(zona);                  // categorias de uso
@@ -39,7 +67,13 @@ function renderZoneamento(areaLote) {
     se(amb, 'txt-fator-beta', () => fmt(amb.beta));
 
     /* enquadramento */
-    se(zu, 'txt-zona-urbana', () => zu.sigla || zu.zona);                         // fora dos bairros: ZEU / ZONA RURAL
+    se(zu, 'txt-zona-urbana', () => zu.bairro);                                   // a do bairro (fora dos bairros: ZEU / ZONA RURAL)
+    se(zu, 'txt-enquadramento', () => zu.sigla || zu.zona);
+    const sobre = sobrepostasDoLote(), por = zu && zu.por;
+    txt('txt-enquadramento-nota', !zu ? '' : por === 'escolha' ? `Enquadramento escolhido: ${zu.zona} (no lugar da zona do bairro, ${zu.bairro}).`
+        : por ? `O lote está em ${por.nome}${por.parte > 0 ? ' (' + fmtParte(Math.min(por.parte, 1)) + ')' : ''}: valem os usos e os índices da ${zu.zona} (Decreto 15.123/2022, ${por.artigo}). O zoneamento ambiental segue o bairro.`
+            + (sobre.length > 1 ? ` Também toca: ${sobre.slice(1).map(s => s.nome).join(', ')}.` : '')
+        : ($('inp-enquadramento').value === 'bairro' && sobre.length ? `Zona do bairro escolhida, embora o lote toque ${sobre.map(s => s.nome).join(', ')}.` : ''));
     se(zu, 'txt-macrozona', () => String(zu.macrozona).split(' - ').pop());      // "MACROZONA 2 - MZ 2" -> "MZ 2" (o rótulo já diz macrozona)
     const reg = regiaoDoBairro(bairro);                     // região urbana (ficha do imóvel): campo só de leitura
     $('txt-regiao-urbana').value = reg ? reg.regiao : '';

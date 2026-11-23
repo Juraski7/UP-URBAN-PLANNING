@@ -6,8 +6,6 @@
 // zonas com Fid (LC 469/2022, Art. 6º), como nas tabelas do PDDUA
 const ZONAS_OODC = ['Z1', 'Z2', 'Z3', 'Z4', 'Z5', 'ZC', 'ZEIE', 'EA1', 'EA2', 'EA3', 'Zona de Expansão Urbana'];
 const CAMADA_OODC = 'PDDUA_OUTORGA_ONEROSA_DIREITO_CONSTRUIR';
-// camadas da Análise geral que mudam a zona da OODC (centralidade, eixo de adensamento, ZEIE)
-const CAMADAS_ZONA_OODC = ['PDDUA_ZONAS_CENTRALIDADES', 'PDDUA_EIXOS_ADENSAMENTO', 'PDDUA_ZONA_ESPECIAL_INTERESSE_ECONOMICO'];
 
 function montarOodc() {
     $('inp-oodc-zona').innerHTML = '<option value="">Zona do imóvel</option>'
@@ -16,7 +14,7 @@ function montarOodc() {
 
 function renderOodc(ctx) {
     const p = parametrosOodc(ctx), r = calcularOodc(p), z = zonaOodc(p.zona);
-    const zu = ctx.zona ? (zonaDoBairro($('inp-bairro').value) || {}).sigla || ctx.zona : '';
+    const zu = ctx.zona ? (zonaDoImovel() || {}).sigla || ctx.zona : '';
     $('inp-oodc-zona').options[0].textContent = 'Zona do imóvel' + (zu ? ` (${zu})` : '');
     $('inp-oodc-ac').placeholder = ctx.acTotal > 0 ? fmtM2(ctx.acTotal) + ' (quadro de áreas)' : 'quadro de áreas (aba Empreendimento)';
     $('inp-oodc-vt').placeholder = ctx.iptuVal > 0 ? fmtMoeda(ctx.iptuVal) + ' (aba Imóvel)' : 'IPTU (aba Imóvel)';
@@ -30,6 +28,11 @@ function renderOodc(ctx) {
     se('txt-oodc-cabas', () => fmt(r.caBas)); se('txt-oodc-camax', () => fmt(r.caMax)); se('txt-oodc-fid', () => r.fid == null ? '-' : fmt(r.fid, 2));
     se('txt-oodc-ap', () => fmtM2(r.ap)); se('txt-oodc-apmax', () => fmtM2(r.apMax)); se('txt-oodc-adquirida', () => fmtM2(r.adquirida));
     se('txt-oodc-caadq', () => fmt(r.caAdq, 4));
+    // CA total do projeto x CA básico e máximo: a leitura rápida de "dentro ou fora"
+    const caTotal = r && p.at > 0 ? r.ac / p.at : NaN, sit = $('txt-oodc-catotal-sit');
+    txt('txt-oodc-catotal', Number.isFinite(caTotal) ? fmt(caTotal, 2) : '-');
+    sit.textContent = !r ? '' : caTotal > r.caMax ? `acima do CA máximo (${fmt(r.caMax)})` : caTotal > r.caBas ? `dentro do CA máximo (${fmt(r.caMax)}), com outorga` : `dentro do CA básico (${fmt(r.caBas)})`;
+    sit.className = !r ? '' : caTotal > r.caMax ? 'oodc-fora' : 'oodc-dentro';
     se('txt-oodc-valor', () => fmtMoeda(r.valor)); se('txt-oodc-desconto', () => r.desconto ? '− ' + fmtMoeda(r.desconto) : '-');
     se('txt-oodc-m2', () => r.adquirida > 0 ? fmtMoeda(r.porM2) : '-'); se('txt-oodc-m2-terreno', () => p.vt > 0 ? fmtMoeda(p.vt / p.at) : '-');
     se('txt-oodc-itbi', () => fmtMoeda(r.itbi)); se('txt-oodc-total', () => fmtMoeda(r.valor + r.itbi));
@@ -46,7 +49,7 @@ function renderOodc(ctx) {
     el.textContent = msg[1]; el.className = 'oodc-msg' + (msg[0] ? ' oodc-' + msg[0] : '');
 }
 
-/* Art. 4º, I: lote na área do Anexo 18.1 (camada da OODC, cruzada pela Análise geral); e as zonas que mudam a OODC */
+/* Art. 4º, I: lote na área do Anexo 18.1 (camada da OODC, cruzada pela Análise geral); e de onde vem a zona */
 function renderRequisitoOodc() {
     const pronto = typeof insercao !== 'undefined' && insercao.estado === 'pronto';
     const achados = ch => pronto ? insercao.camadas[ch] || [] : [];
@@ -56,11 +59,13 @@ function renderRequisitoOodc() {
     req.textContent = !pronto ? 'Área de OODC (PDDUA, Anexo 18.1): marque o lote em análise na aba Imóvel para verificar.'
         : noAnexo.length ? `Lote na área de OODC (PDDUA, Anexo 18.1)${parte > 0 ? ': ' + fmtParte(Math.min(parte, 1)) : ''}.`
         : 'Lote fora da área de OODC (PDDUA, Anexo 18.1): a outorga não se aplica (Art. 4º, I).';
-    const outras = CAMADAS_ZONA_OODC.flatMap(achados).map(a => a.r + (a.parte > 0 ? ` (${fmtParte(a.parte)})` : ''));
-    txt('txt-oodc-zona-nota', outras.length ? `Na Análise geral, o lote também está em: ${outras.join(' · ')}. Escolha em ZONA a que vale para a OODC.` : '');
+    // a zona do imóvel já vem enquadrada (Decreto 15.123/2022, abas/imovel/zoneamento.js): diz de onde ela vem
+    const zu = zonaDoImovel(), escolhida = $('inp-oodc-zona').value;
+    txt('txt-oodc-zona-nota', escolhida ? `Zona escolhida aqui para a OODC: ${escolhida}${zu ? ` (a do imóvel é ${zu.sigla || zu.zona})` : ''}.`
+        : zu && zu.por && zu.por !== 'escolha' ? `Zona do imóvel: ${zu.zona}, pelo enquadramento (${zu.por.nome}, Decreto 15.123/2022, ${zu.por.artigo}); a zona do bairro é ${zu.bairro}.` : '');
 }
 
 MODULO('outorga', {
-    iniciar: montarOodc,
+    iniciar() { montarOodc(); $('tab-outorga').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); }); },   // select: o recálculo geral só escuta os input
     calcular(ctx) { renderOodc(ctx); return []; }
 });

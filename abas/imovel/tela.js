@@ -124,8 +124,15 @@ TELA('imovel', `
                 <!-- ZONEAMENTO: urbano (enquadramento) e ambiental lado a lado (zoneamento.js preenche pelos ids) -->
                 <div class="cartoes-par">
                     <article class="cartao">
-                        ${cabCartao('Zoneamento urbano', 'PDDUA · Anexos 5.2 e 6')}
-                        <div class="numeros"><div><span>Macrozona</span><b id="txt-macrozona">-</b></div><div><span>Zona urbana</span><b id="txt-zona-urbana">-</b></div></div>
+                        ${cabCartao('Zoneamento urbano', 'PDDUA · Anexos 5.2 e 6 · Decreto 15.123/2022')}
+                        <!-- zona do bairro e ENQUADRAMENTO: com ZEIE, centralidade ou eixo de adensamento no lote, valem os usos e os índices dela (zoneamento.js) -->
+                        <div class="numeros"><div><span>Macrozona</span><b id="txt-macrozona">-</b></div><div><span>Zona urbana (bairro)</span><b id="txt-zona-urbana">-</b></div>
+                            <div><span>Enquadramento</span><b id="txt-enquadramento">-</b></div></div>
+                        <p class="cartao-nota" id="txt-enquadramento-nota"></p>
+                        <label class="enq-escolha no-print">Enquadramento <select id="inp-enquadramento" class="input-yellow">
+                            <option value="">Automático (pela Análise geral)</option><option value="bairro">Zona do bairro</option>
+                            <option value="ZC">ZC – centralidade</option><option value="EA1">EA1 – eixo de adensamento</option><option value="EA2">EA2 – eixo de adensamento</option>
+                            <option value="EA3">EA3 – eixo de adensamento</option><option value="ZEIE">ZEIE</option></select></label>
                     </article>
                     <article class="cartao">
                         ${cabCartao('Zoneamento ambiental', 'PDDUA · Anexos 7 e 7.1')}

@@ -22,7 +22,7 @@ function renderCategoriasUso() {
     const area = parseFloat($('cu-area').value) || 0;
     const uhs = parseInt($('cu-uhs').value, 10) || 0;
     const soZona = $('cu-so-zona').checked;
-    const zu = zonaDoBairro($('inp-bairro').value);
+    const zu = zonaDoImovel();                               // enquadramento (abas/imovel/zoneamento.js)
     const usos = zu && usosDaZona(zu.zona);
     const via = parseBR($('inp-faixa-dominio').value);
     const ctx = { ac: area > 0 ? area : NaN, uhs: uhs > 0 ? uhs : NaN };

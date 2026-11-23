@@ -131,6 +131,20 @@ const NORMAS = [
         ]
     },
     {
+        id: 'dec15123', nome: 'Decreto 15.123/2022 - Aplicação das categorias de uso e dos índices nas zonas e eixos de adensamento', lei: 'Decreto n. 15.123, de 24 de fevereiro de 2022',
+        situacao: 'a revisar', revisadaEm: '', revisor: '',
+        onde: 'Imóvel (enquadramento no cartão Zoneamento urbano) e todas as abas que usam a zona: usos, índices, lotes, recuos e Fid da OODC',
+        regras: [], tabelas: [],
+        obs: 'Escolhido com o usuário (2026-11-23): na ZC valem também os índices da ZC (o Art. 4º fala só dos usos); basta o lote tocar a ZC, o eixo ou a ZEIE.',
+        itens: [
+            { id: 'art4', ref: 'Art. 4º', texto: 'Imóvel em zona de centralidade: exclusivamente as categorias de uso da ZC (exceto na ZEIE); o sistema usa também os índices da ZC', codigo: 'abas/imovel/zoneamento.js' },
+            { id: 'art6', ref: 'Art. 6º', texto: 'Imóvel na ZEIE: exclusivamente os usos e os índices da ZEIE', codigo: 'abas/imovel/zoneamento.js' },
+            { id: 'art7', ref: 'Art. 7º', texto: 'Imóvel em eixo de adensamento: exclusivamente os usos do eixo, qualquer que seja a zona (exceto na ZEIE)', codigo: 'abas/imovel/zoneamento.js' },
+            { id: 'art8', ref: 'Art. 8º', texto: 'Parcelamento do solo: vale a zona urbana onde a gleba está (seletor ENQUADRAMENTO: zona do bairro)', codigo: 'abas/imovel/tela.js' },
+            { id: 'art11', ref: 'Art. 11', texto: 'Vias limítrofes entre zonas e eixos: os índices são opção do empreendedor, sem opção parcial (seletor ENQUADRAMENTO)', codigo: 'abas/imovel/tela.js' }
+        ]
+    },
+    {
         id: 'lc469', nome: 'LC 469/2022 - Outorga Onerosa do Direito de Construir (OODC)', lei: 'Lei Complementar n. 469, de 5 de setembro de 2022',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
         onde: 'Outorga Onerosa (aba) e Empreendimento: valor da OODC, requisito, isenções e desconto',

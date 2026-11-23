@@ -152,6 +152,22 @@ const espera = setInterval(async () => {
                 'aba Outorga Onerosa: OODC ' + $('txt-oodc-valor').textContent + ' · ' + $('txt-oodc-msg').textContent);
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); openTab('tab-basico'); calcularTudo();
         }
+        // ENQUADRAMENTO (Decreto 15.123/2022): o lote do projeto do usuário (Tiradentes, Z3) dentro da ZC Cidade Jardim usa usos e índices da ZC
+        {
+            const antes = emAnalise(), c0 = coletarCampos();
+            const tz = adicionarTerreno(L.polygon([[-20.466265, -54.570072], [-20.466542, -54.571565], [-20.466236, -54.571629], [-20.465889, -54.570151]]), 'desenho', { nome: 'Lote na ZC', silencioso: true });
+            analisarTerreno(tz); for (let i = 0; i < 80 && !(insercao.estado === 'pronto' && sobrepostasDoLote().length); i++) await dorme(100);
+            calcularTudo();
+            const auto = [$('txt-zona-urbana').textContent, $('txt-enquadramento').textContent, indicesDaZona(zonaDoImovel().zona).caBas].join('|'); const notaAuto = $('txt-enquadramento-nota').textContent;
+            let pediu = false; const sched = schedule; schedule = () => { pediu = true; };
+            $('inp-enquadramento').value = 'bairro'; $('inp-enquadramento').dispatchEvent(new Event('change', { bubbles: true }));
+            schedule = sched; calcularTudo();
+            const bairro = [$('txt-enquadramento').textContent, zonaDoImovel().zona].join('|');
+            ok(auto === 'Z3|ZC|3' && pediu && bairro === 'Z3|Z3' && /CIDADE JARDIM.*Art\. 4º/.test(notaAuto),
+                'enquadramento: lote na ZC usa a ZC (' + auto + '); o seletor volta à zona do bairro (' + bairro + ') e pede o recálculo (' + pediu + ')');
+            $('inp-enquadramento').value = ''; removerTerreno(tz, true); definirAnalise(antes, true); analiseAnterior = antes.map(t => t.id);
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);

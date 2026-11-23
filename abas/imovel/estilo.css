@@ -329,3 +329,5 @@ b.duas-linhas::first-line { font-size: 18px; font-weight: 600; color: var(--c-de
 .ins-nao b { color: var(--c-ink); font-weight: 600; }
 .analise-bloco .editor-barra { margin: 4px 0 6px; }
 .analise-bloco .editor-texto { padding: 8px 4px 10px; }
+.enq-escolha { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--c-mut); }   /* seletor do enquadramento (zoneamento.js) */
+.enq-escolha select { max-width: 22rem; height: 30px; font-size: 12px; }
