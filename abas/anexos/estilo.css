@@ -1,0 +1,24 @@
+/* UP! Urban Planning — estilos da aba ANEXOS 8.1 E 8.2 (os cartões vêm de abas/imovel/estilo.css) */
+.anx-menu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.anx-menu button { padding: 4px 11px; border: 1px solid var(--c-rule); border-radius: 999px; background: #fff; font-size: 12px; font-weight: 600; color: var(--c-deep); text-decoration: none; }
+.anx-menu button:hover { background: var(--c-tint); border-color: var(--c-green); }
+.anx-zona { margin-left: auto; font-size: 12px; color: var(--c-mut); }
+.anx-rolagem { overflow-x: auto; }
+#tab-anexos .cartao { scroll-margin-top: calc(var(--hdr) + 12px); }
+.anx-tabela { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.4; color: var(--c-ink); }
+.anx-tabela thead th { position: sticky; top: 0; background: var(--c-deep); color: #fff; font-weight: 600; text-align: left; padding: 6px 8px; vertical-align: bottom; }
+.anx-tabela tbody th { font-weight: 700; text-align: left; white-space: nowrap; color: var(--c-deep); }
+.anx-tabela tbody th, .anx-tabela td { padding: 5px 8px; border-top: 1px solid var(--c-rule); vertical-align: top; white-space: pre-line; }
+.anx-tabela tbody tr:nth-child(even) { background: #FAFCFA; }
+.anx-tabela tr.anx-zona-imovel { background: #FEF9C3 !important; box-shadow: inset 3px 0 0 #2E7D32; }
+.anx-ref { color: #1D4ED8; font-weight: 700; font-size: 10.5px; white-space: nowrap; }
+.anx-notas p { margin: 0 0 2px; }
+.anx-notas b { color: #1D4ED8; }
+.anx-falta { font-size: 12px; color: #B91C1C; }
+@media print {
+    .anx-tabela { font-size: 7.4pt; }
+    .anx-tabela thead th { position: static; padding: 1mm 1.5mm; }
+    .anx-tabela tbody th, .anx-tabela td { padding: .8mm 1.5mm; }
+    .anx-ref { font-size: 6.6pt; }
+    #tab-anexos .cartao { break-inside: auto; }
+}

@@ -213,6 +213,16 @@ const espera = setInterval(async () => {
                 'categorias de uso: ' + zona + ' fora da zona (vermelho), ' + via + ' fora pela via de 8 m (roxo), ' + via60 + ' com 60 m');
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
+        // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
+        {
+            const c0 = coletarCampos(); $('inp-bairro').value = 'TIRADENTES'; calcularTudo();
+            const tabs = document.querySelectorAll('#tab-anexos .anx-tabela').length, dest = [...document.querySelectorAll('#tab-anexos .anx-zona-imovel')].map(tr => tr.dataset.zona);
+            const z1 = document.querySelector('#anx-tab-81 tr[data-zona="Z1"]').textContent;
+            ok(tabs === 4 && dest.length === 4 && dest.every(z => z === zonaDoImovel().zona.toUpperCase()) && $('anx-notas-81').children.length === 4 && $('anx-notas-82').children.length === 10
+                && /A1, A2/.test(z1) && /6,6/.test($('anx-notas-82').textContent) && CLIENTE.abas.indexOf('anexos') === CLIENTE.abas.indexOf('implantacao') + 1,
+                'Anexos 8.1 e 8.2: ' + tabs + ' tabelas, zona do imóvel em destaque (' + dest.join(', ') + '), notas 8.1/8.2 = ' + $('anx-notas-81').children.length + '/' + $('anx-notas-82').children.length);
+            Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // grupo LIMITES na ordem invertida do QGIS; a camada de cima da lista fica por cima no mapa; opacidade só pela engrenagem
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
