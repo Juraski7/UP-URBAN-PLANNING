@@ -6,9 +6,9 @@
 .anx-rolagem { overflow-x: auto; }
 #tab-anexos .cartao { scroll-margin-top: calc(var(--hdr) + 12px); }
 .anx-tabela { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.4; color: var(--c-ink); }
-.anx-tabela thead th { position: sticky; top: 0; background: var(--c-deep); color: #fff; font-weight: 600; text-align: left; padding: 6px 8px; vertical-align: bottom; }
-.anx-tabela tbody th { font-weight: 700; text-align: left; white-space: nowrap; color: var(--c-deep); }
-.anx-tabela tbody th, .anx-tabela td { padding: 5px 8px; border-top: 1px solid var(--c-rule); vertical-align: top; white-space: pre-line; }
+.anx-tabela thead th { position: sticky; top: 0; background: var(--c-deep); color: #fff; font-weight: 600; text-align: center; padding: 6px 8px; vertical-align: middle; }
+.anx-tabela tbody th { font-weight: 700; white-space: nowrap; color: var(--c-deep); }
+.anx-tabela tbody th, .anx-tabela td { padding: 5px 8px; border-top: 1px solid var(--c-rule); text-align: center; vertical-align: middle; white-space: pre-line; }   /* centralizado nos dois sentidos */
 .anx-tabela tbody tr:nth-child(even) { background: #FAFCFA; }
 .anx-tabela tr.anx-zona-imovel { background: #FEF9C3 !important; box-shadow: inset 3px 0 0 #2E7D32; }
 .anx-ref { color: #1D4ED8; font-weight: 700; font-size: 10.5px; white-space: nowrap; }
