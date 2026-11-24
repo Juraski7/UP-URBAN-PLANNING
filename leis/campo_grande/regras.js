@@ -86,6 +86,13 @@ const REGRAS = {
         desconto: { percentual: 0.2, fachadaMinTO: 0.2, zonas: { Z1: 'tudo', Z2: 'aposPrimeiroCA', ZC: 'aposPrimeiroCA' } },
         itbi: 0.02                     // ITBI estimado sobre o valor da OODC (simulador da PLANURB; sem lei registrada)
     },
+    CENSO: {
+        fonte: 'planilha MS-CGR_BASE_2010_2022 (IBGE, Censos 2010 e 2022: TMGCA do município) • padrões do escritório (raio e horizonte)',
+        tmgcaPop: 0.011087,            // TMGCA 2010-2022 da população do município (a.a.)
+        tmgcaDom: 0.02239,             // TMGCA 2010-2022 dos domicílios particulares permanentes ocupados (a.a.)
+        raio: 1000,                    // m em volta do lote em análise, quando não informado
+        horizonte: 5                   // anos a partir de hoje para a projeção, quando o ano não é informado
+    },
     OOAUS: {
         fonte: 'Lei 6.795/2022, Art. 6º e 7º (fórmula, Fn, Fl e parcelas) • Decreto 15.253/2022, Art. 2º (Fl) • simulador da PLANURB 2025 (VTu)',
         // Voaus = ((A × VTu) × (P/100)) × Fn × Fl (nucleo/outorga.js); A sem as APPs e as faixas de domínio de rodovias e linhas de transmissão

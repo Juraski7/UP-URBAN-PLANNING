@@ -273,6 +273,21 @@ const espera = setInterval(async () => {
                 'unir cotas: ' + (unida ? unida.textContent : '-') + ' (= ' + fmtM(l0.comp) + ' + ' + fmtM(l1.comp) + '), cotas escondidas ' + esc + ', volta com o projeto ' + voltou + ', separa ' + separou);
             removerTerreno(tu, true); definirAnalise(antes, true); Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
+        // PERFIL POPULACIONAL: setores do IBGE no raio do lote; a cidade inteira dá o total do município (planilha: 786.797 e 898.100)
+        {
+            openTab('tab-populacao'); await dorme(100);
+            for (let i = 0; i < 100 && estudoPop.estado !== 'pronto' && estudoPop.estado !== 'sem-terreno'; i++) await dorme(100);
+            calcularTudo();
+            const cidade = turf.bboxPolygon([-55.5, -21.5, -53.5, -19.5]);
+            const tot = ANOS_CENSO.map(a => Math.round(somarAno(a, cidade, false).v.POP_T));
+            const E = estudoPop, linhaPop = [...document.querySelectorAll('#tb-pop tbody tr')].find(tr => tr.firstChild.textContent === 'População total');
+            const cel = linhaPop ? [...linhaPop.children].map(td => td.textContent) : [];
+            const ano = new Date().getFullYear() + REGRAS.CENSO.horizonte, esperado = E.anos ? fmt(Math.round(E.anos['2022'].v.POP_T * Math.pow(1 + REGRAS.CENSO.tmgcaPop, ano - 2022)), 0) : '';
+            ok(tot[0] === 786797 && tot[1] === 898100 && E.estado === 'pronto' && E.anos['2022'].n > 0 && cel[2] === fmt(Math.round(E.anos['2022'].v.POP_T), 0) && cel[4] === esperado
+                && CLIENTE.abas.indexOf('populacao') === CLIENTE.abas.indexOf('imovel') + 1 && map.getMinZoom() === 11 && map.getMaxZoom() === 22,
+                'perfil populacional: cidade ' + tot.join(' / ') + '; raio: ' + (E.anos ? E.anos['2010'].n + ' e ' + E.anos['2022'].n + ' setores' : E.estado) + ', população ' + cel.slice(1, 5).join(' | ') + ' · zoom ' + map.getMinZoom() + ' a ' + map.getMaxZoom());
+            $('inp-pop-mapa').value = 'nao'; calcularTudo(); openTab('tab-basico');
+        }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
         {
             const c0 = coletarCampos(); $('inp-bairro').value = 'TIRADENTES'; calcularTudo();

@@ -20,6 +20,7 @@ abas/<aba>/                uma pasta por aba
 css/base.css, css/print.css   estilos comuns e de impressão
 ferramentas/gerar_dados.py    planilha → dados/<cidade>/ (rodar só quando a planilha mudar)
 ferramentas/gerar_camadas.py  projeto QGIS + shapefiles + .sld → camadas/<cidade>/ (rodar quando a base GEO mudar)
+ferramentas/gerar_censo.py    setores censitários IBGE 2010 e 2022 (GeoPackage da análise do censo) → dados/<cidade>/censo/
 ferramentas/revisao/          revisão do código (revisar_codigo.py) e teste geral no Edge (rodar_teste.py)
 CLAUDE.md                     instruções para o Claude: versionar e revisão de encerramento do dia
 ```
@@ -34,6 +35,11 @@ A aba `implantacao` (Estudo de Massas: estudo de massa automático) usa o quadro
 A aba `outorga` (OUTORGA ONEROSA) calcula a OODC pela LC 469/2022 (`nucleo/outorga.js`, a mesma conta da linha da OODC no
 Empreendimento): zona, área do lote, área construída e IPTU vêm das outras abas e podem ser trocados ali; um menu escolhe OODC ou OOAUS, uma por vez. A OOAUS/ZEU segue a Lei 6.795/2022 e o Decreto 15.253/2022
 (`abas/outorga/ooaus.js`): requisito pela ZEU na Análise geral, P (% fora do perímetro urbano) pelo mapa, Fn, Fl, VTu da MZ3 (A VALIDAR) e as parcelas 40/30/30.
+A aba `populacao` (PERFIL POPULACIONAL, depois do Imóvel) soma os setores censitários do IBGE de 2010 e 2022 num raio em volta do
+lote em análise (os que tocam o raio, inteiros, ou na proporção da área dentro dele) e projeta pela TMGCA, como a aba
+AREA_DE_ESTUDO da planilha MS-CGR_BASE_2010_2022: população, faixas etárias, domicílios, densidade, renda e o empreendimento.
+Só o Universo; as estimativas da amostra 2022 (posse, instrução, renda, com erro) ainda não entram. Os setores só são baixados
+ao abrir a aba; o raio e os setores aparecem no mapa.
 A aba `anexos` (ANEXOS 8.1 E 8.2) mostra as tabelas do PDDUA como estão na planilha da cidade (`dados/<cidade>/PDDUA_A81_*`
 e `PDDUA_A82_*`), com as notas e a linha da zona do imóvel em destaque. Só consulta: as contas continuam em `leis/<cidade>/tabelas.js`.
 O QUADRO DE ÁREAS (Empreendimento) tem dois modos (`quadro_areas.js`, salvo em `inp-quadro-modo`): SIMPLIFICADO, só a área construída e a

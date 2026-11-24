@@ -6,15 +6,7 @@
 #tab-outorga [hidden] { display: none !important; }
 .oodc-dados .ficha-campo b { display: block; text-align: center; font-size: 12px; font-weight: 600; color: var(--c-deep); }   /* centralizado como os campos */
 .oodc-indices > div { grid-column: span 4 !important; }                   /* cálculo: área a adquirir, CA adquirido e CA total */
-/* cartão da OODC: dados à esquerda, índices da zona à direita (dois por linha; o Fid na largura toda); estreito, um embaixo do outro */
-.oodc-topo { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.oodc-base > div { grid-column: span 6 !important; }
-.oodc-base > div:last-child { grid-column: span 12 !important; }
-@container (max-width: 760px) { .oodc-topo { grid-template-columns: 1fr; } }
 #txt-oodc-catotal-sit { font-weight: 600; } #txt-oodc-catotal-sit.oodc-dentro { color: #166534; } #txt-oodc-catotal-sit.oodc-fora { color: #B91C1C; }
-.oodc-requisito { margin: 0 0 8px; padding: 7px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12.5px; color: var(--c-mut); }
-.oodc-requisito.oodc-ok { background: #ECFDF3; color: #166534; }
-.oodc-requisito.oodc-fail { background: #FEF2F2; color: #991B1B; }
 .oodc-formula { margin: 10px 0 0; font: 500 12.5px/1.5 "JetBrains Mono", Consolas, monospace; color: var(--c-ink); overflow-wrap: anywhere; }
 .oodc-valores { margin: 10px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }   /* o valor em destaque, o resto em duas colunas */
 .oodc-valores .oodc-total { grid-column: 1 / -1; }
@@ -30,13 +22,11 @@
 .oodc-msg.oodc-ok { background: #ECFDF3; color: #166534; }
 .oodc-msg.oodc-warn { background: #FFFBEB; color: #92400E; }
 .oodc-msg.oodc-fail { background: #FEF2F2; color: #991B1B; }
-.oodc-dados .ficha-rot .a-validar { margin-left: 4px; }
 .ooaus-obrigacoes { margin: 10px 0 0; padding-left: 18px; }
 .ooaus-obrigacoes li { margin: 2px 0; }
 @media print {
     #tab-outorga > div:first-child { display: none !important; }
     .outorga-menu { display: none !important; }                                  /* o título do cartão já diz a modalidade */             /* como no Imóvel: o cabeçalho do relatório já diz */
-    .oodc-topo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important; gap: 4mm; }      /* papel: os dois lados, como na tela */
     .oodc-requisito, .oodc-msg { padding: 1.6mm 3mm; border-radius: 2mm; font-size: 7.6pt; }
     .oodc-formula { font-size: 7.6pt; }
     .oodc-valores { gap: 1mm 8mm; } .oodc-valores > div { font-size: 8pt; padding: 1mm 0; }

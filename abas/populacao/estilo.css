@@ -1,0 +1,26 @@
+/* UP! Urban Planning — estilos da aba PERFIL POPULACIONAL (cartões, quadros e faixa de situação: abas/imovel/estilo.css) */
+.pop-rolagem { overflow-x: auto; }
+
+/* tabela: 2010 | 2022 | variação | ano* | projeto | ano + projeto */
+.pop-tabela { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--c-ink); }
+.pop-tabela th, .pop-tabela td { padding: 5px 8px; border-top: 1px solid var(--c-rule); text-align: center; vertical-align: middle; white-space: nowrap; }
+.pop-tabela thead th { background: var(--c-deep); color: #fff; font-weight: 600; border-top: 0; }
+.pop-tabela tbody th { text-align: left; font-weight: 500; color: var(--c-ink); white-space: normal; }
+.pop-tabela tr.pop-grupo th { background: var(--c-tint); font-weight: 700; color: var(--c-deep); font-size: 11px; letter-spacing: .03em; }
+.pop-tabela td.pop-proj { background: #FFFBEB; }
+.pop-tabela td.pop-sobe { color: #166534; } .pop-tabela td.pop-desce { color: #B91C1C; }
+
+/* barras por idade */
+.pop-idades { display: grid; grid-template-columns: 70px minmax(0, 1fr) 96px; gap: 3px 10px; align-items: center; font-size: 11.5px; }
+.pop-idades .pop-faixa { color: var(--c-mut); }
+.pop-idades .pop-barras { display: grid; gap: 2px; }
+.pop-idades .pop-barras i { display: block; height: 7px; border-radius: 3px; }
+.pop-2010 { background: #F59E0B; } .pop-2022 { background: #2E7D32; }
+.pop-idades .pop-pct { color: var(--c-mut); text-align: right; font-variant-numeric: tabular-nums; }
+.pop-leg { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin: 0 3px 0 10px; vertical-align: middle; }
+
+@media print {
+    #tab-populacao > div:first-child { display: none !important; }
+    .pop-tabela { font-size: 7.4pt; } .pop-tabela th, .pop-tabela td { padding: .8mm 1.5mm; }
+    .pop-idades { font-size: 7.4pt; }
+}

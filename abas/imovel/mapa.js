@@ -11,16 +11,17 @@ let basesMapa = [];                       // [{ nome, legenda, camada }]: o sele
 function initMap() {
     if (typeof L === 'undefined') return;
     // zoom em meios níveis (botões, roda do mouse e enquadramento automático): centraliza melhor o polígono
-    map = L.map('map-container', { zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 120 }).setView([-20.4697, -54.6201], 12);
+    // zoom de 11 (cidade inteira) a 22; acima do nível que o fundo tem (Google 20, OSM 19), a imagem é ampliada (maxNativeZoom)
+    map = L.map('map-container', { zoomSnap: 0.5, zoomDelta: 0.5, wheelPxPerZoomLevel: 120, minZoom: 11, maxZoom: 22 }).setView([-20.4697, -54.6201], 12);
     // Google: lyrs=y = híbrido (satélite + nomes de ruas), lyrs=s = só satélite
     const hybrid = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
-        maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '© Google'
+        maxZoom: 22, maxNativeZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '© Google'
     }).addTo(map);                                                     // padrão ao abrir
     const satellite = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
-        maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '© Google Satélite'
+        maxZoom: 22, maxNativeZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '© Google Satélite'
     });
     const streets = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19, attribution: '© OpenStreetMap'
+        maxZoom: 22, maxNativeZoom: 19, attribution: '© OpenStreetMap'
     });
     basesMapa = [{ nome: 'Híbrido (Google)', legenda: 'Google Híbrido', camada: hybrid },
                  { nome: 'Satélite (Google)', legenda: 'Google Satélite', camada: satellite },
