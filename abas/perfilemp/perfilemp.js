@@ -18,7 +18,7 @@ function renderPerfilEmp(ctx) {
             : k('Unidades habitacionais', '-', 'informe as UHs na aba Projeto')) + '</div></div>');
     html('tb-pe-idades', `<thead><tr><th>Faixa etária</th><th>Pessoas</th><th>% do empreendimento</th></tr></thead><tbody>`
         + P.faixas.map(([c, r]) => `<tr><th>${r} anos</th><td>${n0(P.prj[c])}</td><td>${P.pessoas > 0 ? fmt(P.prj[c] / P.pessoas * 100, 1) + '%' : '-'}</td></tr>`).join('')
-        + `<tr class="pop-grupo"><th>Total</th><th>${n0(P.pessoas)}</th><th>100%</th></tr></tbody>`);
+        + `<tr class="pop-total"><th>Total</th><td>${n0(P.pessoas)}</td><td>100%</td></tr></tbody>`);
     const lin = (rot, sem, emp, f = n0) => `<tr><th>${rot}</th><td>${f(sem)}</td><td>${f(emp)}</td><td class="pop-proj">${f(sem + emp)}</td><td>${sem > 0 ? '+' + fmt(emp / sem * 100, 1) + '%' : '-'}</td></tr>`;
     html('tb-pe-impacto', `<thead><tr><th></th><th>Área em ${P.ano}</th><th>Empreendimento</th><th>${P.ano} + empreendimento</th><th>Acréscimo</th></tr></thead><tbody>`
         + lin('População total', P.proj.POP_T, P.pessoas) + lin('Domicílios ocupados', P.proj.DPPO, P.uhs)

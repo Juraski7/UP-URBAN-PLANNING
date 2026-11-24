@@ -117,7 +117,7 @@ function renderPopulacao(ctx) {
     const tA = pronto ? [taxa(A['2010'].v.POP_T, A['2022'].v.POP_T), taxa(A['2010'].v.DPPO, A['2022'].v.DPPO)] : [null, null];
     txt('txt-pop-tmgca-area', tA.map(t => t == null ? '-' : fmt(t * 100, 2) + '%').join(' · '));
     txt('txt-pop-tmgca-cidade', [tp, td].map(t => fmt(t * 100, 2) + '%').join(' · '));     // a da cidade (ou a digitada) projeta, como na planilha
-    if (!pronto) { ['tb-pop', 'pop-idades', 'pop-kpis', 'pop-comp', 'pop-comp-leg'].forEach(id => html(id, '')); txt('txt-pop-projeto', '-'); txt('txt-pop-nota', ''); return; }
+    if (!pronto) { ['tb-pop', 'pop-idades', 'pop-kpis', 'pop-comp-ocupacao', 'pop-leg-ocupacao', 'pop-comp-instrucao', 'pop-leg-instrucao'].forEach(id => html(id, '')); txt('txt-pop-projeto', '-'); txt('txt-pop-nota', ''); return; }
 
     // projeção (ano) e empreendimento (PROJETO), como na aba AREA_DE_ESTUDO da planilha
     const v10 = A['2010'].v, v22 = A['2022'].v, fp = Math.pow(1 + tp, ano - 2022), fd = Math.pow(1 + td, ano - 2022);
@@ -221,34 +221,32 @@ function renderPopulacao(ctx) {
             return `<div class="pop-val pop-dir">${valor(h)}</div><div class="pop-barra pop-esq">${barras(h, 'h')}</div><div class="pop-faixa">${r}</div>`
                 + `<div class="pop-barra">${barras(m, 'm')}</div><div class="pop-val">${valor(m)}</div>`; }).join(''));
 
-    // composição: ocupação (pizzas, um censo em cada) ou instrução (barras empilhadas)
-    const modo = (document.querySelector('#pop-chips-comp [aria-pressed="true"]') || {}).dataset?.comp || 'ocupacao';
-    const COMP = { ocupacao: { cap: '% dos domicílios ocupados', itens: ITENS_AMOSTRA.slice(0, 5), nomes: ['Próprio pago', 'Próprio, pagando', 'Alugado', 'Cedido', 'Outra'] },
-                   instrucao: { cap: '% da população de 25 anos ou mais', itens: ITENS_AMOSTRA.slice(5, 9), nomes: ['Sem instrução / fund. incompleto', 'Fund. completo / médio incompleto', 'Médio completo / superior incompleto', 'Superior completo'] } }[modo];
+    // composição, lado a lado: ocupação (pizzas, um censo em cada) e instrução (barras empilhadas)
     const cores = ['pop-c1', 'pop-c2', 'pop-c3', 'pop-c4', 'pop-c5'];
-    const dados = [v10, v22].map(v => COMP.itens.map(([c]) => (am(v, c) || 0) * 100));
-    txt('txt-pop-comp-cap', COMP.cap);
-    const pizza = d => { const t = d.reduce((x, y) => x + y, 0) || 1; let a = -Math.PI / 2, svg = '';
+    const COMP = { ocupacao: { itens: ITENS_AMOSTRA.slice(0, 5), nomes: ['Próprio pago', 'Próprio, pagando', 'Alugado', 'Cedido', 'Outra'] },
+                   instrucao: { itens: ITENS_AMOSTRA.slice(5, 9), nomes: ['Sem instrução / fund. incompleto', 'Fund. completo / médio incompleto', 'Médio completo / superior incompleto', 'Superior completo'] } };
+    const dadosDe = k => [v10, v22].map(v => COMP[k].itens.map(([c]) => (am(v, c) || 0) * 100));
+    const pizza = (d, nomes) => { const t = d.reduce((x, y) => x + y, 0) || 1; let a = -Math.PI / 2, svg = '';
         const P = (r, q) => `${(100 + r * Math.cos(q)).toFixed(2)} ${(100 + r * Math.sin(q)).toFixed(2)}`;
         d.forEach((v, i) => { const b = a + v / t * 2 * Math.PI, m = (a + b) / 2;
-            if (v > 0) svg += `<path class="${cores[i]}" d="M100 100L${P(92, a)}A92 92 0 ${v / t > .5 ? 1 : 0} 1 ${P(92, b)}Z"><title>${COMP.nomes[i]}: ${fmt(v, 1)}%</title></path>`;
+            if (v > 0) svg += `<path class="${cores[i]}" d="M100 100L${P(92, a)}A92 92 0 ${v / t > .5 ? 1 : 0} 1 ${P(92, b)}Z"><title>${nomes[i]}: ${fmt(v, 1)}%</title></path>`;
             if (v >= 7) svg += `<text x="${(100 + 60 * Math.cos(m)).toFixed(1)}" y="${(104 + 60 * Math.sin(m)).toFixed(1)}" text-anchor="middle">${fmt(v, 1)}%</text>`;
             a = b; });
-        return `<svg viewBox="0 0 200 200" role="img" aria-label="${COMP.cap}">${svg}</svg>`; };
-    html('pop-comp', modo === 'ocupacao'
-        ? `<div class="pop-pizzas">${['2010', '2022'].map((y, k) => `<div><span>Censo ${y}</span>${pizza(dados[k])}</div>`).join('')}</div>`
-        : `<div class="pop-pilhas">${['2010', '2022'].map((y, k) => `<span>${y}</span><div class="pop-pilha">${dados[k].map((v, i) => `<div class="${cores[i]}" style="flex:${v} 1 0" title="${COMP.nomes[i]}: ${fmt(v, 1)}%">${v >= 4 ? fmt(v, 1) + '%' : ''}</div>`).join('')}</div>`).join('')}</div>`);
-    html('pop-comp-leg', COMP.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}${modo === 'ocupacao' && (dados[0][i] < 7 || dados[1][i] < 7) ? ` (${fmt(dados[0][i], 1)}% · ${fmt(dados[1][i], 1)}%)` : ''}</span>`).join(''));
+        return `<svg viewBox="0 0 200 200" role="img" aria-label="Ocupação dos domicílios">${svg}</svg>`; };
+    const dOc = dadosDe('ocupacao'), dIn = dadosDe('instrucao');
+    html('pop-comp-ocupacao', `<div class="pop-pizzas">${['2010', '2022'].map((y, k) => `<div><span>Censo ${y}</span>${pizza(dOc[k], COMP.ocupacao.nomes)}</div>`).join('')}</div>`);
+    html('pop-leg-ocupacao', COMP.ocupacao.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}${dOc[0][i] < 7 || dOc[1][i] < 7 ? ` (${fmt(dOc[0][i], 1)}% · ${fmt(dOc[1][i], 1)}%)` : ''}</span>`).join(''));
+    html('pop-comp-instrucao', `<div class="pop-pilhas">${['2010', '2022'].map((y, k) => `<span>${y}</span><div class="pop-pilha">${dIn[k].map((v, i) => `<div class="${cores[i]}" style="flex:${v} 1 0" title="${COMP.instrucao.nomes[i]}: ${fmt(v, 1)}%">${v >= 6 ? fmt(v, 1) + '%' : ''}</div>`).join('')}</div>`).join('')}</div>`);
+    html('pop-leg-instrucao', COMP.instrucao.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}</span>`).join(''));
 }
 
 MODULO('populacao', {
     iniciar() {
         $('tab-populacao').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); });   // select: o recálculo geral só escuta os input
-        $('tab-populacao').addEventListener('click', e => {                     // botões da pirâmide (censos) e da composição (um tema)
+        $('tab-populacao').addEventListener('click', e => {                     // botões da pirâmide: os censos ligados
             const b = e.target.closest('.pop-chip');
             if (!b) return;
-            if (b.dataset.comp) document.querySelectorAll('#pop-chips-comp .pop-chip').forEach(x => x.setAttribute('aria-pressed', x === b));
-            else { const outro = document.querySelector(`#pop-chips-censo [data-censo="${b.dataset.censo === '2010' ? '2022' : '2010'}"]`);
+            { const outro = document.querySelector(`#pop-chips-censo [data-censo="${b.dataset.censo === '2010' ? '2022' : '2010'}"]`);
                 if (b.getAttribute('aria-pressed') !== 'false' && outro.getAttribute('aria-pressed') === 'false') return;   // um censo fica sempre ligado
                 b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'false'); }
             schedule();

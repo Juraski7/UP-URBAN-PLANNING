@@ -42,7 +42,7 @@ TELA('equipamentos', `
                         <tr><th>Área por sala + corredor (m²)</th><td>${campoEqp('inp-eqp-m2-EMEI')}</td><td>${campoEqp('inp-eqp-m2-EM')}</td><td>parecer PLANURB: EMEI 62 m²; EM 72 m²</td></tr>
                         <tr><th>Área necessária (m²)</th><td id="eqp-t4-area-EMEI">-</td><td id="eqp-t4-area-EM">-</td><td>salas × área por sala</td></tr>
                         <tr><th>Custo de construção (R$/m²)</th><td>${campoEqp('inp-eqp-custo-EMEI', 'moeda')}</td><td>${campoEqp('inp-eqp-custo-EM', 'moeda')}</td><td>SISEP, e-mail de 27/03/2025 (citado no parecer)</td></tr>
-                        <tr class="pop-grupo"><th>Custo estimado</th><th id="eqp-t4-custo-EMEI">-</th><th id="eqp-t4-custo-EM">-</th><th>área × custo por m²</th></tr>
+                        <tr class="pop-total"><th>Custo estimado</th><td id="eqp-t4-custo-EMEI">-</td><td id="eqp-t4-custo-EM">-</td><td>área × custo por m²</td></tr>
                     </tbody></table></div>
             </article>
 
@@ -53,7 +53,7 @@ TELA('equipamentos', `
                     <tr><th>Fator de equivalência financeira</th><td id="eqp-t5-fator">-</td><td>custo/m² do outro tipo ÷ custo/m² do escolhido (4 casas, truncado)</td></tr>
                     <tr><th>Área do outro tipo convertida (m²)</th><td id="eqp-t5-convertida">-</td><td>área necessária do outro tipo × fator</td></tr>
                     <tr><th>Área total a construir / ampliar (m²)</th><td id="eqp-t5-area">-</td><td>área do tipo escolhido + área convertida</td></tr>
-                    <tr class="pop-grupo"><th>Custo total estimado</th><th id="eqp-t5-custo">-</th><th>área total × custo/m² do tipo escolhido</th></tr>
+                    <tr class="pop-total"><th>Custo total estimado</th><td id="eqp-t5-custo">-</td><td>área total × custo/m² do tipo escolhido</td></tr>
                     <tr><th>Unidade indicada</th><td><input type="text" id="inp-eqp-unidade" class="input-yellow" placeholder="ex.: unidade indicada pela SEMED"></td><td></td></tr>
                 </tbody></table></div>
             </article>

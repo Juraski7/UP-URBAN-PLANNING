@@ -60,7 +60,7 @@ function renderEquipamentos(ctx) {
         return `<div class="pop-kpi"><span>${g}</span><b>${n.length}</b><small>${n.length ? 'mais perto: ' + fmtDistEqp(n[0].dist) : 'nenhuma no raio'}</small></div>`; }).join(''));
     html('eqp-listas', GRUPOS_EQP.map(([g]) => { const n = itens.filter(i => i.grupo === g);
         return !n.length ? '' : `<article class="cartao"><div class="cartao-cab"><h3>${g}</h3><span class="cartao-fonte">${n.length} no raio · camadas do mapa</span></div>`
-            + `<div class="pop-rolagem"><table class="pop-tabela eqp-lista"><thead><tr><th>Tipo</th><th>Unidade</th><th>Endereço · bairro</th><th>Distância</th></tr></thead><tbody>`
+            + `<div class="pop-rolagem"><table class="pop-tabela eqp-lista"><colgroup><col style="width:16%"><col style="width:34%"><col style="width:38%"><col style="width:12%"></colgroup><thead><tr><th>Tipo</th><th>Unidade</th><th>Endereço · bairro</th><th>Distância</th></tr></thead><tbody>`
             + n.map(i => `<tr><td><span class="eqp-cat">${escHtml(i.camada)}</span></td><td>${escHtml(i.nome)}</td><td>${escHtml([i.endereco, i.bairro].filter(Boolean).join(' · '))}</td><td>${fmtDistEqp(i.dist)}</td></tr>`).join('')
             + '</tbody></table></div></article>'; }).join(''));
 

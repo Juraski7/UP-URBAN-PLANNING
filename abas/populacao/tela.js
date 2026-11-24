@@ -58,12 +58,11 @@ TELA('populacao', `
             </article>
 
             <article class="cartao" id="row-pop-composicao">
-                <div class="pop-cab"><div><h3>Composição dos domicílios e das pessoas</h3><p id="txt-pop-comp-cap">% dos domicílios ocupados</p></div>
-                    <div class="pop-chips" id="pop-chips-comp">
-                        <button type="button" class="pop-chip pop-chip-t" data-comp="ocupacao" aria-pressed="true">Ocupação</button>
-                        <button type="button" class="pop-chip pop-chip-t" data-comp="instrucao" aria-pressed="false">Instrução</button></div></div>
-                <div id="pop-comp"></div><div class="pop-legenda" id="pop-comp-leg"></div>
-                <p class="cartao-nota">Estimativa por amostragem do IBGE (por setor), sujeita a margem de erro.</p>
+                <div class="pop-cab"><div><h3>Composição dos domicílios e das pessoas</h3><p>Estimativa por amostragem do IBGE (por setor), sujeita a margem de erro</p></div></div>
+                <div class="pop-comp-par">
+                    <div><h4 class="pop-comp-tit">Ocupação <small>% dos domicílios ocupados</small></h4><div id="pop-comp-ocupacao"></div><div class="pop-legenda" id="pop-leg-ocupacao"></div></div>
+                    <div><h4 class="pop-comp-tit">Instrução <small>% da população de 25 anos ou mais</small></h4><div id="pop-comp-instrucao"></div><div class="pop-legenda" id="pop-leg-instrucao"></div></div>
+                </div>
             </article>
 
             <article class="cartao" id="row-pop-perfil">
