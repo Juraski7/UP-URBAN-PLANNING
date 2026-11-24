@@ -113,7 +113,7 @@ function renderPopulacao(ctx) {
     const tA = pronto ? [taxa(A['2010'].v.POP_T, A['2022'].v.POP_T), taxa(A['2010'].v.DPPO, A['2022'].v.DPPO)] : [null, null];
     txt('txt-pop-tmgca-area', tA.map(t => t == null ? '-' : fmt(t * 100, 2) + '%').join(' · '));
     txt('txt-pop-tmgca-cidade', [tp, td].map(t => fmt(t * 100, 2) + '%').join(' · '));     // a da cidade (ou a digitada) projeta, como na planilha
-    if (!pronto) { html('tb-pop', ''); html('pop-idades', ''); txt('txt-pop-projeto', '-'); txt('txt-pop-nota', ''); return; }
+    if (!pronto) { ['tb-pop', 'pop-idades', 'pop-kpis', 'pop-comp', 'pop-comp-leg'].forEach(id => html(id, '')); txt('txt-pop-projeto', '-'); txt('txt-pop-nota', ''); return; }
 
     // projeção (ano) e empreendimento (PROJETO), como na aba AREA_DE_ESTUDO da planilha
     const v10 = A['2010'].v, v22 = A['2022'].v, fp = Math.pow(1 + tp, ano - 2022), fd = Math.pow(1 + td, ano - 2022);
@@ -139,6 +139,7 @@ function renderPopulacao(ctx) {
         ['Apartamentos (domicílios ocupados)', 'DPPO_APARTAMENTO'],
         ['Média de habitantes por domicílio', 'hab'],
         ['grupo', 'ÁREA E RENDA'],
+        ['Setores censitários', 'n'],
         ['Área dos setores (ha)', 'AREA_HA'],
         ['Densidade (habitantes por hectare)', 'dens'],
         ['Renda média do responsável (R$ nominais do censo)', 'renda'],
@@ -146,8 +147,11 @@ function renderPopulacao(ctx) {
         ['grupo', 'AMOSTRA (estimativas do IBGE por setor; percentuais)'],
         ...ITENS_AMOSTRA.map(([c, r]) => [r, 'am:' + c]),
         ['Renda domiciliar per capita (R$ nominais do censo)', 'rendaPc'],
-        [`Renda domiciliar per capita (R$ de ${R.ipca.mes}, IPCA)`, 'rendaPcIpca']
+        [`Renda domiciliar per capita (R$ de ${R.ipca.mes}, IPCA)`, 'rendaPcIpca'],
+        ['grupo', 'PIRÂMIDE ETÁRIA (% da população, por sexo)'],
+        ...['H', 'M'].flatMap(x => [...FAIXAS_IDADE].reverse().map(([c, r]) => [`${x === 'H' ? 'Homens' : 'Mulheres'} · ${r}`, 'px:' + x + c.slice(1)]))
     ];
+    const pct = (v, c) => v.POP_T > 0 ? v[c] / v.POP_T : 0;
     const am = (v, c) => v[`AM_${c}_N`] > 0 ? v[`AM_${c}_X`] / v[`AM_${c}_N`] : null;
     const ipca = (x, ano) => x == null ? null : x * R.ipca.indice / (ano === '2010' ? R.ipca.jul2010 : R.ipca.jul2022);
     const col = c => {
@@ -158,16 +162,18 @@ function renderPopulacao(ctx) {
         if (c === 'rendaPc') return [am(v10, 'RENDA_PC'), am(v22, 'RENDA_PC'), null, null, null];
         if (c === 'rendaPcIpca') return [ipca(am(v10, 'RENDA_PC'), '2010'), ipca(am(v22, 'RENDA_PC'), '2022'), null, null, null];
         if (c.startsWith('am:')) return [am(v10, c.slice(3)), am(v22, c.slice(3)), null, null, null];
+        if (c.startsWith('px:')) return [pct(v10, c.slice(3)), pct(v22, c.slice(3)), null, null, null];
+        if (c === 'n') return [A['2010'].n, A['2022'].n, null, null, null];
         if (c === 'DPPO_APARTAMENTO') return [v10[c], v22[c], proj[c], null, null];
         return [v10[c], v22[c], proj[c], c === 'AREA_HA' ? null : prj[c] ?? null, c === 'AREA_HA' ? proj[c] : total(c)];
     };
     const fmtCel = (c, v) => v == null || !Number.isFinite(v) ? '-' : c === 'hab' ? fmt(v, 2) : c === 'dens' ? fmt(v, 1)
-        : /^renda/.test(c) ? fmtMoeda(v) : c.startsWith('am:') ? fmt(v * 100, 1) + '%' : c === 'AREA_HA' ? fmt(v, 2) : fmtInt(v);
+        : /^renda/.test(c) ? fmtMoeda(v) : /^(am|px):/.test(c) ? fmt(v * 100, 1) + '%' : c === 'AREA_HA' ? fmt(v, 2) : fmtInt(v);
     html('tb-pop', `<thead><tr><th></th><th>2010</th><th>2022</th><th>Variação</th><th>${ano}*</th><th>Projeto</th><th>${ano} + projeto</th></tr></thead><tbody>`
         + linhas.map(([rot, c]) => {
             if (rot === 'grupo') return `<tr class="pop-grupo"><th colspan="7">${c}</th></tr>`;
-            const [a10, a22, aP, pj, tot] = col(c), pp = c.startsWith('am:');           // percentuais: variação em pontos percentuais
-            const vr = pp ? (a10 != null && a22 != null ? (a22 - a10) * 100 : null) : fmtVar(a10, a22);
+            const [a10, a22, aP, pj, tot] = col(c), pp = /^(am|px):/.test(c);         // percentuais: variação em pontos percentuais
+            const vr = c === 'n' ? null : pp ? (a10 != null && a22 != null ? (a22 - a10) * 100 : null) : fmtVar(a10, a22);
             return `<tr><th>${rot}</th><td>${fmtCel(c, a10)}</td><td>${fmtCel(c, a22)}</td>`
                 + `<td class="${vr > 0 ? 'pop-sobe' : vr < 0 ? 'pop-desce' : ''}">${vr == null ? '-' : (vr > 0 ? '+' : '') + fmt(pp ? vr : vr * 100, 1) + (pp ? ' p.p.' : '%')}</td>`
                 + `<td class="pop-proj">${fmtCel(c, aP)}</td><td>${fmtCel(c, pj)}</td><td class="pop-proj">${fmtCel(c, tot)}</td></tr>`;
@@ -180,25 +186,60 @@ function renderPopulacao(ctx) {
         + `Amostra: em 2022, estimativas por setor (Fay-Herriot calibrado à área de ponderação do IBGE); em 2010, posse e renda pelo Universo e instrução e estado conjugal pela amostra. `
         + `A margem de erro (CV, IC 95%) está na planilha MS-CGR_BASE_2010_2022; uma variação pequena entre os anos pode estar dentro dela.`);
 
-    // pirâmide etária: % da população total do ano em cada sexo e faixa (homens à esquerda, mulheres à direita; 2022 forte, 2010 claro)
-    const pct = (v, c) => v.POP_T > 0 ? v[c] / v.POP_T : 0;
-    const maxP = Math.max(...SEXO_IDADE.flatMap(c => [pct(v10, c), pct(v22, c)]), 0.01);
-    const ver = $('inp-pop-piramide').value, v22p = ver === '2010' ? null : v22, v10p = ver === '2022' ? null : v10;   // censo escolhido
-    const barra = (v, c, cls) => !v ? '' : `<i class="${cls}" style="width:${(pct(v, c) / maxP * 100).toFixed(1)}%" title="${fmt(pct(v, c) * 100, 1)}%"></i>`;
-    html('pop-idades', [...FAIXAS_IDADE].reverse().map(([c, r]) => {
-        const h = 'H' + c.slice(1), m = 'M' + c.slice(1);
-        const vn = v22p || v10p;                                               // o número ao lado: o censo mais recente à vista
-        return `<span class="pop-pct">${fmt(pct(vn, h) * 100, 1)}%</span><span class="pop-lado pop-h">${barra(v22p, h, 'pop-h22')}${barra(v10p, h, 'pop-h10')}</span>`
-            + `<span class="pop-faixa">${r}</span>`
-            + `<span class="pop-lado pop-m">${barra(v22p, m, 'pop-m22')}${barra(v10p, m, 'pop-m10')}</span><span class="pop-pct">${fmt(pct(vn, m) * 100, 1)}%</span>`;
-    }).join(''));
-    const anoN = ver || '2022';
-    html('txt-pop-legenda', (ver !== '2010' ? '<span class="pop-leg pop-h22"></span> 2022 · Homens <span class="pop-leg pop-m22"></span> 2022 · Mulheres ' : '')
-        + (ver !== '2022' ? '<span class="pop-leg pop-h10"></span> 2010 · Homens <span class="pop-leg pop-m10"></span> 2010 · Mulheres ' : '') + `· o número ao lado é ${anoN}`);
+    // indicadores no topo: 2022 grande, 2010 embaixo, variação no selo
+    const kpi = (rot, a10, a22, f, ipcaNota) => { const vr = fmtVar(a10, a22);
+        return `<div class="pop-kpi"><span>${rot}</span><b>${f(a22)}${vr == null ? '' : `<em class="${vr >= 0 ? 'pop-sobe' : 'pop-desce'}">${vr >= 0 ? '+' : '−'}${fmt(Math.abs(vr) * 100, 1)}%</em>`}</b>`
+            + `<small>2010: ${f(a10)}${ipcaNota ? ` · ${R.ipca.mes.replace(/^(\w{3})\w*/, '$1')} (IPCA)` : ''}</small></div>`; };
+    const [h10, h22] = col('hab'), [d10, d22] = col('dens'), [rp10, rp22] = col('rendaPcIpca'), [rr10, rr22] = col('rendaIpca');
+    const real = v => v == null ? '-' : 'R$ ' + fmt(v, 0);
+    html('pop-kpis', kpi('População total', v10.POP_T, v22.POP_T, fmtInt) + kpi('Habitantes por domicílio', h10, h22, v => fmt(v, 2))
+        + kpi('Densidade (hab/ha)', d10, d22, v => fmt(v, 1)) + kpi('Renda per capita do domicílio', rp10, rp22, real, true)
+        + kpi('Renda média do responsável', rr10, rr22, real, true));
+
+    // pirâmide: % da população do ano por sexo e faixa (homens à esquerda); os censos ligados nos botões; 2010 pequeno ao lado de 2022
+    const vis = Object.fromEntries([...document.querySelectorAll('#pop-chips-censo [data-censo]')].map(b => [b.dataset.censo, b.getAttribute('aria-pressed') !== 'false']));
+    const maxP = Math.max(...SEXO_IDADE.flatMap(c => [pct(v10, c), pct(v22, c)]), 0.01), ambos = vis['2010'] && vis['2022'];
+    const barras = (c, cls) => (vis['2022'] ? `<b class="pop-${cls}22" style="width:${(pct(v22, c) / maxP * 100).toFixed(1)}%"></b>` : '')
+        + (vis['2010'] ? `<b class="pop-${cls}10" style="width:${(pct(v10, c) / maxP * 100).toFixed(1)}%"></b>` : '');
+    const valor = c => (vis['2022'] ? `<span>${fmt(pct(v22, c) * 100, 1)}%</span>` : '') + (vis['2010'] ? (ambos ? ` <small>${fmt(pct(v10, c) * 100, 1)}%</small>` : `<span>${fmt(pct(v10, c) * 100, 1)}%</span>`) : '');
+    html('pop-idades', '<div></div><div class="pop-th pop-dir">Homens</div><div></div><div class="pop-th">Mulheres</div><div></div>'
+        + [...FAIXAS_IDADE].reverse().map(([c, r]) => { const h = 'H' + c.slice(1), m = 'M' + c.slice(1);
+            return `<div class="pop-val pop-dir">${valor(h)}</div><div class="pop-barra pop-esq">${barras(h, 'h')}</div><div class="pop-faixa">${r}</div>`
+                + `<div class="pop-barra">${barras(m, 'm')}</div><div class="pop-val">${valor(m)}</div>`; }).join(''));
+
+    // composição: ocupação (pizzas, um censo em cada) ou instrução (barras empilhadas)
+    const modo = (document.querySelector('#pop-chips-comp [aria-pressed="true"]') || {}).dataset?.comp || 'ocupacao';
+    const COMP = { ocupacao: { cap: '% dos domicílios ocupados', itens: ITENS_AMOSTRA.slice(0, 5), nomes: ['Próprio pago', 'Próprio, pagando', 'Alugado', 'Cedido', 'Outra'] },
+                   instrucao: { cap: '% da população de 25 anos ou mais', itens: ITENS_AMOSTRA.slice(5, 9), nomes: ['Sem instrução / fund. incompleto', 'Fund. completo / médio incompleto', 'Médio completo / superior incompleto', 'Superior completo'] } }[modo];
+    const cores = ['pop-c1', 'pop-c2', 'pop-c3', 'pop-c4', 'pop-c5'];
+    const dados = [v10, v22].map(v => COMP.itens.map(([c]) => (am(v, c) || 0) * 100));
+    txt('txt-pop-comp-cap', COMP.cap);
+    const pizza = d => { const t = d.reduce((x, y) => x + y, 0) || 1; let a = -Math.PI / 2, svg = '';
+        const P = (r, q) => `${(100 + r * Math.cos(q)).toFixed(2)} ${(100 + r * Math.sin(q)).toFixed(2)}`;
+        d.forEach((v, i) => { const b = a + v / t * 2 * Math.PI, m = (a + b) / 2;
+            if (v > 0) svg += `<path class="${cores[i]}" d="M100 100L${P(92, a)}A92 92 0 ${v / t > .5 ? 1 : 0} 1 ${P(92, b)}Z"><title>${COMP.nomes[i]}: ${fmt(v, 1)}%</title></path>`;
+            if (v >= 7) svg += `<text x="${(100 + 60 * Math.cos(m)).toFixed(1)}" y="${(104 + 60 * Math.sin(m)).toFixed(1)}" text-anchor="middle">${fmt(v, 1)}%</text>`;
+            a = b; });
+        return `<svg viewBox="0 0 200 200" role="img" aria-label="${COMP.cap}">${svg}</svg>`; };
+    html('pop-comp', modo === 'ocupacao'
+        ? `<div class="pop-pizzas">${['2010', '2022'].map((y, k) => `<div><span>Censo ${y}</span>${pizza(dados[k])}</div>`).join('')}</div>`
+        : `<div class="pop-pilhas">${['2010', '2022'].map((y, k) => `<span>${y}</span><div class="pop-pilha">${dados[k].map((v, i) => `<div class="${cores[i]}" style="flex:${v} 1 0" title="${COMP.nomes[i]}: ${fmt(v, 1)}%">${v >= 4 ? fmt(v, 1) + '%' : ''}</div>`).join('')}</div>`).join('')}</div>`);
+    html('pop-comp-leg', COMP.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}${modo === 'ocupacao' && (dados[0][i] < 7 || dados[1][i] < 7) ? ` (${fmt(dados[0][i], 1)}% · ${fmt(dados[1][i], 1)}%)` : ''}</span>`).join(''));
 }
 
 MODULO('populacao', {
-    iniciar() { $('tab-populacao').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); }); },   // select: o recálculo geral só escuta os input
+    iniciar() {
+        $('tab-populacao').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); });   // select: o recálculo geral só escuta os input
+        $('tab-populacao').addEventListener('click', e => {                     // botões da pirâmide (censos) e da composição (um tema)
+            const b = e.target.closest('.pop-chip');
+            if (!b) return;
+            if (b.dataset.comp) document.querySelectorAll('#pop-chips-comp .pop-chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+            else { const outro = document.querySelector(`#pop-chips-censo [data-censo="${b.dataset.censo === '2010' ? '2022' : '2010'}"]`);
+                if (b.getAttribute('aria-pressed') !== 'false' && outro.getAttribute('aria-pressed') === 'false') return;   // um censo fica sempre ligado
+                b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'false'); }
+            schedule();
+        });
+    },
     aoAbrir() { schedule(); },
     calcular(ctx) { renderPopulacao(ctx); return []; }
 });

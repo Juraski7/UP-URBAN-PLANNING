@@ -46,19 +46,30 @@ TELA('populacao', `
                 </div>
             </article>
 
+            <!-- indicadores principais: 2022 grande, 2010 embaixo, variação no selo (populacao.js) -->
+            <div class="pop-kpis" id="pop-kpis"></div>
+
+            <article class="cartao" id="row-pop-idades">
+                <div class="pop-cab"><div><h3>Pirâmide etária da área</h3><p>% da população residente, por sexo e grupo de idade</p></div>
+                    <div class="pop-chips" id="pop-chips-censo">
+                        <button type="button" class="pop-chip" data-censo="2010" aria-pressed="true"><i class="pop-h10"></i><i class="pop-m10"></i>Censo 2010</button>
+                        <button type="button" class="pop-chip" data-censo="2022" aria-pressed="true"><i class="pop-h22"></i><i class="pop-m22"></i>Censo 2022</button></div></div>
+                <div class="pop-piramide" id="pop-idades"></div>
+            </article>
+
+            <article class="cartao" id="row-pop-composicao">
+                <div class="pop-cab"><div><h3>Composição dos domicílios e das pessoas</h3><p id="txt-pop-comp-cap">% dos domicílios ocupados</p></div>
+                    <div class="pop-chips" id="pop-chips-comp">
+                        <button type="button" class="pop-chip pop-chip-t" data-comp="ocupacao" aria-pressed="true">Ocupação</button>
+                        <button type="button" class="pop-chip pop-chip-t" data-comp="instrucao" aria-pressed="false">Instrução</button></div></div>
+                <div id="pop-comp"></div><div class="pop-legenda" id="pop-comp-leg"></div>
+                <p class="cartao-nota">Estimativa por amostragem do IBGE (por setor), sujeita a margem de erro.</p>
+            </article>
+
             <article class="cartao" id="row-pop-perfil">
                 <div class="cartao-cab"><h3>População e domicílios da área</h3><span class="cartao-fonte">Censo IBGE 2010 e 2022 (Universo) · projeção pela TMGCA</span></div>
                 <div class="pop-rolagem"><table class="pop-tabela" id="tb-pop"></table></div>
                 <p class="cartao-nota" id="txt-pop-nota"></p>
-            </article>
-
-            <article class="cartao" id="row-pop-idades">
-                <div class="cartao-cab"><h3>Pirâmide etária da área</h3><span class="cartao-fonte">% da população residente, por sexo e grupo de idade</span></div>
-                <div class="pop-escolha">Censo: <select id="inp-pop-piramide" class="input-yellow"><option value="">2022 e 2010</option><option value="2022">2022</option><option value="2010">2010</option></select></div>
-                <div class="pop-titulos"><span>Homens</span><span>Mulheres</span></div>
-                <div class="pop-idades" id="pop-idades"></div>
-                <p class="cartao-nota pop-legenda" id="txt-pop-legenda"><span class="pop-leg pop-h22"></span> 2022 · Homens <span class="pop-leg pop-h10"></span> 2010 · Homens
-                    <span class="pop-leg pop-m22"></span> 2022 · Mulheres <span class="pop-leg pop-m10"></span> 2010 · Mulheres · (o número ao lado é 2022)</p>
             </article>
         </div>
     </section>
