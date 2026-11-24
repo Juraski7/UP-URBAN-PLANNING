@@ -163,15 +163,38 @@ const NORMAS = [
         ]
     },
     {
+        id: 'lei6795', nome: 'Lei 6.795/2022 - Outorga Onerosa de Alteração do Uso do Solo na ZEU (OOAUS/ZEU)',
+        lei: 'Lei n. 6.795, de 24 de março de 2022 • Decreto n. 15.253, de 26 de maio de 2022',
+        situacao: 'a revisar', revisadaEm: '', revisor: '',
+        onde: 'Outorga Onerosa (aba), OOAUS: requisito, valor, parcelas, isenções e obrigações',
+        regras: ['OOAUS'], tabelas: [],
+        itens: [
+            { id: 'formula', ref: 'Art. 6º e parágrafo único', texto: 'Voaus = ((A × VTu) × (P/100)) × Fn × Fl; A sem as APPs e as faixas de domínio de rodovias e de linhas de transmissão',
+              codigo: 'nucleo/outorga.js', valor: () => 'Voaus = ((A × VTu) × (P/100)) × Fn × Fl' },
+            { id: 'fn', ref: 'Art. 6º (Fn)', texto: 'Fator da natureza do loteamento: aberto (L1), social (L2), fechado (L3)', regra: 'OOAUS.fn',
+              valor: () => lista(regraEm('OOAUS.fn'), ([k, v]) => `${k}: ${fmt(v, 2)}`) },
+            { id: 'fl', ref: 'Art. 6º (Fl) • Decreto 15.253/2022, Art. 2º', texto: 'Fator de localização: lindeiro (ainda que em parte) a loteamento com pavimentação; totalmente lindeiro a loteamento sem pavimentação',
+              regra: 'OOAUS.fl', valor: () => `com pavimentação ${fmt(regraEm('OOAUS.fl.comPavimentacao'), 2)} • sem pavimentação ${fmt(regraEm('OOAUS.fl.semPavimentacao'), 2)}` },
+            { id: 'parcelas', ref: 'Art. 7º, I a III', texto: 'Pagamento parcelado: até 30 dias após a aprovação do novo perímetro; na abertura do processo de loteamento; até 30 dias após o ato de aprovação do loteamento',
+              regra: 'OOAUS.parcelas', valor: () => regraEm('OOAUS.parcelas').map(pct).join(' / ') },
+            { id: 'requisito', ref: 'Art. 1º e Art. 7º, § 2º', texto: 'Loteamento na Zona de Expansão Urbana; gleba parte na ZEU e parte na zona rural: desmembrar e usar só a parte na ZEU', codigo: 'abas/outorga/ooaus.js' },
+            { id: 'isencoes', ref: 'Art. 4º, II e III', texto: 'Isentos: desdobro ou desmembramento por partilha ou sucessão, sem urbanização (também sem EIV); loteamentos implantados antes da lei e irregulares (5 anos para regularizar)', codigo: 'abas/outorga/ooaus.js' },
+            { id: 'obrigacoes', ref: 'Art. 4º (parágrafo único), 5º, III, 14, 16 e 17', texto: 'Sem alteração de categoria de uso; EIV; novo bairro na MZ3, Z5 e ZA5 (α 0,70 e β 0,30); água, esgoto, energia, pavimentação e drenagem; pavimentar a ligação quando o loteamento lindeiro não tem pavimentação',
+              codigo: 'abas/outorga/ooaus.js' }
+        ]
+    },
+    {
         id: 'planilha', nome: 'Parâmetros da planilha de viabilidade (sem artigo de lei registrado)', lei: 'a confirmar',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Outorga Onerosa: ITBI sobre a OODC • Empreendimento: vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
+        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Outorga Onerosa: ITBI sobre a OODC e VTu da OOAUS • Empreendimento: vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
-        regras: ['OODC', 'VAGAS', 'BACIA', 'IMPLANTACAO', 'UHS_ZONA'], tabelas: [],
+        regras: ['OODC', 'OOAUS', 'VAGAS', 'BACIA', 'IMPLANTACAO', 'UHS_ZONA'], tabelas: [],
         itens: [
             { id: 'uhs-zona', ref: 'a identificar', texto: 'Limite de UHs na Z5 e na Zona de Expansão Urbana, qualquer que seja a largura do viário (no lugar do limite pela via)',
               regra: 'UHS_ZONA', valor: () => `${regraEm('UHS_ZONA.zonas').join(' e ')}: até ${regraEm('UHS_ZONA.maxUH')} UHs` },
             { id: 'oodc', ref: 'simulador da PLANURB (sem lei registrada)', texto: 'ITBI estimado sobre o valor da OODC', regra: 'OODC.itbi', valor: () => pct(regraEm('OODC.itbi')) },
+            { id: 'vtu-mz3', ref: 'simulador da PLANURB 2025 (valor publicado pela PLANURB, corrigido pelo IPCA-E; sem lei registrada)', texto: 'VTu da OOAUS quando não informado: valor médio do m² territorial da Macrozona 3',
+              regra: 'OOAUS.vtu', valor: () => `R$ ${fmt(regraEm('OOAUS.vtu'), 2)}/m² (${regraEm('OOAUS.vtuAno')})` },
             { id: 'vagas-morador', ref: 'Lei 74/05, Anexo VI (1 por UH) • PcD a identificar (provável Lei 13.146/2015, Art. 47)', texto: 'Vagas de moradores: 1 por UH; PcD 3% das vagas oferecidas para moradores, para cima (no mínimo 1)',
               regra: 'VAGAS', valor: () => `${regraEm('VAGAS.moradorPorUH')} por UH • PcD ${pct(regraEm('VAGAS.pcdMorador'))} das oferecidas` },
             { id: 'vagas-visitante', ref: 'a identificar (provável Lei 13.146/2015, Art. 47, e Lei 10.741/2003, Art. 41)', texto: 'Visitantes PcD (2%) e idoso (5%) das vagas oferecidas para visitantes, para baixo (no mínimo 1), dentro do total; o comum é o restante',

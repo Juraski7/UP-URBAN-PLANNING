@@ -30,7 +30,9 @@
 .oodc-msg.oodc-ok { background: #ECFDF3; color: #166534; }
 .oodc-msg.oodc-warn { background: #FFFBEB; color: #92400E; }
 .oodc-msg.oodc-fail { background: #FEF2F2; color: #991B1B; }
-.oodc-breve .a-validar { margin-right: 6px; }
+.oodc-dados .ficha-rot .a-validar { margin-left: 4px; }
+.ooaus-obrigacoes { margin: 10px 0 0; padding-left: 18px; }
+.ooaus-obrigacoes li { margin: 2px 0; }
 @media print {
     #tab-outorga > div:first-child { display: none !important; }
     .outorga-menu { display: none !important; }                                  /* o título do cartão já diz a modalidade */             /* como no Imóvel: o cabeçalho do relatório já diz */

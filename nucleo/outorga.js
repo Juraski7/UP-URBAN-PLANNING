@@ -4,7 +4,7 @@
      Ap: área permitida pelo CA básico (At × CA básico, PDDUA Anexo 8.2) • Fid: fator infraestrutura densidade da zona
      Vt: valor do lote no IPTU mais atual; na Zona de Expansão Urbana, At × valor médio do m² da Macrozona 3
    Desconto (Anexo 8.2, notas 6 e 8) e ITBI estimado: REGRAS.OODC. A mesma conta serve a aba OUTORGA ONEROSA e a linha
-   da OODC da aba Empreendimento. */
+   da OODC da aba Empreendimento. No fim, a OOAUS/ZEU (Lei 6.795/2022). */
 'use strict';
 
 // zona como na tabela do Fid: Z1 ... Z5, ZC, ZEIE, EA1 a EA3 e ZEU ("Zona de Expansão Urbana" das tabelas do PDDUA)
@@ -39,3 +39,14 @@ function parametrosOodc(ctx) {
 }
 /* Art. 8º: órgãos do Município e HIS em qualquer zona; ensino superior, cinemas, centros de convenção e teatros só na Z1 e na ZC */
 const isencaoOodc = (tipo, zona) => tipo === 'municipio' || tipo === 'his' || (tipo === 'cultura' && ['Z1', 'ZC'].includes(zonaOodc(zona)));
+
+/* OOAUS/ZEU (Lei 6.795/2022, Art. 6º): Voaus = ((A × VTu) × (P/100)) × Fn × Fl
+     A: área do terreno menos as APPs e as faixas de domínio de rodovias e linhas de transmissão (excl) • VTu: R$/m² territorial da MZ3
+     P: % da área fora do perímetro urbano • Fn: natureza do loteamento (L1, L2, L3) • Fl: localização (com ou sem pavimentação)
+   { a, aLiq, vtu, p, fn, fl, vo, isento, valor, porM2, parcelas } ou null (sem área, natureza ou localização) */
+function calcularOoaus({ a = 0, excl = 0, p = 100, natureza = '', local = '', vtu = 0, isento = false }) {
+    const R = REGRAS.OOAUS, fn = R.fn[natureza], fl = R.fl[local], aLiq = Math.max(0, a - excl);
+    if (!(a > 0) || fn == null || fl == null) return null;
+    const vo = aLiq * vtu * (p / 100) * fn * fl, valor = isento ? 0 : vo;
+    return { a, aLiq, vtu, p, fn, fl, vo, isento, valor, porM2: aLiq > 0 ? valor / aLiq : 0, parcelas: R.parcelas.map(k => valor * k) };
+}

@@ -74,5 +74,5 @@ function renderRequisitoOodc() {
 
 MODULO('outorga', {
     iniciar() { montarOodc(); $('tab-outorga').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); }); },   // select: o recálculo geral só escuta os input
-    calcular(ctx) { renderOodc(ctx); return []; }
+    calcular(ctx) { renderOodc(ctx); renderOoaus(ctx); return []; }          // OOAUS: ooaus.js
 });

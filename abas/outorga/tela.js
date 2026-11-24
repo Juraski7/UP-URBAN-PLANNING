@@ -1,5 +1,5 @@
 /* UP! Urban Planning — tela (HTML) da aba OUTORGA ONEROSA: montada na página por nucleo/carregar.js (TELA).
-   Cartões como os da aba Imóvel (estilo em abas/imovel/estilo.css). O código está em oodc.js; a conta, em nucleo/outorga.js. */
+   Cartões como os da aba Imóvel (estilo em abas/imovel/estilo.css). O código está em oodc.js e ooaus.js; as contas, em nucleo/outorga.js. */
 'use strict';
 
 const linhaOodc = (rotulo, campo, id = '') => `<div class="ficha-linha"${id ? ` id="${id}"` : ''}><span class="ficha-rot">${rotulo}</span><div class="ficha-campo">${campo}</div></div>`;
@@ -79,9 +79,55 @@ TELA('outorga', `
 
             </div>
             <div id="outorga-ooaus" class="space-y-3" hidden>
-            <article class="cartao oodc-breve">
-                <div class="cartao-cab"><h3>Outorga Onerosa de Alteração do Uso (OOAUS)</h3><span class="cartao-fonte">PDDUA</span></div>
-                <p class="cartao-nota"><span class="a-validar">EM CRIAÇÃO</span> A camada da OOAUS já aparece na Análise geral (aba Imóvel).</p>
+            <!-- OOAUS/ZEU: alteração do uso rural para urbano, loteamento na Zona de Expansão Urbana (Lei 6.795/2022); código em ooaus.js -->
+            <article class="cartao" id="row-ooaus">
+                <div class="cartao-cab"><h3>Outorga Onerosa de Alteração do Uso do Solo na ZEU (OOAUS)</h3><span class="cartao-fonte">Lei 6.795/2022 · Decreto 15.253/2022</span></div>
+                <p class="oodc-requisito" id="txt-ooaus-requisito"></p>
+                <div class="oodc-topo">
+                <div class="ficha-colunas oodc-dados">
+                    <div class="ficha-col">
+                        ${linhaOodc('Área do terreno (A)', '<input type="text" inputmode="decimal" id="inp-ooaus-a" data-mask="area" class="input-yellow" title="Vazio: a área do lote da aba Imóvel">')}
+                        ${linhaOodc('APP e faixas de domínio (A′)', '<input type="text" inputmode="decimal" id="inp-ooaus-excl" data-mask="area" class="input-yellow" title="Áreas de preservação permanente e faixas de domínio de rodovias e linhas de transmissão, atestadas no EIV (Art. 6º, parágrafo único)">')}
+                        ${linhaOodc('Fora do perímetro urbano (P, %)', '<input type="text" inputmode="decimal" id="inp-ooaus-p" class="input-yellow" title="Vazio: calculado pelo mapa (terreno em análise × Perímetro Urbano)">')}
+                        ${linhaOodc('VTu (R$/m² na MZ3) <span class="a-validar" title="Valor médio do m² territorial da Macrozona 3 publicado pela PLANURB (corrigido pelo IPCA-E). Sem valor: o do simulador da PLANURB">A VALIDAR</span>', '<input type="text" inputmode="decimal" id="inp-ooaus-vtu" data-mask="moeda" class="input-yellow">')}
+                    </div>
+                    <div class="ficha-col">
+                        ${linhaOodc('Natureza do loteamento (Fn)', `<select id="inp-ooaus-natureza" class="input-yellow"><option value="">Selecione</option>
+                            <option value="L1">Loteamento aberto (L1)</option><option value="L2">Loteamento social (L2)</option><option value="L3">Loteamento fechado (L3)</option></select>`)}
+                        ${linhaOodc('Localização (Fl)', `<select id="inp-ooaus-local" class="input-yellow"><option value="">Selecione</option>
+                            <option value="comPavimentacao">Lindeiro a loteamento com pavimentação (ainda que em parte)</option>
+                            <option value="semPavimentacao">Totalmente lindeiro a loteamento sem pavimentação</option></select>`)}
+                        ${linhaOodc('Isenção (Art. 4º)', `<select id="inp-ooaus-isencao" class="input-yellow"><option value="">Não</option>
+                            <option value="partilha">Desdobro ou desmembramento por partilha ou sucessão (II)</option>
+                            <option value="irregular">Loteamento implantado antes da lei, irregular (III)</option></select>`)}
+                    </div>
+                </div>
+                <div class="indices oodc-indices oodc-base">
+                    ${quadroOodc('Área considerada (A − A′)', 'txt-ooaus-aliq')}
+                    ${quadroOodc('VTu (R$/m²)', 'txt-ooaus-vtu')}
+                    ${quadroOodc('Fora do perímetro (P)', 'txt-ooaus-p')}
+                    ${quadroOodc('Natureza (Fn)', 'txt-ooaus-fn')}
+                    ${quadroOodc('Localização (Fl)', 'txt-ooaus-fl')}
+                </div>
+                </div>
+            </article>
+
+            <article class="cartao" id="row-ooaus-calculo">
+                <div class="cartao-cab"><h3>Cálculo da OOAUS</h3><span class="cartao-fonte">Lei 6.795/2022 · Art. 6º e 7º</span></div>
+                <p class="oodc-formula" id="txt-ooaus-formula"></p>
+                <dl class="oodc-valores">
+                    <div class="oodc-total"><dt>Valor estimado da OOAUS</dt><dd id="txt-ooaus-valor">-</dd></div>
+                    <div><dt>40% até 30 dias após a aprovação do novo perímetro</dt><dd id="txt-ooaus-parc1">-</dd></div>
+                    <div><dt>30% na abertura do processo de loteamento</dt><dd id="txt-ooaus-parc2">-</dd></div>
+                    <div><dt>30% até 30 dias após o ato de aprovação do loteamento</dt><dd id="txt-ooaus-parc3">-</dd></div>
+                    <div><dt>Valor por m² da área considerada</dt><dd id="txt-ooaus-m2">-</dd></div>
+                </dl>
+                <p class="oodc-msg" id="txt-ooaus-msg"></p>
+                <ul class="cartao-nota ooaus-obrigacoes">
+                    <li>Não se admite alteração de categoria e subcategoria de uso na ZEU (Art. 4º, parágrafo único). Exige EIV (Art. 5º, III).</li>
+                    <li>O loteamento deve ter água, esgoto, energia elétrica, pavimentação e drenagem (Art. 16). Lindeiro sem pavimentação: o outorgado pavimenta, com recursos próprios, a via até o bairro mais próximo que tenha (Art. 17).</li>
+                    <li>A área vira um novo bairro na Macrozona 3, Zona Urbana 5 e Zona Ambiental 5 (α 0,70 e β 0,30) (Art. 14). Valores corrigidos pelo IPCA-E no pagamento (Art. 7º, § 1º).</li>
+                </ul>
             </article>
             </div>
         </div>

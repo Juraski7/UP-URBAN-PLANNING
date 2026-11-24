@@ -32,7 +32,8 @@ A aba `visualizador` é o mapa do Imóvel em tela de SIG: busca da cidade no top
 A aba `compartimentos` traz o editor de plantas PlantaLab (`abas/compartimentos/plantalab/`, cópia de `_WOCA/plantalab` com a ponte `js/ponte.js`): os cômodos desenhados viram os compartimentos verificados no Código de Obras.
 A aba `implantacao` (Estudo de Massas: estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
 A aba `outorga` (OUTORGA ONEROSA) calcula a OODC pela LC 469/2022 (`nucleo/outorga.js`, a mesma conta da linha da OODC no
-Empreendimento): zona, área do lote, área construída e IPTU vêm das outras abas e podem ser trocados ali; um menu escolhe OODC ou OOAUS (em criação), uma por vez.
+Empreendimento): zona, área do lote, área construída e IPTU vêm das outras abas e podem ser trocados ali; um menu escolhe OODC ou OOAUS, uma por vez. A OOAUS/ZEU segue a Lei 6.795/2022 e o Decreto 15.253/2022
+(`abas/outorga/ooaus.js`): requisito pela ZEU na Análise geral, P (% fora do perímetro urbano) pelo mapa, Fn, Fl, VTu da MZ3 (A VALIDAR) e as parcelas 40/30/30.
 A aba `anexos` (ANEXOS 8.1 E 8.2) mostra as tabelas do PDDUA como estão na planilha da cidade (`dados/<cidade>/PDDUA_A81_*`
 e `PDDUA_A82_*`), com as notas e a linha da zona do imóvel em destaque. Só consulta: as contas continuam em `leis/<cidade>/tabelas.js`.
 O QUADRO DE ÁREAS (Empreendimento) tem dois modos (`quadro_areas.js`, salvo em `inp-quadro-modo`): SIMPLIFICADO, só a área construída e a

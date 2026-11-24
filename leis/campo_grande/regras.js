@@ -86,6 +86,14 @@ const REGRAS = {
         desconto: { percentual: 0.2, fachadaMinTO: 0.2, zonas: { Z1: 'tudo', Z2: 'aposPrimeiroCA', ZC: 'aposPrimeiroCA' } },
         itbi: 0.02                     // ITBI estimado sobre o valor da OODC (simulador da PLANURB; sem lei registrada)
     },
+    OOAUS: {
+        fonte: 'Lei 6.795/2022, Art. 6º e 7º (fórmula, Fn, Fl e parcelas) • Decreto 15.253/2022, Art. 2º (Fl) • simulador da PLANURB 2025 (VTu)',
+        // Voaus = ((A × VTu) × (P/100)) × Fn × Fl (nucleo/outorga.js); A sem as APPs e as faixas de domínio de rodovias e linhas de transmissão
+        fn: { L1: 0.7, L2: 0.5, L3: 1 },                    // natureza do loteamento: aberto, social, fechado
+        fl: { comPavimentacao: 0.7, semPavimentacao: 1 },   // lindeiro a loteamento com pavimentação (ou parte) / totalmente sem
+        parcelas: [0.4, 0.3, 0.3],                          // Art. 7º, I a III
+        vtu: 17.37, vtuAno: 2025       // R$/m²: valor médio territorial da MZ3 publicado pela PLANURB (IPCA-E a cada ano; sem lei registrada)
+    },
     VAGAS: {
         fonte: 'LOUOS (Lei 74/05, Anexo VI; Art. 38, VII, VIII e § 2º) • quadro de vagas do escritório (PcD, idoso, 70/30, carga e descarga)',
         moradorPorUH: 1,               // 1 vaga por UH (Anexo VI)

@@ -150,6 +150,19 @@ const espera = setInterval(async () => {
             $('inp-area-lote').value = '15.500,00 m²'; $('inp-oodc-zona').value = 'Z3'; $('inp-oodc-ac').value = '34.717,03 m²'; $('inp-oodc-vt').value = 'R$ 2.200.000,00'; calcularTudo();
             ok($('txt-oodc-valor').textContent === fmtMoeda(r.valor) && $('txt-oodc-adquirida').textContent === '3.717,03 m²' && /211\.031,38/.test($('txt-oodc-msg').textContent),
                 'aba Outorga Onerosa: OODC ' + $('txt-oodc-valor').textContent + ' · ' + $('txt-oodc-msg').textContent);
+            // OOAUS/ZEU (Lei 6.795/2022): o exemplo do simulador SIMULADORA OOAUS - JSK rev00 (A 199.900, P 77%, L1, Fl 1, VTu 17,37)
+            const ro = calcularOoaus({ a: 199900, excl: 0, p: 77, natureza: 'L1', local: 'semPavimentacao', vtu: 17.37 });
+            const roIsento = calcularOoaus({ a: 199900, p: 77, natureza: 'L1', local: 'semPavimentacao', vtu: 17.37, isento: true });
+            const roSem = calcularOoaus({ a: 199900, p: 77, natureza: 'L1', vtu: 17.37 });
+            ok(Math.abs(ro.valor - 1871549.757) < 0.01 && Math.abs(ro.parcelas[0] - 748619.9028) < 0.01 && Math.abs(ro.parcelas[2] - 561464.9271) < 0.01
+                && roIsento.valor === 0 && roSem === null && calcularOoaus({ a: 1000, excl: 200, p: 50, natureza: 'L3', local: 'comPavimentacao', vtu: 10 }).valor === 2800,
+                'OOAUS: exemplo do simulador rev00 (R$ ' + fmt(ro.valor) + '; parcelas ' + ro.parcelas.map(v => fmt(v)).join(' / ') + '), isenção, sem Fl, A − A′ e P');
+            $('inp-outorga-tipo').value = 'ooaus'; $('inp-ooaus-a').value = '199.900,00 m²'; $('inp-ooaus-p').value = '77'; $('inp-ooaus-vtu').value = 'R$ 17,37';
+            $('inp-ooaus-natureza').value = 'L1'; $('inp-ooaus-local').value = 'semPavimentacao'; calcularTudo();
+            const telaOoaus = [$('txt-ooaus-valor').textContent, $('txt-ooaus-parc1').textContent, $('txt-ooaus-fn').textContent, $('txt-ooaus-fl').textContent].join('|');
+            ok(telaOoaus === [fmtMoeda(ro.valor), fmtMoeda(ro.parcelas[0]), '0,70', '1,00'].join('|') && !$('outorga-ooaus').hidden && /Zona de Expansão Urbana/.test($('txt-ooaus-requisito').textContent),
+                'aba Outorga, OOAUS: ' + telaOoaus + ' · ' + $('txt-ooaus-requisito').textContent);
+            ['inp-ooaus-a', 'inp-ooaus-p', 'inp-ooaus-vtu', 'inp-ooaus-natureza', 'inp-ooaus-local'].forEach(id => { $(id).value = ''; }); $('inp-outorga-tipo').value = 'oodc'; calcularTudo();
             // menu da aba: uma modalidade por vez
             const vis = () => [$('outorga-oodc').hidden, $('outorga-ooaus').hidden].join(',');
             const v1 = vis(); $('inp-outorga-tipo').value = 'ooaus'; $('inp-outorga-tipo').dispatchEvent(new Event('change', { bubbles: true })); calcularTudo();
