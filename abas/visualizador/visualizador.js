@@ -45,7 +45,7 @@ new MutationObserver(() => { if ($('tab-visualizador').classList.contains('hidde
    O botão do grupo abre, à esquerda, uma linha com as ferramentas dele; elas chamam usarFerramenta, como a barra do mapa */
 const ICONE_GRUPO = { MEDIR: 'fa-ruler-combined', TERRENO: 'fa-vector-square', EDITAR: 'fa-pen-to-square' };
 const NOME_FERRAMENTA = { dist: 'Distância', area: 'Área', via: 'Largura do viário', terreno: 'Desenhar terreno', descricao: 'Por descrição / UTM',
-    centralizar: 'Centralizar lote', rotulos: 'Cotas', apagar: 'Apagar feição', limpar: 'Limpar medições', exportar: 'Exportar KML' };
+    centralizar: 'Centralizar lote', rotulos: 'Cotas', unir: 'Unir cotas', apagar: 'Apagar feição', limpar: 'Limpar medições', exportar: 'Exportar KML' };
 function montarGruposSig() {
     html('sig-grupos', GRUPOS_FERRAMENTAS.map((g, i) => `<div class="sig-grupo" data-grupo="${i}">`
         + `<button type="button" class="sig-grupo-botao" aria-expanded="false" title="${g.titulo}"><i class="fa-solid ${ICONE_GRUPO[g.titulo] || 'fa-toolbox'}"></i><span>${g.titulo}</span></button>`

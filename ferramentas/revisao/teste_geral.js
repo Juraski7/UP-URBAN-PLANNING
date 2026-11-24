@@ -257,6 +257,22 @@ const espera = setInterval(async () => {
             ok(Math.abs(g1 + 45) < 0.5 && g2 === 0 && Math.abs(Math.abs(g3) - 90) < 0.01 && cotas.every(v => /deg$/.test(v)),
                 'cotas alinhadas: 45° → ' + g1.toFixed(1) + ', oeste → ' + g2 + ', norte → ' + g3 + ' · ' + cotas.length + ' cotas no mapa com ângulo');
         }
+        // unir cotas: dois lados do lote em análise viram uma cota (a soma); salva e volta com o projeto; clique na unida separa
+        {
+            const antes = emAnalise(), c0 = coletarCampos();
+            const tu = adicionarTerreno(L.polygon([[-20.4660, -54.5700], [-20.4660, -54.5690], [-20.46605, -54.5680], [-20.4670, -54.5680], [-20.4670, -54.5700]]), 'desenho', { nome: 'Unir cotas', silencioso: true });
+            definirAnalise([tu], true); await dorme(100);
+            const l0 = ladosTerreno[0], l1 = ladosTerreno[1], soma = fmtM(l0.comp + l1.comp);
+            alternarModoUnir(true); clicarParaUnir(l0); clicarParaUnir(l1);
+            const unida = document.querySelector('.medida-unida > span'), esc = [l0, l1].every(l => l.rotulo.getElement().classList.contains('cota-escondida'));
+            const salvo = ladosParaSalvar(); cotasUnidas = []; recompor({ salvo }); await dorme(50);
+            const voltou = !!document.querySelector('.medida-unida') && gruposUnidos().length === 1;
+            clicarParaUnir(ladosTerreno[0]); const separou = !document.querySelector('.medida-unida') && !gruposUnidos().length;
+            alternarModoUnir(false);
+            ok(unida && unida.textContent === soma && esc && salvo.unidas && salvo.unidas.length === 1 && salvo.unidas[0].length === 2 && voltou && separou && !modoUnir,
+                'unir cotas: ' + (unida ? unida.textContent : '-') + ' (= ' + fmtM(l0.comp) + ' + ' + fmtM(l1.comp) + '), cotas escondidas ' + esc + ', volta com o projeto ' + voltou + ', separa ' + separou);
+            removerTerreno(tu, true); definirAnalise(antes, true); Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+        }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
         {
             const c0 = coletarCampos(); $('inp-bairro').value = 'TIRADENTES'; calcularTudo();

@@ -49,6 +49,8 @@ A ficha da feição (clique no mapa) agrupa os campos por seção (`SECAO_CAMPO`
 própria em `FICHA_CAMADA` (seções, ordem e nomes; só esses campos vão para o mapa): a de Imóveis tem Identificação, Lote,
 Endereço (o complemento junto, `JUNTAR_CAMPO`) e Infraestrutura (selos, 4 por linha). Shapefile sem o `.sld` e com uma regra só:
 o gerador mantém o estilo da geração anterior e avisa.
+Cotas do lote em análise (`abas/imovel/medicao.js`): alinhadas com os lados; clique no lado marca a FRENTE; a ferramenta
+EDITAR > Unir cotas soma um trecho do contorno numa cota só (salva no projeto com os lados, pela geometria, como as frentes).
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
 (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e a engrenagem da transparência; exportar fica no trilho), Identificar e
 ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS: a ordem dos grupos e das camadas é a do projeto QGIS.

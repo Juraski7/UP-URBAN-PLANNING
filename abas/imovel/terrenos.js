@@ -332,7 +332,7 @@ function removerTerreno(t, silencioso = false) {
 const removerTerrenosDoArquivo = () => terrenos.filter(t => t.origem === 'kml').forEach(t => removerTerreno(t, true));
 function limparTerrenos() {
     [...terrenos].forEach(t => removerTerreno(t, true));
-    memoriaFrentes = [];
+    memoriaFrentes = []; cotasUnidas = [];
 }
 
 /* =========================================================

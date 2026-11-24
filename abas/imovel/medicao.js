@@ -75,7 +75,7 @@ const MAX_LADOS = 40;                                           // acima disso, 
 function rotuloEditavel(latlng, conteudo, cls, aoEditar, aoApagar, ang = null) {
     const m = rotulo(latlng, conteudo, cls + ' medida-editavel', true, ang);
     m.options.bubblingMouseEvents = false;
-    m.on('click', () => modoApagar ? aoApagar() : aoEditar());
+    m.on('click', () => modoApagar ? aoApagar() : modoUnir && m.aoUnir ? m.aoUnir() : aoEditar());       // aoUnir: lados do lote em análise
     m.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); aoApagar(); });       // botão direito na medida apaga a feição
     m.on('add', () => { const el = m.getElement(); if (el) el.title = 'Clique para digitar o comprimento'; });
     return m;
@@ -198,6 +198,16 @@ function alternarModoApagar(ligar = !modoApagar) {
     if (ligar) aviso('Modo APAGAR: clique na feição que deseja apagar. Esc (ou o botão de novo) para sair.');
     marcarBotoes();
 }
+/* UNIR COTAS (lote em análise): clique no primeiro e no último lado de um trecho do contorno e as cotas dele viram uma só
+   (a soma, no meio do trecho, alinhada do primeiro ao último ponto); clique numa cota unida para separar. Esc sai */
+let modoUnir = false, inicioUniao = null;
+function alternarModoUnir(ligar = !modoUnir) {
+    modoUnir = ligar;
+    if (!ligar) marcarInicioUniao(null);
+    map.getContainer().classList.toggle('modo-unir', ligar);
+    if (ligar) aviso('UNIR COTAS: clique no primeiro e no último lado do trecho do lote em análise; numa cota unida, para separar. Esc sai.', 5000);
+    marcarBotoes();
+}
 function limparMedicoes() {                                    // não mexe nos terrenos (terrenos.js)
     if (!medicoes) return;
     medicoes.eachLayer(removerMedida);
@@ -220,13 +230,15 @@ const ESTILO_LADO = {
     frente:  { color: '#EA580C', weight: 4, opacity: 1, dashArray: null }
 };
 let ladosGrupo = null, ladosTerreno = [], ladosLayer = null, ladosTotal = 0;     // ladosLayer: polígono do lote em análise
+// cotas unidas: cada grupo, os lados em ordem pela geometria ([[lat, lng], [lat, lng]]), como as frentes: vale enquanto os lados existirem
+let cotasUnidas = [], rotulosUnidos = [];
 
 const mesmoPonto = (p, q) => Math.abs(p.lat - q.lat) < 1e-6 && Math.abs(p.lng - q.lng) < 1e-6;
 const mesmoLado = (a, b, [fa, fb]) => (mesmoPonto(a, fa) && mesmoPonto(b, fb)) || (mesmoPonto(a, fb) && mesmoPonto(b, fa));
 
 function limparLados() {
     if (ladosGrupo) ladosGrupo.clearLayers();
-    ladosTerreno = []; ladosLayer = null; ladosTotal = 0;
+    ladosTerreno = []; ladosLayer = null; ladosTotal = 0; rotulosUnidos = []; inicioUniao = null;
 }
 
 /* layer: polígono do lote em análise (os lados vêm dos anéis externos dele; com vários terrenos, a união deles);
@@ -239,7 +251,8 @@ function montarLados(layer, salvo = {}, anteriores = [], editavel = layer) {
     const posicoes = anteriores.length && ladosTotal === total ? new Set(anteriores.filter(l => l.frente).map(l => l.pos))
                    : salvo.posicoes && salvo.total === total ? new Set(salvo.posicoes) : null;
     const livres = (salvo.frentes || []).map(f => f.map(c => L.latLng(c)));    // cada frente salva marca um lado só (polígonos repetidos)
-    ladosGrupo.clearLayers(); ladosTerreno = []; ladosLayer = layer; ladosTotal = total;
+    ladosGrupo.clearLayers(); ladosTerreno = []; ladosLayer = layer; ladosTotal = total; rotulosUnidos = []; inicioUniao = null;
+    if (salvo.unidas) cotasUnidas = salvo.unidas.map(g => g.map(s => s.map(c => [...c])));       // projeto aberto
     let k = 0;
     aneis.forEach(anel => anel.forEach((a, i) => {
         const b = anel[(i + 1) % anel.length], comp = distancia(a, b), pos = k++;
@@ -255,20 +268,72 @@ function montarLados(layer, salvo = {}, anteriores = [], editavel = layer) {
         lado.linha = L.polyline([a, b], { ...ESTILO_LADO.lateral, pane: 'ladosTerreno', interactive: false, pmIgnore: true }).addTo(ladosGrupo);
         // área de clique invisível e mais larga (a linha tracejada só recebe clique nos traços)
         lado.alvo = L.polyline([a, b], { pane: 'ladosTerreno', color: '#000', opacity: 0.001, weight: 16, pmIgnore: true, bubblingMouseEvents: false, className: 'lado-alvo' }).addTo(ladosGrupo);
-        lado.alvo.on('click', () => { if (modoApagar) apagarTerreno(); else if (!ferramentaAtiva()) alternarFrente(lado); });
+        lado.alvo.on('click', () => { if (modoApagar) apagarTerreno(); else if (modoUnir) clicarParaUnir(lado); else if (!ferramentaAtiva()) alternarFrente(lado); });
         const iAnel = aneis.indexOf(anel);
         lado.rotulo = (editavel ? rotuloEditavel(meio(a, b), '', 'medida-lado', () => editarComprimento(editavel, iAnel, i), apagarTerreno)
                                 : rotulo(meio(a, b), '', 'medida-lado')).addTo(ladosGrupo);
         lado.editavel = !!editavel;
+        lado.rotulo.aoUnir = () => clicarParaUnir(lado);
         ladosTerreno.push(lado);
         pintarLado(lado);
     }));
+    pintarUnidas();
+}
+
+/* ---------- cotas unidas ---------- */
+const segmentoDe = l => [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]];
+const ladoDoSegmento = s => ladosTerreno.find(l => mesmoLado(l.a, l.b, s.map(c => L.latLng(c))));
+// grupos cujos lados existem todos no lote em análise: [[lado, ...], ...]
+const gruposUnidos = () => cotasUnidas.map(g => g.map(ladoDoSegmento)).filter(g => g.length > 1 && g.every(Boolean));
+function pintarUnidas() {
+    rotulosUnidos.forEach(m => ladosGrupo.removeLayer(m)); rotulosUnidos = [];
+    const unidos = new Set();
+    gruposUnidos().forEach(g => {
+        g.forEach(l => unidos.add(l));
+        const comp = g.reduce((s, l) => s + l.comp, 0), frente = g.every(l => l.frente);
+        // ponto no meio do comprimento do trecho
+        let resta = comp / 2, pos = g[0].a;
+        for (const l of g) { if (resta <= l.comp) { const k = resta / l.comp; pos = L.latLng(l.a.lat + (l.b.lat - l.a.lat) * k, l.a.lng + (l.b.lng - l.a.lng) * k); break; } resta -= l.comp; }
+        const m = rotulo(pos, `${frente ? 'FRENTE: ' : ''}${fmtM(comp)}`, (frente ? 'medida-frente' : 'medida-lado') + ' medida-unida', true, anguloLado(g[0].a, g[g.length - 1].b));
+        m.options.bubblingMouseEvents = false;
+        m.on('click', () => { if (modoUnir) separarCotas(g); });
+        m.on('add', () => { const el = m.getElement(); if (el) el.title = `${g.length} lados unidos: ${g.map(l => fmtM(l.comp)).join(' + ')}` + (modoUnir ? ' (clique para separar)' : ''); });
+        rotulosUnidos.push(m.addTo(ladosGrupo));
+    });
+    ladosTerreno.forEach(l => { const el = l.rotulo.getElement(); if (el) el.classList.toggle('cota-escondida', unidos.has(l)); });
+}
+function marcarInicioUniao(l) {
+    if (inicioUniao) inicioUniao.linha.setStyle({ weight: 4 });
+    inicioUniao = l;
+    if (l) l.linha.setStyle({ weight: 8 });
+}
+function clicarParaUnir(l) {
+    const grupo = gruposUnidos().find(g => g.includes(l));
+    if (grupo) return separarCotas(grupo);
+    if (!inicioUniao || inicioUniao === l) return marcarInicioUniao(inicioUniao === l ? null : l);
+    if (inicioUniao.anel !== l.anel) { aviso('Os dois lados precisam ser do mesmo contorno.'); return marcarInicioUniao(l); }
+    // o trecho do contorno entre os dois lados, pelo lado mais curto (em número de lados)
+    const anel = ladosTerreno.filter(x => x.anel === l.anel), n = anel.length, i = anel.indexOf(inicioUniao), j = anel.indexOf(l);
+    const ida = (j - i + n) % n, volta = (i - j + n) % n;
+    const trecho = (ida <= volta ? Array.from({ length: ida + 1 }, (_, k) => anel[(i + k) % n]) : Array.from({ length: volta + 1 }, (_, k) => anel[(j + k) % n]));
+    if (trecho.length >= n) { aviso('Una só um trecho do contorno, não ele inteiro.'); return marcarInicioUniao(null); }
+    marcarInicioUniao(null);
+    const novos = new Set(trecho.map(segmentoDe).map(s => JSON.stringify(s)));
+    cotasUnidas = cotasUnidas.filter(g => !g.some(s => novos.has(JSON.stringify(s))));                // um lado fica num grupo só
+    cotasUnidas.push(trecho.map(segmentoDe));
+    pintarUnidas(); mapaVer++; verificarAlteracao();
+}
+function separarCotas(g) {
+    const fora = new Set(g.map(segmentoDe).map(s => JSON.stringify(s)));
+    cotasUnidas = cotasUnidas.filter(x => !x.some(s => fora.has(JSON.stringify(s))));
+    pintarUnidas(); mapaVer++; verificarAlteracao();
 }
 function pintarLado(l) {
     l.linha.setStyle(l.frente ? ESTILO_LADO.frente : ESTILO_LADO.lateral);
     l.alvo.unbindTooltip().bindTooltip(l.frente ? 'FRENTE (clique para voltar a LATERAL/FUNDOS)' : 'LATERAL/FUNDOS (clique para marcar como FRENTE)', { sticky: true });
     l.rotulo.setIcon(L.divIcon({ className: 'medida ' + (l.frente ? 'medida-frente' : 'medida-lado') + (l.editavel ? ' medida-editavel' : ''),
         html: htmlCota(`${l.frente ? 'FRENTE: ' : ''}${fmtM(l.comp)}`, anguloLado(l.a, l.b)), iconSize: null }));
+    if (rotulosUnidos.length || cotasUnidas.length) pintarUnidas();         // a frente muda o texto da cota unida
 }
 const apagarTerreno = () => {                                  // modo apagar num lado do lote em análise
     const sel = emAnalise();
@@ -291,8 +356,8 @@ function ladosDoTerreno() {
 /* Lados de frente do lote em análise, para o projeto .jsk (terrenos.js acrescenta qual terreno é o lote) */
 function ladosParaSalvar() {
     if (!ladosTerreno.length) return null;
-    const f = ladosTerreno.filter(l => l.frente);
-    return { total: ladosTotal, posicoes: f.map(l => l.pos), frentes: f.map(l => [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]]) };
+    const f = ladosTerreno.filter(l => l.frente), unidas = gruposUnidos().map(g => g.map(segmentoDe));
+    return { total: ladosTotal, posicoes: f.map(l => l.pos), frentes: f.map(l => [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]]), ...(unidas.length ? { unidas } : {}) };
 }
 
 /* =========================================================
@@ -309,6 +374,7 @@ const GRUPOS_FERRAMENTAS = [
         ['centralizar', 'fa-crosshairs', 'Centralizar o lote em análise no mapa']] },
     { titulo: 'EDITAR', cls: 'medir-acoes', itens: [
         ['rotulos', 'fa-tag', 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)'],
+        ['unir', 'fa-link', 'Unir cotas do lote em análise: clique no primeiro e no último lado do trecho; numa cota unida, para separar (Esc sai)'],
         ['apagar', 'fa-eraser', 'Apagar feição: clique aqui e depois na feição (Esc sai)'],
         ['limpar', 'fa-trash-can', 'Apagar todas as medições'],
         ['exportar', 'fa-file-export', 'Exportar os desenhos em KML']] }
@@ -317,7 +383,7 @@ const GRUPOS_FERRAMENTAS = [
 function marcarBotoes() {
     document.querySelectorAll('.medir-bar [data-ferramenta], .sig-ferramentas [data-ferramenta]').forEach(a => {   // também no trilho do Visualizador
         const f = a.dataset.ferramenta;
-        a.classList.toggle('ativo', f === modoMedida || (f === 'apagar' && modoApagar));
+        a.classList.toggle('ativo', f === modoMedida || (f === 'apagar' && modoApagar) || (f === 'unir' && modoUnir));
     });
     document.querySelectorAll('.sig-grupo').forEach(g => g.classList.toggle('em-uso', !!g.querySelector('[data-ferramenta].ativo')));
 }
@@ -331,6 +397,8 @@ function usarFerramenta(f) {
     const desenhando = map.pm.globalDrawModeEnabled();
     if (desenhando && modoMedida === f) return terminarDesenho();       // clicar de novo na ferramenta conclui o desenho
     if (desenhando) map.pm.disableDraw();
+    if (f === 'unir') { if (modoApagar) alternarModoApagar(false); return alternarModoUnir(); }
+    if (modoUnir) alternarModoUnir(false);
     if (f === 'apagar') return alternarModoApagar();
     if (modoApagar) alternarModoApagar(false);
     if (f === 'descricao') return abrirDesenhoDescricao();
@@ -467,6 +535,7 @@ function initMedicao() {
         if (map.pm.globalDrawModeEnabled()) map.pm.disableDraw();
         else if (terrenoEmEdicao()) terminarEdicoes();
         if (modoApagar) alternarModoApagar(false);
+        if (modoUnir) alternarModoUnir(false);
     });
     // na impressão, sem alças de edição (medições e terreno em edição)
     window.addEventListener('beforeprint', () => { medicoes.eachLayer(l => l.pm.disable()); if (terrenoEmEdicao()) terminarEdicoes(); });

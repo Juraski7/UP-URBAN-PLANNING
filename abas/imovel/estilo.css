@@ -50,6 +50,11 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
     border: 1.5px solid #64748B; border-radius: 4px; padding: 1px 5px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .medida-lado > span { font-size: 10px; font-weight: 600; border-width: 1px; padding: 0 4px; }
 .medida-lado > span, .medida-frente > span { transform: translate(-50%, -50%) rotate(var(--ang, 0deg)); }   /* cota alinhada com o lado (medicao.js) */
+/* unir cotas (medicao.js): as cotas do trecho somem e fica a soma, com contorno duplo; no modo, os lados e as cotas recebem o clique */
+.cota-escondida { display: none; }
+.medida-unida > span { border-style: double; border-width: 3px; pointer-events: auto; }
+.modo-unir .leaflet-ladosTerreno-pane path.lado-alvo, .modo-unir .medida-lado > span, .modo-unir .medida-frente > span { cursor: copy !important; }
+.modo-unir .medida-unida > span { cursor: not-allowed !important; }
 .medida-dist > span { border-color: #2563EB; color: #1E3A8A; transform: translate(-50%, -140%); }
 .medida-via  > span { border-color: #DC2626; color: #7F1D1D; transform: translate(-50%, -140%); }
 .medida-area > span { border-color: #2563EB; color: #1E3A8A; font-size: 12px; }
