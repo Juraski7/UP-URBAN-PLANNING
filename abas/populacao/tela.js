@@ -21,7 +21,7 @@ TELA('populacao', `
                 <div class="oodc-topo">
                 <div class="ficha-colunas oodc-dados">
                     <div class="ficha-col">
-                        ${linhaPop('Raio em volta do lote (m)', '<input type="text" inputmode="decimal" id="inp-pop-raio" data-mask="metro" class="input-yellow">')}
+                        ${linhaPop('Raio em volta do lote', '<input type="text" inputmode="decimal" id="inp-pop-raio" data-mask="metro" class="input-yellow">')}
                         ${linhaPop('Setores que entram', `<select id="inp-pop-criterio" class="input-yellow">
                             <option value="">Os que tocam o raio (inteiros)</option>
                             <option value="proporcional">Proporcional à área dentro do raio</option></select>`)}
@@ -29,18 +29,18 @@ TELA('populacao', `
                     </div>
                     <div class="ficha-col">
                         ${linhaPop('Ano da projeção', '<input type="text" inputmode="numeric" id="inp-pop-ano" class="input-yellow">')}
-                        ${linhaPop('TMGCA população (% a.a.) <span class="a-validar" title="Taxa média geométrica de crescimento anual 2010-2022 do município (planilha MS-CGR_BASE_2010_2022). Troque pela taxa da área se ela tiver dinâmica própria">A VALIDAR</span>', '<input type="text" inputmode="decimal" id="inp-pop-tmgca-pop" class="input-yellow">')}
-                        ${linhaPop('TMGCA domicílios (% a.a.) <span class="a-validar" title="Domicílios ocupados crescem mais rápido que a população (famílias menores)">A VALIDAR</span>', '<input type="text" inputmode="decimal" id="inp-pop-tmgca-dom" class="input-yellow">')}
-                        ${linhaPop('Unidades do empreendimento', '<input type="text" inputmode="numeric" id="inp-pop-uhs" class="input-yellow" title="Vazio: as UHs do projeto (aba Empreendimento)">')}
-                        ${linhaPop('Habitantes por unidade', '<input type="text" inputmode="decimal" id="inp-pop-hab" class="input-yellow" title="Vazio: habitantes por domicílio projetados da área; troque pelo do produto (studio, 2 ou 3 dormitórios...)">')}
+                        ${linhaPop('TMGCA população (% a.a.)', '<input type="text" inputmode="decimal" id="inp-pop-tmgca-pop" class="input-yellow">')}
+                        ${linhaPop('TMGCA domicílios (% a.a.)', '<input type="text" inputmode="decimal" id="inp-pop-tmgca-dom" class="input-yellow">')}
+                        ${linhaPop('UHs empreendimento', '<input type="text" inputmode="numeric" id="inp-pop-uhs" class="input-yellow" title="Vazio: as UHs do projeto (aba Empreendimento)">')}
+                        ${linhaPop('Habitantes por UH', '<input type="text" inputmode="decimal" id="inp-pop-hab" class="input-yellow" title="Vazio: habitantes por domicílio projetados da área; troque pelo do produto (studio, 2 ou 3 dormitórios...)">')}
                     </div>
                 </div>
                 <div class="indices oodc-indices oodc-base">
                     <div><span>Setores 2010</span><b id="txt-pop-n2010">-</b></div>
                     <div><span>Setores 2022</span><b id="txt-pop-n2022">-</b></div>
-                    <div><span>TMGCA da área em estudo (pop. · dom.)</span><b id="txt-pop-tmgca-area">-</b><small>só informativa</small></div>
+                    <div><span>TMGCA da área (pop. · dom.)</span><b id="txt-pop-tmgca-area">-</b><small>só informativa</small></div>
                     <div><span>TMGCA da cidade (pop. · dom.)</span><b id="txt-pop-tmgca-cidade">-</b><small>usada na projeção</small></div>
-                    <div><span>Com sigilo do IBGE (fora das somas)</span><b id="txt-pop-sigilo">-</b></div>
+                    <div><span>Setores com sigilo IBGE</span><b id="txt-pop-sigilo">-</b></div>
                     <div><span>População do empreendimento</span><b id="txt-pop-projeto">-</b></div>
                 </div>
                 </div>
@@ -54,9 +54,10 @@ TELA('populacao', `
 
             <article class="cartao" id="row-pop-idades">
                 <div class="cartao-cab"><h3>Pirâmide etária da área</h3><span class="cartao-fonte">% da população residente, por sexo e grupo de idade</span></div>
+                <div class="pop-escolha">Censo: <select id="inp-pop-piramide" class="input-yellow"><option value="">2022 e 2010</option><option value="2022">2022</option><option value="2010">2010</option></select></div>
                 <div class="pop-titulos"><span>Homens</span><span>Mulheres</span></div>
                 <div class="pop-idades" id="pop-idades"></div>
-                <p class="cartao-nota pop-legenda"><span class="pop-leg pop-h22"></span> 2022 · Homens <span class="pop-leg pop-h10"></span> 2010 · Homens
+                <p class="cartao-nota pop-legenda" id="txt-pop-legenda"><span class="pop-leg pop-h22"></span> 2022 · Homens <span class="pop-leg pop-h10"></span> 2010 · Homens
                     <span class="pop-leg pop-m22"></span> 2022 · Mulheres <span class="pop-leg pop-m10"></span> 2010 · Mulheres · (o número ao lado é 2022)</p>
             </article>
         </div>

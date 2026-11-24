@@ -27,3 +27,12 @@
     .pop-tabela { font-size: 7.4pt; } .pop-tabela th, .pop-tabela td { padding: .8mm 1.5mm; }
     .pop-idades { font-size: 7.4pt; }
 }
+
+/* sem quebra de linha: rótulos e quadros numa linha só */
+#tab-populacao .ficha-rot, #tab-populacao .oodc-base span, #tab-populacao .oodc-base b, #tab-populacao .oodc-base small { white-space: nowrap; }
+#tab-populacao .ficha-linha { grid-template-columns: 10.5rem minmax(0, 1fr) auto; }
+#tab-populacao .oodc-base b { font-size: 16px; }
+.pop-escolha { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--c-mut); margin-bottom: 6px; }
+.pop-escolha select { width: auto; min-width: 140px; height: 26px; font-size: 12px; }
+#tab-populacao .oodc-base > div { grid-column: span 6 !important; }          /* quadros dois por linha (o texto cabe) */
+#tab-populacao .oodc-base > div:last-child { grid-column: span 12 !important; }

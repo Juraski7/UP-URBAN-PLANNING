@@ -108,7 +108,7 @@ function renderPopulacao(ctx) {
         : `Raio de ${fmt(raio, 0)} m em volta do lote em análise · ${proporcional ? 'setores na proporção da área dentro do raio' : 'setores que tocam o raio, inteiros'}.`;
     const pronto = E.estado === 'pronto', A = pronto ? E.anos : null;
     txt('txt-pop-n2010', pronto ? fmt(A['2010'].n, 0) : '-'); txt('txt-pop-n2022', pronto ? fmt(A['2022'].n, 0) : '-');
-    txt('txt-pop-sigilo', pronto ? `${A['2010'].sigilo} (2010) · ${A['2022'].sigilo} (2022)` : '-');
+    txt('txt-pop-sigilo', pronto ? `${A['2010'].sigilo} · ${A['2022'].sigilo}` : '-');
     const taxa = (a, b) => a > 0 && b > 0 ? Math.pow(b / a, 1 / 12) - 1 : null;
     const tA = pronto ? [taxa(A['2010'].v.POP_T, A['2022'].v.POP_T), taxa(A['2010'].v.DPPO, A['2022'].v.DPPO)] : [null, null];
     txt('txt-pop-tmgca-area', tA.map(t => t == null ? '-' : fmt(t * 100, 2) + '%').join(' · '));
@@ -121,7 +121,7 @@ function renderPopulacao(ctx) {
     const habDomProj = proj.DPPO > 0 ? proj.MOR_DPPO / proj.DPPO : null;
     const uhs = Math.round(numPop('inp-pop-uhs', ctx.uhs > 0 ? ctx.uhs : 0)), hab = numPop('inp-pop-hab', habDomProj || 0), pessoas = uhs * hab;
     $('inp-pop-hab').placeholder = habDomProj ? fmt(habDomProj, 2) + ' (da área, projetado)' : '';
-    txt('txt-pop-projeto', uhs > 0 ? `${fmtInt(pessoas)} pessoas (${fmt(uhs, 0)} unidades × ${fmt(hab, 2)})` : 'informe as unidades');
+    txt('txt-pop-projeto', uhs > 0 ? `${fmtInt(pessoas)} pessoas (${fmt(uhs, 0)} UHs × ${fmt(hab, 2)})` : 'informe as UHs');
     const prj = { POP_T: pessoas, MOR_DPPO: pessoas, DPPO: uhs, DOM_PART: uhs, DPP_VAGO: 0, DPP_USO_OCASIONAL: 0, AREA_HA: 0 };
     FAIXAS_IDADE.forEach(([c]) => { prj[c] = proj.POP_T > 0 ? pessoas * proj[c] / proj.POP_T : 0; });
     const total = c => proj[c] + (prj[c] || 0);
@@ -183,13 +183,18 @@ function renderPopulacao(ctx) {
     // pirâmide etária: % da população total do ano em cada sexo e faixa (homens à esquerda, mulheres à direita; 2022 forte, 2010 claro)
     const pct = (v, c) => v.POP_T > 0 ? v[c] / v.POP_T : 0;
     const maxP = Math.max(...SEXO_IDADE.flatMap(c => [pct(v10, c), pct(v22, c)]), 0.01);
-    const barra = (v, c, cls) => `<i class="${cls}" style="width:${(pct(v, c) / maxP * 100).toFixed(1)}%" title="${fmt(pct(v, c) * 100, 1)}%"></i>`;
+    const ver = $('inp-pop-piramide').value, v22p = ver === '2010' ? null : v22, v10p = ver === '2022' ? null : v10;   // censo escolhido
+    const barra = (v, c, cls) => !v ? '' : `<i class="${cls}" style="width:${(pct(v, c) / maxP * 100).toFixed(1)}%" title="${fmt(pct(v, c) * 100, 1)}%"></i>`;
     html('pop-idades', [...FAIXAS_IDADE].reverse().map(([c, r]) => {
         const h = 'H' + c.slice(1), m = 'M' + c.slice(1);
-        return `<span class="pop-pct">${fmt(pct(v22, h) * 100, 1)}%</span><span class="pop-lado pop-h">${barra(v22, h, 'pop-h22')}${barra(v10, h, 'pop-h10')}</span>`
+        const vn = v22p || v10p;                                               // o número ao lado: o censo mais recente à vista
+        return `<span class="pop-pct">${fmt(pct(vn, h) * 100, 1)}%</span><span class="pop-lado pop-h">${barra(v22p, h, 'pop-h22')}${barra(v10p, h, 'pop-h10')}</span>`
             + `<span class="pop-faixa">${r}</span>`
-            + `<span class="pop-lado pop-m">${barra(v22, m, 'pop-m22')}${barra(v10, m, 'pop-m10')}</span><span class="pop-pct">${fmt(pct(v22, m) * 100, 1)}%</span>`;
+            + `<span class="pop-lado pop-m">${barra(v22p, m, 'pop-m22')}${barra(v10p, m, 'pop-m10')}</span><span class="pop-pct">${fmt(pct(vn, m) * 100, 1)}%</span>`;
     }).join(''));
+    const anoN = ver || '2022';
+    html('txt-pop-legenda', (ver !== '2010' ? '<span class="pop-leg pop-h22"></span> 2022 · Homens <span class="pop-leg pop-m22"></span> 2022 · Mulheres ' : '')
+        + (ver !== '2022' ? '<span class="pop-leg pop-h10"></span> 2010 · Homens <span class="pop-leg pop-m10"></span> 2010 · Mulheres ' : '') + `· o número ao lado é ${anoN}`);
 }
 
 MODULO('populacao', {
