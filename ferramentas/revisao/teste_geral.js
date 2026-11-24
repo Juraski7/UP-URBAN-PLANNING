@@ -237,6 +237,13 @@ const espera = setInterval(async () => {
             } else ok(true, 'camada de bairros sem carregar: sem terreno desenhado em análise neste ponto do teste (não testado)');
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
+        // cotas alinhadas com os lados: ângulo na tela entre -90 e 90 (texto nunca de cabeça para baixo); a da frente também gira
+        {
+            const g1 = anguloLado(L.latLng(0, 0), L.latLng(1, 1)), g2 = anguloLado(L.latLng(0, 1), L.latLng(0, 0)), g3 = anguloLado(L.latLng(0, 0), L.latLng(1, 0));
+            const cotas = [...document.querySelectorAll('.leaflet-marker-pane .medida-lado > span, .leaflet-marker-pane .medida-frente > span')].map(e => e.style.getPropertyValue('--ang'));
+            ok(Math.abs(g1 + 45) < 0.5 && g2 === 0 && Math.abs(Math.abs(g3) - 90) < 0.01 && cotas.every(v => /deg$/.test(v)),
+                'cotas alinhadas: 45° → ' + g1.toFixed(1) + ', oeste → ' + g2 + ', norte → ' + g3 + ' · ' + cotas.length + ' cotas no mapa com ângulo');
+        }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
         {
             const c0 = coletarCampos(); $('inp-bairro').value = 'TIRADENTES'; calcularTudo();

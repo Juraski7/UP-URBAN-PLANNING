@@ -57,15 +57,23 @@ const areaDe = ll => poligonosDe(ll).reduce((s, [ext, ...furos]) => s + areaAnel
 const fmtM = v => fmt(v) + ' m';
 const fmtM2 = v => fmt(v) + ' m²';
 const meio = (p, q) => L.latLng((p.lat + q.lat) / 2, (p.lng + q.lng) / 2);
-const rotulo = (latlng, conteudo, cls, interativo = false) => L.marker(latlng, {
-    icon: L.divIcon({ className: 'medida ' + cls, html: `<span>${conteudo}</span>`, iconSize: null }),
+// ângulo do lado p→q na tela, em graus, entre -90 e 90 (o texto nunca de cabeça para baixo); o Mercator conserva os ângulos: vale em qualquer zoom
+function anguloLado(p, q) {
+    const a = L.CRS.EPSG3857.latLngToPoint(p, 0), b = L.CRS.EPSG3857.latLngToPoint(q, 0);
+    const g = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    return g > 90 ? g - 180 : g < -90 ? g + 180 : g;
+}
+// cota de lado alinhada com ele (estilo: --ang em abas/imovel/estilo.css)
+const htmlCota = (texto, ang) => `<span style="--ang:${(ang || 0).toFixed(1)}deg">${texto}</span>`;
+const rotulo = (latlng, conteudo, cls, interativo = false, ang = null) => L.marker(latlng, {
+    icon: L.divIcon({ className: 'medida ' + cls, html: ang == null ? `<span>${conteudo}</span>` : htmlCota(conteudo, ang), iconSize: null }),
     interactive: interativo, keyboard: false, pmIgnore: true
 });
 const MAX_LADOS = 40;                                           // acima disso, não rotula lado a lado (poluiria o mapa)
 
 /* Rótulo de medida que pode ser clicado para digitar o comprimento (ou, no modo apagar, apagar a feição) */
-function rotuloEditavel(latlng, conteudo, cls, aoEditar, aoApagar) {
-    const m = rotulo(latlng, conteudo, cls + ' medida-editavel', true);
+function rotuloEditavel(latlng, conteudo, cls, aoEditar, aoApagar, ang = null) {
+    const m = rotulo(latlng, conteudo, cls + ' medida-editavel', true, ang);
     m.options.bubblingMouseEvents = false;
     m.on('click', () => modoApagar ? aoApagar() : aoEditar());
     m.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); aoApagar(); });       // botão direito na medida apaga a feição
@@ -79,8 +87,8 @@ function rotularLados(grupo, anel, aoEditar = null, aoApagar = null) {
     anel.forEach((p, i) => {
         const q = anel[(i + 1) % anel.length], d = distancia(p, q);
         if (d < 0.01) return;
-        grupo.addLayer(aoEditar ? rotuloEditavel(meio(p, q), fmtM(d), 'medida-lado', () => aoEditar(i), aoApagar)
-                                : rotulo(meio(p, q), fmtM(d), 'medida-lado'));
+        grupo.addLayer(aoEditar ? rotuloEditavel(meio(p, q), fmtM(d), 'medida-lado', () => aoEditar(i), aoApagar, anguloLado(p, q))
+                                : rotulo(meio(p, q), fmtM(d), 'medida-lado', false, anguloLado(p, q)));
     });
 }
 
@@ -145,7 +153,7 @@ function atualizarMedida(layer, criado = false) {
     }
     const pts = layer.getLatLngs(), total = comprimento(pts), apagar = () => pedirApagar(layer);
     if (pts.length > 2) pts.slice(1).forEach((q, i) => rotulos.addLayer(
-        rotuloEditavel(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado', () => editarComprimento(layer, 0, i), apagar)));
+        rotuloEditavel(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado', () => editarComprimento(layer, 0, i), apagar, anguloLado(pts[i], q))));
     const textoTotal = (tipo === 'via' ? 'VIA: ' : pts.length > 2 ? 'TOTAL: ' : '') + fmtM(total);
     rotulos.addLayer(pts.length === 2 ? rotuloEditavel(pts[1], textoTotal, 'medida-' + tipo, () => editarComprimento(layer, 0, 0), apagar)
                                       : rotulo(pts[pts.length - 1], textoTotal, 'medida-' + tipo));
@@ -260,7 +268,7 @@ function pintarLado(l) {
     l.linha.setStyle(l.frente ? ESTILO_LADO.frente : ESTILO_LADO.lateral);
     l.alvo.unbindTooltip().bindTooltip(l.frente ? 'FRENTE (clique para voltar a LATERAL/FUNDOS)' : 'LATERAL/FUNDOS (clique para marcar como FRENTE)', { sticky: true });
     l.rotulo.setIcon(L.divIcon({ className: 'medida ' + (l.frente ? 'medida-frente' : 'medida-lado') + (l.editavel ? ' medida-editavel' : ''),
-        html: `<span>${l.frente ? 'FRENTE: ' : ''}${fmtM(l.comp)}</span>`, iconSize: null }));
+        html: htmlCota(`${l.frente ? 'FRENTE: ' : ''}${fmtM(l.comp)}`, anguloLado(l.a, l.b)), iconSize: null }));
 }
 const apagarTerreno = () => {                                  // modo apagar num lado do lote em análise
     const sel = emAnalise();
@@ -393,7 +401,7 @@ function medidaAoVivo({ shape, workingLayer }) {
     const rotularTrechos = () => {
         lados.clearLayers();
         const pts = workingLayer.getLatLngs();
-        pts.slice(1).forEach((q, i) => lados.addLayer(rotulo(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado medida-desenho')));
+        pts.slice(1).forEach((q, i) => lados.addLayer(rotulo(meio(pts[i], q), fmtM(distancia(pts[i], q)), 'medida-lado medida-desenho', false, anguloLado(pts[i], q))));
     };
     const mover = e => {
         const pts = workingLayer.getLatLngs();

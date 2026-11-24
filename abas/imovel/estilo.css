@@ -49,6 +49,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
     font: 700 11px/1.2 Inter, sans-serif; color: #0F172A; background: rgba(255,255,255,.92);
     border: 1.5px solid #64748B; border-radius: 4px; padding: 1px 5px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .medida-lado > span { font-size: 10px; font-weight: 600; border-width: 1px; padding: 0 4px; }
+.medida-lado > span, .medida-frente > span { transform: translate(-50%, -50%) rotate(var(--ang, 0deg)); }   /* cota alinhada com o lado (medicao.js) */
 .medida-dist > span { border-color: #2563EB; color: #1E3A8A; transform: translate(-50%, -140%); }
 .medida-via  > span { border-color: #DC2626; color: #7F1D1D; transform: translate(-50%, -140%); }
 .medida-area > span { border-color: #2563EB; color: #1E3A8A; font-size: 12px; }
