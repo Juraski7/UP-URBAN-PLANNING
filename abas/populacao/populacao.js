@@ -226,7 +226,7 @@ function renderPopulacao(ctx) {
                    instrucao: { itens: ITENS_AMOSTRA.slice(5, 9), nomes: ['Sem instrução / fund. incompleto', 'Fund. completo / médio incompleto', 'Médio completo / superior incompleto', 'Superior completo'] } };
     const dadosDe = k => [v10, v22].map(v => COMP[k].itens.map(([c]) => (am(v, c) || 0) * 100));
     /* pizza com rótulos de chamada: a fatia maior virada para a direita (as pequenas se espalham pela esquerda); cada rótulo
-       (% em destaque e o nome) numa coluna alinhada de cada lado, ligado à fatia por uma linha em cotovelo com seta */
+       (% em destaque e o nome) numa coluna alinhada de cada lado, ligado à fatia por uma linha reta com seta */
     const pizza = (d, nomes) => { const t = d.reduce((x, y) => x + y, 0) || 1, R = 86, CX = 265, CY = 135, GAP = 48, COL = R + 34;
         const P = (r, q) => `${(CX + r * Math.cos(q)).toFixed(1)} ${(CY + r * Math.sin(q)).toFixed(1)}`, rot = [];
         const iMaior = d.indexOf(Math.max(...d));
@@ -239,8 +239,8 @@ function renderPopulacao(ctx) {
             l.forEach((o, k) => { o.y = Math.max(o.y, k ? l[k - 1].y + GAP : 22); });
             for (let k = l.length - 1; k >= 0; k--) l[k].y = Math.min(l[k].y, k < l.length - 1 ? l[k + 1].y - GAP : 2 * CY - 14); });
         rot.forEach(o => { const s = o.dir ? 1 : -1, xc = CX + s * COL, anc = o.dir ? 'start' : 'end';
-            const xq = CX + (R + 14) * Math.cos(o.m), yq = o.y;                     // cotovelo: da coluna até perto da fatia
-            svg += `<polyline class="pop-seta" points="${xc} ${yq.toFixed(1)} ${xq.toFixed(1)} ${yq.toFixed(1)} ${P(R + 3, o.m)}" marker-end="url(#pop-ponta)"/>`
+            const xr = xc - s * 10;                                       // trecho reto junto ao rótulo e depois direto à fatia
+            svg += `<polyline class="pop-seta" points="${xc} ${o.y.toFixed(1)} ${xr} ${o.y.toFixed(1)} ${P(R + 2, o.m)}" marker-end="url(#pop-ponta)"/>`
                 + `<text x="${xc + s * 6}" y="${(o.y + 6).toFixed(1)}" text-anchor="${anc}"><tspan class="pop-rot-v">${fmt(o.v, 1)}%</tspan></text>`
                 + `<text class="pop-rot" x="${xc + s * 6}" y="${(o.y + 24).toFixed(1)}" text-anchor="${anc}">${nomes[o.i]}</text>`; });
         return `<svg viewBox="0 0 530 275" role="img" aria-label="Ocupação dos domicílios"><defs><marker id="pop-ponta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569" style="stroke:none"/></marker></defs>${svg}</svg>`; };
