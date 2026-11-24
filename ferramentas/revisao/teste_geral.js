@@ -251,6 +251,8 @@ const espera = setInterval(async () => {
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
             ok(lim[0] === 'Imóveis' && lim[1] === 'Lotes' && lim[2] === 'Loteamentos' && lim[lim.length - 1] === 'Zona de Expansão Urbana', 'LIMITES: ' + lim.join(', '));
+            const imv = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.find(c => c.chave === 'LIM_IMOVEIS');
+            ok(imv && !imv.campos.includes('CODLOTE') && imv.campos.includes('INSCRICAO'), 'Imóveis sem o campo CODLOTE (' + (imv ? imv.campos.length : 0) + ' campos)');
             const ja = [...marcadas];
             ligarCamada('LIM_ZONA_EXPANSAO_URBANA', true, false); ligarCamada('LIM_BAIRROS', true, false);
             await Promise.all(['LIM_ZONA_EXPANSAO_URBANA', 'LIM_BAIRROS'].map(ch => camadasMapa[ch].pedidos.tudo)); await dorme(150);

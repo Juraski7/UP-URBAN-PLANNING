@@ -58,8 +58,6 @@ CONJUNTOS = {'Transferência do Direito de Construir (Transferir)': ['CGR_PDDUA_
                                                                      'CGR_PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS']}
 # subgrupos do QGIS que viram um conjunto (polígonos e pontos da mesma zona numa linha só)
 GRUPOS_CONJUNTO = {'Zona Especial de Interesse Cultural - ZEIC'}
-# grupos com a ordem ao contrário da do QGIS (lista e sobreposição: o de cima da lista fica por cima no mapa)
-GRUPOS_INVERTIDOS = {'LIMITES'}         # Imóveis, Lotes, Loteamentos... Zona de Expansão Urbana
 # nomes do QGIS que são só o nome do arquivo
 NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP_PRACAS': 'Praças', 'CGR_EQP_SAUDE': 'Saúde',
          'CGR_EQP_ACADEMIAS': 'Academias ao Ar Livre', 'CGR_EQP_ESCOLA_MUNICIPAL': 'Escolas Municipais',
@@ -67,12 +65,14 @@ NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP
 # campos de cada camada no clique (padrão: todos, como na tabela de atributos do QGIS, menos os técnicos).
 # Redes: o único campo é o mesmo nome em todas as feições (fica de fora: são 100 mil linhas)
 CAMPOS = {'CGR_SAN_REDE_AGUA': [], 'CGR_SAN_REDE_ESGOTO': []}
+# campos que nunca vão para o mapa (nenhuma camada): código interno do cadastro. Camada já gerada com um deles é gerada de novo
+CAMPOS_FORA = {'CODLOTE'}
 # FICHA da feição (clique no mapa). Nome de cada campo na tela (o .dbf corta em 10 letras e o projeto QGIS não tem
 # apelidos); vale para todas as camadas que têm o campo. Campo sem nome aqui aparece como está no shapefile
 ROTULOS_CAMPO = {
     'PROPRIETAR': 'Proprietário', 'D_MEDIA': 'Largura do viário (muro a muro)', 'VR_AVAL': 'Valor do imóvel (IPTU)',
     'INSCRICAO': 'Inscrição imobiliária', 'INSC_ANT': 'Inscrição anterior', 'INSC_PROV': 'Inscrição provável',
-    'INSC_NIVEL': 'Nível da inscrição', 'CODLOTE': 'Código do lote', 'SITUACAO': 'Situação', 'CONFERIR': 'A conferir',
+    'INSC_NIVEL': 'Nível da inscrição', 'SITUACAO': 'Situação', 'CONFERIR': 'A conferir',
     'MOTIVO': 'Motivo', 'PATRIMONIO': 'Patrimônio', 'TIPO_IMOVE': 'Tipo do imóvel', 'USOIMOVEL': 'Uso do imóvel',
     'ENDERECO': 'Endereço', 'COMPLEMENT': 'Complemento', 'END_CORRES': 'Endereço de correspondência',
     'QUADRA': 'Quadra', 'LOTE': 'Lote', 'BAIRRO': 'Bairro', 'REG_URB': 'Região urbana', 'REGIAO': 'Região urbana',
@@ -104,7 +104,7 @@ ROTULOS_CAMPO = {
 # seção da ficha de cada campo (na ordem de SECOES); campo sem seção: Outros
 SECOES = ['Identificação', 'Localização', 'Áreas e medidas', 'Valores', 'Infraestrutura', 'Parâmetros urbanísticos', 'Meio físico', 'Legislação', 'Outros']
 SECAO_CAMPO = {s: set(c.split()) for s, c in {
-    'Identificação': 'INSCRICAO INSC_ANT INSC_PROV INSC_NIVEL CODLOTE PROPRIETAR PATRIMONIO SITUACAO CONFERIR MOTIVO TIPO_IMOVE USOIMOVEL '
+    'Identificação': 'INSCRICAO INSC_ANT INSC_PROV INSC_NIVEL PROPRIETAR PATRIMONIO SITUACAO CONFERIR MOTIVO TIPO_IMOVE USOIMOVEL '
                      'NOME NOME_OF NOME_POP nome Name CARTORIO CATEGORIA FICHA LEGENDA VIA CLASSIFICA Tipo Situacao linha tripName APA ZONA zona '
                      'DESCRICAO TRECHO DT_INAUG DATA',
     'Localização': 'ENDERECO COMPLEMENT QUADRA LOTE PARCEL PARCELAMEN LOTEAMENTO BAIRRO REG_URB REGIAO REGIAO_URB ZONA_URBAN LOCAL '
@@ -206,7 +206,7 @@ def arvore_qgis():
         for c in no:
             if c.tag == 'layer-tree-group':
                 filhos = ler(c)
-                itens.append({'grupo': c.get('name'), 'itens': filhos[::-1] if c.get('name') in GRUPOS_INVERTIDOS else filhos})
+                itens.append({'grupo': c.get('name'), 'itens': filhos})
             elif c.tag == 'layer-tree-layer' and c.get('id') in camadas:
                 arquivo, opacidade = camadas[c.get('id')]
                 if arquivo not in FORA:
@@ -411,6 +411,8 @@ def ladrilhos_atuais(arquivo, chave):
     ant, pasta = ANTERIOR.get(chave), DESTINO / 'ladrilhos' / chave
     if not ant or 'ladrilhos' not in ant or not pasta.exists() or '--tudo' in sys.argv:
         return None
+    if CAMPOS_FORA & set(ant.get('campos', [])):             # tem campo que saiu do mapa: gera de novo
+        return None
     fontes = [ORIGEM / f'{arquivo}{ext}' for ext in ('.shp', '.dbf', '.sld')]
     if max(f.stat().st_mtime for f in fontes if f.exists()) > pasta.stat().st_mtime:
         return None
@@ -433,7 +435,7 @@ def gerar_camada(item, no_quadro):
     g = ler_shapefile(arquivo)
     regras = regras_sld(arquivo)
     colunas = {c.lower(): c for c in g.columns if c != 'geometry'}
-    campos = CAMPOS.get(arquivo, [c for c in g.columns if c != 'geometry' and not TECNICOS.match(c)])
+    campos = CAMPOS.get(arquivo, [c for c in g.columns if c != 'geometry' and not TECNICOS.match(c) and c not in CAMPOS_FORA])
     rotulo = ROTULO_QUADRO.get(arquivo, lambda r: sigla_final(r.get('NOME') or item['nome'].upper()))
     tipo = tipo_da_camada(g)
     feicoes, sem_regra = [], 0
@@ -484,9 +486,11 @@ def gravar_ladrilhos(chave, arquivo, tipo, feicoes, pasta):
     """Grade em graus (lng, lat) a partir de (-180, -90); linhas são cortadas na borda do ladrilho; polígono que
     atravessa a borda vai inteiro para cada ladrilho que toca (properties.k evita desenhá-lo duas vezes)"""
     passo, zoom = LADRILHO.get(arquivo, LADRILHO_PADRAO)
-    if pasta.exists():
-        shutil.rmtree(pasta)
-    pasta.mkdir(parents=True)
+    # esvazia a pasta em vez de apagá-la: no Windows, a pasta aberta por outro programa (VS Code, Live Server) não pode ser
+    # removida, e o rmtree parava a geração no meio, com os ladrilhos já apagados
+    pasta.mkdir(parents=True, exist_ok=True)
+    for f in pasta.glob('*.js'):
+        f.unlink()
     grade = {}
     for k, geo_shp, f in feicoes:
         x0, y0, x1, y1 = geo_shp.bounds

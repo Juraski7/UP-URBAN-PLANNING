@@ -46,7 +46,7 @@ ladrilhos em `camadas/<cidade>/ladrilhos/` (~500 MB): o mapa só baixa os da ár
 FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reaproveitados, `--tudo` refaz todos).
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
 (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos, exportar e a engrenagem da transparência), Identificar e
-ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS (`GRUPOS_INVERTIDOS` no gerador vira um grupo ao contrário).
+ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS: a ordem dos grupos e das camadas é a do projeto QGIS.
 A aba Imóvel é feita de CARTÕES (título, fonte dos dados à direita, linhas finas), iguais na tela e no relatório impresso (`css/print.css` só compacta).
 O mapa fica embaixo das características do imóvel e do empreendimento, como no relatório (painéis por cima do mapa); o botão ampliar do trilho
 (ou Esc) leva o mapa para a janela inteira e o devolve. Na impressão e na prévia, continua embaixo da ficha.
