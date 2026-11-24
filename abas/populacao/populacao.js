@@ -225,16 +225,25 @@ function renderPopulacao(ctx) {
     const COMP = { ocupacao: { itens: ITENS_AMOSTRA.slice(0, 5), nomes: ['Próprio pago', 'Próprio, pagando', 'Alugado', 'Cedido', 'Outra'] },
                    instrucao: { itens: ITENS_AMOSTRA.slice(5, 9), nomes: ['Sem instrução / fund. incompleto', 'Fund. completo / médio incompleto', 'Médio completo / superior incompleto', 'Superior completo'] } };
     const dadosDe = k => [v10, v22].map(v => COMP[k].itens.map(([c]) => (am(v, c) || 0) * 100));
-    const pizza = (d, nomes) => { const t = d.reduce((x, y) => x + y, 0) || 1; let a = -Math.PI / 2, svg = '';
-        const P = (r, q) => `${(100 + r * Math.cos(q)).toFixed(2)} ${(100 + r * Math.sin(q)).toFixed(2)}`;
+    /* pizza com rótulos de chamada: seta do rótulo (nome e %) até a fatia; os rótulos de cada lado afastados para não se sobrepor */
+    const pizza = (d, nomes) => { const t = d.reduce((x, y) => x + y, 0) || 1, R = 58, CX = 225, CY = 105; let a = -Math.PI / 2, svg = '';
+        const P = (r, q) => `${(CX + r * Math.cos(q)).toFixed(2)} ${(CY + r * Math.sin(q)).toFixed(2)}`, rot = [];
         d.forEach((v, i) => { const b = a + v / t * 2 * Math.PI, m = (a + b) / 2;
-            if (v > 0) svg += `<path class="${cores[i]}" d="M100 100L${P(92, a)}A92 92 0 ${v / t > .5 ? 1 : 0} 1 ${P(92, b)}Z"><title>${nomes[i]}: ${fmt(v, 1)}%</title></path>`;
-            if (v >= 7) svg += `<text x="${(100 + 60 * Math.cos(m)).toFixed(1)}" y="${(104 + 60 * Math.sin(m)).toFixed(1)}" text-anchor="middle">${fmt(v, 1)}%</text>`;
+            if (v > 0) { svg += `<path class="${cores[i]}" d="M${CX} ${CY}L${P(R, a)}A${R} ${R} 0 ${v / t > .5 ? 1 : 0} 1 ${P(R, b)}Z"><title>${nomes[i]}: ${fmt(v, 1)}%</title></path>`;
+                rot.push({ i, v, m, dir: Math.cos(m) >= 0, y: CY + (R + 14) * Math.sin(m) }); }
             a = b; });
-        return `<svg viewBox="0 0 200 200" role="img" aria-label="Ocupação dos domicílios">${svg}</svg>`; };
+        [true, false].forEach(dir => { const l = rot.filter(o => o.dir === dir).sort((p, q) => p.y - q.y);
+            l.forEach((o, k) => { o.y = Math.max(o.y, k ? l[k - 1].y + 36 : 18); });
+            for (let k = l.length - 1; k >= 0; k--) o2(l, k); });
+        function o2(l, k) { l[k].y = Math.min(l[k].y, k < l.length - 1 ? l[k + 1].y - 36 : 2 * CY - 12); }
+        rot.forEach(o => { const s = o.dir ? 1 : -1, xe = CX + s * (R + 22), xt = xe + s * 4, anc = o.dir ? 'start' : 'end';
+            svg += `<polyline class="pop-seta" points="${xe} ${o.y.toFixed(1)} ${P(R + 8, o.m)} ${P(R - 2, o.m)}" marker-end="url(#pop-ponta)"/>`
+                + `<text class="pop-rot" x="${xt}" y="${(o.y - 2).toFixed(1)}" text-anchor="${anc}">${nomes[o.i]}</text>`
+                + `<text class="pop-rot-v" x="${xt}" y="${(o.y + 16).toFixed(1)}" text-anchor="${anc}">${fmt(o.v, 1)}%</text>`; });
+        return `<svg viewBox="0 0 450 210" role="img" aria-label="Ocupação dos domicílios"><defs><marker id="pop-ponta" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#64748B" style="stroke:none"/></marker></defs>${svg}</svg>`; };
     const dOc = dadosDe('ocupacao'), dIn = dadosDe('instrucao');
     html('pop-comp-ocupacao', `<div class="pop-pizzas">${['2010', '2022'].map((y, k) => `<div><span>Censo ${y}</span>${pizza(dOc[k], COMP.ocupacao.nomes)}</div>`).join('')}</div>`);
-    html('pop-leg-ocupacao', COMP.ocupacao.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}${dOc[0][i] < 7 || dOc[1][i] < 7 ? ` (${fmt(dOc[0][i], 1)}% · ${fmt(dOc[1][i], 1)}%)` : ''}</span>`).join(''));
+    html('pop-leg-ocupacao', '');                                  // os rótulos já estão na pizza
     html('pop-comp-instrucao', `<div class="pop-pilhas">${['2010', '2022'].map((y, k) => `<span>${y}</span><div class="pop-pilha">${dIn[k].map((v, i) => `<div class="${cores[i]}" style="flex:${v} 1 0" title="${COMP.instrucao.nomes[i]}: ${fmt(v, 1)}%">${v >= 6 ? fmt(v, 1) + '%' : ''}</div>`).join('')}</div>`).join('')}</div>`);
     html('pop-leg-instrucao', COMP.instrucao.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}</span>`).join(''));
 }
