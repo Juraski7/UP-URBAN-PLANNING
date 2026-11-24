@@ -1,0 +1,1 @@
+CAMADA_LADRILHO("HIPSO_CN_RUR","6269_3453",{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"a":["405"]},"geometry":{"type":"LineString","coordinates":[[-54.6,-20.921577],[-54.600156,-20.921619],[-54.600539,-20.921641],[-54.600633,-20.921626],[-54.600364,-20.921537],[-54.60011,-20.921411],[-54.6,-20.921334]]}}]});

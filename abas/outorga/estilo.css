@@ -1,0 +1,34 @@
+/* UP! Urban Planning — estilos da aba OUTORGA ONEROSA (os cartões vêm de abas/imovel/estilo.css) */
+.oodc-dados .ficha-linha[hidden] { display: none; }
+.outorga-menu { display: flex; align-items: center; gap: 12px; }
+.outorga-menu label { font-size: 12.5px; font-weight: 600; color: var(--c-mut); }
+.outorga-menu select { width: auto; min-width: 360px; max-width: 100%; height: 34px; padding: 0 30px 0 12px; font-size: 13px; font-weight: 600; text-align: left; }
+#tab-outorga [hidden] { display: none !important; }
+.oodc-dados .ficha-campo b { display: block; text-align: center; font-size: 12px; font-weight: 600; color: var(--c-deep); }   /* centralizado como os campos */
+.oodc-indices > div { grid-column: span 4 !important; }                   /* cálculo: área a adquirir, CA adquirido e CA total */
+#txt-oodc-catotal-sit { font-weight: 600; } #txt-oodc-catotal-sit.oodc-dentro { color: #166534; } #txt-oodc-catotal-sit.oodc-fora { color: #B91C1C; }
+.oodc-formula { margin: 10px 0 0; font: 500 12.5px/1.5 "JetBrains Mono", Consolas, monospace; color: var(--c-ink); overflow-wrap: anywhere; }
+.oodc-valores { margin: 10px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }   /* o valor em destaque, o resto em duas colunas */
+.oodc-valores .oodc-total { grid-column: 1 / -1; }
+@media (max-width: 640px) { .oodc-valores { grid-template-columns: 1fr; } }
+.oodc-valores > div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px dashed var(--c-rule); font-size: 13px; }
+.oodc-valores dt { color: var(--c-mut); }
+.oodc-valores dd { margin: 0; color: var(--c-ink); font-weight: 600; white-space: nowrap; }
+.oodc-valores .oodc-total { border-top: 0; font-size: 15px; }
+.oodc-valores .oodc-total dd { color: var(--c-deep); font-size: 17px; }
+.oodc-valores [hidden] { display: none; }
+.oodc-msg { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12.5px; color: var(--c-mut); }
+.oodc-msg:empty { display: none; }
+.oodc-msg.oodc-ok { background: #ECFDF3; color: #166534; }
+.oodc-msg.oodc-warn { background: #FFFBEB; color: #92400E; }
+.oodc-msg.oodc-fail { background: #FEF2F2; color: #991B1B; }
+.ooaus-obrigacoes { margin: 10px 0 0; padding-left: 18px; }
+.ooaus-obrigacoes li { margin: 2px 0; }
+@media print {
+    #tab-outorga > div:first-child { display: none !important; }
+    .outorga-menu { display: none !important; }                                  /* o título do cartão já diz a modalidade */             /* como no Imóvel: o cabeçalho do relatório já diz */
+    .oodc-requisito, .oodc-msg { padding: 1.6mm 3mm; border-radius: 2mm; font-size: 7.6pt; }
+    .oodc-formula { font-size: 7.6pt; }
+    .oodc-valores { gap: 1mm 8mm; } .oodc-valores > div { font-size: 8pt; padding: 1mm 0; }
+    .oodc-valores .oodc-total, .oodc-valores .oodc-total dd { font-size: 9.5pt; }
+}

@@ -1,0 +1,363 @@
+/* UP! Urban Planning — estilos da aba IMÓVEL: campos com busca, zoneamento, mapa, medições e desenho por descrição */
+/* Lista de sugestões do bairro (position: fixed — posicionada via JS) */
+.ac-list { position: fixed; z-index: 900; max-height: 15rem; overflow-y: auto; background: #fff; border: 2px solid #f59e0b;
+    border-radius: 6px; box-shadow: 0 10px 25px rgba(0,0,0,.18); font-size: 12px; }
+.ac-item { padding: 6px 10px; text-align: center; font-weight: 700; color: #1e293b; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
+.ac-item:hover, .ac-item.ac-ativo { background: #fef9c3; }
+.ac-vazio { padding: 8px 10px; text-align: center; color: #64748b; font-style: italic; }
+/* Categorias de uso, filtro duplo: riscada em vermelho = a zona não permite; em roxo = a via não comporta (compatibilidade
+   locacional); pontilhada = depende de nota; destaque = categoria do projeto */
+.uso-zona { color: #b91c1c; text-decoration: line-through; cursor: help; }
+.uso-via  { color: #7e22ce; text-decoration: line-through; cursor: help; }
+#row-uso-legenda [hidden] { display: none; }
+.uso-cond { color: #b45309; text-decoration: underline dotted; cursor: help; }
+.uso-sel  { font-weight: 800; background: #fef08a; border-radius: 3px; padding: 0 2px; }
+
+/* ficha e mapa um embaixo do outro (em tela larga, o mapa com altura fixa: abas/visualizador/estilo.css) */
+.imovel-split > * + * { margin-top: .75rem; }
+/* compatibilidade locacional: valor e selo lado a lado */
+.cl-valor { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+/* Preparação da impressão: mapa na tela com a mesma largura/altura do papel */
+/* Visualizador: na tela ocupa toda a largura, com a MESMA altura do mapa impresso;
+   no papel a largura é a útil do A4 (185,5 mm). Ao exportar (classe print-prep), a tela assume
+   a largura do papel para o fundo de satélite carregar já no tamanho da impressão. */
+:root { --mapa-l: 185.5mm; --mapa-a: 130mm; }
+#map-container { height: var(--mapa-a); flex: none; }
+#map-container.arrastando, #map-container.arrastando * { cursor: grabbing !important; }   /* botão do meio arrastando o mapa */
+body.print-prep .map-block { width: var(--mapa-l); margin-left: auto; margin-right: auto; }
+/* prévia (botão "Layout de impressão"): legenda do PDF visível e botão destacado */
+/* legenda das camadas: dentro do mapa, só no layout do papel e na impressão */
+.map-legenda { display: none; }
+body.print-prep .map-legenda:not(:empty) { display: flex; flex-direction: column; gap: 2px; max-width: 420px; padding: 5px 8px; border-radius: 6px;
+    background: rgba(255,255,255,.93); font-size: 10px; color: #1E293B; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+/* uma linha por camada e, embaixo dela, uma por classe (Via Arterial, Via Coletora...) */
+.legenda-camada { display: flex; flex-direction: column; gap: 1px; }
+.legenda-camada + .legenda-camada { margin-top: 3px; }
+.legenda-titulo { display: flex; align-items: center; gap: 4px; }
+.legenda-camada b { font-weight: 700; }
+.legenda-classe { display: flex; align-items: center; gap: 4px; margin-left: 18px; color: #475569; }
+/* impressão: as camadas vão numa cópia em SVG (camadas.js, camadasEmSvg); na tela, a cópia não aparece */
+.svg-impresso { display: none; }
+.legenda-classe .camadas-amostra, .legenda-camada .camadas-amostra { width: 14px; height: 11px; }
+body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; padding: 4px 12px; border-top: 1px solid #CBD5E1; background: #F8FAFC; }
+#btn-previa-mapa.previa-ativa { background: #FEF08A; color: #92400E; border-color: #FACC15; }
+
+/* Rótulos das medições (medicao.js) */
+.medida { width: 0; height: 0; }
+.medida > span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+    font: 700 11px/1.2 Inter, sans-serif; color: #0F172A; background: rgba(255,255,255,.92);
+    border: 1.5px solid #64748B; border-radius: 4px; padding: 1px 5px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.medida-lado > span { font-size: 10px; font-weight: 600; border-width: 1px; padding: 0 4px; }
+.medida-lado > span, .medida-frente > span { transform: translate(-50%, -50%) rotate(var(--ang, 0deg)); }   /* cota alinhada com o lado (medicao.js) */
+/* unir cotas (medicao.js): as cotas do trecho somem e fica a soma, com contorno duplo; no modo, os lados e as cotas recebem o clique */
+.cota-escondida { display: none; }
+.medida-unida > span { border-style: double; border-width: 3px; pointer-events: auto; }
+.modo-unir .leaflet-ladosTerreno-pane path.lado-alvo, .modo-unir .medida-lado > span, .modo-unir .medida-frente > span { cursor: copy !important; }
+.modo-unir .medida-unida > span { cursor: not-allowed !important; }
+.medida-dist > span { border-color: #2563EB; color: #1E3A8A; transform: translate(-50%, -140%); }
+.medida-via  > span { border-color: #DC2626; color: #7F1D1D; transform: translate(-50%, -140%); }
+.medida-area > span { border-color: #2563EB; color: #1E3A8A; font-size: 12px; }
+/* área do terreno: "ÁREA" em cima, valor embaixo; o rótulo inteiro é clicável (vai para ÁREA DO LOTE) */
+.medida-terreno > span { border-color: #16A34A; color: #14532D; font-size: 13px; font-weight: 800; text-align: center; padding: 3px 9px;
+    line-height: 1.25; pointer-events: auto; cursor: pointer; }
+.medida-terreno small { font-size: 9.5px; letter-spacing: .08em; color: #15803D; }
+.medida-terreno > span:hover { background: #DCFCE7; border-color: #15803D; }
+.medida-lote > span { border-width: 2px; background: #F0FDF4; }
+.medida-lote small { color: #166534; }
+/* tabela TERRENOS (abaixo do mapa) */
+.terrenos-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
+    padding: 8px 12px; font: 800 12px Inter, sans-serif; letter-spacing: .04em; color: #1B2E24; background: #F0FDF4; }
+.terrenos-titulo .fa-vector-square { color: #16A34A; }
+.terrenos-dica { font-size: 10.5px; font-weight: 600; letter-spacing: 0; color: #475569; }
+.terrenos-dica .fa-star { color: #CA8A04; }
+.medida-outro > span { border-color: #94A3B8; color: #334155; background: rgba(248,250,252,.92); }
+.medida-outro small { color: #64748B; }
+.medida-uniao > span { transform: translate(-50%, -125%); border-style: double; border-width: 3px; }   /* acima do conjunto */
+.terrenos-tabela { min-width: 780px; border-left: 0; border-right: 0; }
+.terrenos-tabela tr.terreno-lote > td { background: #F0FDF4; }
+.terrenos-tabela tr.terreno-oculto > td { opacity: .55; }
+.terreno-btn.olho { color: #15803D; }
+.terreno-btn.fechado { color: #94A3B8; }
+.terreno-btn.claro { color: #fff; }
+.terreno-btn.claro:hover { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); }
+.terrenos-total > td { background: #1B2E24; color: #fff; font-weight: 800; font-size: 12px; border-color: #1B2E24; }
+.terrenos-total .fa-star { color: #FACC15; }
+.terrenos-total.vazio > td { background: #F8FAFC; color: #64748B; font-weight: 600; font-style: italic; }
+.terrenos-nota { font-weight: 600; color: #BBF7D0; font-size: 11px; }
+.lote-etiqueta { display: inline-flex; align-items: center; gap: 4px; margin: 1px 4px 1px 0; padding: 1px 2px 1px 8px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.lote-etiqueta button { width: 18px; height: 18px; border-radius: 50%; color: #fff; font-size: 11px; line-height: 1; }
+.lote-etiqueta button:hover { background: #DC2626; }
+.terreno-nome { text-align: center; font-weight: 700; padding: 4px 6px; }
+.terreno-estrela { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; color: #94A3B8; padding: 2px 6px; border-radius: 6px; }
+.terreno-estrela:hover { color: #CA8A04; background: #FEF9C3; }
+.terreno-estrela.ativa { color: #CA8A04; }
+.terreno-estrela span { font-size: 9.5px; font-weight: 800; color: #166534; letter-spacing: .03em; }
+.terreno-btn { width: 30px; height: 28px; border-radius: 6px; color: #475569; border: 1px solid transparent; }
+.terreno-btn:hover { background: #F1F5F9; border-color: #CBD5E1; }
+.terreno-btn.ativo { background: #FEF08A; color: #92400E; border-color: #FACC15; }
+.terreno-btn.perigo:hover { background: #FEE2E2; color: #B91C1C; border-color: #FCA5A5; }
+.terreno-analisar { height: 28px; padding: 0 10px; margin-right: 4px; border-radius: 6px; background: #2E7D32; color: #fff; font-size: 11px; font-weight: 700; vertical-align: middle; }   /* Analisar (terrenos.js) */
+.terreno-analisar:hover { background: #236327; }
+/* comprimento ao vivo do trecho que está sendo desenhado */
+.medida-viva > span { border-color: #CA8A04; background: #FEF9C3; color: #713F12; }
+/* barra de ferramentas: grupo MEDIR (azul, só mede) e grupo TERRENO (verde, preenche campos) */
+.medir-bar { display: flex; flex-direction: column; gap: 6px; }
+.medir-bar .medir-grupo { margin: 0; }
+.medir-titulo { display: block; font: 800 7.5px/1 Inter, sans-serif; letter-spacing: .04em; text-align: center; padding: 3px 0 2px;
+    color: #fff; border-radius: 2px 2px 0 0; }
+.medir-simples .medir-titulo { background: #2563EB; }
+.medir-terreno .medir-titulo { background: #16A34A; }
+.medir-simples a { color: #1D4ED8; }
+.medir-terreno a { color: #15803D; }
+.medir-acoes a { color: #475569; }
+/* botões na largura do grupo (a dos títulos MEDIR / TERRENO), todos os grupos com a mesma largura */
+.medir-bar { align-items: stretch; }
+.medir-bar a, .medir-bar a:hover { width: auto; min-width: 42px; height: 36px; line-height: 36px; font-size: 16px; }
+#map-container .leaflet-control-zoom a { width: 44px; height: 36px; line-height: 36px; font-size: 20px; }     /* zoom alinhado com a barra */
+/* lados do terreno: frente x lateral/fundos */
+.medida-frente > span { border-color: #EA580C; color: #9A3412; background: #FFF7ED; font-weight: 800; }
+.lado-alvo { cursor: pointer; }
+/* uma ferramenta por vez: com uma ferramenta de desenho ativa (ex.: largura do viário), os lados e as medidas
+   não recebem clique; o clique vai para o mapa e vira ponto do desenho */
+.desenhando .leaflet-ladosTerreno-pane path, .desenhando .medida-editavel > span, .desenhando .medida-terreno > span,
+.desenhando .leaflet-overlay-pane path.leaflet-interactive { pointer-events: none !important; }   /* medições e terrenos: o clique vai para o mapa (o snap continua) */
+/* janela "desenhar por descrição" (desenho.js) */
+.dlg-desenho { width: min(620px, 94vw); border: 0; border-radius: 12px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.dlg-desenho::backdrop { background: rgba(15,23,42,.45); }
+/* tabela de segmentos: PONTO | RUMO / AZIMUTE | DISTÂNCIA (uma linha vazia sempre no fim) */
+.dd-tabela-caixa { max-height: 16rem; overflow-y: auto; border: 1px solid #CBD5E1; border-radius: 6px; }
+.dd-tabela { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dd-tabela th { position: sticky; top: 0; z-index: 1; background: #1B2E24; color: #fff; font: 800 10px Inter, sans-serif;
+    letter-spacing: .04em; padding: 6px 4px; text-align: center; }
+.dd-tabela td { padding: 3px 4px; border-top: 1px solid #E2E8F0; }
+.dd-tabela .dd-ponto { text-align: center; font-weight: 800; font-size: 12px; color: #334155; background: #F8FAFC; }
+.dd-tabela .cu-input { padding: 4px 6px; text-align: center; }
+.dd-tabela tr.dd-erro .cu-input { border-color: #EF4444; background: #FEF2F2; }
+/* medidas que podem ser digitadas (clique no rótulo) */
+.medida-editavel > span { pointer-events: auto; cursor: text; }
+.medida-editavel > span:hover { background: #FEF9C3; border-color: #CA8A04; }
+/* modo apagar: cursor de borracha sobre as feições */
+.modo-apagar, .modo-apagar .leaflet-interactive, .modo-apagar .medida-editavel > span { cursor: not-allowed !important; }
+.modo-apagar .leaflet-interactive:hover { stroke: #DC2626 !important; }
+.medir-bar a.ativo, .medir-bar a.ativo:hover { background: #EA580C; color: #fff; animation: ferramenta-ativa 1.4s ease-in-out infinite; position: relative; z-index: 1; }
+@keyframes ferramenta-ativa { 0%, 100% { box-shadow: 0 0 0 2px #FDBA74; } 50% { box-shadow: 0 0 0 5px rgba(234,88,12,.35); } }
+/* rótulos ocultos (botão da barra): somem cotas e áreas; a medida ao vivo do desenho continua */
+.sem-rotulos .medida:not(.medida-viva):not(.medida-desenho) { visibility: hidden; }
+.sem-rotulos .medida > span { pointer-events: none !important; }
+.medir-bar a.desligado, .medir-bar a.desligado:hover { background: #E2E8F0; color: #64748B; }
+/* faixa no topo do mapa: ferramenta ativa e como terminar */
+.faixa-desenho { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 140px);
+    background: #EA580C; color: #fff; font: 600 12px/1.35 Inter, sans-serif; padding: 7px 14px; border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.3); text-align: center; pointer-events: auto; }
+.faixa-desenho b { font-weight: 800; }
+
+/* campo com duas partes (MATRÍCULA nº + CRI; QUADRA + LOTE) */
+.campo-duplo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.campo-prefixo { display: flex; align-items: center; gap: 6px; }
+.campo-prefixo span { font-size: 10px; font-weight: 800; color: #334155; flex: none; }
+/* campo ainda sem conteúdo (ex.: REGIÃO URBANA) */
+
+/* CAMADAS da cidade (camadas.js): painel na coluna da esquerda do mapa (mapa base, filtro, árvore); ficha da feição no Identificar */
+.camadas-painel { width: 340px; max-height: min(65vh, calc(var(--mapa-a, 480px) - 70px)); overflow: auto; padding: 0 8px 8px; border-top: 1px solid #E2E8F0; }
+.camadas-busca { position: sticky; top: 0; z-index: 1; background: #fff; display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #E2E8F0; margin-bottom: 4px; }
+.camadas-busca > i { color: #94A3B8; font-size: 11px; }
+.camadas-busca input[type=search] { flex: 1; min-width: 0; border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 6px; font-size: 12px; }
+.camadas-busca label { display: flex; align-items: center; gap: 3px; font-size: 11px; color: #475569; cursor: pointer; white-space: nowrap; }
+.camadas-opcao { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #475569; padding: 2px 0 4px; border-bottom: 1px solid #E2E8F0; margin-bottom: 4px; cursor: pointer; }
+.camadas-linha { display: flex; align-items: flex-start; gap: 2px; padding: 1px 0; }
+.camadas-seta { width: 14px; flex: none; cursor: pointer; color: #64748B; transition: transform .15s; text-align: center; line-height: 16px; }
+/* caixa | ícone | nome: o ícone fica sempre no mesmo lugar, alinhado à primeira linha do nome */
+.camadas-rotulo { display: grid; grid-template-columns: 16px 20px 1fr; align-items: start; column-gap: 3px; cursor: pointer; flex: 1; min-width: 0; }
+.camadas-rotulo input { margin: 2px 0 0; }
+.camadas-rotulo .camadas-amostra { margin-top: 1px; }
+.camadas-titulo { grid-template-columns: 16px 1fr; font-weight: 800; color: #1B2E24; }
+.camadas-base { font-weight: 400; color: inherit; }
+.camadas-nome { line-height: 16px; }
+.camadas-qtd-grupo { font-weight: 700; color: #EA580C; white-space: nowrap; }
+.camadas-filhos { display: none; padding-left: 14px; }
+.aberto > .camadas-filhos, .filtrando .camadas-grupo > .camadas-filhos, .camadas-item.por-classe > .camadas-filhos { display: block; }
+.aberto > .camadas-linha > .camadas-seta, .filtrando .camadas-grupo > .camadas-linha > .camadas-seta { transform: rotate(90deg); }
+.camadas-grupo.desligado > .camadas-filhos { opacity: .5; }              /* grupo desligado: as marcadas ficam, mas fora do mapa */
+.camadas-classe { display: grid; grid-template-columns: 20px 1fr; column-gap: 3px; align-items: start; padding: 1px 0 1px 35px; color: #475569; font-size: 11px; line-height: 14px; }
+.camadas-amostra { flex: none; display: block; }
+.camadas-estado { font-size: 10px; color: #EA580C; white-space: nowrap; line-height: 16px; }
+.camadas-vazio { color: #64748B; font-size: 11px; padding: 6px 2px; }
+.camada-icone { background: none; border: none; }
+/* botões da camada (enquadrar, rótulos, transparência): discretos; aparecem ao passar o mouse e na camada marcada */
+.camadas-acoes { display: flex; gap: 1px; flex: none; opacity: 0; transition: opacity .12s; }
+.camadas-item:hover .camadas-acoes, .camadas-item.marcada .camadas-acoes { opacity: 1; }
+.camadas-acoes button { width: 18px; height: 16px; font-size: 10px; color: #94A3B8; border-radius: 4px; }
+.camadas-acoes button:hover { color: #1B2E24; background: #E2E8F0; }
+.camadas-acoes button.on { color: #fff; background: #2E7D32; }
+.camadas-opac { display: flex; align-items: center; gap: 6px; padding: 1px 0 3px 35px; color: #64748B; font-size: 10px; }
+.camadas-opac input { flex: 1; height: 12px; accent-color: #2E7D32; }
+.camadas-opac span { width: 30px; text-align: right; }
+.camadas-opac[hidden] { display: none; }                         /* abre pela engrenagem (camadas.js) */
+/* rótulos das feições no mapa */
+.camada-rotulo { width: 0; height: 0; }
+.camada-rotulo span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 700 10px/1 Inter, sans-serif; color: #0F172A;
+    text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; pointer-events: none; }
+.camada-rotulo-ponto span { transform: translate(8px, -50%); }
+/* FICHA da feição (Identificar) */
+.ficha-topo { display: flex; gap: 8px; align-items: center; padding: 9px 30px 9px 12px; background: #1B2E24; color: #fff; border-left: 5px solid var(--cor); }
+.ficha-topo .camadas-amostra { background: #fff; border-radius: 3px; padding: 1px; width: 22px; height: 18px; }
+.ficha-topo > div { display: flex; flex-direction: column; min-width: 0; }
+.ficha-camada { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #A7F3D0; font-weight: 700; }
+.ficha-topo b { font-size: 14px; font-weight: 800; }
+.ficha-classe { font-size: 11px; color: #E2E8F0; }
+.ficha-corpo { max-height: 290px; overflow: auto; padding: 4px 12px 6px; }
+.ficha-secao { padding: 5px 0; border-bottom: 1px solid #F1F5F9; }
+.ficha-secao:last-child { border-bottom: none; }
+.ficha-secao-titulo { font-size: 10px; font-weight: 800; color: #2E7D32; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 2px; }
+.ficha-secao table { width: 100%; border-collapse: collapse; }
+.ficha-secao td { padding: 1px 0; vertical-align: top; }
+.ficha-secao td:first-child { color: #64748B; width: 44%; padding-right: 8px; }
+.ficha-secao td:last-child { color: #0F172A; font-weight: 600; }
+.ficha-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }   /* infraestrutura: 4 por linha */
+.ficha-chips span { font-size: 10.5px; padding: 1px 6px; border-radius: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha-chips span:last-child:nth-child(4n+3) { grid-column: span 2; }     /* sobra na última linha: o último selo ocupa duas colunas */
+.ficha-chips .sim { background: #DCFCE7; color: #166534; }
+.ficha-chips .nao { background: #FEE2E2; color: #991B1B; }
+.ficha-vazia { color: #64748B; padding: 6px 0; }
+.ficha-nao-informada { color: #94A3B8; font-weight: 500; font-style: italic; }
+.ficha-acoes button:disabled { opacity: .45; cursor: not-allowed; }
+.ficha-acoes { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid #E2E8F0; background: #F8FAFC; }
+.ficha-acoes button { padding: 5px 9px; border-radius: 6px; font: 700 11px Inter, sans-serif; color: #2E7D32; border: 1px solid #CBD5E1; background: #fff; }
+.ficha-acoes button.principal { background: #2E7D32; color: #fff; border-color: #2E7D32; flex: 1; }
+.ficha-acoes button[data-acao=juntar] { flex: 1; border-color: #2E7D32; }
+.ficha-acoes button:hover { filter: brightness(1.08); background-color: #F0FDF4; }
+.ficha-acoes button.principal:hover { background: #256B29; }
+.ins-parte { font-weight: 500; color: #475569; } .ins-junto { white-space: nowrap; }
+
+/* notas ligadas às marcas dos valores (zoneamento.js) */
+.nota-ref { color: #1D4ED8; text-decoration: underline dotted; text-underline-offset: 2px; cursor: pointer; }
+.nota-ref:hover { color: #1E3A8A; background: #FEF9C3; }
+.nota-marca { color: #1D4ED8; font-weight: 700; padding: 0 2px; border-radius: 3px; cursor: pointer; }
+.nota-marca:hover { background: #FEF9C3; }
+@keyframes nota-pisca { 0%, 60% { background-color: #FDE68A; } 100% { background-color: transparent; } }
+.nota-pisca { animation: nota-pisca 1.6s ease-out; }
+
+/* ícones dos equipamentos (forma "icone" do gerador): círculo cheio na cor, símbolo branco, borda branca */
+.ic-eq { display: inline-grid; place-items: center; box-sizing: border-box; border-radius: 50%; background: var(--c); border: 3px solid #fff; color: #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,.55); line-height: 1; }
+.amostra-icone { display: inline-flex; width: 18px; height: 14px; align-items: center; justify-content: center; }
+.amostra-icone .ic-eq { box-shadow: 0 0 0 .5px rgba(0,0,0,.35); }
+/* ANÁLISE E COMENTÁRIOS (analise.js): barra como a de um e-mail e o texto com listas, recuo e citação */
+.editor-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; margin: 6px; background: #EEF2F6; border-radius: 999px; }
+.editor-barra button, .editor-cor { width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: #334155; font-size: 12px; cursor: pointer; }
+.editor-barra button:hover, .editor-cor:hover { background: #DCE3EA; }
+.editor-barra button.on { background: #2E7D32; color: #fff; }
+.editor-barra select { height: 26px; border: 0; background: transparent; font-size: 12px; color: #334155; padding: 0 4px; border-radius: 6px; cursor: pointer; }
+.editor-barra select:hover { background: #DCE3EA; }
+.editor-cor { position: relative; }
+.editor-cor input { position: absolute; inset: auto 4px 2px 4px; width: auto; height: 4px; padding: 0; border: 0; opacity: 1; cursor: pointer; }
+.editor-sep { width: 1px; height: 18px; background: #CBD5E1; margin: 0 4px; }
+.editor-texto { min-height: 140px; padding: 8px 12px 12px; font-size: 13px; line-height: 1.5; color: #1E293B; outline: none; overflow-wrap: anywhere; }
+.editor-texto:focus { box-shadow: inset 0 0 0 2px #FDE68A; }
+.analise-bloco.vazio .editor-texto::before { content: attr(data-placeholder); color: #94A3B8; pointer-events: none; }
+.editor-texto ul { list-style: disc; padding-left: 1.6em; } .editor-texto ol { list-style: decimal; padding-left: 1.6em; }
+.editor-texto blockquote { margin: 4px 0 4px 6px; padding-left: 10px; border-left: 3px solid #CBD5E1; color: #475569; }
+
+/* =========================================================
+   CARTÕES da aba Imóvel (tela e relatório: css/print.css compacta no papel). Título à esquerda e, à direita,
+   de onde vêm os dados; rótulos em cinza, valores em tinta; linhas finas tracejadas, sem grade
+   ========================================================= */
+.imovel-cartoes, .cartoes { --c-ink: #1E2B24; --c-mut: #5D6A62; --c-fai: #8F9A93; --c-rule: #E1E8E3; --c-tint: #F2F7F3; --c-green: #2E7D32; --c-deep: #1B2E24; }
+.cartao { container-type: inline-size; background: #fff; border: 1px solid var(--c-rule); border-radius: 12px; padding: 14px 18px; }
+.cartao-cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.cartao-cab h3 { margin: 0; font: 600 14px/1.25 Inter, sans-serif; color: var(--c-deep); }
+.cartao-fonte { margin-left: auto; font-size: 11px; color: var(--c-fai); white-space: nowrap; }
+.cartao-cab .pdf-caixa { margin-left: auto; }
+.cartao-fonte + .pdf-caixa { margin-left: 8px; }
+.cartao-nota, .cartao-notas { margin: 8px 0 0; font-size: 11px; line-height: 1.45; color: var(--c-mut); }
+.cartao-notas p { margin: 0; }
+.cartao-notas:not(:has(p:not(.hidden))) { display: none; }          /* sem nota nem legenda visível */
+/* caixa "sai no PDF" (imovel.js): à direita de cada linha da ficha e no título do cartão; desmarcada, a linha fica apagada */
+.pdf-caixa { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: var(--c-mut); cursor: pointer; }
+.pdf-caixa input { width: 15px; height: 15px; accent-color: var(--c-green); cursor: pointer; }
+.cartao-cab .pdf-caixa input { width: 13px; height: 13px; }
+/* ficha: rótulo | campo | caixa PDF; duas colunas (a da esquerda pode ter mais linhas); estreita, uma só */
+.ficha-colunas { display: grid; grid-template-columns: 1fr; column-gap: 28px; align-items: start; }   /* tela: coluna única (no papel, duas: print.css) */
+.ficha-col + .ficha-col > .ficha-linha:first-child { border-top: 1px dashed var(--c-rule); }
+.ficha-colunas.ficha-tres { grid-template-columns: repeat(3, 1fr); }
+.ficha-linha { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px dashed var(--c-rule); }
+.ficha-col > .ficha-linha:first-child, .ficha-tres > .ficha-linha, .ficha-projeto { border-top: 0; }
+.ficha-projeto { padding-bottom: 8px; }
+.ficha-rot { font-size: 12.5px; color: var(--c-mut); }
+.ficha-campo { min-width: 0; }
+.ficha-linha.pdf-fora > :not(.pdf-caixa) { opacity: .4; }
+/* tela: campos e rótulos de 12 px, como no Empreendimento (o papel tem os seus tamanhos, print.css) */
+@media screen {
+    .cartao .input-yellow { height: 26px; padding: 0 8px; font-size: 12px; }
+    .cartao .input-yellow::placeholder { font-size: 11px; }
+    .cartao .custom-select-label { font-size: 12px; }
+    .cartao .ficha-rot { font-size: 12px; }
+    .cartao .ficha-linha { grid-template-columns: 8.75rem minmax(0, 1fr) auto; padding: 3px 0; }
+}
+@container (max-width: 760px) {
+    .ficha-colunas, .ficha-colunas.ficha-tres { grid-template-columns: 1fr; }
+    .ficha-col + .ficha-col > .ficha-linha:first-child, .ficha-tres > .ficha-linha + .ficha-linha { border-top: 1px dashed var(--c-rule); }
+}
+/* números (zoneamento urbano e ambiental) e quadros dos índices: rótulo pequeno, valor grande; "duas-linhas": o valor na 1ª
+   linha e a área equivalente embaixo, menor (zoneamento.js escreve com \n) */
+.cartoes-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; }
+@media (max-width: 900px) { .cartoes-par { grid-template-columns: 1fr; } }
+.numeros { display: flex; flex-wrap: wrap; gap: 10px 30px; }
+.numeros.cinco { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 10px 18px; }   /* zoneamento ambiental numa linha */
+@container (max-width: 520px) { .numeros.cinco { grid-template-columns: repeat(3, auto); justify-content: start; } }
+.numeros span, .indices span, .compat > div > span, .recuos span { display: block; font-size: 11px; font-weight: 600; color: var(--c-mut); }
+.numeros b, .indices b { display: block; margin-top: 2px; font-size: 18px; font-weight: 600; color: var(--c-deep); }
+b.duas-linhas { white-space: pre-line; font-size: 11px; font-weight: 500; color: var(--c-mut); line-height: 1.4; }
+b.duas-linhas::first-line { font-size: 18px; font-weight: 600; color: var(--c-deep); }
+#txt-limite-unidades-max { white-space: nowrap; }
+.indices { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }   /* 1ª linha: limite, TO e IE; 2ª: os CA e a outorga */
+.indices > div:nth-child(-n+3) { grid-column: span 4; } .indices > div:nth-child(n+4) { grid-column: span 3; }
+@container (max-width: 480px) { .indices > div { grid-column: span 6 !important; } }
+.indices > div { min-width: 0; background: var(--c-tint); border-radius: 8px; padding: 8px 10px; }
+.indices small { display: block; font-size: 11px; color: var(--c-mut); }
+/* categorias de uso: grupo | categorias */
+.usos { margin: 0; }
+.usos > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 10px; padding: 5px 0; border-top: 1px dashed var(--c-rule); font-size: 12.5px; line-height: 1.5; }
+.usos > div:first-child { border-top: 0; }
+.usos dt { color: var(--c-mut); }
+.usos dd { margin: 0; color: var(--c-ink); }
+/* compatibilidade locacional: três colunas */
+.compat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.compat > div + div { border-left: 1px dashed var(--c-rule); padding-left: 14px; }
+.compat .cl-valor { justify-content: flex-start; margin-top: 4px; }
+.compat b { color: var(--c-deep); font-weight: 600; }
+#txt-cl-infra { margin-top: 4px; font-size: 12.5px; color: var(--c-ink); }
+/* lotes mínimos numa linha; recuos em três colunas, cada faixa de IE numa linha (sem quebrar) */
+.pares-linha { display: flex; flex-wrap: wrap; gap: 6px 36px; margin: 0; }
+.pares-linha > div { display: flex; gap: 10px; white-space: nowrap; font-size: 13px; }
+.pares-linha dt { color: var(--c-mut); }
+.pares-linha dd { margin: 0; color: var(--c-ink); font-weight: 500; }
+.recuos { display: grid; grid-template-columns: .8fr 1.2fr 1.45fr; gap: 16px; }
+.recuos > div { min-width: 0; }
+.recuos > div + div { border-left: 1px dashed var(--c-rule); padding-left: 16px; }
+.recuos p { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--c-ink); white-space: pre; overflow-x: auto; }
+/* ANÁLISE GERAL (camadas.js): o que se aplica, linha a linha; o resto numa linha só */
+.ins-lista { list-style: none; margin: 0; padding: 0; font-size: 12.5px; }
+.ins-lista li { display: grid; grid-template-columns: minmax(12rem, 22rem) minmax(0, 1fr); gap: 14px; padding: 6px 0; border-top: 1px dashed var(--c-rule); }
+.ins-lista li:first-child { border-top: 0; }
+.ins-nome { color: var(--c-mut); }
+.ins-resp { color: var(--c-ink); }
+.ins-nao { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12px; line-height: 1.5; color: var(--c-mut); }
+.ins-nao b { color: var(--c-ink); font-weight: 600; }
+.analise-bloco .editor-barra { margin: 4px 0 6px; }
+.analise-bloco .editor-texto { padding: 8px 4px 10px; }
+.enq-escolha { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; color: var(--c-mut); }   /* seletor do enquadramento (zoneamento.js) */
+.enq-escolha select { max-width: 22rem; height: 30px; font-size: 12px; }
+
+/* cartão de dados com quadros ao lado (abas Outorga e Perfil Populacional): campos à esquerda, quadros à direita (dois por linha;
+   o último na largura toda); estreito, um embaixo do outro; no papel, os dois lados. Faixa de situação (ok / fora) em cima */
+.oodc-topo { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.oodc-base > div { grid-column: span 6 !important; }
+.oodc-base > div:last-child { grid-column: span 12 !important; }
+@container (max-width: 760px) { .oodc-topo { grid-template-columns: 1fr; } }
+@media print { .oodc-topo { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) !important; gap: 4mm; } }
+.oodc-requisito { margin: 0 0 8px; padding: 7px 12px; border-radius: 8px; background: var(--c-tint); font-size: 12.5px; color: var(--c-mut); }
+.oodc-requisito.oodc-ok { background: #ECFDF3; color: #166534; }
+.oodc-requisito.oodc-fail { background: #FEF2F2; color: #991B1B; }
+.oodc-dados .ficha-rot .a-validar { margin-left: 4px; }

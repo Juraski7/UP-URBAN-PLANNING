@@ -1,0 +1,76 @@
+/* UP! Urban Planning — estilos da aba PERFIL POPULACIONAL (cartões, quadros e faixa de situação: abas/imovel/estilo.css) */
+.pop-rolagem { overflow-x: auto; }
+
+/* tabela: 2010 | 2022 | variação | ano* | projeto | ano + projeto */
+.pop-tabela { width: 100%; border-collapse: collapse; font-size: 12px; color: var(--c-ink); }
+.pop-tabela th, .pop-tabela td { padding: 5px 8px; border-top: 1px solid var(--c-rule); text-align: center; vertical-align: middle; white-space: nowrap; }
+.pop-tabela thead th { background: var(--c-deep); color: #fff; font-weight: 600; border-top: 0; }
+.pop-tabela tbody th { text-align: left; font-weight: 500; color: var(--c-ink); white-space: normal; }
+.pop-tabela tr.pop-grupo th { background: var(--c-tint); font-weight: 700; color: var(--c-deep); font-size: 11px; letter-spacing: .03em; }
+.pop-tabela td.pop-proj { background: #FFFBEB; }
+.pop-tabela td.pop-sobe { color: #166534; } .pop-tabela td.pop-desce { color: #B91C1C; }
+
+/* cores do UP: homens em verde, mulheres no amarelo-ouro dos campos; 2022 forte, 2010 claro; composição em verdes, ouro e cinza */
+#tab-populacao { --p-h22: #2E7D32; --p-h10: #A5D6A7; --p-m22: #CA8A04; --p-m10: #FDE68A; }
+.pop-h22 { background: var(--p-h22); } .pop-h10 { background: var(--p-h10); } .pop-m22 { background: var(--p-m22); } .pop-m10 { background: var(--p-m10); }
+.pop-c1 { background: #1B2E24; fill: #1B2E24; } .pop-c2 { background: #2E7D32; fill: #2E7D32; } .pop-c3 { background: #CA8A04; fill: #CA8A04; }
+.pop-c4 { background: #81C784; fill: #81C784; } .pop-c5 { background: #94A3B8; fill: #94A3B8; }
+
+/* indicadores */
+.pop-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.pop-kpi { background: #fff; border: 1px solid var(--c-rule); border-radius: 12px; padding: 12px 14px; }
+.pop-kpi span { display: block; font-size: 12px; color: var(--c-mut); }
+.pop-kpi b { display: block; font-size: 22px; font-weight: 700; color: var(--c-deep); line-height: 1.25; white-space: nowrap; }
+.pop-kpi em { font-style: normal; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+.pop-kpi em.pop-sobe { background: #DCFCE7; color: #166534; } .pop-kpi em.pop-desce { background: #FEE2E2; color: #991B1B; }
+.pop-kpi small { display: block; font-size: 11.5px; color: var(--c-mut); white-space: nowrap; }
+
+.pop-bloco + .pop-bloco { margin-top: 12px; }
+.pop-bloco h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-green); }
+/* cabeçalho dos cartões com botões */
+.pop-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.pop-cab h3 { margin: 0; font: 600 14px/1.25 Inter, sans-serif; color: var(--c-deep); }
+.pop-cab p { margin: 2px 0 0; font-size: 11.5px; color: var(--c-mut); }
+.pop-chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.pop-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--c-rule); background: #fff; color: var(--c-ink); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
+.pop-chip[aria-pressed="false"] { opacity: .45; }
+.pop-chip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; } .pop-chip i + i { margin-left: -4px; }
+
+/* pirâmide */
+.pop-piramide { display: grid; grid-template-columns: minmax(70px, auto) 1fr 70px 1fr minmax(70px, auto); column-gap: 6px; row-gap: 4px; align-items: center; font-size: 12px; }
+.pop-th { font-weight: 600; color: var(--c-deep); padding-bottom: 2px; } .pop-dir { text-align: right; }
+.pop-barra { display: flex; flex-direction: column; gap: 2px; justify-content: center; height: 20px; }
+.pop-barra.pop-esq { align-items: flex-end; } .pop-barra b { display: block; height: 100%; border-radius: 2px; }
+.pop-faixa { text-align: center; color: var(--c-mut); white-space: nowrap; }
+.pop-val { white-space: nowrap; color: var(--c-ink); } .pop-val small { color: var(--c-mut); font-size: 10.5px; }
+
+/* composição: ocupação e instrução lado a lado (estreito: um embaixo do outro) */
+.pop-comp-par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 1100px) { .pop-comp-par { grid-template-columns: 1fr; } }
+.pop-comp-tit { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--c-deep); } .pop-comp-tit small { font-weight: 400; color: var(--c-mut); margin-left: 6px; }
+.pop-pilhas { margin-top: 40px; }
+.pop-pizzas { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+.pop-pizzas > div { text-align: center; } .pop-pizzas span { font-size: 12.5px; font-weight: 600; color: var(--c-mut); }
+.pop-pizzas svg { width: 180px; height: 180px; display: block; margin: 4px auto 0; }
+.pop-pizzas path { stroke: #fff; stroke-width: 2; } .pop-pizzas text { fill: #fff; font-size: 13px; font-weight: 700; }
+.pop-pilhas { display: grid; grid-template-columns: 44px 1fr; gap: 8px 10px; align-items: center; font-size: 12.5px; color: var(--c-mut); }
+.pop-pilha { display: flex; height: 30px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.pop-pilha div { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 600; min-width: 0; }
+.pop-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--c-mut); }
+.pop-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+@media print {
+    #tab-populacao > div:first-child { display: none !important; }
+    .pop-tabela { font-size: 7.4pt; } .pop-tabela th, .pop-tabela td { padding: .8mm 1.5mm; }
+    .pop-piramide { font-size: 7.4pt; } .pop-kpi b { font-size: 13pt; } .pop-chips { display: none; }
+}
+
+/* sem quebra de linha: rótulos e quadros numa linha só */
+#tab-populacao .ficha-rot, #tab-populacao .oodc-base span, #tab-populacao .oodc-base b, #tab-populacao .oodc-base small { white-space: nowrap; }
+#tab-populacao .ficha-linha { grid-template-columns: 10.5rem minmax(0, 1fr) auto; }
+#tab-populacao .oodc-base b { font-size: 16px; }
+#tab-populacao .oodc-base > div { grid-column: span 6 !important; }          /* quadros dois por linha (o texto cabe) */
+#tab-populacao .oodc-base > div:last-child { grid-column: span 12 !important; }
+
+/* linha de total: valores nas colunas, em negrito, com fundo */
+.pop-tabela tr.pop-total td, .pop-tabela tr.pop-total th { font-weight: 700; background: var(--c-tint); color: var(--c-deep); }

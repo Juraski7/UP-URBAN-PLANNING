@@ -1,0 +1,1 @@
+CAMADA_LADRILHO("LIM_LOGRADOUROS","6271_3470",{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"a":["AV ZILA CORREA MACHADO","","","","","","MORENINHA","BANDEIRA"]},"geometry":{"type":"LineString","coordinates":[[-54.58,-20.581325],[-54.577974,-20.58]]}}]});

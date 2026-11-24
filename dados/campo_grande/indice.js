@@ -1,0 +1,4 @@
+/* GERADO por ferramentas/gerar_dados.py: arquivos de dados/campo_grande/ carregados pelo sistema (nucleo/carregar.js) */
+'use strict';
+
+DADOS_INDICE = ["REFERENCIAS.js", "BAIRROS.js", "PDDUA_A52_MACROZONA_URBANA.js", "PDDUA_A6_ZONAS_URBANAS.js", "PDDUA_A7_ZONAS_AMBIENTAIS.js", "PDDUA_A71_TRA.js", "PDDUA_A81_CATEGORIA_USO.js", "PDDUA_A82_INDICES_URBANISTICOS.js", "PDDUA_A82_LOTES_MINIMOS.js", "PDDUA_A82_RECUOS_MINIMOS.js", "LOUOS_AV_COMP_LOCACIONAL.js", "LOUOS_AIV_CAT_USO.js", "LOUOS_AVI_VAGAS.js", "CO_COMPARTIMENTOS.js", "CO_GEOMETRIA.js", "CO_PE_DIREITO.js", "CO_BANHEIROS.js", "CO_ABERTURAS.js"];

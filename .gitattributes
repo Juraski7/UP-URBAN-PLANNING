@@ -1,0 +1,15 @@
+# Texto: fim de linha LF (como os arquivos já estão)
+* text=auto eol=lf
+
+# Binários: nunca comparar nem converter
+*.png binary
+*.jpg binary
+*.jfif binary
+*.xlsx binary
+*.cdr binary
+*.dwg binary
+*.rar binary
+*.zip binary
+
+# Scripts do Windows precisam de CRLF
+*.cmd text eol=crlf

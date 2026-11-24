@@ -1,0 +1,1 @@
+CAMADA_LADRILHO("SAN_REDE_AGUA","6282_3476",{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-54.36,-20.478216],[-54.356314,-20.478672],[-54.356123,-20.478701],[-54.346097,-20.48]]}}]});

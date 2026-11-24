@@ -1,0 +1,1 @@
+CAMADA_LADRILHO("LIM_LOGRADOUROS","6275_3475",{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-54.483436,-20.48],[-54.48,-20.483109]]}}]});

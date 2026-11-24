@@ -1,0 +1,1 @@
+CAMADA_LADRILHO("LIM_LOGRADOUROS","6272_3473",{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"a":["R CEDI ALBUQUERQUE","","25.07","25.07","25.07","25.07","MORENINHA","BANDEIRA"]},"geometry":{"type":"LineString","coordinates":[[-54.56,-20.538831],[-54.559509,-20.54]]}}]});

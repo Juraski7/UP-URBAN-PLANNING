@@ -1,0 +1,186 @@
+/* UP! Urban Planning — interface de SIG do mapa (#sig), a mesma no Imóvel e no Visualizador: camadas | mapa (Camadas e busca no canto) |
+   identificar | ferramentas; rodapé com escala e coordenada UTM. No Visualizador ocupa a altura da tela abaixo do cabeçalho
+   (body.sig-tela-cheia); no Imóvel, um bloco na página. O bloco do mapa (com a gaveta TERRENOS embaixo) fica na coluna do meio. */
+.sig { height: min(780px, calc(100vh - var(--hdr) - 24px)); display: grid; grid-template-rows: 1fr 28px; grid-template-columns: minmax(0, 1fr); background: #fff;
+    overflow: hidden; border: 1px solid #1B2E24; border-radius: 12px; isolation: isolate; }      /* botões do mapa não passam por cima do cabeçalho fixo */
+/* Visualizador: a página fica do tamanho da janela, sem rolagem, sem margens e sem o rodapé do site */
+body.sig-tela-cheia .sig { height: calc(100vh - var(--hdr)); border: 0; border-radius: 0; }
+body.sig-tela-cheia { overflow: hidden; }
+body.sig-tela-cheia main { padding: 0 !important; }
+body.sig-tela-cheia footer:not(.sig-rodape) { display: none; }
+
+/* corpo: camadas | mapa | identificar | trilho */
+.sig-corpo { display: flex; min-height: 0; position: relative; }
+.sig-painel { width: 320px; flex: none; position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: #fff; border-right: 1px solid #DDE3DE;
+    font-size: 12px; line-height: 1.3; }          /* o painel e a ficha tinham a fonte do mapa: aqui, a mesma */
+#sig-camadas { width: var(--sig-camadas-l, 320px); }            /* a alça na borda direita muda a largura (visualizador.js) */
+.sig-alca { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 2; }
+.sig-alca:hover, .sig-alca.arrastando { background: linear-gradient(90deg, transparent 2px, #2E7D32 2px, #2E7D32 5px, transparent 5px); }
+body.sig-arrastando { cursor: col-resize; user-select: none; }
+body.sig-arrastando #map-container { pointer-events: none; }
+.sig-painel.sig-dir { width: 350px; border-right: 0; border-left: 1px solid #DDE3DE; }
+.sig-cab { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid #DDE3DE; color: #1B2E24; }
+.sig-cab h2 { margin: 0; flex: 1; font-size: 13px; font-weight: 800; }
+.sig-x { width: 28px; height: 28px; border-radius: 6px; color: #56665C; }
+.sig-x:hover { background: #F1F5F9; }
+.sig-painel-corpo { flex: 1; min-height: 0; overflow: auto; }
+.sig-mapa { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; background: #F1F5F9; }
+/* o bloco do mapa preenche a coluna: sem a faixa de título (os botões dela estão no trilho); TERRENOS numa gaveta embaixo */
+#sig-lugar-mapa { flex: 1; min-height: 0; display: flex; }
+/* Imóvel em tela larga: a ficha (características do imóvel e do empreendimento) à esquerda, na largura que cabe o maior endereço
+   do cadastro sem cortar, e o mapa à direita, da altura da ficha; o botão do trilho (body.mapa-embaixo) leva o mapa para baixo,
+   na largura toda. O papel não muda (print.css). Os painéis abrem por cima do mapa */
+@media screen and (min-width: 1100px) {
+    body:not(.print-prep) .imovel-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    body:not(.print-prep):not(.mapa-embaixo) .imovel-split { grid-template-columns: var(--ficha-l, 650px) minmax(0, 1fr); }
+    body:not(.print-prep) .imovel-split #lugar-mapa-imovel { margin-top: 0; min-height: 640px; }
+    body:not(.print-prep):not(.mapa-embaixo) .imovel-split #lugar-mapa-imovel { min-height: 560px; }
+    body:not(.print-prep) .imovel-split .sig { height: 100%; }
+    body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+    body:not(.print-prep):not(.sig-ampliado) .imovel-split #sig-camadas { left: 0; width: min(var(--sig-camadas-l, 320px), 80%); }
+    body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100% - 70px)); }
+}
+/* mapa ampliado: ocupa a janela abaixo do cabeçalho; o botão (ou Esc) devolve ao lugar */
+@media screen {
+    body.sig-ampliado { overflow: hidden; }
+    body.sig-ampliado #sig { position: fixed; top: var(--hdr); left: 0; right: 0; bottom: 0; height: auto; z-index: 990; border: 0; border-radius: 0; }
+}
+body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display: none; }   /* no Visualizador o mapa já ocupa a janela */
+@media (max-width: 1099px) { #sig-b-posicao { display: none; } }                 /* tela estreita: o mapa já fica embaixo */
+@media screen {
+    .sig-mapa .map-block { flex: 1; min-height: 0; width: 100%; border-radius: 0; border: 0; box-shadow: none; }
+    #sig #bloco-mapa > div:first-child { display: none; }
+    body:not(.print-prep) #sig #map-container { flex: 1 1 auto; height: auto; min-height: 0; }
+    #sig #terrenos-bloco { flex: none; max-height: 34px; overflow: hidden; }
+    #sig #terrenos-bloco.aberto { max-height: none; height: var(--terrenos-h, 38%); overflow: auto; }
+    /* alça da altura: só com a gaveta aberta */
+    #sig .terrenos-alca { display: none; flex: none; height: 7px; margin-bottom: -4px; position: relative; z-index: 2; cursor: row-resize; }
+    #sig .map-block:has(#terrenos-bloco.aberto) .terrenos-alca { display: block; }
+    #sig .terrenos-alca:hover, #sig .terrenos-alca.arrastando { background: linear-gradient(transparent 2px, #2E7D32 2px, #2E7D32 5px, transparent 5px); }
+    body.sig-arrastando-v { cursor: row-resize; user-select: none; }
+    body.sig-arrastando-v #map-container { pointer-events: none; }
+    /* mapa estreito (ao lado da ficha): a tabela sem Origem e Perímetro e o Analisar só com o ícone, para caber sem rolar */
+    #sig #terrenos-bloco { container-type: inline-size; }
+    @container (max-width: 760px) {
+        #sig .terrenos-tabela { min-width: 0; }
+        #sig .terrenos-tabela col:nth-child(4), #sig .terrenos-tabela col:nth-child(6) { width: 0 !important; }
+        #sig .terrenos-tabela tr > :nth-child(4):not(:last-child), #sig .terrenos-tabela tr > :nth-child(6):not(:last-child) { padding: 0 !important; border: 0 !important; font-size: 0; overflow: hidden; }
+        #sig .terrenos-tabela col:nth-child(1), #sig .terrenos-tabela col:nth-child(2) { width: 40px !important; }
+        #sig .terrenos-tabela col:nth-child(5) { width: 108px !important; }
+        #sig .terrenos-tabela col:nth-child(7) { width: 136px !important; }
+        #sig .terrenos-tabela th { font-size: 10px; }
+        #sig .terreno-analisar { font-size: 0; padding: 0 8px; }
+        #sig .terreno-analisar i { font-size: 12px; }
+    }
+    #sig #terrenos-bloco .terrenos-titulo { cursor: pointer; }
+    #sig #terrenos-bloco .terrenos-dica { display: none; }
+    #sig #terrenos-bloco .terrenos-titulo::after { content: '▴ abrir'; font-size: 11px; color: #64748B; }
+    #sig #terrenos-bloco.aberto .terrenos-titulo::after { content: '▾ fechar'; }
+    #sig .medir-bar, #sig .leaflet-control-zoom { display: none !important; }      /* ferramentas e zoom estão no trilho */
+}
+/* impressão: sai só o bloco do mapa (painéis, trilho, busca e rodapé são no-print) */
+@media print {
+    .sig, .sig-corpo, .sig-mapa, #sig-lugar-mapa { display: block !important; height: auto !important; overflow: visible !important; border: 0 !important; background: none !important; }
+}
+.sig-trilho { width: 46px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 8px; background: #fff; border-left: 1px solid #DDE3DE; }
+.sig-trilho button { width: 36px; height: 36px; border-radius: 9px; color: #56665C; }
+.sig-trilho button:hover { background: #F1F5F9; color: #1B2E24; }
+.sig-trilho button[aria-pressed="true"] { background: #2E7D32; color: #fff; }
+.sig-trilho hr { width: 24px; border: 0; border-top: 1px solid #DDE3DE; margin: 4px 0; }
+
+/* painel de camadas na coluna: largura da coluna, sem limite de altura */
+#sig-camadas .camadas-painel { width: auto; max-height: none; border-top: 0; padding: 0 10px 10px; font: inherit; }
+#sig-ident-corpo { overflow-x: hidden; }
+#sig-ident-corpo .ficha { font-size: 12px; line-height: 1.35; }
+
+/* identificar */
+.sig-vazio { padding: 14px; color: #56665C; line-height: 1.5; font-size: 12.5px; }
+.sig-achados { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 12px; border-bottom: 1px solid #DDE3DE; }
+.sig-achados button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 5px; border-radius: 999px; border: 1px solid #CBD5E1; background: #fff;
+    font-size: 12px; color: #334155; }
+.sig-achados button[aria-pressed="true"] { background: #2E7D32; border-color: #2E7D32; color: #fff; }
+.sig-achados button em { font-style: normal; font-size: 10.5px; opacity: .85; }
+.sig-achados .camadas-amostra { background: #fff; border-radius: 3px; }
+.sig-nav { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid #DDE3DE; font-size: 12px; color: #56665C; }
+.sig-nav button { width: 26px; height: 24px; border-radius: 6px; border: 1px solid #CBD5E1; }
+#sig-ident-corpo .ficha .ficha-corpo { max-height: none; }
+#sig-ident-corpo .ficha { border-bottom: 1px solid #DDE3DE; }
+.sig-sem { margin: 0; padding: 10px 12px; font-size: 12px; color: #475569; background: #F0FDF4; line-height: 1.45; }
+
+/* rodapé: escala e coordenadas */
+.sig-rodape { display: flex; align-items: center; gap: 12px; padding: 0 12px; border-top: 1px solid #DDE3DE; background: #F8FAFC;
+    font: 11.5px 'JetBrains Mono', ui-monospace, Consolas, monospace; color: #475569; white-space: nowrap; overflow: hidden; }
+.sig-rodape select { height: 22px; border-radius: 5px; border: 1px solid #CBD5E1; background: #fff; font: inherit; color: #15211A; }
+.sig-rodape b { color: #15211A; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sig-esp { flex: 1; }
+
+@media (max-width: 900px) {
+    .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+    #sig-camadas { left: 0; width: min(320px, 86vw); } .sig-alca { display: none; }
+    .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100vw - 70px)); }
+    .sig-some { display: none; }
+}
+
+/* ferramentas do mapa no trilho: botão do grupo (ícone + nome) e a linha das ferramentas, aberta à esquerda */
+.sig-grupos { display: flex; flex-direction: column; gap: 4px; }
+.sig-grupo { position: relative; }
+.sig-trilho .sig-grupo-botao { width: 40px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sig-grupo-botao span { font-size: 7.5px; font-weight: 800; letter-spacing: .03em; }
+.sig-trilho .sig-grupo-botao[aria-expanded="true"] { background: #1B2E24; color: #fff; }
+.sig-grupo.em-uso .sig-grupo-botao { box-shadow: inset 0 0 0 2px #EA580C; color: #EA580C; }
+.sig-grupo.em-uso .sig-grupo-botao[aria-expanded="true"] { color: #fff; }
+.sig-ferramentas { position: absolute; right: calc(100% + 8px); top: 0; z-index: 2500; display: flex; gap: 4px; padding: 5px; background: #fff;
+    border: 1px solid #CBD5E1; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+.sig-ferramentas[hidden] { display: none; }
+.sig-trilho .sig-ferramentas button { width: 66px; height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    border-radius: 8px; color: #1B2E24; font-size: 15px; }
+.sig-ferramentas button span { font-size: 9.5px; font-weight: 600; line-height: 1.1; text-align: center; white-space: normal; }
+.sig-trilho .sig-ferramentas button:hover { background: #ECFDF5; }
+.sig-trilho .sig-ferramentas button.ativo { background: #EA580C; color: #fff; }
+.sig-trilho .sig-ferramentas button.desligado { color: #94A3B8; }
+
+/* botão CAMADAS no canto do mapa (onde fica o zoom no Imóvel) e o zoom no pé do trilho */
+.sig-mapa { position: relative; }
+/* botão Camadas e busca lado a lado, no canto do mapa */
+.sig-topo { position: absolute; top: 10px; left: 10px; right: 10px; z-index: 1100; display: flex; gap: 10px; align-items: flex-start; pointer-events: none; }
+.sig-topo > * { pointer-events: auto; }
+.sig-b-camadas { flex: none; display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px;
+    border-radius: 8px; background: #fff; color: #1B2E24; font-size: 12px; font-weight: 800; box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+.sig-b-camadas:hover { background: #F1F5F9; }
+.sig-b-camadas[aria-pressed="true"] { display: none; }      /* painel aberto: o botão some (fecha pelo × do painel) */
+.sig-trilho { padding-bottom: 8px; }
+.sig-zoom { margin-top: auto; display: flex; flex-direction: column; gap: 2px; padding-top: 6px; border-top: 1px solid #DDE3DE; }
+
+/* faixa do desenho (medicao.js) abaixo do botão Camadas e da busca, que ficam no topo do mapa */
+.sig-mapa .faixa-desenho { top: 56px; }
+/* busca: dentro do mapa, ao lado do botão Camadas */
+.sig-busca { position: relative; flex: 0 1 440px; min-width: 0; }
+.sig-busca > i { position: absolute; left: 12px; top: 12px; font-size: 12px; color: #64748B; z-index: 1; }
+.sig-busca input { width: 100%; height: 36px; border-radius: 8px; border: 0; background: #fff; color: #15211A; padding: 0 12px 0 34px; font-size: 13px;
+    box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+.sig-busca input::placeholder { color: #64748B; }
+.sig-busca-res { position: absolute; top: 42px; left: 0; right: 0; z-index: 2000; background: #fff; color: #15211A; border: 1px solid #CBD5E1; border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.2); overflow: hidden; }
+.sig-busca-res button { display: flex; gap: 10px; width: 100%; padding: 8px 12px; border: 0; background: transparent; text-align: left; font-size: 13px; }
+.sig-busca-res button:hover, .sig-busca-res button.ativo { background: #ECFDF5; }
+.sig-busca-res small { margin-left: auto; color: #64748B; white-space: nowrap; font-size: 11px; }
+
+/* janela EXPORTAR CAMADA (exportar.js) */
+.dlg-exportar { width: min(440px, 94vw); padding: 14px 16px; border: 0; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.35); color: #1E293B; font-size: 13px; }
+.dlg-exportar::backdrop { background: rgba(15,23,42,.45); }
+.exp-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; color: #1B2E24; }
+.exp-cab button { width: 28px; height: 28px; border-radius: 6px; color: #64748B; }
+.exp-cab button:hover { background: #F1F5F9; color: #1B2E24; }
+.exp-campo { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; padding: 0; border: 0; }
+.exp-campo > span, .exp-campo legend { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; }
+.exp-campo select { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; }
+.exp-campo label { display: flex; align-items: center; gap: 6px; }
+.exp-campo label:has(input:disabled) { color: #94A3B8; }
+fieldset.exp-campo { flex-flow: row wrap; gap: 4px 14px; }
+fieldset.exp-campo legend { width: 100%; margin-bottom: 2px; }
+.exp-nota { min-height: 1.4em; margin: 0 0 10px; font-size: 11.5px; color: #475569; }
+.exp-nota.erro { color: #B91C1C; font-weight: 600; }
+.exp-botoes { display: flex; justify-content: flex-end; gap: 8px; }
+.exp-botoes .cu-btn { flex: none; }
+.exp-linha { flex-wrap: nowrap !important; }                 /* Seleção | Área visível | Camada Inteira numa linha só */
+.exp-linha label { white-space: nowrap; }

@@ -1,0 +1,18 @@
+# Backups manuais (o histórico agora fica no Git)
+_BKP/
+
+# Projetos salvos para teste
+*.jsk
+
+# Python
+__pycache__/
+*.pyc
+
+# Arquivos temporários do Office, Windows e editores
+~$*
+Thumbs.db
+desktop.ini
+.vscode/
+
+# Ladrilhos das camadas grandes (lotes, imóveis, curvas de nível, redes): ~500 MB, refeitos por ferramentas/gerar_camadas.py
+camadas/*/ladrilhos/

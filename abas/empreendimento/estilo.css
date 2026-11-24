@@ -1,0 +1,175 @@
+/* UP! Urban Planning — estilos da aba EMPREENDIMENTO: painel de resumo, navegação por seções, quadro de áreas, implantação com recuos e bacia */
+/* Painel de resumo */
+.banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; border: 1px solid; }
+.banner-ic { width: 34px; height: 34px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #fff; flex: none; }
+.banner-ok   { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; } .banner-ok .banner-ic   { background: #059669; }
+.banner-warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; } .banner-warn .banner-ic { background: #d97706; }
+.banner-fail { background: #fef2f2; border-color: #fca5a5; color: #991b1b; } .banner-fail .banner-ic { background: #dc2626; }
+.banner-na   { background: #f8fafc; border-color: #cbd5e1; color: #334155; } .banner-na .banner-ic   { background: #64748b; }
+.banner-title { font-weight: 800; font-size: 14px; letter-spacing: .03em; }
+.banner-sub { font-size: 12px; opacity: .9; }
+.banner-sub:empty { display: none; }
+.kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+@media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(4, 1fr); } }
+.kpi { border: 1px solid #e2e8f0; border-top: 3px solid var(--c); border-radius: 10px; padding: 10px 12px; background: #fff; }
+.kpi-ok { --c: #059669; } .kpi-warn { --c: #d97706; } .kpi-fail { --c: #dc2626; } .kpi-na { --c: #94a3b8; }
+.kpi-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; letter-spacing: .05em; color: #475569; }
+.kpi-ic { color: var(--c); }
+.kpi-val { font-size: 20px; font-weight: 800; color: #0f172a; line-height: 1.2; margin-top: 2px; }
+.kpi-lim { font-size: 10.5px; color: #64748b; margin-top: 1px; }
+.kpi-bar { height: 5px; border-radius: 99px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; background: var(--c); border-radius: 99px; }
+.pend-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.pend-chip { display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-align: center; line-height: 1.2;
+    font-size: 11px; font-weight: 700; padding: 4px 11px; border-radius: 99px; border: 1px solid; cursor: pointer; transition: filter .15s, transform .15s; }
+.pend-chip:hover { filter: brightness(.95); transform: translateY(-1px); }
+
+/* Navegação por seções */
+#nav-chips { position: sticky; top: var(--hdr); z-index: 40; background: rgba(255,255,255,.96); backdrop-filter: blur(6px);
+    border-bottom: 1px solid #e2e8f0; display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; }
+.chip { flex: none; font-size: 11px; font-weight: 700; color: #334155; background: #f1f5f9; border: 1px solid #e2e8f0;
+    border-radius: 99px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.chip:hover { background: #e2e8f0; }
+.chip:first-child { margin-left: auto; } .chip:last-child { margin-right: auto; }  /* centraliza sem cortar a rolagem */
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: #10b981; }
+.chip[data-s="warn"]::before { background: #f59e0b; }
+.chip[data-s="fail"]::before { background: #ef4444; }
+.chip[data-s="na"]::before { background: #94a3b8; }
+/* quadro de áreas: linhas livres (quadro_areas.js) */
+.input-yellow.qa-nome { text-align: left; font-weight: 600; text-transform: uppercase; }
+.input-yellow.qa-largo { width: 50%; display: block; margin: 0 auto; }
+/* tipologia: blocos, pavimentos e apartamentos na linha do título */
+.tp-params { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; gap: 6px 12px; }
+.tp-param { display: flex; align-items: center; gap: 6px; }
+.tp-param span { font-size: 10px; font-weight: 700; color: #334155; white-space: nowrap; }
+.input-yellow.tp-num { width: 56px; padding: 1px 4px; }
+/* botão da implantação (tabela RECUOS MÍNIMOS) e a janela com o desenho */
+.dlg-recuos { width: min(1080px, 96vw); max-height: 94vh; border: 0; border-radius: 12px; padding: 16px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.dlg-recuos::backdrop { background: rgba(15,23,42,.55); }
+.rc-controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; align-items: end; }
+.rc-check { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #334155; padding-bottom: 8px; }
+.rc-resumo { display: grid; gap: 4px; font-size: 12px; }
+.rc-resumo > div { display: grid; grid-template-columns: 210px 90px 1fr; gap: 10px; align-items: baseline; padding: 5px 8px; background: #F8FAFC; border-radius: 6px; border: 1px solid #E2E8F0; }
+.rc-resumo b { color: #1B2E24; }
+.rc-valor { font-weight: 800; color: #DC2626; }
+.rc-regra { color: #64748B; font-size: 11px; }
+.rc-desenho { margin-top: 10px; border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #fff; }
+.rc-desenho svg { display: block; width: 100%; height: auto; max-height: 64vh; }
+/* faixa de acúmulo (acumulo.js): rebaixo entrada + saída = total numa linha; esquema em planta */
+#calc-acumulo-rebaixo-proj { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; }
+#calc-acumulo-rebaixo-proj > b { color: #64748B; }
+.acu-reb { display: inline-flex; flex-direction: column; align-items: center; padding: 1px 6px; border: 1px solid #CBD5E1; border-radius: 6px;
+    background: #F1F5F9; font-size: 11px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.acu-reb em { font-style: normal; font-size: 9px; font-weight: 700; color: #64748B; letter-spacing: .04em; }
+.acu-reb small { font-size: 9px; font-weight: 600; color: #64748B; }
+.acu-desenho:empty { display: none; }
+.acu-desenho { margin-top: 10px; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
+.acu-svg { display: block; width: 100%; height: auto; max-height: 60vh; font-family: Inter, sans-serif; }
+.acu-svg rect, .acu-svg line, .acu-svg polygon, .acu-svg path { stroke-width: var(--sw); }
+.acu-via { fill: #5B6470; } .acu-calcada { fill: #E6E9EC; } .acu-calcada-p { fill: #C3C9CF; }
+.acu-lote { fill: #EEF6EF; } .acu-vizinho { fill: #F4F5F4; }
+.acu-pista, .acu-reb-e, .acu-reb-s { fill: #CFD5DB; stroke: #3F4851; }
+.acu-zebra { fill: #fff; stroke: #9AA3AB; stroke-width: calc(var(--sw) * .6) !important; }
+.acu-guia { stroke: #3F4851; stroke-width: calc(var(--sw) * 1.6) !important; }
+.acu-alin { stroke: #2E7D32; stroke-dasharray: 1.4 .4 .3 .4; } .acu-divisa { stroke: #C1121F; stroke-width: calc(var(--sw) * 1.3) !important; stroke-dasharray: 1 .5; }
+.acu-div { stroke: #fff; stroke-width: calc(var(--sw) * 1.2) !important; stroke-dasharray: .8 .6; } .acu-borda { stroke: #3F4851; }
+.acu-guarita { stroke: #1B2E24; stroke-width: calc(var(--sw) * 4) !important; } .acu-guarita-c { fill: #fff; stroke: #3F4851; }
+.acu-car { fill: #fff; stroke: #2563EB; stroke-width: calc(var(--sw) * 1.2) !important; }
+.acu-num { font-size: 1.05em; font-weight: 700; fill: #1E3A8A; font-family: 'JetBrains Mono', Consolas, monospace; }
+.acu-fluxo { stroke: #1B2E24; stroke-width: calc(var(--sw) * 2) !important; fill: none; } .acu-fluxo-via { stroke: #E5E7EB; stroke-width: calc(var(--sw) * 2.5) !important; fill: none; }
+.acu-ponta { fill: #1B2E24; } .acu-ponta-via { fill: #E5E7EB; }
+.acu-cota { stroke: #C1121F; }
+.acu-t { font-size: 1em; font-weight: 800; fill: #1B2E24; } .acu-t2 { font-size: .9em; font-weight: 700; fill: #1B2E24; letter-spacing: .08em; }
+.acu-t3 { font-size: .8em; font-weight: 700; fill: #1B2E24; text-anchor: middle; }
+.acu-tc { font-size: .9em; font-weight: 700; fill: #C1121F; font-family: 'JetBrains Mono', Consolas, monospace; }
+.acu-via-t { font-size: 1.1em; font-weight: 800; fill: #F8FAFC; letter-spacing: .1em; } .acu-via-t2 { font-size: .9em; font-weight: 700; fill: #F8FAFC; letter-spacing: .08em; }
+.acu-nota { font-size: 10px; color: #64748B; text-align: center; margin-top: 2px; }
+/* bacia de detenção: medida digitada (MANUAL) x calculada (AUTOMÁTICO) */
+.bacia-rotulo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+/* abrigo de resíduos: aviso de parâmetros a validar, memória e requisitos */
+.res-validar, .acu-validar { font-size: 10px; font-weight: 700; font-style: italic; letter-spacing: .05em; color: #94A3B8; background: #F8FAFC;
+    border: 1px dashed #CBD5E1; border-radius: 5px; padding: 1px 6px; text-transform: none; white-space: nowrap; }
+.res-memoria { font-size: 11px; color: #475569; line-height: 1.5; padding: 0 2px; }
+.res-memoria:empty { display: none; }
+.res-requisitos { margin-top: 8px; font-size: 11px; color: #334155; }
+.res-requisitos summary { cursor: pointer; font-weight: 700; color: #1B2E24; }
+.res-requisitos ul { margin: 6px 0 0 18px; list-style: disc; display: grid; gap: 2px; }
+/* C × L digitados e, no terceiro quadro, a área e o volume calculados (só leitura) */
+.res-dims { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.25fr); align-items: center; gap: 4px; }
+.res-calc { display: flex; flex-direction: column; justify-content: center; min-height: 26px; padding: 1px 6px; border: 1px solid #CBD5E1; border-radius: 6px;
+    background: #F1F5F9; color: #0F172A; font-size: 11px; font-weight: 700; line-height: 1.15; text-align: center; font-variant-numeric: tabular-nums; cursor: default; }
+.res-calc:empty::before { content: 'área • volume'; font-weight: 500; color: #94A3B8; }
+.res-dims span { font-weight: 700; color: #64748B; }
+.res-dims .input-yellow[readonly] { background-color: #ECFDF5 !important; border-color: #6EE7B7 !important; color: #065F46 !important; }
+.res-da-planta { font-size: 9px; font-weight: 800; color: #047857; border: 1px solid #6EE7B7; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+/* abrigo de resíduos: UHs por tipologia em linhas "UHs × quartos" */
+.res-linhas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.res-linha { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #334155; }
+.res-linha .input-yellow { width: 76px; }
+.res-passo { display: inline-flex; align-items: center; border: 1px solid #FACC15; border-radius: 6px; background: #FEF9C3; overflow: hidden; }
+.res-passo button { width: 26px; height: 26px; font-weight: 800; color: #1E293B; }
+.res-passo button:hover { background: #FEF08A; }
+.res-passo b { min-width: 20px; text-align: center; }
+.res-remover, .res-mais { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 3px 8px; }
+.res-remover { color: #64748B; border: 1px solid #CBD5E1; }
+.res-mais { color: #2E7D32; border: 1px dashed #2E7D32; }
+/* desenho do abrigo no editor de plantas (abrigo.js) e a planta desenhada, para o relatório */
+.res-editor { border: 1px solid #E2E8F0; border-radius: 8px; overflow: hidden; background: #fff; }
+.res-editor-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 10px; font-size: 11px; color: #64748B; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; }
+.res-editor-topo b { color: #1B2E24; font-size: 12px; }
+.res-editor-topo span { flex: 1; min-width: 240px; }
+.res-editor-btn { font-size: 11px; font-weight: 700; color: #334155; border: 1px solid #CBD5E1; border-radius: 6px; padding: 3px 8px; background: #fff; }
+.res-editor-btn:hover { background: #F1F5F9; }
+#res-plantalab { display: block; width: 100%; height: 624px; border: 0; }
+.res-planta-abrigo:empty { display: none; }
+.res-planta-abrigo { border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
+.res-planta-abrigo svg { display: block; width: 100%; max-width: 640px; max-height: 360px; margin: 0 auto; }
+
+/* QUADRO DE ÁREAS: faixa "DA PLANTA" (o que a aba COMPARTIMENTOS desenhou) com o botão de preencher */
+.qa-planta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px;
+    background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; font-size: 11.5px; line-height: 1.45; }
+.qa-planta.igual { background: #F0FDF4; border-color: #BBF7D0; color: #14532D; }
+.qa-planta small { color: #64748B; }
+.qa-planta button, .qa-planta-ok { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
+.qa-planta-usar { background: #2563EB; color: #fff; }
+.qa-planta-usar:hover { background: #1D4ED8; }
+.qa-planta-ir { background: #fff; color: #1E3A8A; border: 1px solid #BFDBFE; }
+.qa-planta-ir:hover { border-color: #2563EB; }
+.qa-planta-ok { color: #166534; }
+
+/* ABRIGO: frequência de coleta numa linha da tabela, metade para cada compartimento */
+.res-coletas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.res-coletas label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.res-coletas label > span { font-size: 10px; font-weight: 700; color: #475569; letter-spacing: .03em; }
+@media (max-width: 640px) { .res-coletas { grid-template-columns: 1fr; } }
+/* PARÂMETROS DO DIMENSIONAMENTO (engrenagem): cartão com os 4 campos de geração e composição numa linha */
+.rp-cartao { border: 1px solid #DDE5DF; border-radius: 14px; background: #fff; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.rp-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rp-cab h3 { margin: 0; font-size: 14px; font-weight: 800; color: #13221A; letter-spacing: .01em; }
+.rp-cab .res-validar { margin-left: auto; }
+.rp-tag { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #DCFCE7; color: #166534; }
+.rp-ajuda { margin: 0; font-size: 12px; color: #5B6B61; }
+.rp-resumo { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 7px 10px; border-radius: 8px; background: #F1F5F3; font-size: 11.5px; color: #334155; }
+.rp-resumo b { color: #13221A; }
+.rp-sep { flex: 1; }
+.rp-pop { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.rp-pop input { width: 90px; height: 28px; }
+.rp-cartao h4 { margin: 6px 0 0; font-size: 12.5px; font-weight: 800; color: #13221A; letter-spacing: .03em; }
+.rp-campos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 14px; }
+@media (max-width: 980px) { .rp-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .rp-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.rp-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rp-campo > span { font-size: 12px; font-weight: 700; color: #13221A; }
+.rp-caixa { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 1px solid #E5C84A; border-radius: 12px; background: #FEFCE8; }
+.rp-caixa:focus-within { border-color: #2E7D32; box-shadow: 0 0 0 3px rgba(46, 125, 50, .2); }
+.rp-caixa input { flex: 1; min-width: 0; border: 0; background: transparent; font: 700 14px Inter, sans-serif; color: #13221A; outline: none; }
+.rp-caixa em { font-style: normal; font-size: 12px; font-weight: 600; color: #64748B; white-space: nowrap; }
+
+/* QUADRO DE ÁREAS: modo simplificado (só AC e AO) ou detalhado (quadro_areas.js) */
+.qa-modo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; font-size: 12px; color: #334155; }
+.qa-modo > span { font-weight: 700; color: #1B2E24; }
+.qa-modo label { display: inline-flex; align-items: baseline; gap: 6px; cursor: pointer; }
+.qa-modo input { accent-color: #2E7D32; align-self: center; }
+.qa-modo small { color: #64748B; font-size: 11px; }
+#row-quadro-areas.qa-simples table > tbody:not(.qa-sempre) { display: none; }   /* simplificado: some o detalhado */
+#row-quadro-areas:not(.qa-simples) #qa-simples { display: none; }

@@ -1,0 +1,1 @@
+CAMADA_LADRILHO("SAN_REDE_ESGOTO","6273_3475",{"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-54.539758,-20.48],[-54.54,-20.480356]]}},{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[[-54.539955,-20.480498],[-54.54,-20.480471]]}}]});

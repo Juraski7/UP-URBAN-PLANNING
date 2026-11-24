@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full bg-[#F4F6F5]">
+<head>
+<script src="nucleo/login.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UP!</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- bibliotecas do mapa em lib/ (cópias locais, versões fixas: Leaflet 1.9.4, Geoman 2.17.0, shpjs 4.0.4, JSZip 3.10.1, Omnivore 0.3.4, Turf 6.5.0) -->
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="lib/leaflet-geoman.css">
+
+<!-- Tailwind via CDN (para produção, compile o CSS com a CLI do Tailwind) -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+</script>
+
+<link rel="stylesheet" href="css/base.css">
+<link id="estilo-impressao" rel="stylesheet" href="css/print.css">
+</head>
+
+<body class="min-h-full flex flex-col antialiased">
+
+<!-- BARRA DO TOPO: logo e ações; fica parada ao rolar a página -->
+<header id="app-header" class="no-print">
+    <span class="logo-up"><img src="img/UP_URBAN.png" alt="UP! Urban Planning"></span>
+    <h1 class="sr-only">UP! Urban Planning</h1>
+    <span id="hdr-aba"></span>
+    <div class="hdr-acoes">
+        <span id="jsk-status"></span>
+        <button id="btn-abrir" type="button" class="hdr-btn" title="Abrir um projeto salvo (.jsk)" aria-label="Abrir projeto"><i class="fa-solid fa-folder-open"></i></button>
+        <button id="btn-salvar" type="button" class="hdr-btn" title="Salvar uma cópia do projeto, com data e hora no nome (Ctrl+S) • Shift+clique = regravar o mesmo arquivo" aria-label="Salvar projeto"><i class="fa-solid fa-floppy-disk"></i></button>
+        <input type="file" id="jsk-file-input" accept=".jsk" class="hidden">
+        <button id="btn-normas" type="button" class="hdr-btn" aria-label="Normas usadas"><i class="fa-solid fa-scale-balanced"></i><span id="normas-qtd" class="hdr-qtd"></span></button>
+        <div class="relative">
+            <button id="btn-pendencias" type="button" class="hdr-pend" title="Pendências: itens não conformes (clique para ver e ir ao campo)">
+                <i class="fa-solid fa-triangle-exclamation"></i><span id="badge-pendencias-count">0</span><span class="hdr-rot">pendências</span><i class="fa-solid fa-chevron-down text-[9px]"></i>
+            </button>
+            <div id="dropdown-pendencias" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-50 overflow-hidden text-xs text-slate-800">
+                    <div class="bg-[#1B2E24] text-white p-3 font-bold flex items-center justify-between border-b border-slate-700">
+                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation text-amber-400"></i>Diagnosticados Não Conformes</span>
+                        <span class="text-[10px] text-slate-300 font-normal">Clique para ir ao campo</span>
+                    </div>
+                    <div id="list-pendencias-items" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+                </div>
+        </div>
+        <button id="btn-print" type="button" class="hdr-exp" title="Exportar o relatório em PDF">
+            <i class="fa-solid fa-file-pdf"></i><span class="hdr-rot">Relatório PDF</span>
+        </button>
+    </div>
+</header>
+
+<div class="flex flex-1">
+
+<!-- MENU LATERAL: os botões vêm das abas do cliente (cliente/cliente.js); fica parado ao rolar a página e pode ser recolhido -->
+<aside id="menu-lateral" class="no-print">
+    <nav id="abas-nav" aria-label="Abas"></nav>
+    <!-- versão do programa, acima do Recolher: copiada do rodapé (nucleo/interface.js), que é o lugar a atualizar a cada versão -->
+    <p id="menu-versao" title="Versão do UP! Urban Planning"></p>
+    <button id="btn-menu" type="button" title="Recolher o menu">
+        <i class="fa-solid fa-angles-left"></i><span class="tab-rotulo">Recolher menu</span>
+    </button>
+</aside>
+
+<main class="flex-1 min-w-0 p-1.5 sm:p-2 space-y-6">
+
+    <!-- CABEÇALHO INSTITUCIONAL (somente impressão) -->
+    <div id="print-head" class="print-only">
+        <div class="ph-top">
+            <img src="img/UP_URBAN.png" alt="UP! Urban Planning">
+            <div class="ph-title">
+                <div class="ph-kicker">JSK Engenharia · Relatório de viabilidade urbanística</div>
+                <div class="ph-h1" id="ph-projeto">-</div>
+                <div class="ph-local" id="ph-local"></div>
+            </div>
+            <div class="ph-date">Emissão<b id="ph-emissao">-</b></div>
+        </div>
+    </div>
+
+    <!-- ABAS: as seções vêm das abas do cliente (abas/<aba>/tela.js) e entram aqui, antes do aviso -->
+<!-- AVISO (somente impressão) -->
+    <div id="print-sign" class="print-only">
+        <div class="print-aviso">Este relatório tem apenas a função de orientar com relação às informações básicas para implantação de empreendimentos na cidade de Campo Grande - MS.</div>
+    </div>
+</main>
+</div>
+
+<footer class="no-print bg-[#1B2E24] text-slate-300 text-xs py-4 border-t border-slate-800">
+    <div class="px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.62.3</p>
+    </div>
+</footer>
+
+<!-- Scripts pesados carregados com defer (ordem preservada) -->
+<script defer src="lib/leaflet.js"></script>
+<script defer src="lib/leaflet-geoman.js"></script>
+<script defer src="lib/shp.min.js"></script>
+<script defer src="lib/jszip.min.js"></script>
+<script defer src="lib/leaflet-omnivore.min.js"></script>
+<script defer src="lib/turf.min.js"></script><!-- união dos terrenos em análise -->
+
+
+<!-- Sistema: o carregador lê a configuração do cliente e carrega só o que ele usa
+     (abas/, dados/<cidade>/, leis/<cidade>/, nucleo/). Para outro cliente, altere cliente/cliente.js. -->
+<script defer src="cliente/cliente.js"></script>
+<script defer src="nucleo/carregar.js"></script>
+</body>
+</html>
