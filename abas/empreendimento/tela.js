@@ -6,7 +6,7 @@ TELA('empreendimento', `
 <section id="tab-empreendimento" class="tab-content hidden bg-white rounded-xl shadow-sm border border-slate-200">
         <div class="bg-[#1B2E24] text-white px-4 sm:px-5 py-3 flex items-center justify-between border-b border-emerald-800">
             <h2 class="font-bold text-sm sm:text-base tracking-wide flex items-center gap-2">
-                <i class="fa-solid fa-building text-[#2E7D32]"></i>CARACTERÍSTICAS DO EMPREENDIMENTO
+                <i class="fa-solid fa-building text-[#2E7D32]"></i>CARACTERÍSTICAS DO PROJETO
             </h2>
             <span class="text-[10px] sm:text-xs bg-white/10 text-slate-200 px-2 py-0.5 rounded font-mono">PROJETO DE ARQUITETURA</span>
         </div>

@@ -5,7 +5,7 @@
 'use strict';
 
 ABA({
-    chave: 'empreendimento', id: 'tab-empreendimento', rotulo: 'Empreendimento', icone: 'fa-building', ordemCalculo: 20,
+    chave: 'empreendimento', id: 'tab-empreendimento', rotulo: 'Projeto', icone: 'fa-building', ordemCalculo: 20,
     arquivos: ['quadro_areas.js', 'recuos.js', 'resumo.js', 'abrigo.js', 'acumulo.js', 'empreendimento.js'],
     estilos: ['estilo.css']
 });

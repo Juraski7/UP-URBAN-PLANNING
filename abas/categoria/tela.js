@@ -20,7 +20,7 @@ TELA('categoria', `
                 <label class="md:col-span-2"><span class="cu-rotulo">UNIDADES (UH)</span>
                     <input type="number" id="cu-uhs" data-nao-salvar min="0" step="1" placeholder="nº de unidades" class="cu-input"></label>
                 <div class="md:col-span-3 flex items-end gap-2">
-                    <button type="button" id="cu-dados-projeto" class="cu-btn cu-btn-verde" title="Preenche área construída e UHs com os dados da aba Empreendimento"><i class="fa-solid fa-file-import"></i> dados do projeto</button>
+                    <button type="button" id="cu-dados-projeto" class="cu-btn cu-btn-verde" title="Preenche área construída e UHs com os dados da aba Projeto"><i class="fa-solid fa-file-import"></i> dados do projeto</button>
                     <button type="button" id="cu-limpar" class="cu-btn" title="Limpar a busca e os filtros"><i class="fa-solid fa-eraser"></i> limpar</button>
                 </div>
                 <div class="md:col-span-12 flex flex-wrap items-center gap-2">

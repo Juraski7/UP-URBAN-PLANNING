@@ -40,6 +40,10 @@ lote em análise (os que tocam o raio, inteiros, ou na proporção da área dent
 AREA_DE_ESTUDO da planilha MS-CGR_BASE_2010_2022: população, faixas etárias, domicílios, densidade, renda e o empreendimento.
 Só o Universo; as estimativas da amostra 2022 (posse, instrução, renda, com erro) ainda não entram. Os setores só são baixados
 ao abrir a aba; o raio e os setores aparecem no mapa.
+A aba `perfilemp` (PERFIL EMPREENDIMENTO) mostra o empreendimento na área do Perfil Populacional (UHs, pessoas, faixas etárias,
+crianças para EMEI e EM, impacto). A aba `equipamentos` (EQUIPAMENTOS) lista saúde, educação, lazer e assistência social no mesmo
+raio (camadas EQP_*) e faz as tabelas 3, 4 e 5 de educação do EIV (planilha MS-CGR_BASE_2010_2022, aba TABELAS_EIV; parâmetros do
+parecer PLANURB em REGRAS.EIV_EDUCACAO). A aba `empreendimento` aparece no menu como PROJETO.
 A aba `anexos` (ANEXOS 8.1 E 8.2) mostra as tabelas do PDDUA como estão na planilha da cidade (`dados/<cidade>/PDDUA_A81_*`
 e `PDDUA_A82_*`), com as notas e a linha da zona do imóvel em destaque. Só consulta: as contas continuam em `leis/<cidade>/tabelas.js`.
 O QUADRO DE ÁREAS (Empreendimento) tem dois modos (`quadro_areas.js`, salvo em `inp-quadro-modo`): SIMPLIFICADO, só a área construída e a

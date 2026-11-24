@@ -23,7 +23,7 @@ function renderOodc(ctx) {
     const p = parametrosOodc(ctx), r = calcularOodc(p), z = zonaOodc(p.zona);
     const zu = ctx.zona ? (zonaDoImovel() || {}).sigla || ctx.zona : '';
     $('inp-oodc-zona').options[0].textContent = 'Zona do imóvel' + (zu ? ` (${zu})` : '');
-    $('inp-oodc-ac').placeholder = ctx.acTotal > 0 ? fmtM2(ctx.acTotal) + ' (quadro de áreas)' : 'quadro de áreas (aba Empreendimento)';
+    $('inp-oodc-ac').placeholder = ctx.acTotal > 0 ? fmtM2(ctx.acTotal) + ' (quadro de áreas)' : 'quadro de áreas (aba Projeto)';
     $('inp-oodc-vt').placeholder = ctx.iptuVal > 0 ? fmtMoeda(ctx.iptuVal) + ' (aba Imóvel)' : 'IPTU (aba Imóvel)';
     $('row-oodc-vt').hidden = z === 'ZEU';
     $('row-oodc-mz3').hidden = z !== 'ZEU';

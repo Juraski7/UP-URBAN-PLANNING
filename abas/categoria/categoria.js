@@ -104,7 +104,7 @@ function initCategoriaUso() {
         const usar = e.target.closest('[data-usar-cat]');
         if (usar) return usarCategoria(usar.dataset.usarCat);
         if (e.target.closest('#cu-dados-projeto')) {
-            const ac = parseBR($('calc-ac-total').textContent);           // botão só existe com a aba Empreendimento
+            const ac = parseBR($('calc-ac-total').textContent);           // botão só existe com a aba Projeto
             $('cu-area').value = ac > 0 ? ac.toFixed(2) : '';
             $('cu-uhs').value = $('inp-uhs').value;
             return renderCategoriasUso();
@@ -125,7 +125,7 @@ function initCategoriaUso() {
 MODULO('categoria', {
     pronto() {
         initCategoriaUso();
-        if (!document.getElementById('calc-ac-total')) $('cu-dados-projeto').classList.add('hidden');      // cliente sem a aba Empreendimento
+        if (!document.getElementById('calc-ac-total')) $('cu-dados-projeto').classList.add('hidden');      // cliente sem a aba Projeto
     },
     // zona, via e categoria em uso mudam a tabela; com a aba fechada ela não é remontada a cada tecla (atualiza ao abrir)
     calcular() { if (CAT_USO_PRONTA && !$('tab-categoria').classList.contains('hidden')) renderCategoriasUso(); },

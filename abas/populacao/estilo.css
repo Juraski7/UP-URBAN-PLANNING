@@ -25,6 +25,8 @@
 .pop-kpi em.pop-sobe { background: #DCFCE7; color: #166534; } .pop-kpi em.pop-desce { background: #FEE2E2; color: #991B1B; }
 .pop-kpi small { display: block; font-size: 11.5px; color: var(--c-mut); white-space: nowrap; }
 
+.pop-bloco + .pop-bloco { margin-top: 12px; }
+.pop-bloco h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-green); }
 /* cabeçalho dos cartões com botões */
 .pop-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .pop-cab h3 { margin: 0; font: 600 14px/1.25 Inter, sans-serif; color: var(--c-deep); }

@@ -27,15 +27,17 @@ const SOMADOS_CENSO = ['AREA_HA', 'POP_T', 'POP_H', 'POP_M', ...FAIXAS_IDADE.map
                        'DPPO_CASA', 'DPPO_CASA_VILA_COND', 'DPPO_APARTAMENTO', ...[...ITENS_AMOSTRA.map(i => i[0]), 'RENDA_PC'].flatMap(i => [`AM_${i}_X`, `AM_${i}_N`])];
 
 /* Soma de um ano na área: { n (setores), sigilo (setores sem população), v: { campo: soma }, renda (média ponderada pelos responsáveis), ids } */
-function somarAno(ano, area, proporcional) {
-    const D = SETORES_CENSO[ano], i = Object.fromEntries(D.campos.map((c, k) => [c, k])), [x0, y0, x1, y1] = turf.bbox(area);
+// área null: a cidade inteira; soUrbano: só os setores urbanos (SITUACAO 1 a 3, nos dois censos)
+function somarAno(ano, area, proporcional, soUrbano = false) {
+    const D = SETORES_CENSO[ano], i = Object.fromEntries(D.campos.map((c, k) => [c, k])), [x0, y0, x1, y1] = area ? turf.bbox(area) : [-180, -90, 180, 90];
     const r = { n: 0, sigilo: 0, v: Object.fromEntries(SOMADOS_CENSO.map(c => [c, 0])), renda: null, feicoes: [] };
     let rendaSoma = 0, rendaPeso = 0;
     D.features.forEach(f => {
         const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
-        if (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0 || !turf.booleanIntersects(area, f)) return;
+        if (soUrbano && !['1', '2', '3'].includes(String(f.properties.a[i.SITUACAO]))) return;
+        if (area && (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0 || !turf.booleanIntersects(area, f))) return;
         let peso = 1;
-        if (proporcional) {
+        if (proporcional && area) {
             const parte = areaComum(area, f) / turf.area(f);
             if (!(parte > 0)) return;
             peso = Math.min(1, parte);
@@ -51,7 +53,7 @@ function somarAno(ano, area, proporcional) {
 }
 
 /* Área de estudo do lote em análise e as somas dos dois anos (refeitas só quando o terreno, o raio ou o critério mudam) */
-let estudoPop = { chave: null, estado: 'vazio', area: null, anos: null };
+let estudoPop = { chave: null, estado: 'vazio', area: null, anos: null }, cidadeUrbana = null;
 async function calcularEstudo(raio, proporcional) {
     const t = typeof terrenoGeoJSON === 'function' ? terrenoGeoJSON() : null;
     const chave = t ? JSON.stringify(t.geometry.coordinates) + '|' + raio + '|' + proporcional : null;
@@ -62,6 +64,7 @@ async function calcularEstudo(raio, proporcional) {
         await carregarCenso();
         const area = turf.buffer(t, raio, { units: 'meters' });
         const anos = Object.fromEntries(ANOS_CENSO.map(a => [a, somarAno(a, area, proporcional)]));
+        cidadeUrbana ??= Object.fromEntries(ANOS_CENSO.map(a => [a, somarAno(a, null, false, true)]));      // Campo Grande urbano, uma vez
         if (estudoPop.chave === chave) estudoPop = { chave, estado: 'pronto', area, anos };
     } catch (e) {
         if (estudoPop.chave === chave) estudoPop = { chave, estado: 'erro', area: null, anos: null };
@@ -95,9 +98,10 @@ function renderPopulacao(ctx) {
     $('inp-pop-ano').placeholder = String(anoAtual + R.horizonte);
     $('inp-pop-tmgca-pop').placeholder = fmt(R.tmgcaPop * 100, 4) + '% (município)';
     $('inp-pop-tmgca-dom').placeholder = fmt(R.tmgcaDom * 100, 3) + '% (município)';
-    $('inp-pop-uhs').placeholder = ctx.uhs > 0 ? fmt(ctx.uhs, 0) + ' (aba Empreendimento)' : '0';
+    $('inp-pop-uhs').placeholder = ctx.uhs > 0 ? fmt(ctx.uhs, 0) + ' (aba Projeto)' : '0';
     // os setores só são baixados com a aba aberta (ou depois de já abertos uma vez)
-    if (!$('tab-populacao').classList.contains('hidden') || ANOS_CENSO.every(a => SETORES_CENSO[a])) calcularEstudo(raio, proporcional);
+    const abertas = ['tab-populacao', 'tab-perfilemp', 'tab-equipamentos'].some(id => $(id) && !$(id).classList.contains('hidden'));
+    if (abertas || ANOS_CENSO.every(a => SETORES_CENSO[a])) calcularEstudo(raio, proporcional);
     desenharEstudoNoMapa($('inp-pop-mapa').value !== 'nao');
 
     const sit = $('txt-pop-situacao'), E = estudoPop;
@@ -186,15 +190,25 @@ function renderPopulacao(ctx) {
         + `Amostra: em 2022, estimativas por setor (Fay-Herriot calibrado à área de ponderação do IBGE); em 2010, posse e renda pelo Universo e instrução e estado conjugal pela amostra. `
         + `A margem de erro (CV, IC 95%) está na planilha MS-CGR_BASE_2010_2022; uma variação pequena entre os anos pode estar dentro dela.`);
 
-    // indicadores no topo: 2022 grande, 2010 embaixo, variação no selo
+    // indicadores: Campo Grande urbano, a área de estudo e o empreendimento (2022 grande, 2010 embaixo, variação no selo)
     const kpi = (rot, a10, a22, f, ipcaNota) => { const vr = fmtVar(a10, a22);
         return `<div class="pop-kpi"><span>${rot}</span><b>${f(a22)}${vr == null ? '' : `<em class="${vr >= 0 ? 'pop-sobe' : 'pop-desce'}">${vr >= 0 ? '+' : '−'}${fmt(Math.abs(vr) * 100, 1)}%</em>`}</b>`
             + `<small>2010: ${f(a10)}${ipcaNota ? ` · ${R.ipca.mes.replace(/^(\w{3})\w*/, '$1')} (IPCA)` : ''}</small></div>`; };
-    const [h10, h22] = col('hab'), [d10, d22] = col('dens'), [rp10, rp22] = col('rendaPcIpca'), [rr10, rr22] = col('rendaIpca');
     const real = v => v == null ? '-' : 'R$ ' + fmt(v, 0);
-    html('pop-kpis', kpi('População total', v10.POP_T, v22.POP_T, fmtInt) + kpi('Habitantes por domicílio', h10, h22, v => fmt(v, 2))
-        + kpi('Densidade (hab/ha)', d10, d22, v => fmt(v, 1)) + kpi('Renda per capita do domicílio', rp10, rp22, real, true)
-        + kpi('Renda média do responsável', rr10, rr22, real, true));
+    const blocoKpi = (titulo, w10, w22, s10, s22) => {                          // w: somas (.v); s: a soma inteira (renda do responsável)
+        const hab = w => w.DPPO > 0 ? w.MOR_DPPO / w.DPPO : null, den = w => w.AREA_HA > 0 ? w.POP_T / w.AREA_HA : null;
+        return `<div class="pop-bloco"><h4>${titulo}</h4><div class="pop-kpis">`
+            + kpi('População total', w10.POP_T, w22.POP_T, fmtInt) + kpi('Habitantes por domicílio', hab(w10), hab(w22), v => v == null ? '-' : fmt(v, 2))
+            + kpi('Densidade (hab/ha)', den(w10), den(w22), v => v == null ? '-' : fmt(v, 1))
+            + kpi('Renda per capita do domicílio', ipca(am(w10, 'RENDA_PC'), '2010'), ipca(am(w22, 'RENDA_PC'), '2022'), real, true)
+            + kpi('Renda média do responsável', ipca(s10.renda, '2010'), ipca(s22.renda, '2022'), real, true) + '</div></div>';
+    };
+    const C = cidadeUrbana;
+    // o empreendimento na área (aba Perfil Empreendimento e Equipamentos): unidades, pessoas, faixas etárias e a área projetada
+    ctx.popProjeto = { uhs, hab, pessoas, ano, raio, prj, proj, v10, v22, faixas: FAIXAS_IDADE,
+                       c04: Math.round(prj.T_00_04 || 0), c514: Math.round((prj.T_05_09 || 0) + (prj.T_10_14 || 0)) };
+    html('pop-kpis', (C ? blocoKpi('Campo Grande (urbano)', C['2010'].v, C['2022'].v, C['2010'], C['2022']) : '')
+        + blocoKpi(`Área de estudo (raio de ${fmt(raio, 0)} m)`, v10, v22, A['2010'], A['2022']));
 
     // pirâmide: % da população do ano por sexo e faixa (homens à esquerda); os censos ligados nos botões; 2010 pequeno ao lado de 2022
     const vis = Object.fromEntries([...document.querySelectorAll('#pop-chips-censo [data-censo]')].map(b => [b.dataset.censo, b.getAttribute('aria-pressed') !== 'false']));

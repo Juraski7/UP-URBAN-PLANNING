@@ -292,8 +292,20 @@ const espera = setInterval(async () => {
             const instr = ['25+ anos sem', '25+ anos fundamental', '25+ anos médio', '25+ anos superior'].map(t => parseBR(lin(t).children[2].textContent)).reduce((x, y) => x + y, 0);
             const ipcaOk = /outubro\/2026/.test(lin('Renda domiciliar per capita (R$ de').textContent) && lin('Renda domiciliar per capita (R$ de').children[2].textContent !== '-';
             ok(gCenso && gCenso.itens.map(c => c.chave).join() === 'IBGE_SETORES_2022,IBGE_SETORES_2010' && Math.abs(instr - 100) < 0.5 && ipcaOk
-                && document.querySelectorAll('#pop-idades .pop-barra').length === 22 && document.querySelectorAll('#pop-kpis .pop-kpi').length === 5 && document.querySelectorAll('#pop-comp svg').length === 2,
+                && document.querySelectorAll('#pop-idades .pop-barra').length === 22 && document.querySelectorAll('#pop-kpis .pop-kpi').length >= 10 && document.querySelectorAll('#pop-comp svg').length === 2,
                 'censo: grupo ' + (gCenso ? gCenso.itens.map(c => c.rotulo).join(', ') : '-') + '; instrução 2022 soma ' + fmt(instr, 1) + '%; renda per capita IPCA ' + ipcaOk + '; pirâmide');
+            // Perfil Empreendimento e Equipamentos (raio do Perfil): unidades no raio e as tabelas 4 e 5 do EIV (método do parecer PLANURB)
+            $('inp-pop-uhs').value = '120'; openTab('tab-equipamentos'); await dorme(100); calcularTudo();
+            for (let i = 0; i < 100 && eqpRaio.estado !== 'pronto'; i++) await dorme(100);
+            calcularTudo(); openTab('tab-perfilemp'); calcularTudo();
+            const P = (() => { const c = {}; chamar('calcular', c); return c.popProjeto; })();
+            const def = P.c04, salas = Math.round(def / 25 * 100) / 100, area = Math.round(salas * 62 * 100) / 100;
+            const fator = Math.trunc(3068.65 / 3228.84 * 10000) / 10000;
+            ok(eqpRaio.itens.length > 0 && $('eqp-t4-salas-EMEI').textContent === fmt(salas, 2) && $('eqp-t4-area-EMEI').textContent === fmt(area, 2)
+                && $('eqp-t5-fator').textContent === fmt(fator, 4) && document.querySelectorAll('#pe-kpis .pop-kpi').length === 5
+                && CLIENTE.abas.slice(2, 5).join() === 'populacao,perfilemp,equipamentos' && ABAS_CADASTRO.find(a => a.chave === 'empreendimento').rotulo === 'Projeto',
+                'equipamentos: ' + eqpRaio.itens.length + ' no raio; EMEI ' + def + ' crianças → ' + fmt(salas, 2) + ' salas, ' + fmt(area, 2) + ' m²; fator ' + fmt(fator, 4) + '; abas e Projeto');
+            $('inp-pop-uhs').value = '';
             $('inp-pop-mapa').value = 'nao'; calcularTudo(); openTab('tab-basico');
         }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque

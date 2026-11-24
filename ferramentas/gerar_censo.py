@@ -25,8 +25,8 @@ ORIGEM = Path(sys.argv[1] if len(sys.argv) > 1 else r'J:\JSK\GEO\02_VETORES\IBGE
 PLANILHA = ORIGEM.parent.parent / '01_PLANILHAS' / 'MS-CGR_BASE_2010_2022.xlsx'      # componentes da amostra por setor (SAE)
 DESTINO = Path(__file__).resolve().parent.parent / 'dados' / CIDADE / 'censo'
 UTM, TOLERANCIA, CASAS = 31981, 1.0, 6           # simplificação em metros (UTM 21S); 6 casas ~0,1 m
-# Universo (contagem por setor): os mesmos campos nos dois anos (dicionário da planilha, aba DICIONARIO)
-CAMPOS = ['CD_SETOR', 'AREA_HA', 'POP_T', 'POP_H', 'POP_M',
+# Universo (contagem por setor): os mesmos campos nos dois anos (dicionário da planilha, aba DICIONARIO); SITUACAO 1 a 3 = urbano
+CAMPOS = ['CD_SETOR', 'SITUACAO', 'AREA_HA', 'POP_T', 'POP_H', 'POP_M',
           'T_00_04', 'T_05_09', 'T_10_14', 'T_15_19', 'T_20_24', 'T_25_29', 'T_30_39', 'T_40_49', 'T_50_59', 'T_60_69', 'T_70+',
           'MOR_DPPO', 'DPPO', 'DPP_VAGO', 'DPP_USO_OCASIONAL', 'DOM_PART', 'DPPO_CASA', 'DPPO_CASA_VILA_COND', 'DPPO_APARTAMENTO',
           'RESP_DPPO', 'MEDIA_REND_RESP']

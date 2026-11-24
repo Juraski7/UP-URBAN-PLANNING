@@ -95,6 +95,13 @@ const REGRAS = {
         // renda em R$ de hoje: valor do censo × índice do mês / índice de julho do censo (IBGE/SIDRA, tabela 1737, IPCA, dez/1993 = 100)
         ipca: { mes: 'outubro/2026', indice: 7706.59, jul2010: 3111.05, jul2022: 6411.95 }
     },
+    EIV_EDUCACAO: {
+        fonte: 'parecer PLANURB de set/2025 (método e parâmetros) • SISEP, e-mail de 27/03/2025 (custo por m²) • planilha MS-CGR_BASE_2010_2022, aba TABELAS_EIV',
+        // demanda do empreendimento: 0 a 4 anos na EMEI, 5 a 14 anos na EM; déficit = crianças (+ espera, se marcado) − vagas
+        alunosSala: { EMEI: 25, EM: 35 }, turnos: { EMEI: 1, EM: 2 },
+        m2Sala: { EMEI: 62, EM: 72 },                    // área por sala + corredor (m²)
+        custoM2: { EMEI: 3228.84, EM: 3068.65 }          // R$/m² de construção
+    },
     OOAUS: {
         fonte: 'Lei 6.795/2022, Art. 6º e 7º (fórmula, Fn, Fl e parcelas) • Decreto 15.253/2022, Art. 2º (Fl) • simulador da PLANURB 2025 (VTu)',
         // Voaus = ((A × VTu) × (P/100)) × Fn × Fl (nucleo/outorga.js); A sem as APPs e as faixas de domínio de rodovias e linhas de transmissão

@@ -1,0 +1,6 @@
+/* UP! Urban Planning — estilos da aba EQUIPAMENTOS (cartões: abas/imovel; tabelas e indicadores: abas/populacao) */
+.eqp-t3 input, .eqp-t4 input, .eqp-t4 select { width: 110px; height: 24px; font-size: 12px; }
+.eqp-t4 td:last-child { text-align: left; color: var(--c-mut); font-size: 11.5px; white-space: normal; min-width: 320px; }
+.eqp-t4 tbody th { width: 34%; }
+.eqp-lista td:nth-child(2), .eqp-lista td:nth-child(3) { text-align: left; white-space: normal; }
+.eqp-cat { display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 99px; padding: 0 8px; background: var(--c-tint); color: var(--c-green); }

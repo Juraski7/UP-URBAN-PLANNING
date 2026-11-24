@@ -34,7 +34,7 @@ TELA('outorga', `
                     <div class="ficha-col">
                         ${linhaOodc('Zona', '<select id="inp-oodc-zona" class="input-yellow"></select>')}
                         ${linhaOodc('Área do lote (At)', '<b id="txt-oodc-at">-</b>')}
-                        ${linhaOodc('Área total a construir', '<input type="text" inputmode="decimal" id="inp-oodc-ac" data-mask="area" class="input-yellow" title="Vazio: a área construída do quadro de áreas (aba Empreendimento)">')}
+                        ${linhaOodc('Área total a construir', '<input type="text" inputmode="decimal" id="inp-oodc-ac" data-mask="area" class="input-yellow" title="Vazio: a área construída do quadro de áreas (aba Projeto)">')}
                         ${linhaOodc('Área não computável (Anp)', '<input type="text" inputmode="decimal" id="inp-oodc-anp" data-mask="area" class="input-yellow">')}
                     </div>
                     <div class="ficha-col">

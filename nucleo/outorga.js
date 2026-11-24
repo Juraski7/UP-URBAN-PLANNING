@@ -4,7 +4,7 @@
      Ap: área permitida pelo CA básico (At × CA básico, PDDUA Anexo 8.2) • Fid: fator infraestrutura densidade da zona
      Vt: valor do lote no IPTU mais atual; na Zona de Expansão Urbana, At × valor médio do m² da Macrozona 3
    Desconto (Anexo 8.2, notas 6 e 8) e ITBI estimado: REGRAS.OODC. A mesma conta serve a aba OUTORGA ONEROSA e a linha
-   da OODC da aba Empreendimento. No fim, a OOAUS/ZEU (Lei 6.795/2022). */
+   da OODC da aba Projeto. No fim, a OOAUS/ZEU (Lei 6.795/2022). */
 'use strict';
 
 // zona como na tabela do Fid: Z1 ... Z5, ZC, ZEIE, EA1 a EA3 e ZEU ("Zona de Expansão Urbana" das tabelas do PDDUA)

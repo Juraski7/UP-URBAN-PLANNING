@@ -630,7 +630,7 @@ function painelBloco(){ const b = blocoAtual(); if (!b) return '<h3>Bloco</h3><d
       <div class="ptBotoes"><button type="button" class="btn act" id="blAndarNovo" title="Põe um andar do pavimento aberto no alto do corte">＋ Andar (${esc(pl.nome)})</button></div>`;
   } else h += `${cat}
       <label title="Quantos destes o Estudo de Massas põe no terreno">Quantidade no terreno</label><input id="blQtd" type="number" min="0" step="1" value="${b.qtd ?? 1}" style="width:96px">
-      ${/lixeira|res[ií]duo/i.test(b.name) ? '<div class="small">A lixeira é dimensionada na aba Empreendimento (abrigo de resíduos): use aquelas medidas.</div>' : ''}
+      ${/lixeira|res[ií]duo/i.test(b.name) ? '<div class="small">A lixeira é dimensionada na aba Projeto (abrigo de resíduos): use aquelas medidas.</div>' : ''}
       <h4>Contorno</h4>${medidas}`;
   return h + `<h4>Entorno</h4>
     <div class="row"><div><label title="Faixa verde entre o bloco e a calçada, até o retângulo envolvente (m)">Gramado (m)</label><input id="blGrama" value="${fmt(en.grama)}"></div>

@@ -1,9 +1,9 @@
 /* UP! Urban Planning — aba IMPLANTAÇÃO: estudo de massa automático sobre o terreno da aba Imóvel
    • Quantos blocos: com uma tipologia, UHs do projeto ÷ (apartamentos por pavimento x pavimentos), arredondado para cima
-     (192 UHs ÷ (8 x 4) = 6 blocos); com mais de uma, BLOCOS / TORRES de cada tipologia (aba Empreendimento).
+     (192 UHs ÷ (8 x 4) = 6 blocos); com mais de uma, BLOCOS / TORRES de cada tipologia (aba Projeto).
      Bloco L x P: o digitado na tabela BLOCOS ou o padrão (área do pavimento ÷ profundidade padrão).
    • Afastamentos: das divisas, o recuo da zona (recuos.js), nunca menos que o mínimo; entre blocos, o parâmetro.
-   • Exigências (aba Empreendimento): vagas de moradores + visitantes, área de lazer mínima (3 ou 1,5 m² por UH) e TO máxima.
+   • Exigências (aba Projeto): vagas de moradores + visitantes, área de lazer mínima (3 ou 1,5 m² por UH) e TO máxima.
    • GERAR PROPOSTA monta tudo (gerador.js); o usuário arrasta / gira os blocos e o lazer, e vias e vagas são refeitas em volta.
    O estudo vai no projeto (.jsk) no campo oculto inp-implantacao (JSON). */
 'use strict';
@@ -13,7 +13,7 @@
    param: parâmetros digitados (os demais vêm de REGRAS.IMPLANTACAO) • editado: o usuário mexeu na proposta */
 const estudoVazio = () => ({ lote: '', blocos: [], lazer: null, dims: {}, param: {}, editado: false });
 let IMPL = estudoVazio();
-let implCtx = {};                                   // exigências do último cálculo (aba Empreendimento)
+let implCtx = {};                                   // exigências do último cálculo (aba Projeto)
 let implCen = null, implEst = null, implP = null, implNec = null, implExig = null, implRec = null;   // terreno, estudo e entradas
 let implTela = null, implSvg = '', implChave = '', implSel = null, implTimer = 0;
 
@@ -30,7 +30,7 @@ const IMPL_OPCOES = [['vagasRecuoFrente', 'VAGAS NO RECUO DE FRENTE'], ['vagasRe
 const IMPL_POSITIVOS = ['vagaL', 'vagaC', 'via', 'profBloco', 'areaApto'];         // os demais aceitam zero
 function padroesImplantacao() {
     const R = REGRAS.IMPLANTACAO;
-    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via, acumulo: implCtx.acumuloPista || 0,   // pista paralela da faixa de acúmulo (aba Empreendimento)
+    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via, acumulo: implCtx.acumuloPista || 0,   // pista paralela da faixa de acúmulo (aba Projeto)
              afastBlocos: R.afastamentoBlocos, afastDivisa: R.afastamentoDivisaMin, calcada: R.calcada, profBloco: R.profundidadeBloco,
              areaApto: R.areaPorApto, vagasRecuoFrente: R.vagasNoRecuoFrente, vagasRecuoLateral: R.vagasNoRecuoLateral, blocosPlanta: true };
 }
@@ -59,13 +59,13 @@ function blocosNecessarios(uhs, p) {
     let lista, conta;
     if (tps.length === 1) {
         const t = tps[0], porBloco = t.pav * t.aptos;
-        if (!(uhs > 0) || !porBloco) return { defs: [], linhas: tps, falta: 'Informe as UHs do projeto e, na TIPOLOGIA 01, os PAVIMENTOS e os APTOS / PAVIMENTO (aba Empreendimento).' };
+        if (!(uhs > 0) || !porBloco) return { defs: [], linhas: tps, falta: 'Informe as UHs do projeto e, na TIPOLOGIA 01, os PAVIMENTOS e os APTOS / PAVIMENTO (aba Projeto).' };
         const n = Math.ceil(uhs / porBloco);
         lista = [{ ...t, n }];
         conta = `${n} ${n === 1 ? 'bloco' : 'blocos'} = ${uhs} UHs ÷ ${porBloco} UHs por bloco (${t.aptos} apartamentos x ${t.pav} pavimentos), arredondado para cima.`
             + (t.torres && t.torres !== n ? ` O quadro de áreas tem ${t.torres} em BLOCOS / TORRES.` : '');
     } else {
-        if (!tps.every(t => t.torres > 0 && t.pav > 0)) return { defs: [], linhas: tps, falta: 'Com mais de uma tipologia, informe BLOCOS / TORRES e PAVIMENTOS de cada uma (aba Empreendimento).' };
+        if (!tps.every(t => t.torres > 0 && t.pav > 0)) return { defs: [], linhas: tps, falta: 'Com mais de uma tipologia, informe BLOCOS / TORRES e PAVIMENTOS de cada uma (aba Projeto).' };
         lista = tps.map(t => ({ ...t, n: t.torres }));
         conta = lista.map(t => `Tipologia ${nTp(t.i)}: ${t.n} ${t.n === 1 ? 'bloco' : 'blocos'}`).join(' • ') + ' (BLOCOS / TORRES do quadro de áreas).';
     }

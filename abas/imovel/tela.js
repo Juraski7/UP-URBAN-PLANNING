@@ -54,7 +54,7 @@ TELA('imovel', `
                     </div>
                 </article>
 
-                <!-- NÚMERO DE UHs: o mesmo campo UHs da aba Empreendimento (um preenche o outro, empreendimento.js) -->
+                <!-- NÚMERO DE UHs: o mesmo campo UHs da aba Projeto (um preenche o outro, empreendimento.js) -->
                 <article class="cartao pdf-linhas">
                     ${cabCartao('Características do empreendimento')}
                     <div class="ficha-colunas ficha-tres">

@@ -31,7 +31,7 @@ TELA('populacao', `
                         ${linhaPop('Ano da projeção', '<input type="text" inputmode="numeric" id="inp-pop-ano" class="input-yellow">')}
                         ${linhaPop('TMGCA população (% a.a.)', '<input type="text" inputmode="decimal" id="inp-pop-tmgca-pop" class="input-yellow">')}
                         ${linhaPop('TMGCA domicílios (% a.a.)', '<input type="text" inputmode="decimal" id="inp-pop-tmgca-dom" class="input-yellow">')}
-                        ${linhaPop('UHs empreendimento', '<input type="text" inputmode="numeric" id="inp-pop-uhs" class="input-yellow" title="Vazio: as UHs do projeto (aba Empreendimento)">')}
+                        ${linhaPop('UHs empreendimento', '<input type="text" inputmode="numeric" id="inp-pop-uhs" class="input-yellow" title="Vazio: as UHs do projeto (aba Projeto)">')}
                         ${linhaPop('Habitantes por UH', '<input type="text" inputmode="decimal" id="inp-pop-hab" class="input-yellow" title="Vazio: habitantes por domicílio projetados da área; troque pelo do produto (studio, 2 ou 3 dormitórios...)">')}
                     </div>
                 </div>
@@ -47,7 +47,7 @@ TELA('populacao', `
             </article>
 
             <!-- indicadores principais: 2022 grande, 2010 embaixo, variação no selo (populacao.js) -->
-            <div class="pop-kpis" id="pop-kpis"></div>
+            <div class="pop-blocos" id="pop-kpis"></div>
 
             <article class="cartao" id="row-pop-idades">
                 <div class="pop-cab"><div><h3>Pirâmide etária da área</h3><p>% da população residente, por sexo e grupo de idade</p></div>
