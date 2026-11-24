@@ -52,13 +52,16 @@ function renderOodc(ctx) {
         : r.isento ? ['ok', `Isento do pagamento (Art. 8º). Área adquirida: ${fmtM2(r.adquirida)}.`]
         : !(p.vt > 0) ? ['warn', z === 'ZEU' ? 'Informe o valor médio do m² da Macrozona 3 (Vt na ZEU).' : 'Informe o valor do imóvel (IPTU) na aba Imóvel.']
         : ['ok', `Área passível de outorga: ${fmtM2(r.adquirida)} · valor estimado da OODC: ${fmtMoeda(r.valor)}.`];
-    const el = $('txt-oodc-msg');
-    el.textContent = msg[1]; el.className = 'oodc-msg' + (msg[0] ? ' oodc-' + msg[0] : '');
+    mensagemOutorga('txt-oodc-msg', msg);
 }
+
+// comuns à OODC e à OOAUS: a Análise geral do Imóvel terminou; mensagem [estado, texto] embaixo do cálculo
+const analiseGeralPronta = () => insercao.estado === 'pronto';
+function mensagemOutorga(id, [estado, texto]) { const el = $(id); el.textContent = texto; el.className = 'oodc-msg' + (estado ? ' oodc-' + estado : ''); }
 
 /* Art. 4º, I: lote na área do Anexo 18.1 (camada da OODC, cruzada pela Análise geral); e de onde vem a zona */
 function renderRequisitoOodc() {
-    const pronto = typeof insercao !== 'undefined' && insercao.estado === 'pronto';
+    const pronto = analiseGeralPronta();
     const achados = ch => pronto ? insercao.camadas[ch] || [] : [];
     const req = $('txt-oodc-requisito'), noAnexo = achados(CAMADA_OODC);
     const parte = noAnexo.reduce((t, a) => t + (a.parte || 0), 0);

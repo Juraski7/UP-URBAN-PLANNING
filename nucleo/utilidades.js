@@ -173,3 +173,5 @@ function destacar(texto, termos) {
     });
     return out + (aberto ? '</mark>' : '');
 }
+// faixa de situação dos cartões (classe .oodc-requisito, abas/imovel/estilo.css): estado 'ok' | 'fail' | '' e o texto
+function faixaSituacao(id, estado, texto) { const el = $(id); el.className = 'oodc-requisito' + (estado ? ' oodc-' + estado : ''); el.textContent = texto; }

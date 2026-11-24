@@ -36,7 +36,7 @@ input[type=number] { -moz-appearance: textfield; appearance: textfield; }
 /* Menu lateral das abas: fica parado abaixo da barra ao rolar a página; recolhido mostra só os ícones */
 #menu-lateral {
     position: sticky; top: var(--hdr); align-self: flex-start; z-index: 30;
-    height: calc(100vh - var(--hdr)); width: 200px; flex-shrink: 0;
+    height: calc(100vh - var(--hdr)); width: 224px; flex-shrink: 0;          /* cabe "Perfil Empreendimento" com folga */
     display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto;
     background: #fff; border-right: 1px solid #E2E8F0; transition: width .2s ease;
 }

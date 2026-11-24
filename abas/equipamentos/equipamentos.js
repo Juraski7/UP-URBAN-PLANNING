@@ -12,7 +12,7 @@ const TIPO_ESCOLA = { EQP_EMEIs: 'EMEI', EQP_ESCOLA_MUNICIPAL: 'EM' };
 /* unidades no raio: [{ grupo, camada, chave, nome, endereco, bairro, dist }], refeitas quando o terreno ou o raio mudam */
 let eqpRaio = { chave: null, estado: 'vazio', itens: [] };
 async function buscarEquipamentos(raio) {
-    const t = typeof terrenoGeoJSON === 'function' ? terrenoGeoJSON() : null;
+    const t = terrenoGeoJSON();
     const chave = t ? JSON.stringify(t.geometry.coordinates) + '|' + raio : null;
     if (chave === eqpRaio.chave) return;
     if (!t || !window.turf) { eqpRaio = { chave, estado: 'sem-terreno', itens: [] }; return; }
@@ -48,11 +48,10 @@ const fmtDistEqp = v => fmt(v, 0) + ' m', numEqp = id => { const v = parseBR(($(
 function renderEquipamentos(ctx) {
     const raio = parseBR(($('inp-pop-raio') || {}).value || '') || REGRAS.CENSO.raio, aberta = !$('tab-equipamentos').classList.contains('hidden');
     if (aberta || eqpRaio.estado === 'pronto') buscarEquipamentos(raio);
-    const sit = $('txt-eqp-situacao'), E = eqpRaio;
-    sit.className = 'oodc-requisito' + (E.estado === 'pronto' ? ' oodc-ok' : E.estado === 'erro' ? ' oodc-fail' : '');
-    sit.textContent = E.estado === 'pronto' ? `Raio de ${fmt(raio, 0)} m em volta do lote em análise (o do Perfil Populacional) · ${E.itens.length} unidades.`
+    const E = eqpRaio;
+    faixaSituacao('txt-eqp-situacao', E.estado === 'pronto' ? 'ok' : E.estado === 'erro' ? 'fail' : '', E.estado === 'pronto' ? `Raio de ${fmt(raio, 0)} m em volta do lote em análise (o do Perfil Populacional) · ${E.itens.length} unidades.`
         : E.estado === 'carregando' ? 'Buscando os equipamentos no raio...' : E.estado === 'erro' ? 'Não foi possível ler as camadas de equipamentos.'
-        : 'Marque o lote em análise na aba Imóvel: o raio é o do Perfil Populacional.';
+        : 'Marque o lote em análise na aba Imóvel: o raio é o do Perfil Populacional.');
     const itens = E.estado === 'pronto' ? E.itens : [];
 
     // resumo e listas por grupo

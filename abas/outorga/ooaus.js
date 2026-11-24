@@ -9,7 +9,7 @@ const CAMADA_ZEU = 'LIM_ZONA_EXPANSAO_URBANA', CAMADA_PERIMETRO = 'LIM_PERIMETRO
 // parte do terreno fora do perímetro urbano, em % (null: sem terreno no mapa ou sem a camada)
 let foraDoPerimetro = { forma: null, p: null, calculando: false };
 async function calcularForaDoPerimetro() {
-    const t = typeof terrenoGeoJSON === 'function' ? terrenoGeoJSON() : null;
+    const t = terrenoGeoJSON();
     const forma = t ? JSON.stringify(t.geometry.coordinates) : null;
     if (forma === foraDoPerimetro.forma) return;
     if (!t || t.geometry.type === 'MultiPoint' || !window.turf) { foraDoPerimetro = { forma, p: null, calculando: false }; return; }
@@ -60,13 +60,12 @@ function renderOoaus(ctx) {
         : r.isento ? ['ok', 'Isento do pagamento (Art. 4º' + ($('inp-ooaus-isencao').value === 'partilha' ? ', II: também dispensado do EIV).' : ', III: 5 anos para regularizar).')]
         : r.p <= 0 ? ['ok', 'Não há OOAUS: o terreno está todo dentro do perímetro urbano.']
         : ['ok', `Valor estimado da OOAUS: ${fmtMoeda(r.valor)} (${fmt(r.p, 2)}% da área fora do perímetro urbano).`];
-    const el = $('txt-ooaus-msg');
-    el.textContent = msg[1]; el.className = 'oodc-msg' + (msg[0] ? ' oodc-' + msg[0] : '');
+    mensagemOutorga('txt-ooaus-msg', msg);
 }
 
 /* Art. 1º: loteamento na ZEU (a camada da Zona de Expansão Urbana, cruzada pela Análise geral); Art. 7º, § 2º: parte fora */
 function renderRequisitoOoaus() {
-    const pronto = typeof insercao !== 'undefined' && insercao.estado === 'pronto';
+    const pronto = analiseGeralPronta();
     const zeu = pronto ? (insercao.camadas[CAMADA_ZEU] || []).reduce((t, a) => t + (a.parte || 0), 0) : 0;
     const req = $('txt-ooaus-requisito');
     req.className = 'oodc-requisito' + (!pronto ? '' : zeu > 0 ? ' oodc-ok' : ' oodc-fail');

@@ -55,7 +55,7 @@ function somarAno(ano, area, proporcional, soUrbano = false) {
 /* Área de estudo do lote em análise e as somas dos dois anos (refeitas só quando o terreno, o raio ou o critério mudam) */
 let estudoPop = { chave: null, estado: 'vazio', area: null, anos: null }, cidadeUrbana = null;
 async function calcularEstudo(raio, proporcional) {
-    const t = typeof terrenoGeoJSON === 'function' ? terrenoGeoJSON() : null;
+    const t = terrenoGeoJSON();
     const chave = t ? JSON.stringify(t.geometry.coordinates) + '|' + raio + '|' + proporcional : null;
     if (chave === estudoPop.chave) return;
     if (!t || !window.turf) { estudoPop = { chave, estado: 'sem-terreno', area: null, anos: null }; return; }
@@ -104,12 +104,11 @@ function renderPopulacao(ctx) {
     if (abertas || ANOS_CENSO.every(a => SETORES_CENSO[a])) calcularEstudo(raio, proporcional);
     desenharEstudoNoMapa($('inp-pop-mapa').value !== 'nao');
 
-    const sit = $('txt-pop-situacao'), E = estudoPop;
-    sit.className = 'oodc-requisito' + (E.estado === 'pronto' ? ' oodc-ok' : E.estado === 'erro' ? ' oodc-fail' : '');
-    sit.textContent = E.estado === 'sem-terreno' || E.estado === 'vazio' ? 'Marque o lote em análise na aba Imóvel: o raio é medido a partir dele.'
+    const E = estudoPop;
+    faixaSituacao('txt-pop-situacao', E.estado === 'pronto' ? 'ok' : E.estado === 'erro' ? 'fail' : '', E.estado === 'sem-terreno' || E.estado === 'vazio' ? 'Marque o lote em análise na aba Imóvel: o raio é medido a partir dele.'
         : E.estado === 'carregando' ? 'Buscando os setores censitários no raio...'
         : E.estado === 'erro' ? 'Não foi possível ler os setores censitários (dados/' + CLIENTE.cidade + '/censo/).'
-        : `Raio de ${fmt(raio, 0)} m em volta do lote em análise · ${proporcional ? 'setores na proporção da área dentro do raio' : 'setores que tocam o raio, inteiros'}.`;
+        : `Raio de ${fmt(raio, 0)} m em volta do lote em análise · ${proporcional ? 'setores na proporção da área dentro do raio' : 'setores que tocam o raio, inteiros'}.`);
     const pronto = E.estado === 'pronto', A = pronto ? E.anos : null;
     txt('txt-pop-n2010', pronto ? fmt(A['2010'].n, 0) : '-'); txt('txt-pop-n2022', pronto ? fmt(A['2022'].n, 0) : '-');
     txt('txt-pop-sigilo', pronto ? `${A['2010'].sigilo} · ${A['2022'].sigilo}` : '-');

@@ -2,14 +2,13 @@
 'use strict';
 
 function renderPerfilEmp(ctx) {
-    const P = ctx.popProjeto, sit = $('txt-pe-situacao');
-    sit.className = 'oodc-requisito' + (P ? ' oodc-ok' : '');
+    const P = ctx.popProjeto;
     if (!P) {
-        sit.textContent = 'Marque o lote em análise na aba Imóvel e informe as UHs (aba Projeto): a área é a do Perfil Populacional.';
+        faixaSituacao('txt-pe-situacao', '', 'Marque o lote em análise na aba Imóvel e informe as UHs (aba Projeto): a área é a do Perfil Populacional.');
         ['pe-kpis', 'tb-pe-idades', 'tb-pe-impacto'].forEach(id => html(id, ''));
         return;
     }
-    sit.textContent = `Área de estudo: raio de ${fmt(P.raio, 0)} m em volta do lote em análise (Perfil Populacional) · projeção para ${P.ano}.`;
+    faixaSituacao('txt-pe-situacao', 'ok', `Área de estudo: raio de ${fmt(P.raio, 0)} m em volta do lote em análise (Perfil Populacional) · projeção para ${P.ano}.`);
     const k = (rot, val, nota) => `<div class="pop-kpi"><span>${rot}</span><b>${val}</b><small>${nota}</small></div>`, n0 = v => fmt(Math.round(v || 0), 0);
     html('pe-kpis', `<div class="pop-bloco"><h4>Empreendimento</h4><div class="pop-kpis">`
         + (P.uhs > 0 ? k('Unidades habitacionais', fmt(P.uhs, 0), 'aba Projeto') + k('População', n0(P.pessoas) + ' pessoas', `${fmt(P.hab, 2)} habitantes por UH`)

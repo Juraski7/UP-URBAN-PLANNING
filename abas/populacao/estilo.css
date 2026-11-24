@@ -35,7 +35,6 @@
 .pop-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--c-rule); background: #fff; color: var(--c-ink); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; cursor: pointer; }
 .pop-chip[aria-pressed="false"] { opacity: .45; }
 .pop-chip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; } .pop-chip i + i { margin-left: -4px; }
-.pop-chip-t[aria-pressed="true"] { background: var(--c-green); border-color: var(--c-green); color: #fff; opacity: 1; }
 
 /* pirâmide */
 .pop-piramide { display: grid; grid-template-columns: minmax(70px, auto) 1fr 70px 1fr minmax(70px, auto); column-gap: 6px; row-gap: 4px; align-items: center; font-size: 12px; }
@@ -70,8 +69,6 @@
 #tab-populacao .ficha-rot, #tab-populacao .oodc-base span, #tab-populacao .oodc-base b, #tab-populacao .oodc-base small { white-space: nowrap; }
 #tab-populacao .ficha-linha { grid-template-columns: 10.5rem minmax(0, 1fr) auto; }
 #tab-populacao .oodc-base b { font-size: 16px; }
-.pop-escolha { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--c-mut); margin-bottom: 6px; }
-.pop-escolha select { width: auto; min-width: 140px; height: 26px; font-size: 12px; }
 #tab-populacao .oodc-base > div { grid-column: span 6 !important; }          /* quadros dois por linha (o texto cabe) */
 #tab-populacao .oodc-base > div:last-child { grid-column: span 12 !important; }
 
