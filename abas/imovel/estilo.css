@@ -208,8 +208,9 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-secao td { padding: 1px 0; vertical-align: top; }
 .ficha-secao td:first-child { color: #64748B; width: 44%; padding-right: 8px; }
 .ficha-secao td:last-child { color: #0F172A; font-weight: 600; }
-.ficha-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
-.ficha-chips span { font-size: 10.5px; padding: 1px 6px; border-radius: 10px; font-weight: 600; }
+.ficha-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }   /* infraestrutura: 4 por linha */
+.ficha-chips span { font-size: 10.5px; padding: 1px 6px; border-radius: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha-chips span:last-child:nth-child(4n+3) { grid-column: span 2; }     /* sobra na última linha: o último selo ocupa duas colunas */
 .ficha-chips .sim { background: #DCFCE7; color: #166534; }
 .ficha-chips .nao { background: #FEE2E2; color: #991B1B; }
 .ficha-vazia { color: #64748B; padding: 6px 0; }

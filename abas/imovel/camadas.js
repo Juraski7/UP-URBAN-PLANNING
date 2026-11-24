@@ -261,6 +261,7 @@ function formatarValor(v, formato) {
     if (formato === 'm' && n != null) return fmt(n, 2) + ' m';
     if (formato === 'alt' && n != null) return fmt(n, 0) + ' m';
     if (formato === 'rs' && n != null) return 'R$ ' + fmt(n, 2);
+    if (formato === 'fracao' && n != null) return n.toLocaleString('pt-BR', { maximumFractionDigits: 6 });
     if (formato === 'inscricao' && /^\d{11}$/.test(v)) return FORMATOS.inscricao(v);
     if (formato === 'data' && /^\d{8}$/.test(v)) return `${v.slice(6, 8)}/${v.slice(4, 6)}/${v.slice(0, 4)}`;
     return v;
@@ -279,12 +280,16 @@ function fichaFeicao(c, f) {
     const secoes = {};
     // medida em metros sem valor no cadastro (ex.: largura de um logradouro) aparece como "não informada", não some
     const vazioVisivel = i => !a[i] && (c.formatos || [])[i] === 'm';
-    c.campos.forEach((campo, i) => { if (a[i] || vazioVisivel(i)) (secoes[(c.secoes || [])[i] || 'Outros'] ??= []).push(i); });
+    // juntar[i] = j: o valor de i aparece na linha de j (ex.: complemento junto do endereço), se j tiver valor
+    const junta = c.juntar || [], vaiJunto = i => junta[i] != null && !!a[junta[i]];
+    c.campos.forEach((campo, i) => { if ((a[i] || vazioVisivel(i)) && !vaiJunto(i)) (secoes[(c.secoes || [])[i] || 'Outros'] ??= []).push(i); });
     const nome = i => (c.rotulosCampos || c.campos)[i], formato = i => (c.formatos || [])[i];
-    const corpo = [...ORDEM_SECOES, ...Object.keys(secoes).filter(s => !ORDEM_SECOES.includes(s))].filter(s => secoes[s]).map(s => {
+    const valor = i => [formatarValor(a[i], formato(i)), ...junta.map((j, k) => j === i && a[k] ? a[k] : '').filter(Boolean)].join(' — ');
+    const ordem = c.ordemSecoes || ORDEM_SECOES;                        // camada com ficha própria (ex.: Imóveis): a ordem dela
+    const corpo = [...ordem, ...Object.keys(secoes).filter(s => !ordem.includes(s))].filter(s => secoes[s]).map(s => {
         const idx = secoes[s], sn = idx.filter(i => formato(i) === 'sn' && /^[SN]$/i.test(a[i])), outros = idx.filter(i => !sn.includes(i));
         return `<div class="ficha-secao"><div class="ficha-secao-titulo">${escHtml(s)}</div>`
-            + (outros.length ? `<table>${outros.map(i => `<tr><td title="${escHtml(c.campos[i])}">${escHtml(nome(i))}</td><td>${a[i] ? escHtml(formatarValor(a[i], formato(i))) : '<span class="ficha-nao-informada">não informada</span>'}</td></tr>`).join('')}</table>` : '')
+            + (outros.length ? `<table>${outros.map(i => `<tr><td title="${escHtml(c.campos[i])}">${escHtml(nome(i))}</td><td>${a[i] ? escHtml(valor(i)) : '<span class="ficha-nao-informada">não informada</span>'}</td></tr>`).join('')}</table>` : '')
             + (sn.length ? `<div class="ficha-chips">${sn.map(i => `<span class="${/^s$/i.test(a[i]) ? 'sim' : 'nao'}" title="${escHtml(nome(i))}: ${/^s$/i.test(a[i]) ? 'sim' : 'não'}">${/^s$/i.test(a[i]) ? '✓' : '✗'} ${escHtml(nome(i))}</span>`).join('')}</div>` : '')
             + '</div>';
     }).join('');

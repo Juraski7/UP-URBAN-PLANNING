@@ -44,8 +44,12 @@ opacidade das camadas) e a simbologia do `.sld` de cada shapefile, e grava `cama
 projeto, exporte o `.sld` e rode o gerador. As camadas grandes (lotes, imóveis, curvas de nível, logradouros, redes) viram
 ladrilhos em `camadas/<cidade>/ladrilhos/` (~500 MB): o mapa só baixa os da área visível, a partir de um zoom. Eles ficam
 FORA do Git e dos backups (refeitos pelo gerador; os que não mudaram são reaproveitados, `--tudo` refaz todos).
+A ficha da feição (clique no mapa) agrupa os campos por seção (`SECAO_CAMPO`, `ROTULOS_CAMPO`). Uma camada pode ter ficha
+própria em `FICHA_CAMADA` (seções, ordem e nomes; só esses campos vão para o mapa): a de Imóveis tem Identificação, Lote,
+Endereço (o complemento junto, `JUNTAR_CAMPO`) e Infraestrutura (selos, 4 por linha). Shapefile sem o `.sld` e com uma regra só:
+o gerador mantém o estilo da geração anterior e avisa.
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
-(mapa base, filtro, árvore; em cada camada: enquadrar, rótulos, exportar e a engrenagem da transparência), Identificar e
+(mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e a engrenagem da transparência; exportar fica no trilho), Identificar e
 ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS: a ordem dos grupos e das camadas é a do projeto QGIS.
 A aba Imóvel é feita de CARTÕES (título, fonte dos dados à direita, linhas finas), iguais na tela e no relatório impresso (`css/print.css` só compacta).
 O mapa fica embaixo das características do imóvel e do empreendimento, como no relatório (painéis por cima do mapa); o botão ampliar do trilho

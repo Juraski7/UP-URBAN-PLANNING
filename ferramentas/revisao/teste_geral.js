@@ -251,8 +251,19 @@ const espera = setInterval(async () => {
         {
             const lim = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.map(c => c.rotulo);
             ok(lim[0] === 'Imóveis' && lim[1] === 'Lotes' && lim[2] === 'Loteamentos' && lim[lim.length - 1] === 'Zona de Expansão Urbana', 'LIMITES: ' + lim.join(', '));
+            // ficha própria dos imóveis: Identificação, Lote, Endereço (complemento junto) e Infraestrutura (selos, 4 por linha)
             const imv = CAMADAS_ARVORE.find(g => g.grupo === 'LIMITES').itens.find(c => c.chave === 'LIM_IMOVEIS');
-            ok(imv && !imv.campos.includes('CODLOTE') && imv.campos.includes('INSCRICAO'), 'Imóveis sem o campo CODLOTE (' + (imv ? imv.campos.length : 0) + ' campos)');
+            const fsI = await feicoesDaCamada(imv, [-54.5725, -20.4675, -54.569, -20.465]);
+            const fI = fsI.find(f => valorDoCampo(imv, f, 'COMPLEMENT') && valorDoCampo(imv, f, 'ENDERECO')) || fsI[0];
+            const fichaI = fichaFeicao(imv, fI), secI = [...fichaI.querySelectorAll('.ficha-secao-titulo')].map(e => e.textContent);
+            const linhaEnd = [...fichaI.querySelectorAll('tr')].find(tr => tr.firstChild.textContent === 'Endereço');
+            const chips = fichaI.querySelector('.ficha-chips'); $('sig-ident-corpo').appendChild(fichaI);     // na página, para o estilo valer
+            const gtc = chips ? getComputedStyle(chips).gridTemplateColumns : '', colChips = !chips ? 4 : /^repeat\((\d+)/.test(gtc) ? +gtc.match(/^repeat\((\d+)/)[1] : gtc.split(' ').length; fichaI.remove();
+            ok(imv.ordemSecoes.join() === 'Identificação,Lote,Endereço,Infraestrutura' && secI.join() === imv.ordemSecoes.filter(s => secI.includes(s)).join() && secI.length >= 3
+                && ['PROPRIETAR', 'INSCRICAO', 'CODLOTE', 'CIB', 'MATRICULA', 'ENDERECO', 'QUADRA', 'LOTE', 'BAIRRO'].every(k => imv.campos.includes(k)) && !imv.campos.includes('TAXACAO')
+                && (!valorDoCampo(imv, fI, 'COMPLEMENT') || linhaEnd && linhaEnd.textContent.includes(valorDoCampo(imv, fI, 'COMPLEMENT')) && ![...fichaI.querySelectorAll('tr')].some(tr => tr.firstChild.textContent === 'Complemento'))
+                && colChips === 4,
+                'ficha do imóvel: ' + secI.join(', ') + ' · ' + imv.campos.length + ' campos · endereço: ' + (linhaEnd ? linhaEnd.lastChild.textContent : '-'));
             const ja = [...marcadas];
             ligarCamada('LIM_ZONA_EXPANSAO_URBANA', true, false); ligarCamada('LIM_BAIRROS', true, false);
             await Promise.all(['LIM_ZONA_EXPANSAO_URBANA', 'LIM_BAIRROS'].map(ch => camadasMapa[ch].pedidos.tudo)); await dorme(150);

@@ -65,8 +65,6 @@ NOMES = {'CGR_LOUOS_HIERARQUIZACAO_VIARIA': 'Hierarquização Viária', 'CGR_EQP
 # campos de cada camada no clique (padrão: todos, como na tabela de atributos do QGIS, menos os técnicos).
 # Redes: o único campo é o mesmo nome em todas as feições (fica de fora: são 100 mil linhas)
 CAMPOS = {'CGR_SAN_REDE_AGUA': [], 'CGR_SAN_REDE_ESGOTO': []}
-# campos que nunca vão para o mapa (nenhuma camada): código interno do cadastro. Camada já gerada com um deles é gerada de novo
-CAMPOS_FORA = {'CODLOTE'}
 # FICHA da feição (clique no mapa). Nome de cada campo na tela (o .dbf corta em 10 letras e o projeto QGIS não tem
 # apelidos); vale para todas as camadas que têm o campo. Campo sem nome aqui aparece como está no shapefile
 ROTULOS_CAMPO = {
@@ -77,14 +75,14 @@ ROTULOS_CAMPO = {
     'ENDERECO': 'Endereço', 'COMPLEMENT': 'Complemento', 'END_CORRES': 'Endereço de correspondência',
     'QUADRA': 'Quadra', 'LOTE': 'Lote', 'BAIRRO': 'Bairro', 'REG_URB': 'Região urbana', 'REGIAO': 'Região urbana',
     'REGIAO_URB': 'Região urbana', 'ZONA_URBAN': 'Zona urbana', 'PARCEL': 'Parcelamento', 'PARCELAMEN': 'Parcelamento',
-    'LOTEAMENTO': 'Loteamento', 'LOGRADOURO': 'Logradouro', 'PAVIMENTAC': 'Pavimentação', 'X': 'X (UTM)', 'Y': 'Y (UTM)',
+    'LOTEAMENTO': 'Loteamento', 'LOGRADOURO': 'Logradouro', 'PAVIMENTAC': 'Pavimento', 'X': 'X (UTM)', 'Y': 'Y (UTM)',
     'A_TERRENO': 'Área do terreno', 'A_LOTE': 'Área do lote', 'A_EDIFICAD': 'Área edificada', 'FRACAO_IDE': 'Fração ideal',
     'TESTADA': 'Testada', 'NRTESTADA': 'Nº de testadas', 'D_INICIO': 'Largura no início', 'D_MEIO': 'Largura no meio',
     'D_FIM': 'Largura no fim', 'TOPOGRAFIA': 'Topografia', 'PEDOLOGIA': 'Pedologia', 'TIPOLOTE': 'Tipo de lote',
     'CARACTLIMI': 'Limites do lote', 'VR_VENAL': 'Valor venal', 'VR_CONST': 'Valor da construção', 'IPTU_TOT': 'IPTU total',
-    'CARNE': 'Carnê', 'DATAALTERA': 'Última alteração', 'REDEELETRI': 'Rede elétrica', 'COLETIVO': 'Transporte coletivo',
-    'MEIOFIO': 'Meio-fio', 'COLETALIXO': 'Coleta de lixo', 'AGUA': 'Água', 'ESGOTO': 'Esgoto', 'ILUMPUBLIC': 'Iluminação pública',
-    'CALCADA': 'Calçada', 'REDETELEFO': 'Rede telefônica', 'LIMPEZA': 'Limpeza',
+    'CARNE': 'Carnê', 'DATAALTERA': 'Última alteração', 'REDEELETRI': 'Energia', 'COLETIVO': 'Ônibus',
+    'MEIOFIO': 'Meio-fio', 'COLETALIXO': 'Coleta lixo', 'AGUA': 'Água', 'ESGOTO': 'Esgoto', 'ILUMPUBLIC': 'Iluminação',
+    'CALCADA': 'Calçada', 'REDETELEFO': 'Telefone', 'LIMPEZA': 'Limpeza', 'ESCPOSTRFA': 'Educação/Saúde',   # infraestrutura: nomes curtos (selos em 4 colunas)
     'NOME': 'Nome', 'NOME_OF': 'Nome oficial', 'NOME_POP': 'Nome popular', 'nome': 'Nome', 'Name': 'Nome', 'DT_INAUG': 'Inauguração',
     'DATA': 'Data', 'LEGISLACAO': 'Legislação', 'ELEVACAO': 'Elevação', 'CARTORIO': 'Cartório', 'CATEGORIA': 'Categoria',
     'FICHA': 'Ficha', 'LEGENDA': 'Legenda', 'LOCAL': 'Local', 'VIA': 'Classe da via', 'Tipo': 'Tipo', 'Situacao': 'Situação',
@@ -112,7 +110,7 @@ SECAO_CAMPO = {s: set(c.split()) for s, c in {
     'Áreas e medidas': 'A_TERRENO A_LOTE A_EDIFICAD FRACAO_IDE TESTADA NRTESTADA D_MEDIA D_INICIO D_MEIO D_FIM compriment ELEVACAO '
                'TOPOGRAFIA PEDOLOGIA TIPOLOTE CARACTLIMI',
     'Valores': 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT CARNE DATAALTERA',
-    'Infraestrutura': 'PAVIMENTAC REDEELETRI COLETIVO MEIOFIO COLETALIXO AGUA ESGOTO ILUMPUBLIC CALCADA REDETELEFO LIMPEZA',
+    'Infraestrutura': 'PAVIMENTAC REDEELETRI COLETIVO MEIOFIO COLETALIXO AGUA ESGOTO ILUMPUBLIC CALCADA REDETELEFO LIMPEZA ESCPOSTRFA',
     'Parâmetros urbanísticos': 'RESIDENCIA VAREJISTA ATACADISTA SERVICOS INDUSTRIAL ESPECIAL OCUPACAO CAMin CAMIN CABas CABAS CAMax CAMAX '
                                'OO_T_DC AREA_M2 AREA_M² ESQUINA_M QUADRA_M FRENTE LAT_FUNDOS OO_T_DC_LF TRA_MIN FATOR_ALFA FATOR_BETA TX_PERMEAB',
     'Meio físico': 'CRITICIDAD Bacia BACIA BACIAS SUB_BACIAS HIDROGRAFI SERV_OBRAS PROBLEMAS UND_HOMOGE LITOLOGIA NIVEL_DAGU DECLIVIDAD '
@@ -123,7 +121,21 @@ FORMATO_CAMPO = {**{c: 'm2' for c in 'A_TERRENO A_LOTE A_EDIFICAD AREA_M2 AREA_M
                  **{c: 'm' for c in 'TESTADA D_MEDIA D_INICIO D_MEIO D_FIM compriment ESQUINA_M QUADRA_M'.split()},
                  **{c: 'rs' for c in 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT'.split()},
                  **{c: 'sn' for c in SECAO_CAMPO['Infraestrutura']},
+                 'A_ED_UH': 'm2', 'A_ED_TOT': 'm2', 'FRACAO': 'fracao',
                  'INSCRICAO': 'inscricao', 'INSC_ANT': 'inscricao', 'INSC_PROV': 'inscricao', 'DATAALTERA': 'data'}
+# FICHA PRÓPRIA de uma camada (clique no mapa): seções, ordem e nomes dos campos; só estes campos vão para o mapa.
+# Sobrepõe SECAO_CAMPO e ROTULOS_CAMPO. O código usa os campos pelo nome (abas/imovel/camadas.js: PROPRIETAR, INSCRICAO,
+# ENDERECO, QUADRA, LOTE e BAIRRO preenchem a ficha do imóvel; QUADRA e LOTE dão o título "QD x LT y")
+FICHA_CAMADA = {'CGR_LIM_IMOVEIS': [
+    ('Identificação', [('PROPRIETAR', 'Proprietário'), ('INSCRICAO', 'Inscrição'), ('CODLOTE', 'Código imóvel'), ('CIB', 'CIB'),
+                       ('MATRICULA', 'Matrícula/transcrição')]),
+    ('Lote', [('A_TERRENO', 'Área terreno'), ('A_LOTE', 'Área lote'), ('A_ED_UH', 'Área edificada UH'), ('A_ED_TOT', 'Área edificada total'),
+              ('FRACAO', 'Fração ideal'), ('USOIMOVEL', 'Uso e ocupação')]),
+    ('Endereço', [('ENDERECO', 'Endereço'), ('COMPLEMENT', 'Complemento'), ('QUADRA', 'Quadra'), ('LOTE', 'Lote'), ('PARCEL', 'Parcelamento'),
+                  ('BAIRRO', 'Bairro'), ('REG_URB', 'Região urbana')]),
+    ('Infraestrutura', [(c, ROTULOS_CAMPO[c]) for c in 'AGUA ESGOTO REDEELETRI ILUMPUBLIC REDETELEFO PAVIMENTAC MEIOFIO COLETALIXO LIMPEZA COLETIVO ESCPOSTRFA'.split()])]}
+# campo que aparece na linha de outro (o complemento vai junto do endereço, quando houver)
+JUNTAR_CAMPO = {'COMPLEMENT': 'ENDERECO'}
 # título da feição (cabeçalho da ficha e rótulo no mapa): o primeiro destes campos preenchido
 CAMPOS_TITULO = 'NOME_POP NOME_OF NOME nome Name LOGRADOURO LOTEAMENTO LEGENDA CARTORIO linha VIA ZONA zona UND_HOMOGE CRITICIDAD SUB_BACIAS BACIA CLASSIFICA ELEVACAO BAIRRO'.split()
 
@@ -132,6 +144,19 @@ def ficha(meta):
     """Nomes, seções, formatos e campos de título da ficha. Camada de zoneamento (tem RESIDENCIA): LOTEAMENTO e ELEVACAO
     são parâmetros (categoria de uso e índice de elevação), não o nome do loteamento nem a altitude"""
     campos = meta['campos']
+    propria = FICHA_CAMADA.get('CGR_' + meta['chave'])
+    if propria:
+        sec = {c: s for s, cs in propria for c, _ in cs}
+        rot = {c: r for _, cs in propria for c, r in cs}
+        meta['rotulosCampos'] = [rot.get(c, ROTULOS_CAMPO.get(c, c)) for c in campos]
+        meta['secoes'] = [sec.get(c, 'Outros') for c in campos]
+        meta['ordemSecoes'] = [s for s, _ in propria]
+        meta['formatos'] = [FORMATO_CAMPO.get(c, '') for c in campos]
+        meta['camposTitulo'] = [campos.index(c) for c in CAMPOS_TITULO if c in campos]
+        juntar = [campos.index(JUNTAR_CAMPO[c]) if JUNTAR_CAMPO.get(c) in campos else None for c in campos]
+        if any(j is not None for j in juntar):
+            meta['juntar'] = juntar                        # juntar[i] = campo em cuja linha o valor de i aparece
+        return meta
     zona = 'RESIDENCIA' in campos
     def secao(c):
         if zona and c in ('LOTEAMENTO', 'ELEVACAO'):
@@ -296,6 +321,13 @@ def _ler_sld(arquivo):
     """[{titulo, campo, valor, simbolos}] na ordem do SLD; campo/valor None = regra sem filtro (todas as feições)"""
     if arquivo in SEM_SLD:
         return SEM_SLD[arquivo]
+    if not (ORIGEM / f'{arquivo}.sld').exists():
+        # shapefile exportado de novo sem o .sld: com uma regra só (sem filtro), vale o estilo da geração anterior
+        ant = ANTERIOR.get(arquivo.removeprefix('CGR_'))
+        if ant and len(ant.get('regras', [])) == 1:
+            print(f'  AVISO {arquivo}: sem o .sld; mantido o estilo da geração anterior (exporte o .sld do QGIS para trocar)')
+            return [{'titulo': ant['regras'][0]['titulo'], 'campo': None, 'valor': None, 'simbolos': ant['regras'][0]['simbolos']}]
+        raise FileNotFoundError(f'{arquivo}.sld não encontrado em {ORIGEM}: exporte o estilo da camada no QGIS (Salvar estilo > SLD)')
     raiz = ET.parse(ORIGEM / f'{arquivo}.sld').getroot()
     regras = []
     for r in raiz.iter(SE + 'Rule'):
@@ -411,8 +443,8 @@ def ladrilhos_atuais(arquivo, chave):
     ant, pasta = ANTERIOR.get(chave), DESTINO / 'ladrilhos' / chave
     if not ant or 'ladrilhos' not in ant or not pasta.exists() or '--tudo' in sys.argv:
         return None
-    if CAMPOS_FORA & set(ant.get('campos', [])):             # tem campo que saiu do mapa: gera de novo
-        return None
+    if arquivo in FICHA_CAMADA and set(ant.get('campos', [])) != {c for _, cs in FICHA_CAMADA[arquivo] for c, _ in cs}:
+        return None                                          # a ficha própria mudou de campos: gera de novo
     fontes = [ORIGEM / f'{arquivo}{ext}' for ext in ('.shp', '.dbf', '.sld')]
     if max(f.stat().st_mtime for f in fontes if f.exists()) > pasta.stat().st_mtime:
         return None
@@ -435,7 +467,13 @@ def gerar_camada(item, no_quadro):
     g = ler_shapefile(arquivo)
     regras = regras_sld(arquivo)
     colunas = {c.lower(): c for c in g.columns if c != 'geometry'}
-    campos = CAMPOS.get(arquivo, [c for c in g.columns if c != 'geometry' and not TECNICOS.match(c) and c not in CAMPOS_FORA])
+    if arquivo in FICHA_CAMADA:                              # ficha própria: só os campos dela, na ordem dela
+        campos = [c for _, cs in FICHA_CAMADA[arquivo] for c, _ in cs if c in g.columns]
+        faltam = [c for _, cs in FICHA_CAMADA[arquivo] for c, _ in cs if c not in g.columns]
+        if faltam:
+            print(f'  AVISO {arquivo}: campos da ficha que o shapefile não tem: {", ".join(faltam)}')
+    else:
+        campos = CAMPOS.get(arquivo, [c for c in g.columns if c != 'geometry' and not TECNICOS.match(c)])
     rotulo = ROTULO_QUADRO.get(arquivo, lambda r: sigla_final(r.get('NOME') or item['nome'].upper()))
     tipo = tipo_da_camada(g)
     feicoes, sem_regra = [], 0
