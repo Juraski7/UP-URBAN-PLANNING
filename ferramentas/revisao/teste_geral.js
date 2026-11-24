@@ -286,6 +286,14 @@ const espera = setInterval(async () => {
             ok(tot[0] === 786797 && tot[1] === 898100 && E.estado === 'pronto' && E.anos['2022'].n > 0 && cel[2] === fmt(Math.round(E.anos['2022'].v.POP_T), 0) && cel[4] === esperado
                 && CLIENTE.abas.indexOf('populacao') === CLIENTE.abas.indexOf('imovel') + 1 && map.getMinZoom() === 11 && map.getMaxZoom() === 22,
                 'perfil populacional: cidade ' + tot.join(' / ') + '; raio: ' + (E.anos ? E.anos['2010'].n + ' e ' + E.anos['2022'].n + ' setores' : E.estado) + ', população ' + cel.slice(1, 5).join(' | ') + ' · zoom ' + map.getMinZoom() + ' a ' + map.getMaxZoom());
+            // grupo CENSO - IBGE nas camadas; amostra (instrução soma 100%) e renda corrigida pelo IPCA; pirâmide com 11 faixas por sexo
+            const gCenso = CAMADAS_ARVORE.find(g => g.grupo === 'CENSO - IBGE'), linhas = [...document.querySelectorAll('#tb-pop tbody tr')];
+            const lin = t => linhas.find(tr => tr.firstChild.textContent.startsWith(t));
+            const instr = ['25+ anos sem', '25+ anos fundamental', '25+ anos médio', '25+ anos superior'].map(t => parseBR(lin(t).children[2].textContent)).reduce((x, y) => x + y, 0);
+            const ipcaOk = /outubro\/2026/.test(lin('Renda domiciliar per capita (R$ de').textContent) && lin('Renda domiciliar per capita (R$ de').children[2].textContent !== '-';
+            ok(gCenso && gCenso.itens.map(c => c.chave).join() === 'IBGE_SETORES_2022,IBGE_SETORES_2010' && Math.abs(instr - 100) < 0.5 && ipcaOk
+                && document.querySelectorAll('#pop-idades .pop-lado').length === 22,
+                'censo: grupo ' + (gCenso ? gCenso.itens.map(c => c.rotulo).join(', ') : '-') + '; instrução 2022 soma ' + fmt(instr, 1) + '%; renda per capita IPCA ' + ipcaOk + '; pirâmide');
             $('inp-pop-mapa').value = 'nao'; calcularTudo(); openTab('tab-basico');
         }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque

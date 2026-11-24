@@ -116,12 +116,13 @@ SECAO_CAMPO = {s: set(c.split()) for s, c in {
     'Meio físico': 'CRITICIDAD Bacia BACIA BACIAS SUB_BACIAS HIDROGRAFI SERV_OBRAS PROBLEMAS UND_HOMOGE LITOLOGIA NIVEL_DAGU DECLIVIDAD '
                    'GEOTECNIA HIDROGEOLO REC_MINERA',
     'Legislação': 'LEGISLACAO'}.items()}
-# formato do valor: m2, m, rs (R$), sn (S/N vira ✓/✗), inscricao, data (AAAAMMDD)
+# formato do valor: m2, m, rs (R$), sn (S/N vira ✓/✗), inscricao, data (AAAAMMDD), n0 / n2 (número com 0 ou 2 casas), fracao
 FORMATO_CAMPO = {**{c: 'm2' for c in 'A_TERRENO A_LOTE A_EDIFICAD AREA_M2 AREA_M²'.split()},
                  **{c: 'm' for c in 'TESTADA D_MEDIA D_INICIO D_MEIO D_FIM compriment ESQUINA_M QUADRA_M'.split()},
                  **{c: 'rs' for c in 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT'.split()},
                  **{c: 'sn' for c in SECAO_CAMPO['Infraestrutura']},
                  'A_ED_UH': 'm2', 'A_ED_TOT': 'm2', 'FRACAO': 'fracao',
+                 'HAB_POR_DOM': 'n2', 'DENS_HAB_HA': 'n2', 'AREA_HA': 'n2', 'MEDIA_REND_RESP': 'rs', 'POP_T': 'n0', 'DPPO': 'n0', 'MOR_DPPO': 'n0',
                  'INSCRICAO': 'inscricao', 'INSC_ANT': 'inscricao', 'INSC_PROV': 'inscricao', 'DATAALTERA': 'data'}
 # FICHA PRÓPRIA de uma camada (clique no mapa): seções, ordem e nomes dos campos; só estes campos vão para o mapa.
 # Sobrepõe SECAO_CAMPO e ROTULOS_CAMPO. O código usa os campos pelo nome (abas/imovel/camadas.js: PROPRIETAR, INSCRICAO,
@@ -136,8 +137,11 @@ FICHA_CAMADA = {'CGR_LIM_IMOVEIS': [
     ('Infraestrutura', [(c, ROTULOS_CAMPO[c]) for c in 'AGUA ESGOTO REDEELETRI ILUMPUBLIC REDETELEFO PAVIMENTAC MEIOFIO COLETALIXO LIMPEZA COLETIVO ESCPOSTRFA'.split()])]}
 # campo que aparece na linha de outro (o complemento vai junto do endereço, quando houver)
 JUNTAR_CAMPO = {'COMPLEMENT': 'ENDERECO'}
+_SETOR = [('Setor censitário', [('CD_SETOR', 'Código do setor'), ('POP_T', 'População'), ('DPPO', 'Domicílios ocupados'), ('MOR_DPPO', 'Moradores em domicílios'),
+                                ('HAB_POR_DOM', 'Habitantes por domicílio'), ('AREA_HA', 'Área (ha)'), ('DENS_HAB_HA', 'Densidade (hab/ha)'), ('MEDIA_REND_RESP', 'Renda média do responsável (R$ do censo)')])]
+FICHA_CAMADA.update({'CGR_IBGE_SETORES_2010': _SETOR, 'CGR_IBGE_SETORES_2022': _SETOR})
 # título da feição (cabeçalho da ficha e rótulo no mapa): o primeiro destes campos preenchido
-CAMPOS_TITULO = 'NOME_POP NOME_OF NOME nome Name LOGRADOURO LOTEAMENTO LEGENDA CARTORIO linha VIA ZONA zona UND_HOMOGE CRITICIDAD SUB_BACIAS BACIA CLASSIFICA ELEVACAO BAIRRO'.split()
+CAMPOS_TITULO = 'NOME_POP NOME_OF NOME nome Name LOGRADOURO LOTEAMENTO LEGENDA CARTORIO linha VIA ZONA zona UND_HOMOGE CRITICIDAD SUB_BACIAS BACIA CLASSIFICA ELEVACAO BAIRRO CD_SETOR'.split()
 
 
 def ficha(meta):
@@ -287,6 +291,18 @@ SEM_SLD = {'CGR_LIM_ZONA_EXPANSAO_URBANA': [{'titulo': '', 'campo': None, 'valor
     {'t': 'area', 'preench': None, 'contorno': {'cor': '#ffff00', 'larg': 2}}]}]}
 
 
+# GRUPOS FORA DO PROJETO QGIS (no fim da árvore), lidos de um GeoPackage: os setores censitários do IBGE (a mesma origem da aba
+# Perfil Populacional, ferramentas/gerar_censo.py). FONTES_GPKG: arquivo -> (GeoPackage, camada); estilo em SEM_SLD
+CENSO_GPKG = r'J:\JSK\GEO\02_VETORES\IBGE\CENSO\_ANALISE\MS-CGR\02_VETORIAL\MS-CGR_SETORES.gpkg'
+FONTES_GPKG = {'CGR_IBGE_SETORES_2010': (CENSO_GPKG, 'setores_2010'), 'CGR_IBGE_SETORES_2022': (CENSO_GPKG, 'setores_2022')}
+GRUPOS_EXTRA = [{'grupo': 'CENSO - IBGE', 'itens': [
+    {'arquivo': 'CGR_IBGE_SETORES_2022', 'nome': 'Setores censitários 2022', 'opacidade': 1.0},
+    {'arquivo': 'CGR_IBGE_SETORES_2010', 'nome': 'Setores censitários 2010', 'opacidade': 1.0}]}]
+SEM_SLD.update({
+    'CGR_IBGE_SETORES_2022': [{'titulo': '', 'campo': None, 'valor': None, 'simbolos': [{'t': 'area', 'preench': None, 'contorno': {'cor': '#2563eb', 'larg': 1.2}}]}],
+    'CGR_IBGE_SETORES_2010': [{'titulo': '', 'campo': None, 'valor': None, 'simbolos': [{'t': 'area', 'preench': None, 'contorno': {'cor': '#f59e0b', 'larg': 1.2}}]}]})
+
+
 # AJUSTES sobre o .sld, para enxergar melhor na tela (o QGIS fica como está)
 def _logradouros(regras):
     for r in regras:
@@ -391,7 +407,7 @@ def so_poligonos(g):
 
 
 def ler_shapefile(arquivo):
-    g = gpd.read_file(ORIGEM / f'{arquivo}.shp')
+    g = gpd.read_file(FONTES_GPKG[arquivo][0], layer=FONTES_GPKG[arquivo][1]) if arquivo in FONTES_GPKG else gpd.read_file(ORIGEM / f'{arquivo}.shp')
     g = g.to_crs(UTM) if g.crs and g.crs.to_epsg() != UTM else g
     g = g[g.geometry.notna() & ~g.geometry.is_empty].copy()
     if g.geom_type.isin(['Polygon', 'MultiPolygon']).any():
@@ -623,7 +639,7 @@ def main():
                 else:
                     ANTERIOR[it['chave']] = it
         guardar(json.loads(txt[txt.index('CAMADAS_ARVORE =') + 16:].rstrip().rstrip(';')))
-    arvore = arvore_qgis()
+    arvore = arvore_qgis() + [g for g in GRUPOS_EXTRA if all(Path(FONTES_GPKG[i['arquivo']][0]).exists() for i in g['itens'])]
 
     def montar(itens, grupo_quadro):
         saida = []
@@ -635,7 +651,7 @@ def main():
                 elif filhos:
                     saida.append({'grupo': it['grupo'], 'itens': filhos})
                 continue
-            if not (ORIGEM / f"{it['arquivo']}.shp").exists():
+            if it['arquivo'] not in FONTES_GPKG and not (ORIGEM / f"{it['arquivo']}.shp").exists():
                 print(f"  ! {it['arquivo']}.shp não encontrado: fica de fora")
                 continue
             quadro = (grupo_quadro and it['arquivo'] not in FORA_DO_QUADRO) or it['arquivo'] in QUADRO_EXTRA

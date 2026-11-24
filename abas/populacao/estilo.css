@@ -10,13 +10,16 @@
 .pop-tabela td.pop-proj { background: #FFFBEB; }
 .pop-tabela td.pop-sobe { color: #166534; } .pop-tabela td.pop-desce { color: #B91C1C; }
 
-/* barras por idade */
-.pop-idades { display: grid; grid-template-columns: 70px minmax(0, 1fr) 96px; gap: 3px 10px; align-items: center; font-size: 11.5px; }
-.pop-idades .pop-faixa { color: var(--c-mut); }
-.pop-idades .pop-barras { display: grid; gap: 2px; }
-.pop-idades .pop-barras i { display: block; height: 7px; border-radius: 3px; }
-.pop-2010 { background: #F59E0B; } .pop-2022 { background: #2E7D32; }
-.pop-idades .pop-pct { color: var(--c-mut); text-align: right; font-variant-numeric: tabular-nums; }
+/* pirâmide etária: % | barras dos homens (crescem para a esquerda) | faixa | barras das mulheres | %; 2022 forte, 2010 claro */
+.pop-titulos { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 11.5px; font-weight: 700; color: var(--c-deep); margin-bottom: 4px; }
+.pop-idades { display: grid; grid-template-columns: 44px minmax(0, 1fr) 70px minmax(0, 1fr) 44px; gap: 3px 6px; align-items: center; font-size: 11px; }
+.pop-idades .pop-faixa { text-align: center; color: var(--c-mut); white-space: nowrap; }
+.pop-idades .pop-lado { display: grid; gap: 2px; }
+.pop-idades .pop-h { justify-items: end; } .pop-idades .pop-m { justify-items: start; }
+.pop-idades .pop-lado i { display: block; height: 7px; border-radius: 2px; }
+.pop-h22 { background: #0D9488; } .pop-h10 { background: #99E0DA; } .pop-m22 { background: #EA8A0C; } .pop-m10 { background: #FBD9A5; }
+.pop-idades .pop-pct { color: var(--c-mut); font-variant-numeric: tabular-nums; }
+.pop-idades > .pop-pct:first-child, .pop-idades .pop-pct:nth-child(5n+1) { text-align: right; }
 .pop-leg { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin: 0 3px 0 10px; vertical-align: middle; }
 
 @media print {

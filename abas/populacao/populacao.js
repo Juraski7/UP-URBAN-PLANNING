@@ -1,5 +1,6 @@
 /* UP! Urban Planning — aba PERFIL POPULACIONAL: os setores censitários do IBGE (2010 e 2022) num raio em volta do lote em análise.
-   Método da planilha MS-CGR_BASE_2010_2022 (aba AREA_DE_ESTUDO), só o Universo (contagem, sem erro amostral):
+   Método da planilha MS-CGR_BASE_2010_2022 (aba AREA_DE_ESTUDO): Universo (contagem) e amostra (percentuais estimados, sem a
+   margem de erro, que fica na planilha); renda corrigida pelo IPCA (REGRAS.CENSO.ipca); pirâmide etária por sexo:
    • área: soma dos setores que tocam o raio (inteiros) ou proporcional à parte de cada setor dentro do raio;
      setor com valor vazio (sigilo do IBGE, X) fica fora daquela soma;
    • projeção: valor 2022 × (1 + TMGCA)^(ano − 2022), população e domicílios com taxas próprias (REGRAS.CENSO); área constante;
@@ -14,8 +15,16 @@ const carregarCenso = () => Promise.all(ANOS_CENSO.map(a => carregarScript(`dado
 
 const FAIXAS_IDADE = [['T_00_04', '0 a 4'], ['T_05_09', '5 a 9'], ['T_10_14', '10 a 14'], ['T_15_19', '15 a 19'], ['T_20_24', '20 a 24'], ['T_25_29', '25 a 29'],
                       ['T_30_39', '30 a 39'], ['T_40_49', '40 a 49'], ['T_50_59', '50 a 59'], ['T_60_69', '60 a 69'], ['T_70+', '70 ou mais']];
-const SOMADOS_CENSO = ['AREA_HA', 'POP_T', 'POP_H', 'POP_M', ...FAIXAS_IDADE.map(f => f[0]), 'MOR_DPPO', 'DPPO', 'DPP_VAGO', 'DPP_USO_OCASIONAL', 'DOM_PART',
-                       'DPPO_CASA', 'DPPO_CASA_VILA_COND', 'DPPO_APARTAMENTO'];
+// amostra (estimativas; 2010 em parte pelo Universo): percentual = soma de X / soma de N (ferramentas/gerar_censo.py)
+const ITENS_AMOSTRA = [
+    ['POSSE_PROPRIO_QUITADO', 'Domicílios próprios já pagos (% dos DPPO)'], ['POSSE_PROPRIO_PAGANDO', 'Domicílios próprios ainda pagando (% dos DPPO)'],
+    ['POSSE_ALUGADO', 'Domicílios alugados (% dos DPPO)'], ['POSSE_CEDIDO', 'Domicílios cedidos (% dos DPPO)'], ['POSSE_OUTRA', 'Outra condição de ocupação (% dos DPPO)'],
+    ['INSTRUCAO_SEM_INSTR_FUND_INC', '25+ anos sem instrução / fundamental incompleto (%)'], ['INSTRUCAO_FUND_COMP_MEDIO_INC', '25+ anos fundamental completo / médio incompleto (%)'],
+    ['INSTRUCAO_MEDIO_COMP_SUP_INC', '25+ anos médio completo / superior incompleto (%)'], ['INSTRUCAO_SUPERIOR_COMP', '25+ anos superior completo (%)'],
+    ['CONJUGAL_VIVE_EM_UNIAO', '10+ anos vivem com cônjuge ou companheiro(a) (%)'], ['CONJUGAL_NAO_VIVE_EM_UNIAO', '10+ anos não vivem com cônjuge ou companheiro(a) (%)']];
+const SEXO_IDADE = ['H', 'M'].flatMap(x => FAIXAS_IDADE.map(([c]) => x + c.slice(1)));        // H_00_04 ... M_70+
+const SOMADOS_CENSO = ['AREA_HA', 'POP_T', 'POP_H', 'POP_M', ...FAIXAS_IDADE.map(f => f[0]), ...SEXO_IDADE, 'MOR_DPPO', 'DPPO', 'DPP_VAGO', 'DPP_USO_OCASIONAL', 'DOM_PART',
+                       'DPPO_CASA', 'DPPO_CASA_VILA_COND', 'DPPO_APARTAMENTO', ...[...ITENS_AMOSTRA.map(i => i[0]), 'RENDA_PC'].flatMap(i => [`AM_${i}_X`, `AM_${i}_N`])];
 
 /* Soma de um ano na área: { n (setores), sigilo (setores sem população), v: { campo: soma }, renda (média ponderada pelos responsáveis), ids } */
 function somarAno(ano, area, proporcional) {
@@ -34,7 +43,7 @@ function somarAno(ano, area, proporcional) {
         const a = f.properties.a;
         r.n++; r.feicoes.push(f);
         if (a[i.POP_T] == null) r.sigilo++;
-        SOMADOS_CENSO.forEach(c => { if (a[i[c]] != null) r.v[c] += a[i[c]] * peso; });
+        SOMADOS_CENSO.forEach(c => { if (i[c] != null && a[i[c]] != null) r.v[c] += a[i[c]] * peso; });
         if (a[i.MEDIA_REND_RESP] != null && a[i.RESP_DPPO] != null) { rendaSoma += a[i.MEDIA_REND_RESP] * a[i.RESP_DPPO] * peso; rendaPeso += a[i.RESP_DPPO] * peso; }
     });
     r.renda = rendaPeso > 0 ? rendaSoma / rendaPeso : null;
@@ -103,6 +112,7 @@ function renderPopulacao(ctx) {
     const taxa = (a, b) => a > 0 && b > 0 ? Math.pow(b / a, 1 / 12) - 1 : null;
     const tA = pronto ? [taxa(A['2010'].v.POP_T, A['2022'].v.POP_T), taxa(A['2010'].v.DPPO, A['2022'].v.DPPO)] : [null, null];
     txt('txt-pop-tmgca-area', tA.map(t => t == null ? '-' : fmt(t * 100, 2) + '%').join(' · '));
+    txt('txt-pop-tmgca-cidade', [tp, td].map(t => fmt(t * 100, 2) + '%').join(' · '));     // a da cidade (ou a digitada) projeta, como na planilha
     if (!pronto) { html('tb-pop', ''); html('pop-idades', ''); txt('txt-pop-projeto', '-'); txt('txt-pop-nota', ''); return; }
 
     // projeção (ano) e empreendimento (PROJETO), como na aba AREA_DE_ESTUDO da planilha
@@ -131,34 +141,55 @@ function renderPopulacao(ctx) {
         ['grupo', 'ÁREA E RENDA'],
         ['Área dos setores (ha)', 'AREA_HA'],
         ['Densidade (habitantes por hectare)', 'dens'],
-        ['Renda média do responsável (R$ nominais do censo)', 'renda']
+        ['Renda média do responsável (R$ nominais do censo)', 'renda'],
+        [`Renda média do responsável (R$ de ${R.ipca.mes}, IPCA)`, 'rendaIpca'],
+        ['grupo', 'AMOSTRA (estimativas do IBGE por setor; percentuais)'],
+        ...ITENS_AMOSTRA.map(([c, r]) => [r, 'am:' + c]),
+        ['Renda domiciliar per capita (R$ nominais do censo)', 'rendaPc'],
+        [`Renda domiciliar per capita (R$ de ${R.ipca.mes}, IPCA)`, 'rendaPcIpca']
     ];
+    const am = (v, c) => v[`AM_${c}_N`] > 0 ? v[`AM_${c}_X`] / v[`AM_${c}_N`] : null;
+    const ipca = (x, ano) => x == null ? null : x * R.ipca.indice / (ano === '2010' ? R.ipca.jul2010 : R.ipca.jul2022);
     const col = c => {
         if (c === 'hab') return [v10.MOR_DPPO / v10.DPPO, v22.MOR_DPPO / v22.DPPO, habDomProj, uhs > 0 ? hab : null, (total('MOR_DPPO')) / total('DPPO')];
         if (c === 'dens') return [v10.POP_T / v10.AREA_HA, v22.POP_T / v22.AREA_HA, proj.POP_T / proj.AREA_HA, null, total('POP_T') / proj.AREA_HA];
         if (c === 'renda') return [A['2010'].renda, A['2022'].renda, null, null, null];
+        if (c === 'rendaIpca') return [ipca(A['2010'].renda, '2010'), ipca(A['2022'].renda, '2022'), null, null, null];
+        if (c === 'rendaPc') return [am(v10, 'RENDA_PC'), am(v22, 'RENDA_PC'), null, null, null];
+        if (c === 'rendaPcIpca') return [ipca(am(v10, 'RENDA_PC'), '2010'), ipca(am(v22, 'RENDA_PC'), '2022'), null, null, null];
+        if (c.startsWith('am:')) return [am(v10, c.slice(3)), am(v22, c.slice(3)), null, null, null];
         if (c === 'DPPO_APARTAMENTO') return [v10[c], v22[c], proj[c], null, null];
         return [v10[c], v22[c], proj[c], c === 'AREA_HA' ? null : prj[c] ?? null, c === 'AREA_HA' ? proj[c] : total(c)];
     };
-    const fmtCel = (c, v) => v == null || !Number.isFinite(v) ? '-' : c === 'hab' ? fmt(v, 2) : c === 'dens' ? fmt(v, 1) : c === 'renda' ? fmtMoeda(v) : c === 'AREA_HA' ? fmt(v, 2) : fmtInt(v);
+    const fmtCel = (c, v) => v == null || !Number.isFinite(v) ? '-' : c === 'hab' ? fmt(v, 2) : c === 'dens' ? fmt(v, 1)
+        : /^renda/.test(c) ? fmtMoeda(v) : c.startsWith('am:') ? fmt(v * 100, 1) + '%' : c === 'AREA_HA' ? fmt(v, 2) : fmtInt(v);
     html('tb-pop', `<thead><tr><th></th><th>2010</th><th>2022</th><th>Variação</th><th>${ano}*</th><th>Projeto</th><th>${ano} + projeto</th></tr></thead><tbody>`
         + linhas.map(([rot, c]) => {
             if (rot === 'grupo') return `<tr class="pop-grupo"><th colspan="7">${c}</th></tr>`;
-            const [a10, a22, aP, pj, tot] = col(c), vr = fmtVar(a10, a22);
+            const [a10, a22, aP, pj, tot] = col(c), pp = c.startsWith('am:');           // percentuais: variação em pontos percentuais
+            const vr = pp ? (a10 != null && a22 != null ? (a22 - a10) * 100 : null) : fmtVar(a10, a22);
             return `<tr><th>${rot}</th><td>${fmtCel(c, a10)}</td><td>${fmtCel(c, a22)}</td>`
-                + `<td class="${vr > 0 ? 'pop-sobe' : vr < 0 ? 'pop-desce' : ''}">${vr == null ? '-' : (vr > 0 ? '+' : '') + fmt(vr * 100, 1) + '%'}</td>`
+                + `<td class="${vr > 0 ? 'pop-sobe' : vr < 0 ? 'pop-desce' : ''}">${vr == null ? '-' : (vr > 0 ? '+' : '') + fmt(pp ? vr : vr * 100, 1) + (pp ? ' p.p.' : '%')}</td>`
                 + `<td class="pop-proj">${fmtCel(c, aP)}</td><td>${fmtCel(c, pj)}</td><td class="pop-proj">${fmtCel(c, tot)}</td></tr>`;
         }).join('') + '</tbody>');
     txt('txt-pop-nota', `Fonte: IBGE, Censos 2010 e 2022, Universo por setor censitário; setores com sigilo (X) ficam fora das somas. `
         + `* Projeção pela TMGCA 2010-2022: população ${fmt(tp * 100, 2)}% a.a. e domicílios ${fmt(td * 100, 2)}% a.a., área constante. `
         + `Projeto: ${fmt(uhs, 0)} unidades × ${fmt(hab, 2)} habitantes; faixas etárias pela distribuição projetada da área. `
-        + `A malha dos setores muda entre os censos: compare 2010 e 2022 como o mesmo território (mesmo raio). Renda: julho de cada censo, sem correção.`);
+        + `A malha dos setores muda entre os censos: compare 2010 e 2022 como o mesmo território (mesmo raio). `
+        + `Renda: julho de cada censo; corrigida pelo IPCA (IBGE/SIDRA 1737): × ${fmt(R.ipca.indice / R.ipca.jul2010, 4)} (2010) e × ${fmt(R.ipca.indice / R.ipca.jul2022, 4)} (2022). `
+        + `Amostra: em 2022, estimativas por setor (Fay-Herriot calibrado à área de ponderação do IBGE); em 2010, posse e renda pelo Universo e instrução e estado conjugal pela amostra. `
+        + `A margem de erro (CV, IC 95%) está na planilha MS-CGR_BASE_2010_2022; uma variação pequena entre os anos pode estar dentro dela.`);
 
-    // barras: % da população em cada faixa
-    const pct = (v, c) => v.POP_T > 0 ? v[c] / v.POP_T : 0, maxP = Math.max(...FAIXAS_IDADE.flatMap(([c]) => [pct(v10, c), pct(v22, c)]), 0.01);
-    html('pop-idades', FAIXAS_IDADE.map(([c, r]) => `<span class="pop-faixa">${r}</span><span class="pop-barras">`
-        + `<i class="pop-2010" style="width:${(pct(v10, c) / maxP * 100).toFixed(1)}%"></i><i class="pop-2022" style="width:${(pct(v22, c) / maxP * 100).toFixed(1)}%"></i></span>`
-        + `<span class="pop-pct">${fmt(pct(v10, c) * 100, 1)}% · ${fmt(pct(v22, c) * 100, 1)}%</span>`).join(''));
+    // pirâmide etária: % da população total do ano em cada sexo e faixa (homens à esquerda, mulheres à direita; 2022 forte, 2010 claro)
+    const pct = (v, c) => v.POP_T > 0 ? v[c] / v.POP_T : 0;
+    const maxP = Math.max(...SEXO_IDADE.flatMap(c => [pct(v10, c), pct(v22, c)]), 0.01);
+    const barra = (v, c, cls) => `<i class="${cls}" style="width:${(pct(v, c) / maxP * 100).toFixed(1)}%" title="${fmt(pct(v, c) * 100, 1)}%"></i>`;
+    html('pop-idades', [...FAIXAS_IDADE].reverse().map(([c, r]) => {
+        const h = 'H' + c.slice(1), m = 'M' + c.slice(1);
+        return `<span class="pop-pct">${fmt(pct(v22, h) * 100, 1)}%</span><span class="pop-lado pop-h">${barra(v22, h, 'pop-h22')}${barra(v10, h, 'pop-h10')}</span>`
+            + `<span class="pop-faixa">${r}</span>`
+            + `<span class="pop-lado pop-m">${barra(v22, m, 'pop-m22')}${barra(v10, m, 'pop-m10')}</span><span class="pop-pct">${fmt(pct(v22, m) * 100, 1)}%</span>`;
+    }).join(''));
 }
 
 MODULO('populacao', {

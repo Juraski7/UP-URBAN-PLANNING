@@ -38,7 +38,8 @@ TELA('populacao', `
                 <div class="indices oodc-indices oodc-base">
                     <div><span>Setores 2010</span><b id="txt-pop-n2010">-</b></div>
                     <div><span>Setores 2022</span><b id="txt-pop-n2022">-</b></div>
-                    <div><span>TMGCA da área (pop. · dom.)</span><b id="txt-pop-tmgca-area">-</b></div>
+                    <div><span>TMGCA da área em estudo (pop. · dom.)</span><b id="txt-pop-tmgca-area">-</b><small>só informativa</small></div>
+                    <div><span>TMGCA da cidade (pop. · dom.)</span><b id="txt-pop-tmgca-cidade">-</b><small>usada na projeção</small></div>
                     <div><span>Com sigilo do IBGE (fora das somas)</span><b id="txt-pop-sigilo">-</b></div>
                     <div><span>População do empreendimento</span><b id="txt-pop-projeto">-</b></div>
                 </div>
@@ -52,9 +53,11 @@ TELA('populacao', `
             </article>
 
             <article class="cartao" id="row-pop-idades">
-                <div class="cartao-cab"><h3>Distribuição por idade</h3><span class="cartao-fonte">% da população de cada ano</span></div>
+                <div class="cartao-cab"><h3>Pirâmide etária da área</h3><span class="cartao-fonte">% da população residente, por sexo e grupo de idade</span></div>
+                <div class="pop-titulos"><span>Homens</span><span>Mulheres</span></div>
                 <div class="pop-idades" id="pop-idades"></div>
-                <p class="cartao-nota"><span class="pop-leg pop-2010"></span> 2010 <span class="pop-leg pop-2022"></span> 2022</p>
+                <p class="cartao-nota pop-legenda"><span class="pop-leg pop-h22"></span> 2022 · Homens <span class="pop-leg pop-h10"></span> 2010 · Homens
+                    <span class="pop-leg pop-m22"></span> 2022 · Mulheres <span class="pop-leg pop-m10"></span> 2010 · Mulheres · (o número ao lado é 2022)</p>
             </article>
         </div>
     </section>

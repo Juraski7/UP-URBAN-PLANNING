@@ -262,6 +262,7 @@ function formatarValor(v, formato) {
     if (formato === 'alt' && n != null) return fmt(n, 0) + ' m';
     if (formato === 'rs' && n != null) return 'R$ ' + fmt(n, 2);
     if (formato === 'fracao' && n != null) return n.toLocaleString('pt-BR', { maximumFractionDigits: 6 });
+    if ((formato === 'n0' || formato === 'n2') && n != null) return fmt(n, formato === 'n0' ? 0 : 2);
     if (formato === 'inscricao' && /^\d{11}$/.test(v)) return FORMATOS.inscricao(v);
     if (formato === 'data' && /^\d{8}$/.test(v)) return `${v.slice(6, 8)}/${v.slice(4, 6)}/${v.slice(0, 4)}`;
     return v;

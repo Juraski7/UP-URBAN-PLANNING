@@ -91,7 +91,9 @@ const REGRAS = {
         tmgcaPop: 0.011087,            // TMGCA 2010-2022 da população do município (a.a.)
         tmgcaDom: 0.02239,             // TMGCA 2010-2022 dos domicílios particulares permanentes ocupados (a.a.)
         raio: 1000,                    // m em volta do lote em análise, quando não informado
-        horizonte: 5                   // anos a partir de hoje para a projeção, quando o ano não é informado
+        horizonte: 5,                  // anos a partir de hoje para a projeção, quando o ano não é informado
+        // renda em R$ de hoje: valor do censo × índice do mês / índice de julho do censo (IBGE/SIDRA, tabela 1737, IPCA, dez/1993 = 100)
+        ipca: { mes: 'outubro/2026', indice: 7706.59, jul2010: 3111.05, jul2022: 6411.95 }
     },
     OOAUS: {
         fonte: 'Lei 6.795/2022, Art. 6º e 7º (fórmula, Fn, Fl e parcelas) • Decreto 15.253/2022, Art. 2º (Fl) • simulador da PLANURB 2025 (VTu)',

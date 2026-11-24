@@ -194,7 +194,7 @@ const NORMAS = [
               regra: 'UHS_ZONA', valor: () => `${regraEm('UHS_ZONA.zonas').join(' e ')}: até ${regraEm('UHS_ZONA.maxUH')} UHs` },
             { id: 'oodc', ref: 'simulador da PLANURB (sem lei registrada)', texto: 'ITBI estimado sobre o valor da OODC', regra: 'OODC.itbi', valor: () => pct(regraEm('OODC.itbi')) },
             { id: 'censo-tmgca', ref: 'planilha MS-CGR_BASE_2010_2022 (IBGE; não é lei)', texto: 'Perfil populacional: TMGCA 2010-2022 do município usada na projeção (população e domicílios ocupados)',
-              regra: 'CENSO', valor: () => `população ${fmt(regraEm('CENSO.tmgcaPop') * 100, 4)}% a.a. • domicílios ${fmt(regraEm('CENSO.tmgcaDom') * 100, 3)}% a.a. • raio ${fmt(regraEm('CENSO.raio'), 0)} m • projeção +${regraEm('CENSO.horizonte')} anos` },
+              regra: 'CENSO', valor: () => `população ${fmt(regraEm('CENSO.tmgcaPop') * 100, 4)}% a.a. • domicílios ${fmt(regraEm('CENSO.tmgcaDom') * 100, 3)}% a.a. • raio ${fmt(regraEm('CENSO.raio'), 0)} m • projeção +${regraEm('CENSO.horizonte')} anos • IPCA de ${regraEm('CENSO.ipca.mes')}: ${fmt(regraEm('CENSO.ipca.indice'), 2)}` },
             { id: 'vtu-mz3', ref: 'simulador da PLANURB 2025 (valor publicado pela PLANURB, corrigido pelo IPCA-E; sem lei registrada)', texto: 'VTu da OOAUS quando não informado: valor médio do m² territorial da Macrozona 3',
               regra: 'OOAUS.vtu', valor: () => `R$ ${fmt(regraEm('OOAUS.vtu'), 2)}/m² (${regraEm('OOAUS.vtuAno')})` },
             { id: 'vagas-morador', ref: 'Lei 74/05, Anexo VI (1 por UH) • PcD a identificar (provável Lei 13.146/2015, Art. 47)', texto: 'Vagas de moradores: 1 por UH; PcD 3% das vagas oferecidas para moradores, para cima (no mínimo 1)',
