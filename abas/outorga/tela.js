@@ -28,6 +28,8 @@ TELA('outorga', `
             <article class="cartao" id="row-oodc">
                 <div class="cartao-cab"><h3>Outorga Onerosa do Direito de Construir (OODC)</h3><span class="cartao-fonte">LC 469/2022</span></div>
                 <p class="oodc-requisito" id="txt-oodc-requisito"></p>
+                <!-- dados à esquerda; à direita, os índices da zona (CA básico e máximo, as áreas que eles dão e o Fid) -->
+                <div class="oodc-topo">
                 <div class="ficha-colunas oodc-dados">
                     <div class="ficha-col">
                         ${linhaOodc('Zona', '<select id="inp-oodc-zona" class="input-yellow"></select>')}
@@ -45,17 +47,20 @@ TELA('outorga', `
                             <option value="cultura">Ensino superior, cinema, centro de convenção ou teatro (Z1 e ZC)</option></select>`)}
                     </div>
                 </div>
+                <div class="indices oodc-indices oodc-base">
+                    ${quadroOodc('CA básico', 'txt-oodc-cabas')}
+                    ${quadroOodc('CA máximo', 'txt-oodc-camax')}
+                    ${quadroOodc('Área pelo CA básico (Ap)', 'txt-oodc-ap')}
+                    ${quadroOodc('Área pelo CA máximo', 'txt-oodc-apmax')}
+                    ${quadroOodc('Fid (fator infraestrutura densidade)', 'txt-oodc-fid')}
+                </div>
+                </div>
                 <p class="cartao-nota" id="txt-oodc-zona-nota"></p>
             </article>
 
             <article class="cartao" id="row-oodc-calculo">
                 <div class="cartao-cab"><h3>Cálculo da OODC</h3><span class="cartao-fonte">LC 469/2022 · Art. 6º · PDDUA, Anexo 8.2</span></div>
                 <div class="indices oodc-indices">
-                    ${quadroOodc('CA básico', 'txt-oodc-cabas')}
-                    ${quadroOodc('CA máximo', 'txt-oodc-camax')}
-                    ${quadroOodc('Fid (fator infraestrutura densidade)', 'txt-oodc-fid')}
-                    ${quadroOodc('Área pelo CA básico (Ap)', 'txt-oodc-ap')}
-                    ${quadroOodc('Área pelo CA máximo', 'txt-oodc-apmax')}
                     ${quadroOodc('Área a adquirir (Ac − Ap)', 'txt-oodc-adquirida')}
                     ${quadroOodc('CA adquirido ((Ac − Ap) ÷ At)', 'txt-oodc-caadq')}
                     ${quadroOodc('CA total do projeto (Ac ÷ At)', 'txt-oodc-catotal', '<small id="txt-oodc-catotal-sit"></small>')}
