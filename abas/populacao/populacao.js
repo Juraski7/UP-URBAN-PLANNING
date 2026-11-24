@@ -227,11 +227,15 @@ function renderPopulacao(ctx) {
     const dadosDe = k => [v10, v22].map(v => COMP[k].itens.map(([c]) => (am(v, c) || 0) * 100));
     /* pizza com rótulos de chamada: a fatia maior virada para a direita (as pequenas se espalham pela esquerda); cada rótulo
        (% em destaque e o nome) numa coluna alinhada de cada lado, ligado à fatia por uma linha reta com seta */
-    const pizza = (d, nomes) => { const t = d.reduce((x, y) => x + y, 0) || 1, R = 86, CX = 265, CY = 135, GAP = 48, COL = R + 34;
+    const pizza = (d, nomes) => { const t = d.reduce((x, y) => x + y, 0) || 1, R = 86, CX = 265, CY = 118, GAP = 48, COL = R + 34;
         const P = (r, q) => `${(CX + r * Math.cos(q)).toFixed(1)} ${(CY + r * Math.sin(q)).toFixed(1)}`, rot = [];
         const iMaior = d.indexOf(Math.max(...d));
-        let a = -d.slice(0, iMaior).reduce((x, y) => x + y, 0) / t * 2 * Math.PI - d[iMaior] / t * Math.PI, svg = '';
-        d.forEach((v, i) => { const b = a + v / t * 2 * Math.PI, m = (a + b) / 2;
+        // ordem: a maior centrada à direita; as demais da maior para a menor, mas as menores no meio do lado esquerdo
+        // (onde os rótulos têm mais espaço na vertical e as setas saem quase na horizontal)
+        const resto = d.map((v, i) => i).filter(i => i !== iMaior).sort((p, q) => d[q] - d[p]);
+        const ordem = [iMaior, resto[0], ...resto.slice(2).reverse(), resto[1]].filter(i => i != null);
+        let a = -d[iMaior] / t * Math.PI, svg = '';
+        ordem.forEach(i => { const v = d[i], b = a + v / t * 2 * Math.PI, m = (a + b) / 2;
             if (v > 0) { svg += `<path class="${cores[i]}" d="M${CX} ${CY}L${P(R, a)}A${R} ${R} 0 ${v / t > .5 ? 1 : 0} 1 ${P(R, b)}Z"><title>${nomes[i]}: ${fmt(v, 1)}%</title></path>`;
                 rot.push({ i, v, m, dir: Math.cos(m) >= 0, y: CY + (R + 16) * Math.sin(m) }); }
             a = b; });
@@ -243,9 +247,9 @@ function renderPopulacao(ctx) {
             svg += `<polyline class="pop-seta" points="${xc} ${o.y.toFixed(1)} ${xr} ${o.y.toFixed(1)} ${P(R + 2, o.m)}" marker-end="url(#pop-ponta)"/>`
                 + `<text x="${xc + s * 6}" y="${(o.y + 6).toFixed(1)}" text-anchor="${anc}"><tspan class="pop-rot-v">${fmt(o.v, 1)}%</tspan></text>`
                 + `<text class="pop-rot" x="${xc + s * 6}" y="${(o.y + 24).toFixed(1)}" text-anchor="${anc}">${nomes[o.i]}</text>`; });
-        return `<svg viewBox="0 0 530 275" role="img" aria-label="Ocupação dos domicílios"><defs><marker id="pop-ponta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569" style="stroke:none"/></marker></defs>${svg}</svg>`; };
+        return `<svg viewBox="0 0 530 240" role="img" aria-label="Ocupação dos domicílios"><defs><marker id="pop-ponta" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#475569" style="stroke:none"/></marker></defs>${svg}</svg>`; };
     const dOc = dadosDe('ocupacao'), dIn = dadosDe('instrucao');
-    html('pop-comp-ocupacao', `<div class="pop-pizzas">${['2010', '2022'].map((y, k) => `<div><span>Censo ${y}</span>${pizza(dOc[k], COMP.ocupacao.nomes)}</div>`).join('')}</div>`);
+    html('pop-comp-ocupacao', `<div class="pop-pizzas">${['2010', '2022'].map((y, k) => `<div>${pizza(dOc[k], COMP.ocupacao.nomes)}<span>Censo ${y}</span></div>`).join('')}</div>`);
     html('pop-leg-ocupacao', '');                                  // os rótulos já estão na pizza
     html('pop-comp-instrucao', `<div class="pop-pilhas">${['2010', '2022'].map((y, k) => `<span>${y}</span><div class="pop-pilha">${dIn[k].map((v, i) => `<div class="${cores[i]}" style="flex:${v} 1 0" title="${COMP.instrucao.nomes[i]}: ${fmt(v, 1)}%">${v >= 6 ? fmt(v, 1) + '%' : ''}</div>`).join('')}</div>`).join('')}</div>`);
     html('pop-leg-instrucao', COMP.instrucao.nomes.map((n, i) => `<span><i class="${cores[i]}"></i>${n}</span>`).join(''));

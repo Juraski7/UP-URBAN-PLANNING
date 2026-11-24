@@ -51,7 +51,7 @@
 .pop-comp-tit { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--c-deep); } .pop-comp-tit small { font-weight: 400; color: var(--c-mut); margin-left: 6px; }
 .pop-pizzas { display: flex; gap: 8px; justify-content: center; }
 .pop-pizzas > div { text-align: center; flex: 1 1 0; min-width: 0; } .pop-pizzas span { font-size: 12.5px; font-weight: 600; color: var(--c-mut); }
-.pop-pizzas svg { width: 100%; max-width: 480px; height: auto; display: block; margin: 4px auto 0; }
+.pop-pizzas svg { width: 100%; max-width: 480px; height: auto; display: block; margin: 0 auto 4px; }
 .pop-pizzas path { stroke: #fff; stroke-width: 2; } .pop-pizzas .pop-seta { fill: none; stroke: #475569; stroke-width: 1.2; }
 .pop-pizzas .pop-rot { fill: var(--c-mut); font-size: 16px; } .pop-pizzas .pop-rot-v { fill: var(--c-deep); font-size: 21px; font-weight: 700; }
 .pop-pilhas { display: grid; grid-template-columns: 44px 1fr; gap: 8px 10px; align-items: center; font-size: 12.5px; color: var(--c-mut); }
