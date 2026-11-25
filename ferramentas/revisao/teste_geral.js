@@ -902,6 +902,9 @@ const espera = setInterval(async () => {
                 && c1x.uhs === 32 && c1x.pav === 4 && c1x.grama === 1.5 && Math.abs(a1x - 366.34) < 0.05 && comuns1x === '2' && tp1x && Math.abs(tp1x.acTerreo - 366.34) < 1
                 && im1x && im1x.formas && im1x.formas.length === 2 && Math.abs(im1x.w - (25.55 + 6)) < 0.01,
                 'BLOCO_1X = dois BLOCO_MEIO espelhados (área, entorno do conjunto, Edifício e Estudo de Massas) ' + JSON.stringify([resPad, espelhoNaTela, c1x && [c1x.L, c1x.P, c1x.uhs, c1x.pav], a1x, comuns1x, tp1x && tp1x.acTerreo, im1x && im1x.w]));
+            // pé-direito de um pavimento sem cômodos (Organizar edifício): fica guardado no pavimento, não volta a 2,80
+            const pdVazio = E("(() => { const p = { id: 'tpd', name: 'X', type: 'Tipo', rep: 1, units: [], common: [] }; mudarPavPD(p, 2.5); return pavPD(p); })()");
+            ok(pdVazio === 2.5, 'pé-direito de pavimento sem cômodos guardado: ' + pdVazio);
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
             // Estudo de Massas: combinações dos tipos de apartamento pelas UHs; lazer / apoio em quantidade fixa em todas
             const edSalvo = edificioPlanta, ret = (L, P) => [[0, 0], [L, 0], [L, P], [0, P]];

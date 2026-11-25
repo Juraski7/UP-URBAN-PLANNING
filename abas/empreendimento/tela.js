@@ -432,7 +432,7 @@ TELA('empreendimento', `
                     <div class="res-editor-topo"><b><i class="fa-solid fa-compass-drafting"></i> DESENHO DO ABRIGO</b>
                         <span>Começa nas medidas digitadas. Arraste as paredes, mova as portas e ponha janelas (a ventilação): as medidas e a ventilação passam a vir do desenho.</span>
                         <button type="button" id="btn-abrigo-voltar" class="res-editor-btn" title="Apaga o desenho; as medidas voltam a ser digitadas">↺ Voltar às medidas digitadas</button></div>
-                    <iframe id="res-plantalab" src="abas/compartimentos/plantalab/index.html?inst=abrigo" title="Desenho do abrigo de resíduos (PlantaLab)"></iframe>
+                    <iframe id="res-plantalab" src="abas/compartimentos/plantalab/index.html?inst=abrigo${VERSAO_UP ? '&v=' + VERSAO_UP : ''}" title="Desenho do abrigo de resíduos (PlantaLab)"></iframe>
                     <input type="hidden" id="inp-abrigo-desenho"><input type="hidden" id="inp-abrigo-medidas">
                 </div>
                 <div id="res-planta-abrigo" class="res-planta-abrigo"></div>

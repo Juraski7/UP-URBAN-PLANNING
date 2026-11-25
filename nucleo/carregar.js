@@ -37,6 +37,11 @@ function TELA(chave, html) {
 /* Ordem de cálculo (dependências): o Imóvel calcula antes, porque as outras abas usam o terreno e o zoneamento */
 const abasPorCalculo = () => [...ABAS_CADASTRO].sort((a, b) => (a.ordemCalculo ?? 99) - (b.ordemCalculo ?? 99));
 
+/* Versão do sistema (a do rodapé, index.html): vai no endereço de cada arquivo carregado (?v=3.65), e o navegador busca
+   os arquivos de novo a cada versão, em vez de usar os guardados (no site publicado ficam até 10 min) */
+const VERSAO_UP = ((document.querySelector('footer') || {}).textContent || '').match(/Urban Planning v([\d.]+)/)?.[1] || '';
+const comVersao = url => VERSAO_UP ? `${url}?v=${VERSAO_UP}` : url;
+
 /* Arquivos do núcleo e das leis, na ordem em que precisam ser carregados */
 const NUCLEO_BASE = ['utilidades.js', 'leitura.js', 'informacoes.js'];
 const LEIS = ['normas.js', 'vinculos.js', 'tabelas.js', 'regras.js', 'informacoes.js'];
@@ -49,7 +54,7 @@ const NUCLEO_FIM = ['projeto.js', 'impressao.js', 'revisao_normas.js', 'iniciar.
         if (!faltam) return ok();
         srcs.forEach(src => {
             const s = document.createElement('script');
-            s.src = src;
+            s.src = comVersao(src);
             s.async = false;                                    // baixa em paralelo, executa na ordem da lista
             s.onload = () => { if (--faltam === 0) ok(); };
             s.onerror = () => erro(new Error('arquivo não encontrado: ' + src));
@@ -59,7 +64,7 @@ const NUCLEO_FIM = ['projeto.js', 'impressao.js', 'revisao_normas.js', 'iniciar.
     const estilo = href => {
         const l = document.createElement('link');
         l.rel = 'stylesheet';
-        l.href = href;
+        l.href = comVersao(href);
         document.getElementById('estilo-impressao').before(l);  // antes do print.css: a impressão continua valendo por cima
     };
     const falha = msg => {

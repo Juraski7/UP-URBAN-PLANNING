@@ -78,7 +78,7 @@ function edPav(b){ const loose=S.units.filter(u=>!pavOf(u.id));
     q('[data-f=type]').onchange=e=>{ snapshot(); p.type=e.target.value; render(); };
     if(q('[data-f=rep]')) q('[data-f=rep]').onchange=e=>{ snapshot(); p.rep=Math.max(1,Math.round(+e.target.value)||1); render(); };
     const num=(k,fn)=>{ const i=q(`[data-f=${k}]`); if(i) i.onchange=e=>{ const v=+e.target.value; if(!(v>=0)) return renderEditor(); snapshot(); fn(v); render(); }; };
-    num('laje',v=>p.laje=r3(v)); num('hp',v=>p.hp=r3(Math.max(0.2,v))); num('pd',v=>{ if(v>=1) pavRooms(p).forEach(id=>{ const r=room(id); if(r) r.h=r3(v); }); });
+    num('laje',v=>p.laje=r3(v)); num('hp',v=>p.hp=r3(Math.max(0.2,v))); num('pd',v=>mudarPavPD(p,v));
     q('[data-f=blk]').onchange=e=>{ const x=blk(e.target.value); if(x) addToBlock(x,p.id); else { snapshot(); S.blocks.forEach(k=>k.floors=k.floors.filter(id=>id!==p.id)); render(); } };
     q('[data-a=loc]').onclick=()=>edGo('pav',p.id);
     q('[data-a=dup]').onclick=()=>{ sel={kind:'pav',id:p.id}; dupPav(); };
