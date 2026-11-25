@@ -686,12 +686,18 @@ const formaNoPasso1 = x => formaDe(x, x === blocoAtual() ? plantaAtual(x).id : '
 // entorno (calçada cinza e gramado verde em volta do térreo) no passo Bloco; o contorno do tipo tracejado no passo Apartamentos
 // (para desenhar as UHs dentro) e sobre o andar aberto no Edifício
 function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco' }); $('world').insertBefore(g, $('lRooms')); }
-  g.innerHTML = ''; const z = view.z, d = pts => 'M' + pts.map(q => `${q.x * PX} ${q.y * PX}`).join('L') + 'Z';
+  g.innerHTML = ''; if ($('lJunta')) $('lJunta').innerHTML = ''; const z = view.z, d = pts => 'M' + pts.map(q => `${q.x * PX} ${q.y * PX}`).join('L') + 'Z';
   if (PASSO === 4) { S.blocks.filter(b => chaoDe(b) && chaoDe(b).length >= 3).forEach(b => { const cs = chaoTodo(b), bb = bbox(cs.flat()), en = entornoDe(b), e1 = en.grama, e2 = en.grama + en.calcada;
       const ret = k => `M${(bb.x0 - k) * PX} ${(bb.y0 - k) * PX}H${(bb.x1 + k) * PX}V${(bb.y1 + k) * PX}H${(bb.x0 - k) * PX}Z`;
       el('path', { d: ret(e2) + ret(e1), fill: '#9ca3af', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .75 : .35 }, g);
       el('path', { d: ret(e1) + cs.map(d).join(''), fill: '#22c55e', 'fill-rule': 'evenodd', 'fill-opacity': b.id === BLOCO_SEL ? .45 : .2, stroke: '#15803d', 'stroke-width': 1 / z }, g);
-      cs.slice(1).forEach(f => el('path', { d: d(f), fill: '#cbd5e1', 'fill-opacity': .6, stroke: '#475569', 'stroke-width': 1.5 / z, 'stroke-dasharray': `${6 / z} ${4 / z}`, style: 'pointer-events:none' }, g));   // espelho do par
+      cs.slice(1).forEach(f => el('path', { d: d(offsetPoly({ pts: f }, WALL / 2)), fill: FLOORS.liso.fill, stroke: 'var(--wall)', 'stroke-width': WALL * PX, 'stroke-linejoin': 'miter', style: 'pointer-events:none' }, g));   // espelho do par: igual à metade editável
+      // junta do par: sem a parede no encontro das metades (um bloco só); por cima das paredes, sem tocar nas que cruzam
+      if (cs.length > 1) { let j = $('lJunta'); if (!j) { j = el('g', { id: 'lJunta' }); $('world').insertBefore(j, $('lOpen')); }
+        const X = bb.x0 + (bb.x1 - bb.x0) / 2, f = cs[0];
+        f.forEach((p, i) => { const q = f[(i + 1) % f.length]; if (Math.abs(p.x - X) > 1e-6 || Math.abs(q.x - X) > 1e-6) return;
+          const y0 = Math.min(p.y, q.y) + WALL, y1 = Math.max(p.y, q.y) - WALL; if (y1 <= y0) return;
+          el('rect', { x: (X - WALL - .01) * PX, y: y0 * PX, width: (2 * WALL + .02) * PX, height: (y1 - y0) * PX, fill: FLOORS.liso.fill, style: 'pointer-events:none' }, j); }); }
       // cotas do gramado e da calçada: no meio do lado de cima (verticais) e do lado esquerdo (horizontais)
       const cota = (x1, y1, x2, y2, txt, cor, abaixo = false) => { if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) return; const v = Math.abs(x1 - x2) < 1e-6, k = 4 / z;
         el('line', { x1: x1 * PX, y1: y1 * PX, x2: x2 * PX, y2: y2 * PX, stroke: cor, 'stroke-width': 1.2 / z }, g);
