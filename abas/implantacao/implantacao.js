@@ -72,7 +72,7 @@ function blocosNecessarios(uhs, p) {
     let k = 0;
     const defs = lista.flatMap(t => {
         const d = dimsTipologia(t, p);
-        return Array.from({ length: t.n }, (_, j) => ({ id: `${t.i}-${j}`, tp: t.i, w: d.L, h: d.P, ...(d.forma ? { forma: d.forma } : {}), rotulo: `BLOCO ${String(++k).padStart(2, '0')}`,
+        return Array.from({ length: t.n }, (_, j) => ({ id: `${t.i}-${j}`, tp: t.i, w: d.L, h: d.P, ...(d.forma ? { forma: d.forma } : {}), ...(d.formas ? { formas: d.formas } : {}), rotulo: `BLOCO ${String(++k).padStart(2, '0')}`,
             legenda: `${lista.length > 1 ? 'T' + nTp(t.i) + ' • ' : ''}${t.pav} PAV.${t.aptos ? ` • ${t.aptos} AP/PAV` : ''}` }));
     });
     return { defs, linhas: lista, conta };
@@ -86,7 +86,7 @@ function dimsTipologia(t, p) {
     const fp = formaDoBloco(t);
     if (fp) { Lp = fp.L; Pp = fp.P; }
     const s = IMPL.dims[t.i] || {}, L = numeroDigitado(s.L), P = numeroDigitado(s.P), digitado = L > 0 || P > 0;
-    return { L: L > 0 ? L : Lp, P: P > 0 ? P : Pp, Lp, Pp, daAO: t.ao > 0, forma: fp && !digitado ? fp.pts : null };
+    return { L: L > 0 ? L : Lp, P: P > 0 ? P : Pp, Lp, Pp, daAO: t.ao > 0, forma: fp && !digitado ? fp.pts : null, formas: fp && !digitado ? fp.aneis : null };
 }
 /* TIPOS DE BLOCO DA PLANTA (passo Bloco da aba Compartimentos: edificioPlanta.blocos). Combinações que atendem as UHs:
    cada tipo sozinho e os pares (n do 1º, o 2º completa); as de menor ocupação (com o entorno) vão ao motor, que escolhe.
@@ -107,6 +107,7 @@ function catalogoPlanta(uhs, p) {
     const montar = ns => {
         let k = 0;
         const def = (t, j, rotulo, legenda) => ({ id: `${t.id}-${j}`, tp: 'c-' + t.id, w: t.W, h: t.H, uhs: t.cap, forma: t.contorno.map(([x, y]) => [x + t.e, y + t.e]),
+            ...(t.aneis ? { formas: t.aneis.map(a => a.map(([x, y]) => [x + t.e, y + t.e])) } : {}),
             entorno: { grama: t.grama, calcada: t.calcada }, rotulo, legenda });
         const defs = [...ns.flatMap((n, i) => Array.from({ length: n }, (_, j) => { const t = tipos[i];
                 return def(t, j, `BLOCO ${String(++k).padStart(2, '0')}`, `${t.nome} • ${t.pav} PAV. • ${t.uhs && t.uhs !== t.uhsPav * t.pav ? t.uhs + ' AP' : t.uhsPav + ' AP/PAV'}`); })),
@@ -124,8 +125,8 @@ function catalogoPlanta(uhs, p) {
 function formaDoBloco(t) {
     const ed = typeof edificioPlantaAtual === 'function' && edificioPlantaAtual(), tp = ed && ed.tipologias[t.i];
     if (!tp || !tp.contorno || tp.contorno.length < 3 || tp.pav !== t.pav || tp.aptos !== t.aptos) return null;
-    const xs = tp.contorno.map(q => q[0]), ys = tp.contorno.map(q => q[1]);
-    return { pts: tp.contorno, L: Math.max(...xs), P: Math.max(...ys) };
+    const todos = (tp.aneis || [tp.contorno]).flat(), xs = todos.map(q => q[0]), ys = todos.map(q => q[1]);
+    return { pts: tp.contorno, aneis: tp.aneis || null, L: Math.max(...xs), P: Math.max(...ys) };
 }
 /* Recuos da zona para os blocos: o maior entre o do térreo e o dos demais pavimentos (o bloco ocupa todos).
    IE do quadro de áreas; sem ele, estimado pelos pavimentos (blocos iguais: AC ÷ AO = nº de pavimentos) */

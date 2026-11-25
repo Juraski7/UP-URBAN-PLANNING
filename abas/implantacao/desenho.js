@@ -11,9 +11,9 @@ const COR_IM = {
 
 /* Forma real do bloco (b.forma: pontos em m a partir do canto do retângulo envolvente w × h) no lugar e no giro do bloco,
    como GEOM.retangulo faz com os cantos */
-function formaNoTerreno(b) {
+function formaNoTerreno(b, f = b.forma) {
     const a = b.ang * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-    return b.forma.map(([fx, fy]) => { const x = fx - b.w / 2, y = fy - b.h / 2; return [b.x + x * c - y * s, b.y + x * s + y * c]; });
+    return f.map(([fx, fy]) => { const x = fx - b.w / 2, y = fy - b.h / 2; return [b.x + x * c - y * s, b.y + x * s + y * c]; });
 }
 
 /* c: cenário (gerador.js) • est: estudo (blocos com pts, vagas, vias, lazer) ou null • o = { sel, p, info } */
@@ -26,6 +26,7 @@ function desenharEstudo(c, est, o = {}) {
     const P = ([x, y]) => [dx + (x - x0) * esc, M + (y1 - y) * esc];
     const Pinv = ([sx, sy]) => [(sx - dx) / esc + x0, y1 - (sy - M) / esc];
     const f1 = v => v.toFixed(1), pt = q => P(q).map(f1).join(','), caminho = vs => 'M' + vs.map(pt).join('L') + 'Z';
+    const caminhoDaForma = b => (b.formas || [b.forma]).map(f => caminho(formaNoTerreno(b, f))).join(' ');   // par espelhado: as duas metades
     const ret = r => { const a = P([r[0], r[3]]), b = P([r[2], r[1]]); return `x="${f1(a[0])}" y="${f1(a[1])}" width="${f1(b[0] - a[0])}" height="${f1(b[1] - a[1])}"`; };
     const halo = 'paint-order="stroke" stroke="#fff" stroke-width="3" stroke-linejoin="round"';
     const texto = (q, t, extra, ang = 0) => {
@@ -72,10 +73,10 @@ function desenharEstudo(c, est, o = {}) {
                 + (b.forma && b.entorno   // tipo de bloco da planta: calçada (cinza) e gramado (verde) até o retângulo envolvente, o bloco por cima
                     ? `<path class="im-corpo" d="${caminho(b.pts)}" fill="#9CA3AF" stroke="${sel ? COR_IM.sel : '#64748B'}" stroke-width="${sel ? 3 : 1}"/>`
                       + `<path d="${caminho(GEOM.retangulo(b.x, b.y, b.w - 2 * b.entorno.calcada, b.h - 2 * b.entorno.calcada, b.ang))}" fill="#86EFAC" stroke="#15803D" stroke-width=".8" pointer-events="none"/>`
-                      + `<path d="${caminho(formaNoTerreno(b))}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
+                      + `<path d="${caminhoDaForma(b)}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
                   : b.forma   // forma real do bloco (passo Bloco da planta): o retângulo envolvente fica só tracejado
                     ? `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" fill-opacity=".12" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}" stroke-dasharray="5 3"/>`
-                      + `<path d="${caminho(formaNoTerreno(b))}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
+                      + `<path d="${caminhoDaForma(b)}" fill="${COR_IM.bloco}" stroke="#0F172A" stroke-width="1" pointer-events="none"/>`
                     : `<path class="im-corpo" d="${caminho(b.pts)}" fill="${COR_IM.bloco}" stroke="${sel ? COR_IM.sel : '#0F172A'}" stroke-width="${sel ? 3 : 1}"/>`)
                 + texto([b.x, b.y], b.rotulo, `font-size="${f1(fs)}" font-weight="800" fill="#fff" dy="-.5em"`, b.ang)
                 + texto([b.x, b.y], b.legenda, `font-size="${f1(fs * 0.8)}" font-weight="500" fill="#D1FAE5" dy=".8em"`, b.ang);

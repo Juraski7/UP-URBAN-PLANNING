@@ -827,7 +827,7 @@ const espera = setInterval(async () => {
             ok(temContorno && E('S.floors[0].gen.bloco') === true && ed0.uhs === 40 && ed0.tipologias[0].aptos === 8 && ed0.tipologias[0].contorno.length === 5
                 && Math.abs(ed0.tipologias[0].acTerreo - 480) < 1, `Edifício só com o bloco: 5 andares × 8 UHs = ${ed0.uhs}; área do andar ${ed0.tipologias[0].acTerreo} m²; forma com ${ed0.tipologias[0].contorno.length} vértices`);
             // tipo novo por padrão (térreo diferente): lista à esquerda, dois cômodos (tipo e térreo), o térreo ocupa o terreno; contorno tracejado em Apartamentos
-            E('irPasso(4)'); E('novoTipoBloco(PADROES_BLOCO[2])'); await dorme(100);
+            E('irPasso(4)'); E(`novoTipoBloco(${JSON.stringify({ nome: 'Residencial com térreo diferente', cat: 'res', L: 20, P: 12, uhsPav: 4, pavs: 5, terreo: { L: 24, P: 14 } })})`); await dorme(100);
             const cartoes = pd.querySelectorAll('#passoTipos [data-bl]').length, doisComodos = E("S.rooms.filter(r => r._blocoDe === blocoAtual().id).length") === 2;
             const chao = E("catalogoBlocos().find(c => c.nome === 'Residencial com térreo diferente')"), comTerreo = E("plantasDe(blocoAtual()).map(p => p.id).join()") === 'terreo,contorno' && !!pd.getElementById('blPlanta');
             // Tab depois de mudar um campo: o painel é refeito e o foco vai ao campo seguinte (não ao começo)
@@ -840,7 +840,9 @@ const espera = setInterval(async () => {
                 'tipos de bloco: padrão com térreo diferente (lista à esquerda, tipo e térreo editáveis, o térreo ocupa o terreno); contorno do tipo tracejado em Apartamentos ' + JSON.stringify([cartoes, doisComodos, comTerreo, chao && [chao.L, chao.P], tracejado]));
             // pavimentos do bloco: padrão tipo A / tipo B (corte de 4 andares); garagem nova entra embaixo; o Edifício segue o corte
             // (andares numerados, cor por tipo); o Estudo de Massas recebe as UHs do corte; em Apartamentos, desenhar dentro do Tipo B
-            E('irPasso(4)'); E('novoTipoBloco(PADROES_BLOCO[3])'); await dorme(100);
+            E('irPasso(4)'); E(`novoTipoBloco(${JSON.stringify({ nome: 'Residencial tipo A / tipo B', cat: 'res', L: 20, P: 12, uhsPav: 4, terreo: { L: 20, P: 12 },
+                plantas: [{ id: 'terreo', nome: 'Térreo', tipo: 'Térreo', uhs: 2 }, { id: 'contorno', nome: 'Tipo A', tipo: 'Tipo' }, { id: 'b', nome: 'Tipo B', tipo: 'Tipo', uhs: 3 }],
+                pilha: [{ pl: 'terreo', rep: 1 }, { pl: 'contorno', rep: 1 }, { pl: 'b', rep: 1 }, { pl: 'contorno', rep: 1 }] })})`); await dorme(100);
             const bAB = E('blocoAtual().id'), nomesCorte = () => E("pilhaDe(blocoAtual()).map(e => plantaDe(blocoAtual(), e.pl).nome).join('/')");
             const corteAB = nomesCorte(), uhsAB = E('uhsDoBloco(blocoAtual())');
             pd.getElementById('blPlantaNova').click(); pd.querySelector('#side [data-np="Garagem"]').click(); await dorme(100);
@@ -857,6 +859,20 @@ const espera = setInterval(async () => {
                 && catAB && catAB.uhs === 13 && catAB.pav === 5 && catAB.corte.length === 5 && Math.abs(peGaragem - 2.8) < 1e-9 && dentroB,
                 'pavimentos do bloco (térreo, tipo A / tipo B, garagem): corte no Bloco, Edifício numerado e colorido, UHs no Estudo de Massas, Apartamentos dentro do Tipo B '
                 + JSON.stringify([corteAB, uhsAB, comGaragem, linhasCorte, ctTxt, cores, catAB && [catAB.uhs, catAB.pav], peGaragem, dentroB]));
+            // padrões BLOCO_1X (par espelhado de BLOCO_MEIO, _apoio/blocos.dxf) e BLOCO_MEIO: T+3, pé-direito 2,50; o 1X é o MEIO
+            // mais o espelho encostado (o poço fecha entre eles, sem gramado no meio), nas áreas, no Edifício e no Estudo de Massas
+            const resPad = E("PADROES_BLOCO.filter(p => p.cat === 'res').map(p => p.nome).join()");
+            E("irPasso(4); novoTipoBloco(PADROES_BLOCO.find(p => p.nome === 'BLOCO_1X'))"); await dorme(100);
+            const b1x = E('blocoAtual().id'), espelhoNaTela = pd.querySelectorAll('#lBloco path').length === E('S.blocks.length') * 2 + 1;
+            const c1x = E(`catalogoBlocos().find(c => c.id === '${b1x}')`), a1x = E('areaDoPar(blocoAtual(), blocoAtual().contorno)');
+            E('irPasso(2)'); await dorme(150);
+            const comuns1x = E(`andaresDo(blk('${b1x}')).map(p => p.common.length).join()`), tp1x = E('resumoEdificio()').tipologias.find(t => t.uhs === 32);
+            const im1x = (() => { const s0 = edificioPlanta; edificioPlanta = { tipologias: [], uhs: 0, avisos: [], blocos: [c1x] };
+                const o = catalogoPlanta(32, { blocosPlanta: true }); edificioPlanta = s0; return o && o.opcoes[0].defs[0]; })();
+            ok(resPad === 'BLOCO_1X,BLOCO_MEIO' && espelhoNaTela && c1x && Math.abs(c1x.L - 25.55) < 0.01 && Math.abs(c1x.P - 17.26) < 0.01 && c1x.aneis && c1x.aneis.length === 2
+                && c1x.uhs === 32 && c1x.pav === 4 && c1x.grama === 1.5 && Math.abs(a1x - 366.34) < 0.05 && comuns1x === '2' && tp1x && Math.abs(tp1x.acTerreo - 366.34) < 1
+                && im1x && im1x.formas && im1x.formas.length === 2 && Math.abs(im1x.w - (25.55 + 6)) < 0.01,
+                'BLOCO_1X = dois BLOCO_MEIO espelhados (área, entorno do conjunto, Edifício e Estudo de Massas) ' + JSON.stringify([resPad, espelhoNaTela, c1x && [c1x.L, c1x.P, c1x.uhs, c1x.pav], a1x, comuns1x, tp1x && tp1x.acTerreo, im1x && im1x.w]));
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
             // Estudo de Massas: combinações dos tipos de apartamento pelas UHs; lazer / apoio em quantidade fixa em todas
             const edSalvo = edificioPlanta, ret = (L, P) => [[0, 0], [L, 0], [L, P], [0, P]];

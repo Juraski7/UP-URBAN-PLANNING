@@ -125,7 +125,7 @@ function resumoEdificio(){
     const t={pav:ps.reduce((a,p)=>a+(p.rep||1),0), aptos:uhsDoPav(tipo||terreo),acTerreo:r2(ac(terreo)), aoTerreo:r2(Math.max(...ps.map(ac))), acTipo:tipo?r2(ac(tipo)):0,
       uhs:ps.reduce((a,p)=>a+uhsDoPav(p)*(p.rep||1),0)};
     // contorno do BLOCO (passos.js): forma real para o Estudo de Massas (m, a partir do canto do retângulo envolvente)
-    const bl=S.blocks.find(b=>b.floors.includes(ps[0].id)); if(bl&&bl.contorno&&bl.contorno.length>=3){ const bb=bbox(bl.contorno); t.contorno=bl.contorno.map(q=>[r2(q.x-bb.x0),r2(q.y-bb.y0)]); }
+    const bl=S.blocks.find(b=>b.floors.includes(ps[0].id)); if(bl&&bl.contorno&&bl.contorno.length>=3){ const cs=comPar(bl,bl.contorno), bb=bbox(cs.flat()), rel=c=>c.map(q=>[r2(q.x-bb.x0),r2(q.y-bb.y0)]); t.contorno=rel(cs[0]); if(cs.length>1) t.aneis=cs.map(rel); }   // par: as duas metades
     const igual=tps.find(x=>['pav','aptos','acTerreo','aoTerreo','acTipo'].every(k=>x[k]===t[k]));
     if(igual){ igual.torres++; igual.uhs+=t.uhs; } else tps.push({torres:1,...t}); });
   const semPav=S.units.filter(u=>!pavOf(u.id)&&!S.units.some(c=>c.de===u.id)).length;     // tipologia com cópias nos pavimentos não conta
