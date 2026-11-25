@@ -278,7 +278,7 @@ function calcularEmpreendimento(ctx) {
 
     /* 12. FAIXA DE ACÚMULO (AGETRAN; REGRAS.FAIXA_ACUMULO) */
     const ac = faixaAcumulo(exAuto);
-    Object.assign(ctx, { acumuloPista: ac.pistaM });
+    Object.assign(ctx, { acumuloPista: ac.pistaM, acumuloFaixa: ac.faixa });
     const sAcumulo = ac.status;
 
     /* 13. RESÍDUOS (TR S1002): volume de cada compartimento = massa diária / massa específica x intervalo entre coletas;

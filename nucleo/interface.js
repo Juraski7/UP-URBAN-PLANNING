@@ -100,7 +100,9 @@ function irParaPendencia(rowId, inputId) {
     const target = $(inputId) || $(rowId);
     if (!target) return;
     openTab(target.closest('.tab-content').id);
-    requestAnimationFrame(() => scrollCentro(target));
+    const gaveta = target.closest('[data-gaveta]');               // dentro de uma gaveta (ex.: quadro dos compartimentos): abre e rola nela
+    if (gaveta) gaveta.classList.add('aberto');
+    requestAnimationFrame(() => gaveta ? target.scrollIntoView({ block: 'center', behavior: 'smooth' }) : scrollCentro(target));
     target.classList.add('row-highlight');
     if (target.tagName === 'INPUT') target.focus({ preventScroll: true });
     setTimeout(() => target.classList.remove('row-highlight'), 2500);

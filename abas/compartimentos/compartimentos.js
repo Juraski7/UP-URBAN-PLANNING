@@ -159,12 +159,13 @@ const classificacaoCurta = c => !c.perm ? '<span class="co-falta">escolher</span
       + (c.classe ? ' · ' + escHtml((c.classe.match(/^\d+/) || [c.classe])[0]) : ' · <span class="co-falta">classificar</span>');
 
 /* =========================================================
-   QUADRO DOS COMPARTIMENTOS (abaixo da planta; é o que sai no relatório)
+   QUADRO DOS COMPARTIMENTOS (gaveta embaixo da planta, aberta pelo cabeçalho; é o que sai no relatório)
    ========================================================= */
 const INFO = (id, rotulo) => `<button type="button" class="info-btn no-print" data-info="${id}" aria-label="Informação: ${rotulo}" title="Informação">i</button>`;
+const cabQuadro = resumo => `<div class="co-quadro-cab" title="Abrir / fechar o quadro"><b><span class="co-seta no-print">▲</span> QUADRO DOS COMPARTIMENTOS</b><span>${resumo}</span></div>`;
 function renderQuadro() {
     if (!comodos.length) {
-        html('co-quadro', '<p class="co-vazio">Desenhe os cômodos na planta acima: cada cômodo coberto aparece aqui, verificado no Código de Obras.</p>');
+        html('co-quadro', `${cabQuadro('nenhum compartimento')}<p class="co-vazio">Desenhe os cômodos na planta acima: cada cômodo coberto aparece aqui, verificado no Código de Obras.</p>`);
         return;
     }
     const vs = comodos.map(verificado);
@@ -183,8 +184,7 @@ function renderQuadro() {
         .concat(c.planta && !c.retangulo ? [`<div class="obs-msg obs-warn"><b>${nCo(i)} ${escHtml(c.nome)}:</b> não retangular na planta: a área é a do polígono; largura e comprimento são os do retângulo que o envolve (confira o círculo mínimo no desenho).</div>`] : []));
     const reprovados = vs.filter(v => v.s === 'fail').length;
     html('co-quadro', `
-        <div class="co-quadro-cab"><b>QUADRO DOS COMPARTIMENTOS</b>
-            <span>${comodos.length} compartimento(s)${reprovados ? ` • <b class="text-red-700">${reprovados} reprovado(s)</b>` : ''}<span class="no-print"> • clique numa linha para ver o cômodo na planta</span></span></div>
+        ${cabQuadro(`${comodos.length} compartimento(s)${reprovados ? ` • <b class="text-red-700">${reprovados} reprovado(s)</b>` : ''}<span class="no-print"> • clique numa linha para ver o cômodo na planta</span>`)}
         <div class="overflow-x-auto"><table class="table-fixed-std co-tabela">
             <colgroup><col style="width:44px"><col><col style="width:14%"><col style="width:7%"><col style="width:11%"><col style="width:8%"><col style="width:13%"><col style="width:11%"><col style="width:15%"></colgroup>
             <thead><tr class="bg-[#1B2E24] text-white font-bold uppercase">
@@ -336,8 +336,11 @@ function initComodos() {
         const tr = e.target.closest('[data-co-linha]'), c = tr && comodos[+tr.dataset.coLinha];
         if (!c || !c.planta) return;
         avisarPlanta({ tipo: 'selecionar', id: c.planta });
-        scrollCentro($('co-plantalab'));
     });
+    // gaveta do quadro (o cabeçalho abre e fecha); a aba aberta fica do tamanho da janela, sem rolar a página (como o Visualizador)
+    $('co-quadro').addEventListener('click', e => { if (e.target.closest('.co-quadro-cab')) $('co-quadro').classList.toggle('aberto'); });
+    new MutationObserver(() => document.body.classList.toggle('co-tela-cheia', !$('tab-comodos').classList.contains('hidden')))
+        .observe($('tab-comodos'), { attributes: true, attributeFilter: ['class'] });
     carregarComodos();
 }
 

@@ -16,7 +16,7 @@ TELA('compartimentos', `
                 <iframe id="co-plantalab" src="abas/compartimentos/plantalab/index.html" title="Editor de planta (PlantaLab)"></iframe>
                 <input type="hidden" id="inp-planta">
             </div>
-            <div id="co-quadro"></div>
+            <div id="co-quadro" data-gaveta></div>
             <input type="hidden" id="inp-comodos">
             <input type="hidden" id="inp-abrigo-planta">
             <div id="info-permanencia" class="info-pop hidden" role="dialog" aria-label="Classificação dos compartimentos: Código de Obras, Art. 107 a 109"></div>
