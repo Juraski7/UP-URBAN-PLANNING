@@ -18,7 +18,7 @@ TELA('implantacao', `
                 <button type="button" id="im-lazer-auto" class="cu-btn hidden" title="O lazer volta a ser posicionado automaticamente"><i class="fa-solid fa-tree"></i> LAZER AUTOMÁTICO</button>
                 <button type="button" id="im-btn-param" class="cu-btn" aria-expanded="false" aria-controls="im-param"><i class="fa-solid fa-gear"></i> PARÂMETROS</button>
                 <button type="button" id="im-baixar" class="cu-btn" title="Baixar o desenho (SVG)"><i class="fa-solid fa-file-code"></i> BAIXAR SVG</button>
-                <span class="im-dica">Clique num bloco e arraste; o círculo gira (tecla R: 90°; setas: 0,50 m). O lazer também pode ser arrastado. Ao soltar, vias e vagas são refeitas.</span>
+                <span class="im-dica">Roda do mouse: zoom; arraste o fundo para deslocar. Arraste um bloco ou o lazer (encaixam nos vizinhos; Alt solta o ímã); o círculo gira (R: 90°; setas: 0,50 m). Selecionado, clique numa cota para digitar a distância; no lazer, arraste os cantos ou clique na medida.</span>
             </div>
             <div id="im-param" class="no-print hidden bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
                 <p class="text-[10.5px] text-slate-500">Em cinza, o valor padrão (leis/campo_grande/regras.js, bloco IMPLANTACAO). Digite para alterar neste projeto; apague para voltar ao padrão.</p>

@@ -610,6 +610,22 @@ const espera = setInterval(async () => {
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }
         ok(!!document.querySelector('#tab-empreendimento svg, #tab-implantacao svg'), 'desenho de recuos/implantação');
+        openTab('tab-implantacao'); await dorme(400);
+        if (svgEstudo()) {                             // zoom: roda / botões mudam o viewBox; ⤢ volta ao desenho inteiro
+            const larg = () => svgEstudo().viewBox.baseVal.width, w0 = larg();
+            $('im-desenho').querySelector('[data-zoom="+"]').click(); const w1 = larg();
+            desenharEstudoNaTela(); const w2 = larg();        // redesenhar mantém o zoom
+            $('im-desenho').querySelector('[data-zoom="0"]').click();
+            ok(w1 < w0 * 0.8 && Math.abs(w2 - w1) < 0.5 && Math.abs(larg() - w0) < 0.5, `Estudo de Massas: zoom pelos botões, mantido ao redesenhar (${w0} → ${w1} → ${larg()})`);
+        }
+        {   // Estudo de Massas, edição à mão: ímã (afastamento entre blocos e alinhamento) e cotas da seleção (vizinho e divisa)
+            const im = imantarCaixa([10.3, 0.2, 20.3, 5.2], { caixas: [[0, 0, 4, 5]], xs: [], ys: [] }, 0.5, 6);
+            const cx = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+            const cs = cotasDaSelecao({ lote: cx(0, 0, 60, 80) }, { blocos: [{ id: 'a', pts: cx(10, 10, 20, 20) }, { id: 'b', pts: cx(30, 12, 40, 22) }], lazer: [12, 30, 18, 40] }, 'a');
+            const d = k => { const x = cs.find(c => c.dir === k); return x && [x.d, x.alvo]; };
+            ok(Math.abs(im.dx + 0.3) < 1e-9 && im.gx === 10 && Math.abs(im.dy + 0.2) < 1e-9 && JSON.stringify([d('esq'), d('dir'), d('cima'), d('baixo')]) === JSON.stringify([[10, 'divisa'], [10, 'vizinho'], [10, 'vizinho'], [10, 'divisa']]),
+                'Estudo de Massas: ímã a 6 m do vizinho e alinhado; cotas até o vizinho e a divisa ' + JSON.stringify([im, cs.map(c => [c.dir, c.d, c.alvo])]));
+        }
         {   // Estudo de Massas: a faixa de acúmulo é a da aba Empreendimento (pistas ao longo da frente, portões, guarita), junto
             // à frente; a via de acesso sai dos portões; nenhuma vaga sobre a faixa; o desenho é o mesmo (acumulo.js)
             const fx = { pistas: 1, perp: 1, par: 2, entrada: 6, saida: 3, nE: 1, nS: 1, viaPublica: false, L: 31.23, testada: 60 }, g = geometriaAcumulo(fx, true);

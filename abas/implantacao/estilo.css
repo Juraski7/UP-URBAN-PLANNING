@@ -31,3 +31,13 @@
     .im-desenho svg { max-height: none; }
     .im-quadros { grid-template-columns: 2fr 3fr !important; gap: 2mm !important; }
 }
+/* zoom (canto do desenho), cotas da seleção (clique: digitar a distância) e alças do lazer */
+.im-zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+.im-zoom button { width: 30px; height: 30px; border-radius: 6px; border: 1px solid #CBD5E1; background: #fff; color: #1B2E24; font-size: 16px; font-weight: 700; line-height: 1; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.im-zoom button:hover { background: #F0FDF4; border-color: #2E7D32; }
+.im-desenho svg { cursor: default; }
+.im-desenho .im-cota { cursor: pointer; }
+.im-desenho .im-cota:hover text { text-decoration: underline; }
+.im-desenho [data-lazer-canto="0"], .im-desenho [data-lazer-canto="2"] { cursor: nesw-resize; }
+.im-desenho [data-lazer-canto="1"], .im-desenho [data-lazer-canto="3"] { cursor: nwse-resize; }
+.im-desenho.im-movendo .im-cota, .im-desenho.im-movendo [data-lazer-canto] { display: none; }

@@ -280,7 +280,9 @@ function desenharEstudoNaTela() {
         + (estudo && estudo.estrategia ? ` • proposta: blocos em ${ESTRATEGIAS[estudo.estrategia.ordem]}, a ${estudo.estrategia.ang}° da frente` : ''));
     implTela = desenharEstudo(cen, estudo, { sel: implSel, p, faixa: implCtx.acumuloFaixa });
     implSvg = implTela.svg;
-    $('im-desenho').innerHTML = implSvg;
+    $('im-desenho').innerHTML = implSvg + `<div class="im-zoom no-print"><button type="button" data-zoom="+" title="Aproximar (roda do mouse)">＋</button>`
+        + `<button type="button" data-zoom="-" title="Afastar">−</button><button type="button" data-zoom="0" title="Desenho inteiro">⤢</button></div>`;
+    aplicarZoom();
     $('im-lazer-auto').classList.toggle('hidden', !IMPL.lazer);
     renderQuadroEstudo(estudo);
 }
@@ -328,10 +330,11 @@ function renderQuadroEstudo(estudo) {
 /* =========================================================
    ARRASTAR E GIRAR
    ========================================================= */
-let arrastoIm = null;
+let arrastoIm = null, imZoom = null;              // imZoom: { base, v } = viewBox inteiro e o do zoom (null: o desenho inteiro)
+const IM_IMA_PX = 8;                                // alcance do ímã, em pixels da tela
+const svgEstudo = () => $('im-desenho').querySelector('svg');
 function pontoEstudo(e) {
-    const svg = $('im-desenho').querySelector('svg');
-    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgEstudo().getScreenCTM().inverse());
     return implTela.Pinv([q.x, q.y]);
 }
 /* giro com ímã: múltiplos de 90° e a direção de cada lado do terreno (até 4°); fora disso, graus inteiros */
@@ -341,6 +344,63 @@ function imantarGiro(a) {
     const t = alvos.find(t => Math.abs(norm(a - t)) < 4);
     return t != null ? Math.round(norm(t) * 100) / 100 : Math.round(norm(a));
 }
+
+/* ---- ZOOM: o viewBox do SVG (roda do mouse no ponto do cursor, botões ＋ − ⤢; arrastar o fundo desloca) ---- */
+function aplicarZoom() {
+    const svg = svgEstudo();
+    if (!svg) return;
+    const base = [0, 0, svg.width.baseVal.value, svg.height.baseVal.value];
+    if (imZoom && (imZoom.base[2] !== base[2] || imZoom.base[3] !== base[3])) imZoom = null;     // outro desenho: inteiro
+    svg.setAttribute('viewBox', (imZoom ? imZoom.v : base).map(v => v.toFixed(1)).join(' '));
+}
+function zoomEm(fator, centro) {
+    const svg = svgEstudo();
+    if (!svg) return;
+    const base = [0, 0, svg.width.baseVal.value, svg.height.baseVal.value], v = imZoom ? imZoom.v : base;
+    const w = Math.min(base[2], Math.max(base[2] / 30, v[2] * fator)), f = w / v[2];
+    const [cx, cy] = centro || [v[0] + v[2] / 2, v[1] + v[3] / 2];
+    imZoom = w >= base[2] - 1e-6 ? null : { base, v: [cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, w, v[3] * f] };
+    aplicarZoom();
+}
+const pontoSvg = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgEstudo().getScreenCTM().inverse()); return [q.x, q.y]; };
+const pxPorMetro = () => { const svg = svgEstudo(); return implTela.esc * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; };
+
+/* ---- ÍMÃ: bordas e centros dos outros blocos e do lazer, o afastamento entre blocos e os vértices da área edificável ---- */
+function alvosDoIma(excluir) {
+    const E = implCen.edificavel || [];
+    return { caixas: [...implEst.blocos.filter(b => b.id !== excluir && !b.fora && b.pts).map(b => GEOM.limites(b.pts)), ...(excluir !== 'lazer' && implEst.lazer ? [implEst.lazer] : [])],
+             xs: E.map(p => p[0]), ys: E.map(p => p[1]) };
+}
+/* B = [x0, y0, x1, y1] (m): o menor ajuste (até tol) em x e em y; gap: o afastamento entre blocos (encosta a essa distância) */
+function imantarCaixa(B, alvos, tol, gap) {
+    const eixo = (i0, i1, soltos) => {
+        let melhor = null;
+        const tenta = (v, borda) => { const d = v - borda; if (Math.abs(d) <= tol && (!melhor || Math.abs(d) < Math.abs(melhor.d))) melhor = { d, g: v }; };
+        soltos.forEach(v => { tenta(v, B[i0]); tenta(v, B[i1]); });
+        alvos.caixas.forEach(o => {
+            [o[i0], o[i1]].forEach(v => { tenta(v, B[i0]); tenta(v, B[i1]); });
+            const co = (o[i0] + o[i1]) / 2, cb = (B[i0] + B[i1]) / 2;
+            if (Math.abs(co - cb) <= tol && (!melhor || Math.abs(co - cb) < Math.abs(melhor.d))) melhor = { d: co - cb, g: co };
+            if (gap > 0) { tenta(o[i1] + gap, B[i0]); tenta(o[i0] - gap, B[i1]); }
+        });
+        return melhor;
+    };
+    const x = eixo(0, 2, alvos.xs), y = eixo(1, 3, alvos.ys);
+    return { dx: x ? x.d : 0, dy: y ? y.d : 0, gx: x ? x.g : null, gy: y ? y.g : null };
+}
+/* linhas-guia do ímã (por cima do desenho, até soltar) */
+function mostrarGuias(gx, gy) {
+    const svg = svgEstudo();
+    if (!svg) return;
+    const g0 = svg.querySelector('#im-guias');
+    if (g0) g0.remove();
+    if (gx == null && gy == null) return;
+    const vb = svg.viewBox.baseVal, lin = [];
+    if (gx != null) { const [x] = implTela.P([gx, 0]); lin.push(`<line x1="${x}" y1="${vb.y}" x2="${x}" y2="${vb.y + vb.height}"/>`); }
+    if (gy != null) { const [, y] = implTela.P([0, gy]); lin.push(`<line x1="${vb.x}" y1="${y}" x2="${vb.x + vb.width}" y2="${y}"/>`); }
+    svg.insertAdjacentHTML('beforeend', `<g id="im-guias" stroke="#0EA5E9" stroke-width="1" stroke-dasharray="6 4" pointer-events="none">${lin.join('')}</g>`);
+}
+
 /* bloco movido pelo teclado ou pelo botão: redesenha na hora; vias e vagas são refeitas logo depois */
 function moverSelecionado(fn) {
     const b = implSel && implEst && implEst.blocos.find(x => x.id === implSel);
@@ -352,71 +412,144 @@ function moverSelecionado(fn) {
     desenharEstudoNaTela();
     agendarEstudo(350);
 }
+/* lazer mudado à mão (mover, cantos ou medidas digitadas): passa a ser do usuário; vias e vagas refeitas em volta */
+function mudarLazer(L) {
+    const r2 = v => Math.round(v * 100) / 100;
+    implEst.lazer = L.map(r2);
+    IMPL.lazer = implEst.lazer.slice();
+    IMPL.editado = true;
+    desenharEstudoNaTela();
+    agendarEstudo(350);
+}
+/* a seleção (bloco ou lazer) desloca dx, dy (m) */
+function moverSelecao(dx, dy) {
+    const r2 = v => Math.round(v * 100) / 100;
+    if (implSel === 'lazer' && implEst && implEst.lazer) { const L = implEst.lazer; mudarLazer([L[0] + dx, L[1] + dy, L[2] + dx, L[3] + dy]); return; }
+    moverSelecionado(b => { b.x = r2(b.x + dx); b.y = r2(b.y + dy); });
+}
 
 function initArrastoEstudo() {
     const box = $('im-desenho');
+    box.addEventListener('wheel', e => {
+        if (!svgEstudo()) return;
+        e.preventDefault();
+        zoomEm(e.deltaY > 0 ? 1.2 : 1 / 1.2, pontoSvg(e));
+    }, { passive: false });
     box.addEventListener('pointerdown', e => {
-        if (!implEst || e.button > 0) return;
-        const alvo = e.target.closest('[data-bloco], [data-girar], [data-lazer]');
-        if (!alvo) { if (implSel) { implSel = null; desenharEstudoNaTela(); } return; }
+        if (!implEst || e.button > 1 || e.target.closest('.im-zoom, [data-cota], [data-lazer-dim]')) return;     // botões e cotas: no clique
+        const alvo = e.target.closest('[data-bloco], [data-girar], [data-lazer], [data-lazer-canto]');
         e.preventDefault();
         box.focus({ preventScroll: true });
         const ini = pontoEstudo(e);
-        if (alvo.dataset.lazer) arrastoIm = { tipo: 'lazer', ini, orig: implEst.lazer.slice() };
+        if (!alvo || e.button === 1) arrastoIm = { tipo: 'pan', sx: e.clientX, sy: e.clientY, v: imZoom ? imZoom.v.slice() : null, ini };
+        else if (alvo.dataset.lazerCanto) arrastoIm = { tipo: 'canto', i: +alvo.dataset.lazerCanto, ini, orig: implEst.lazer.slice() };
+        else if (alvo.dataset.lazer) { implSel = 'lazer'; arrastoIm = { tipo: 'lazer', ini, orig: implEst.lazer.slice() }; }
         else {
             const id = alvo.dataset.girar || alvo.dataset.bloco, b = implEst.blocos.find(x => x.id === id);
             if (!b) return;
             implSel = id;
-            arrastoIm = { tipo: alvo.dataset.girar ? 'girar' : 'bloco', ini, b, orig: { x: b.x, y: b.y, ang: b.ang } };
+            arrastoIm = { tipo: alvo.dataset.girar ? 'girar' : 'bloco', ini, b, orig: { x: b.x, y: b.y, ang: b.ang }, caixa: GEOM.limites(b.pts) };
         }
         try { box.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro já solto: segue sem captura */ }
     });
+    let quadro = 0;                                    // cantos do lazer: um redesenho por quadro
     box.addEventListener('pointermove', e => {
         const a = arrastoIm;
         if (!a) return;
-        const m = pontoEstudo(e), dx = m[0] - a.ini[0], dy = m[1] - a.ini[1], esc = implTela.esc;
-        if (!a.moveu && Math.hypot(dx, dy) * esc < 3) return;          // até 3 px é clique (só seleciona)
-        a.moveu = true;
-        box.classList.add('arrastando');
-        const r1 = v => Math.round(v * 10) / 10;
-        if (a.tipo === 'lazer') {
-            const o = a.orig, ddx = r1(dx), ddy = r1(dy);
-            implEst.lazer = [o[0] + ddx, o[1] + ddy, o[2] + ddx, o[3] + ddy];
-            box.querySelector('[data-lazer]').setAttribute('transform', `translate(${(ddx * esc).toFixed(1)} ${(-ddy * esc).toFixed(1)})`);
+        if (a.tipo === 'pan') {
+            const svg = svgEstudo(), r = svg.getBoundingClientRect(), mx = e.clientX - a.sx, my = e.clientY - a.sy;
+            if (!a.moveu && Math.hypot(mx, my) < 3) return;
+            a.moveu = true;
+            if (!a.v) return;                              // sem zoom: o desenho inteiro já está à vista
+            const k = a.v[2] / r.width;
+            imZoom.v = [a.v[0] - mx * k, a.v[1] - my * k, a.v[2], a.v[3]];
+            aplicarZoom();
             return;
         }
-        const { b, orig } = a;
-        if (a.tipo === 'bloco') { b.x = r1(orig.x + dx); b.y = r1(orig.y + dy); }
+        const m = pontoEstudo(e), dx = m[0] - a.ini[0], dy = m[1] - a.ini[1], ppm = pxPorMetro();
+        if (!a.moveu && Math.hypot(dx, dy) * ppm < 3) return;          // até 3 px é clique (só seleciona)
+        a.moveu = true;
+        box.classList.add('arrastando');
+        const r1 = v => Math.round(v * 10) / 10, tol = e.altKey ? 0 : IM_IMA_PX / ppm;     // Alt: sem ímã
+        if (a.tipo === 'canto') {
+            const L = a.orig.slice(), ix = a.i === 0 || a.i === 3 ? 0 : 2, iy = a.i < 2 ? 1 : 3;
+            L[ix] = r1(a.orig[ix] + dx); L[iy] = r1(a.orig[iy] + dy);
+            const s = imantarCaixa([L[ix], L[iy], L[ix], L[iy]], alvosDoIma('lazer'), tol, 0);
+            L[ix] += s.dx; L[iy] += s.dy;
+            if (ix === 0) L[0] = Math.min(L[0], L[2] - 2); else L[2] = Math.max(L[2], L[0] + 2);    // no mínimo 2 m
+            if (iy === 1) L[1] = Math.min(L[1], L[3] - 2); else L[3] = Math.max(L[3], L[1] + 2);
+            implEst.lazer = L;
+            if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; desenharEstudoNaTela(); mostrarGuias(s.gx, s.gy); });
+            return;
+        }
+        box.classList.add('im-movendo');
+        if (a.tipo === 'lazer') {
+            const o = a.orig, B = [o[0] + r1(dx), o[1] + r1(dy), o[2] + r1(dx), o[3] + r1(dy)];
+            const s = imantarCaixa(B, alvosDoIma('lazer'), tol, 0), ddx = r1(dx) + s.dx, ddy = r1(dy) + s.dy;
+            implEst.lazer = [o[0] + ddx, o[1] + ddy, o[2] + ddx, o[3] + ddy];
+            box.querySelector('[data-lazer]').setAttribute('transform', `translate(${(ddx * implTela.esc).toFixed(1)} ${(-ddy * implTela.esc).toFixed(1)})`);
+            mostrarGuias(s.gx, s.gy);
+            return;
+        }
+        const { b, orig } = a, esc = implTela.esc;
+        let s = { dx: 0, dy: 0, gx: null, gy: null };
+        if (a.tipo === 'bloco') {
+            const c = a.caixa, ex = r1(dx), ey = r1(dy);
+            s = imantarCaixa([c[0] + ex, c[1] + ey, c[2] + ex, c[3] + ey], alvosDoIma(b.id), tol, implP.afastBlocos);
+            b.x = orig.x + ex + s.dx; b.y = orig.y + ey + s.dy;
+        }
         else b.ang = imantarGiro(Math.atan2(m[1] - b.y, m[0] - b.x) * 180 / Math.PI - 90);     // alça no eixo y do bloco
         const [cx, cy] = implTela.P([orig.x, orig.y]);
         const g = box.querySelector(`[data-bloco="${CSS.escape(b.id)}"]`);
         g.setAttribute('transform', `translate(${((b.x - orig.x) * esc).toFixed(1)} ${(-(b.y - orig.y) * esc).toFixed(1)}) rotate(${(orig.ang - b.ang).toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})`);
+        mostrarGuias(s.gx, s.gy);
         implEst.menor = conferirBlocos(implCen, implEst.blocos, implP);
         g.classList.toggle('im-erro', !b.ok);
     });
     const soltar = () => {
         const a = arrastoIm;
         arrastoIm = null;
-        box.classList.remove('arrastando');
+        box.classList.remove('arrastando', 'im-movendo');
+        mostrarGuias(null, null);
         if (!a) return;
-        if (!a.moveu) { desenharEstudoNaTela(); return; }               // só selecionou: aparece a alça de giro
-        if (a.tipo === 'lazer') IMPL.lazer = implEst.lazer.map(v => Math.round(v * 100) / 100);
-        else IMPL.blocos = implEst.blocos.map(({ id, x, y, ang }) => ({ id, x, y, ang }));
+        if (a.tipo === 'pan') { if (!a.moveu && implSel) { implSel = null; desenharEstudoNaTela(); } return; }    // clique no fundo: tira a seleção
+        if (!a.moveu) { desenharEstudoNaTela(); return; }               // só selecionou: aparecem a alça de giro e as cotas
+        const r2 = v => Math.round(v * 100) / 100;
+        if (a.tipo === 'lazer' || a.tipo === 'canto') IMPL.lazer = implEst.lazer.map(r2);
+        else { a.b.x = r2(a.b.x); a.b.y = r2(a.b.y); IMPL.blocos = implEst.blocos.map(({ id, x, y, ang }) => ({ id, x, y, ang })); }
         IMPL.editado = true;
         atualizarEstudo();                              // vias, vagas e lazer refeitos em segundo plano
     };
     box.addEventListener('pointerup', soltar);
     box.addEventListener('pointercancel', soltar);
+    // clique: zoom pelos botões; cota da seleção (digitar a distância); medida do lazer (digitar)
+    box.addEventListener('click', e => {
+        const z = e.target.closest('[data-zoom]');
+        if (z) { if (z.dataset.zoom === '0') { imZoom = null; aplicarZoom(); } else zoomEm(z.dataset.zoom === '+' ? 1 / 1.4 : 1.4); return; }
+        const k = e.target.closest('[data-cota]');
+        if (k && implSel) {
+            const d = +k.dataset.d, v = numeroDigitado(prompt(`Distância até ${k.querySelector('title').textContent.includes('divisa') ? 'a divisa' : 'o vizinho'} (m):`, fmt(d)));
+            if (v == null || v < 0) return;
+            const t = v - d, mov = { esq: [t, 0], dir: [-t, 0], baixo: [0, t], cima: [0, -t] }[k.dataset.cota];
+            moverSelecao(...mov);
+            return;
+        }
+        const ld = e.target.closest('[data-lazer-dim]');
+        if (ld && implEst && implEst.lazer) {
+            const L = implEst.lazer, larg = ld.dataset.lazerDim === 'L', atual = larg ? L[2] - L[0] : L[3] - L[1];
+            const v = numeroDigitado(prompt(`${larg ? 'Largura' : 'Profundidade'} do lazer (m):`, fmt(atual)));
+            if (v == null || v < 1) return;
+            mudarLazer(larg ? [L[0], L[1], L[0] + v, L[3]] : [L[0], L[1], L[2], L[1] + v]);
+        }
+    });
     box.addEventListener('keydown', e => {
         if (!implSel) return;
         const d = e.shiftKey ? 0.1 : 0.5, mov = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
         if (e.key === 'Escape') { implSel = null; desenharEstudoNaTela(); return; }
-        if (!mov && e.key.toLowerCase() !== 'r') return;
+        if (!mov && (e.key.toLowerCase() !== 'r' || implSel === 'lazer')) return;
         e.preventDefault();
-        moverSelecionado(b => {
-            if (mov) { b.x = Math.round((b.x + mov[0]) * 100) / 100; b.y = Math.round((b.y + mov[1]) * 100) / 100; }
-            else b.ang = imantarGiro(b.ang + 90);
-        });
+        if (mov) moverSelecao(...mov);
+        else moverSelecionado(b => { b.ang = imantarGiro(b.ang + 90); });
     });
 }
 
