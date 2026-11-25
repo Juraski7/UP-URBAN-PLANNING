@@ -801,6 +801,7 @@ if (PASSOS_ATIVOS) {
       view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render(); return; }
     fitOriginal(); };
   // sem passo guardado: o Bloco, o primeiro
-  let inicial = 4; try { const v = localStorage.getItem('plantalab.passo'); if (v !== null && NOMES_PASSO[+v] !== undefined || v === '0') inicial = +v; } catch (e) {}
+  // abre no último passo usado (1 a 4); o Desenho completo não fica guardado: volta ao Bloco
+  let inicial = 4; try { const v = localStorage.getItem('plantalab.passo'); if (v !== null && +v >= 1 && NOMES_PASSO[+v] !== undefined) inicial = +v; } catch (e) {}
   PASSO = inicial; classesPasso(PASSO);
 }

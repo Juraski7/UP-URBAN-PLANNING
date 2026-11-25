@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PlantaLab</title>
-<link rel="stylesheet" href="css/style.css">
+<!-- a versão do UP (?v=3.65, no endereço da moldura) vai em cada arquivo: a cada versão o navegador busca tudo de novo -->
+<script>document.write('<link rel="stylesheet" href="css/style.css' + location.search + '">');</script>
 </head>
 <body>
 <div id="top">
@@ -136,22 +137,7 @@
   <div id="side"></div>
 </div>
 
-<script src="js/config.js"></script>
-<script src="js/state.js"></script>
-<script src="js/geometry.js"></script>
-<script src="js/view.js"></script>
-<script src="js/render.js"></script>
-<script src="js/panel.js"></script>
-<script src="js/actions.js"></script>
-<script src="js/interaction.js"></script>
-<script src="js/navigator.js"></script>
-<script src="js/view3d.js"></script>
-<script src="js/site.js"></script>
-<script src="js/mappick.js"></script>
-<script src="js/editor.js"></script>
-<script src="js/contextmenu.js"></script>
-<script src="js/ponte.js"></script>
-<script src="js/passos.js"></script>
-<script src="js/main.js"></script>
+<script>document.write(['js/config.js', 'js/state.js', 'js/geometry.js', 'js/view.js', 'js/render.js', 'js/panel.js', 'js/actions.js', 'js/interaction.js', 'js/navigator.js', 'js/view3d.js', 'js/site.js', 'js/mappick.js', 'js/editor.js', 'js/contextmenu.js', 'js/ponte.js', 'js/passos.js', 'js/main.js']
+  .map(f => '<script src="' + f + location.search + '"><\/script>').join(''));</script>
 </body>
 </html>

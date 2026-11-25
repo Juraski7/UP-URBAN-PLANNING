@@ -144,7 +144,7 @@ function renderSide(){
     $('pType').onchange=e=>{snapshot();p.type=e.target.value;render();};
     const num=(id,f)=>{ if($(id)) $(id).onchange=e=>{ const v=+e.target.value; if(!(v>=0)) return renderSide(); snapshot(); f(v); render(); }; };
     num('pRep',v=>p.rep=Math.max(1,Math.round(v)||1)); num('pLaje',v=>p.laje=r3(v)); num('pHp',v=>p.hp=r3(Math.max(0.2,v)));
-    num('pPD',v=>{ if(v>=1) pavRooms(p).forEach(id=>{ const r=room(id); if(r) r.h=r3(v); }); });
+    num('pPD',v=>mudarPavPD(p,v));
     s.querySelectorAll('[data-unit]').forEach(d=>d.onclick=()=>{sel={kind:'unit',id:d.dataset.unit};render();});
     s.querySelectorAll('[data-sel]').forEach(d=>d.onclick=()=>{sel={kind:'room',id:d.dataset.sel};render();});
     $('pDel').onclick=deleteSel; return;

@@ -13,7 +13,7 @@ TELA('compartimentos', `
 
         <div class="co-corpo">
             <div class="co-planta no-print">
-                <iframe id="co-plantalab" src="abas/compartimentos/plantalab/index.html" title="Editor de planta (PlantaLab)"></iframe>
+                <iframe id="co-plantalab" src="${comVersao('abas/compartimentos/plantalab/index.html')}" title="Editor de planta (PlantaLab)"></iframe>
                 <input type="hidden" id="inp-planta">
             </div>
             <div id="co-quadro" data-gaveta></div>

@@ -101,7 +101,10 @@ function pavLevels(p){ const b=blockOf(p.id); if(!b||isPlat(p)) return null; let
   for(const id of b.floors){ const q=pav(id); if(!q||isPlat(q)) continue; const n=q.rep||1; if(id===p.id) return [a,a+n-1]; a+=n; } return null; }
 // alturas (m): cada andar = laje + pé-direito (o maior dos cômodos); a cobertura leva mais uma laje; a platibanda vai por cima
 const pavLaje=p=>p.laje??LAJE;
-function pavPD(p){ let h=0; pavRooms(p).forEach(id=>{ const r=room(id); if(r) h=Math.max(h,r.h||2.8); }); return h||2.8; }
+// pé-direito do pavimento: o maior dos cômodos; sem cômodos, o digitado no pavimento (p.pd)
+function pavPD(p){ let h=0; pavRooms(p).forEach(id=>{ const r=room(id); if(r) h=Math.max(h,r.h||2.8); }); return h||p.pd||2.8; }
+// muda o pé-direito do pavimento: guarda no pavimento e põe em todos os cômodos dele
+function mudarPavPD(p,v){ if(!(v>=1)) return; p.pd=r3(v); pavRooms(p).forEach(id=>{ const r=room(id); if(r) r.h=r3(v); }); }
 const pavStride=p=>isPlat(p)?(p.hp??PLAT_H):pavLaje(p)+pavPD(p);
 function blockHeight(b){ const ps=b.floors.map(pav).filter(Boolean); let h=0, top=null, plat=0;
   ps.forEach(p=>{ if(isPlat(p)) plat+=p.hp??PLAT_H; else { h+=pavStride(p)*(p.rep||1); top=p; } });
