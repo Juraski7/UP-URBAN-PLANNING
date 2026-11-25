@@ -610,6 +610,19 @@ const espera = setInterval(async () => {
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }
         ok(!!document.querySelector('#tab-empreendimento svg, #tab-implantacao svg'), 'desenho de recuos/implantação');
+        {   // Estudo de Massas: a faixa de acúmulo é a da aba Empreendimento (pistas ao longo da frente, portões, guarita), junto
+            // à frente; a via de acesso sai dos portões; nenhuma vaga sobre a faixa; o desenho é o mesmo (acumulo.js)
+            const fx = { pistas: 1, perp: 1, par: 2, entrada: 6, saida: 3, nE: 1, nS: 1, viaPublica: false, L: 31.23, testada: 60 }, g = geometriaAcumulo(fx, true);
+            const lote = [[0, 0], [60, 0], [60, 80], [0, 80]], c = { lote, lados: [], frente: { x0: 0, x1: 60 }, edificavel: [[5, 5], [55, 5], [55, 75], [5, 75]], estacionavel: lote, rot: 0 };
+            const p = { via: 5, vagaL: 2.4, vagaC: 4.8, calcada: 1.5, faixa: { L: g.L, A: g.A, topo: g.topo, reservado: g.reservado } };
+            const v = MOTOR_IMPL.gerarVagas(c, [], p, null, true), f = v.faixa;
+            const res = f ? g.reservado.map(q => q.map(([u, y]) => [f.m ? f.s + g.L - u : f.s + u, y])) : [];
+            const sobre = v.vagas.filter(r => res.some(q => GEOM.sobrepoem(GEOM.caixa(GEOM.encolher(r)), q))).length;
+            const svg = f ? desenharEstudo(c, { blocos: [], vagas: v.vagas, corredores: v.corredores, acesso: v.acesso, faixa: f, lazer: null }, { p, faixa: fx }).svg : '';
+            ok(f && Math.abs(v.acesso[1] - g.topo) < 1e-6 && v.vagas.length > 50 && sobre === 0 && /FAIXA DE ACÚMULO 31,23 m/.test(svg) && /acu-car/.test(svg),
+                'Estudo de Massas: faixa de acúmulo da aba Empreendimento junto à frente, via saindo dos portões, sem vagas sobre ela '
+                + JSON.stringify([f, v.acesso && v.acesso[1], g.topo, v.vagas.length, sobre, v.erro]));
+        }
         // normas (leis/<cidade>/normas.js): toda regra e tabela citada existe; botão e janela
         const regraFalta = NORMAS.flatMap(n => n.regras.filter(r => !(r in REGRAS)));
         const tabelaFalta = NORMAS.flatMap(n => n.tabelas.filter(t => !DADOS_INDICE.includes(t + '.js')));

@@ -120,7 +120,7 @@ const NORMAS = [
         id: 'agetran', nome: 'AGETRAN - Faixa de acúmulo de veículos', lei: 'esquema "Faixa de acúmulo" da AGETRAN (_apoio/FAIXA_ACUMULO/AGETRAN - FAIXA DE ACUMULO.pdf)',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
         onde: 'Empreendimento: faixa de acúmulo (veículos, pistas, paralelos/perpendiculares, comprimento na testada) • Estudo de Massas: faixa de acúmulo no acesso',
-        obs: 'Quando houver GDU, valem as orientações dela. O arredondamento para cima é decisão do escritório (o esquema não diz). O Estudo de Massas ainda desenha a faixa ao longo da via de acesso, não paralela à testada.',
+        obs: 'Quando houver GDU, valem as orientações dela. O arredondamento para cima é decisão do escritório (o esquema não diz). O Estudo de Massas usa a mesma faixa (paralela à testada) e escolhe o lado dos portões; o sentido da via ainda não é considerado.',
         regras: ['FAIXA_ACUMULO'], tabelas: [],
         itens: [
             { id: 'acumulo', ref: 'esquema', texto: 'Veículos a acumular = vagas oferecidas × 3% (arredondado para cima); comprimento da pista = veículos × 4,80 m, depois da faixa de desaceleração',

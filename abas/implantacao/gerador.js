@@ -2,12 +2,14 @@
    Plano local em metros, girado para a FRENTE principal ficar embaixo, na horizontal: y = 0 na frente, y cresce para o fundo.
    1. BLOCOS: retângulos L x P dentro da área edificável (terreno menos os recuos), afastados entre si.
       Estratégias: fileiras a partir do fundo, colunas a partir da esquerda ou da direita; blocos a 0° ou a 90° da frente.
-   2. VIAS E VAGAS: via de acesso perpendicular à frente (os primeiros metros são a faixa de acúmulo, sem vagas) e corredores
-      paralelos à frente com vagas a 90° dos dois lados; procura a posição da via e dos corredores com mais vagas.
+   2. VIAS E VAGAS: a faixa de acúmulo (a mesma da aba Empreendimento: pistas ao longo da frente, portões e guarita) junto
+      à frente, sem vagas; a via de acesso sai dos portões, perpendicular à frente, e os corredores paralelos à frente têm
+      vagas a 90° dos dois lados; procura a posição da faixa (e o lado dela) e dos corredores com mais vagas.
    3. LAZER: retângulo com a área mínima exigida onde tirar menos vagas; no empate, o mais perto dos blocos.
    Proposta: a estratégia com todos os blocos no terreno, o lazer atendido e mais vagas. Depois o usuário arrasta e gira
    os blocos (e o lazer) e vias, vagas e lazer são refeitos em volta (implantacao.js).
-   Parâmetros (p): vagaL x vagaC (vaga), via (largura da via interna), acumulo (faixa de acúmulo), afastBlocos, afastDivisa,
+   Parâmetros (p): vagaL x vagaC (vaga), via (largura da via interna), faixa (faixa de acúmulo: { L na frente, A dos portões,
+   topo = onde começa a via, reservado: polígonos no lote }, ou null sem vagas), afastBlocos, afastDivisa,
    calcada (passeio em volta do bloco, sem via nem vaga), vagasRecuoFrente / vagasRecuoLateral (vagas nas faixas de recuo).
    DESEMPENHO: "esta caixa está livre?" é respondido por uma GRADE DE OCUPAÇÃO com soma acumulada: o custo é o mesmo para
    qualquer caixa e não depende do tamanho nem do número de lados do terreno. O motor não usa nada de fora dele, para
@@ -228,7 +230,8 @@ function motorImplantacao() {
        ========================================================= */
     /* Vias e vagas em volta dos blocos (e do lazer já posicionado, caixa [x0, y0, x1, y1]).
        fino: busca refinada (proposta final e depois de arrastar); grossa: para comparar estratégias.
-       Devolve { vagas: [caixas], corredores: [caixas], acesso: caixa da via de acesso, erro } */
+       Devolve { vagas: [caixas], corredores: [caixas], acesso: caixa da via de acesso, faixa: { s, m } (início na frente e
+       espelhada: portões à direita), erro } */
     function gerarVagas(c, blocos, p, lazer = null, fino = true) {
         const vazio = { vagas: [], corredores: [], acesso: null, erro: '' };
         if (!c.estacionavel) return { ...vazio, erro: 'Os recuos não deixam área para vias e vagas.' };
@@ -247,28 +250,43 @@ function motorImplantacao() {
             const e = GEOM.encolher(r), pts = GEOM.caixa(e);
             return GEOM.contido(pts, c.estacionavel) && obst.every((o, i) => !GEOM.cruzaCaixas(e, obstCx[i]) || !GEOM.sobrepoem(pts, o));
         };
-        const livreE = r => !ocupadas(gE, [r[0] - h, r[1] - h, r[2] + h, r[3] + h]) || (!ocupadas(gE, GEOM.encolher(r)) && exatoE(r));
-        const livreL = r => !ocupadas(gL, GEOM.encolher(r));          // a via de acesso nasce na frente
+        const livreG = r => !ocupadas(gE, [r[0] - h, r[1] - h, r[2] + h, r[3] + h]) || (!ocupadas(gE, GEOM.encolher(r)) && exatoE(r));
+        const livreL = r => !ocupadas(gL, GEOM.encolher(r));          // a via de acesso nasce na faixa de acúmulo (ou na frente)
 
         const w = p.via, L = p.vagaL, C = p.vagaC, per = 2 * C + w, yMax = GEOM.limites(c.lote)[3], passoVia = Math.max(0.5, gL.r);
+        // faixa de acúmulo na posição t (início na frente) e espelhada ou não: o que ela reserva no lote, onde começa a via
+        // (y0, sobre os portões) e o centro da via; sem faixa (sem vagas), a via nasce na frente, com centro em t
+        const F = p.faixa;
+        const naFaixa = (t, m) => {
+            if (!F) return { res: [], resCx: [], y0: 0, xa: t };
+            const tf = ([u, v]) => [m ? t + F.L - u : t + u, v], res = F.reservado.map(q => q.map(tf));
+            return { res, resCx: res.map(GEOM.limites), y0: F.topo, xa: m ? t + F.L - F.A / 2 : t + F.A / 2 };
+        };
+        const dentroDoLote = q => { const cx = q.reduce((s, p) => s + p[0], 0) / q.length, cy = q.reduce((s, p) => s + p[1], 0) / q.length;
+            return GEOM.contido(q.map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return [x - (x - cx) / d * 0.02, y - (y - cy) / d * 0.02]; }), c.lote); };   // encostar na divisa não é sair
+        const faixaCabe = f => f.res.every((q, i) => dentroDoLote(q)
+            && obst.every((o, k) => !GEOM.cruzaCaixas(f.resCx[i], obstCx[k]) || !GEOM.sobrepoem(q, o)));
         const alcance = new Map();                     // até onde a via de acesso vai, por posição (não depende dos corredores)
-        const fimDaVia = (vx0, vx1) => {
-            const k = vx0.toFixed(2);
+        const fimDaVia = (vx0, vx1, y0) => {
+            const k = vx0.toFixed(2) + '|' + y0.toFixed(2);
             if (!alcance.has(k)) {
-                let y = 0;
+                let y = y0;
                 while (y < yMax && livreL([vx0, y, vx1, y + passoVia])) y += passoVia;
                 alcance.set(k, y);
             }
             return alcance.get(k);
         };
-        function tentar(xa, off) {
-            const vx0 = xa - w / 2, vx1 = xa + w / 2, yFim = fimDaVia(vx0, vx1);
-            if (yFim < p.acumulo) return null;         // a faixa de acúmulo não cabe livre nesta posição
+        function tentar(t, off, m) {
+            const f = naFaixa(t, m);
+            if (F && !faixaCabe(f)) return null;       // a faixa de acúmulo não cabe livre nesta posição
+            const livreE = r => livreG(r) && f.res.every((q, i) => !GEOM.cruzaCaixas(GEOM.encolher(r), f.resCx[i]) || !GEOM.sobrepoem(GEOM.caixa(GEOM.encolher(r)), q));
+            const vx0 = f.xa - w / 2, vx1 = f.xa + w / 2, yFim = fimDaVia(vx0, vx1, f.y0);
+            if (yFim < f.y0 + 1e-9 && F) return null;
             const vagas = [], corredores = [];
-            let yUso = p.acumulo;
+            let yUso = f.y0;
             // corredores paralelos à frente, saindo da via de acesso para os dois lados, de vaga em vaga enquanto o trecho
             // do corredor estiver livre; vagas acima e abaixo
-            for (let yc = p.acumulo + w / 2 + off; yc + w / 2 <= yFim + 1e-9; yc += per) {
+            for (let yc = f.y0 + w / 2 + off; yc + w / 2 <= yFim + 1e-9; yc += per) {
                 const y0 = yc - w / 2, y1 = yc + w / 2, doCorredor = [];
                 const filas = [[y1, y1 + C], [y0 - C, y0]];
                 const vaga = x => filas.forEach(([ya, yb]) => { const r = [x, ya, x + L, yb]; if (livreE(r)) doCorredor.push(r); });
@@ -284,45 +302,48 @@ function motorImplantacao() {
             // vagas ao longo da via de acesso, depois da faixa de acúmulo e fora das faixas dos corredores
             const faixas = corredores.map(r => [r[1] - C, r[3] + C]);
             for (const [xa0, xa1] of [[vx0 - C, vx0], [vx1, vx1 + C]])
-                for (let y = p.acumulo; y + L <= yFim + 1e-9; y += L) {
+                for (let y = f.y0; y + L <= yFim + 1e-9; y += L) {
                     if (faixas.some(([f0, f1]) => y < f1 - 1e-9 && y + L > f0 + 1e-9)) continue;
                     const r = [xa0, y, xa1, y + L];
                     if (livreE(r)) { vagas.push(r); yUso = Math.max(yUso, y + L); }
                 }
-            return { n: vagas.length, vagas, corredores, acesso: [vx0, 0, vx1, yUso], xa, off };
+            return { n: vagas.length, vagas, corredores, acesso: [vx0, f.y0, vx1, Math.max(yUso, f.y0)], faixa: F ? { s: t, m } : null, t, off, m };
         }
-        const xMin = c.frente.x0 + w / 2 + 0.5, xMax = c.frente.x1 - w / 2 - 0.5;
-        if (xMax < xMin) return { ...vazio, erro: 'A frente é estreita demais para a via de acesso.' };
+        const xMin = F ? c.frente.x0 : c.frente.x0 + w / 2 + 0.5, xMax = F ? c.frente.x1 - F.L : c.frente.x1 - w / 2 - 0.5;
+        if (xMax < xMin) return { ...vazio, erro: F ? `A frente (${(c.frente.x1 - c.frente.x0).toFixed(2).replace('.', ',')} m) é menor que a faixa de acúmulo (${F.L.toFixed(2).replace('.', ',')} m).`
+                                                    : 'A frente é estreita demais para a via de acesso.' };
         // busca grossa (posição da via na frente x deslocamento dos corredores) e refino em volta das melhores, com passos cada vez menores
         let melhor = null;
         const vistos = new Map();
-        const avaliar = (xa, off) => {
-            off = ((off % per) + per) % per;
-            const k = xa.toFixed(2) + '|' + off.toFixed(2);
-            if (xa < xMin - 1e-9 || xa > xMax + 1e-9 || vistos.has(k)) return;
-            const r = tentar(xa, off);
+        const chaveDe = (t, off, m) => t.toFixed(2) + '|' + (((off % per) + per) % per).toFixed(2) + '|' + (m ? 1 : 0);
+        const avaliar = (t, off, m) => {
+            const k = chaveDe(t, off, m);
+            if (t < xMin - 1e-9 || t > xMax + 1e-9 || vistos.has(k)) return vistos.get(k);
+            const r = tentar(t, ((off % per) + per) % per, m);
             vistos.set(k, r);
             if (r && (!melhor || r.n > melhor.n)) melhor = r;
+            return r;
         };
+        const lados = F ? [false, true] : [false];     // com a faixa: portões à esquerda ou à direita dela
         const nX = fino ? 30 : 16, nOff = fino ? 10 : 6;
         const dx0 = Math.max(1, (xMax - xMin) / nX), doff0 = per / nOff;
-        for (const xa of [...GEOM.serie(xMin, xMax, dx0), xMax]) for (let k = 0; k < nOff; k++) avaliar(xa, k * doff0);
+        for (const m of lados) for (const t of [...GEOM.serie(xMin, xMax, dx0), xMax]) for (let k = 0; k < nOff; k++) avaliar(t, k * doff0, m);
         const inicios = [...vistos.values()].filter(Boolean).sort((a, b) => b.n - a.n).slice(0, fino ? 5 : 1);
         for (const ini of inicios) {
             let atual = ini, dx = dx0, doff = doff0;
             while (dx > 0.5 || doff > 0.25) {
                 dx = Math.max(0.5, dx / 2); doff = Math.max(0.25, doff / 2);
-                const { xa, off } = atual;
-                for (const x of [xa - dx, xa, xa + dx]) for (const o of [off - doff, off, off + doff]) {
-                    avaliar(x, o);
-                    const r = vistos.get(x.toFixed(2) + '|' + (((o % per) + per) % per).toFixed(2));
+                const { t, off, m } = atual;
+                for (const x of [t - dx, t, t + dx]) for (const o of [off - doff, off, off + doff]) {
+                    const r = avaliar(x, o, m);
                     if (r && r.n > atual.n) atual = r;
                 }
                 if (!fino) break;
             }
         }
         return melhor ? { ...melhor, erro: '' }
-            : { ...vazio, erro: `Nenhuma posição da via de acesso tem a faixa de acúmulo (${p.acumulo.toFixed(2).replace('.', ',')} m) livre dos blocos.` };
+            : { ...vazio, erro: F ? 'A faixa de acúmulo (pistas, portões e guarita) não cabe junto à frente sem tocar nos blocos, em nenhuma posição.'
+                                  : 'Nenhuma posição da via de acesso fica livre dos blocos.' };
     }
 
     /* =========================================================
@@ -374,7 +395,7 @@ function motorImplantacao() {
         const noLote = blocos.filter(b => !b.fora);
         let vias = gerarVagas(c, noLote, p, lazerFixo, fino), lazer = lazerFixo;
         if (!lazerFixo) ({ lazer, vias } = comLazer(c, noLote, p, exig.lazer, vias, fino));
-        return { blocos, vagas: vias.vagas, corredores: vias.corredores, acesso: vias.acesso, lazer, lazerFixo: !!lazerFixo, erroVias: vias.erro };
+        return { blocos, vagas: vias.vagas, corredores: vias.corredores, acesso: vias.acesso, faixa: vias.faixa || null, lazer, lazerFixo: !!lazerFixo, erroVias: vias.erro };
     }
 
     /* Proposta automática: compara as estratégias de blocos com a busca grossa e refina as 3 melhores.

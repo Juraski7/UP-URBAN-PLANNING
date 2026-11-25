@@ -6,7 +6,7 @@
 
 const COR_IM = {
     livre: '#F0FDF4', divisa: '#334155', frente: '#EA580C', recuo: '#DC2626', edif: '#16A34A', via: '#CBD5E1',
-    vagaLinha: '#64748B', bloco: '#1B2E24', passeio: '#E2E8F0', lazer: '#BBF7D0', lazerLinha: '#15803D', acumulo: '#D97706', sel: '#F59E0B'
+    vagaLinha: '#64748B', bloco: '#1B2E24', passeio: '#E2E8F0', lazer: '#BBF7D0', lazerLinha: '#15803D', sel: '#F59E0B'
 };
 
 /* Forma real do bloco (b.forma: pontos em m a partir do canto do retângulo envolvente w × h) no lugar e no giro do bloco,
@@ -19,7 +19,7 @@ function formaNoTerreno(b, f = b.forma) {
 /* c: cenário (gerador.js) • est: estudo (blocos com pts, vagas, vias, lazer) ou null • o = { sel, p, info } */
 function desenharEstudo(c, est, o = {}) {
     const p = o.p, W = 1000, M = 46, LEG = 64;
-    const [x0, y0, x1, y1] = GEOM.limites([...c.lote, ...(est ? est.blocos.flatMap(b => b.pts) : [])]);
+    const [x0, y0, x1, y1] = GEOM.limites([...c.lote, ...(est ? est.blocos.flatMap(b => b.pts) : []), ...(est && est.faixa ? [[0, -3.5]] : [])]);   // a faixa desenha os rebaixos na calçada
     const esc = Math.min((W - 2 * M) / Math.max(x1 - x0, 1), 640 / Math.max(y1 - y0, 1));
     const H = Math.round((y1 - y0) * esc + 2 * M + LEG);
     const dx = M + (W - 2 * M - (x1 - x0) * esc) / 2;
@@ -54,10 +54,11 @@ function desenharEstudo(c, est, o = {}) {
         // vias e faixa de acúmulo
         const vias = [est.acesso, ...est.corredores].filter(Boolean);
         out.push(vias.map(r => `<rect ${ret(r)} fill="${COR_IM.via}"/>`).join(''));
-        if (est.acesso) {
-            const a = est.acesso, ac = [a[0], 0, a[2], Math.min(p.acumulo, a[3])];
-            out.push(`<rect ${ret(ac)} fill="url(#im-acumulo)" stroke="${COR_IM.acumulo}" stroke-width="1.2"/>`,
-                texto([(a[0] + a[2]) / 2, ac[3] / 2], `ACÚMULO ${fmt(p.acumulo)} m`, `font-size="10.5" font-weight="800" fill="#92400E" ${halo}`, 90));
+        // faixa de acúmulo: o mesmo desenho da aba Empreendimento (acumulo.js, só o que fica no lote), no lugar e no lado do estudo
+        if (est.faixa && o.faixa) {
+            const { s, m } = est.faixa, [ox, oy] = P([m ? s + o.faixa.L : s, 0]);
+            out.push(`<g transform="translate(${f1(ox)} ${f1(oy)}) scale(${(m ? -esc : esc).toFixed(4)} ${esc.toFixed(4)})" style="--sw:${(1 / esc).toFixed(4)}px">${desenhoAcumulo(o.faixa, true)}</g>`,
+                texto([s + o.faixa.L / 2, p.faixa.topo + 1.6], `FAIXA DE ACÚMULO ${fmt(o.faixa.L)} m`, `font-size="10.5" font-weight="800" fill="#92400E" ${halo}`));
         }
         // vagas: um só caminho (centenas de retângulos num elemento só: a tela fica leve)
         out.push(`<path fill="#fff" stroke="${COR_IM.vagaLinha}" stroke-width=".7" d="${est.vagas.map(v => {
@@ -118,13 +119,12 @@ function desenharEstudo(c, est, o = {}) {
     const yl = H - LEG + 44, item = (x, simb, t) => `<g transform="translate(${x} ${yl})">${simb}<text x="24" y="6" font-size="10.5" fill="#1E293B" dominant-baseline="middle">${t}</text></g>`;
     const quad = (fill, stroke = 'none', extra = '') => `<rect width="18" height="12" fill="${fill}" stroke="${stroke}" ${extra}/>`;
     out.push(item(M, quad(COR_IM.bloco), 'BLOCO') + item(M + 80, quad(COR_IM.passeio, '#94A3B8', 'stroke-dasharray="3 2"'), 'PASSEIO')
-        + item(M + 170, quad(COR_IM.via), 'VIA') + item(M + 230, quad('url(#im-acumulo)', COR_IM.acumulo), 'FAIXA DE ACÚMULO')
+        + item(M + 170, quad(COR_IM.via), 'VIA') + item(M + 230, quad('#CFD5DB', '#3F4851'), 'FAIXA DE ACÚMULO')
         + item(M + 380, quad('#fff', COR_IM.vagaLinha), `VAGA ${fmt(p.vagaL)} x ${fmt(p.vagaC)} m`) + item(M + 530, quad(COR_IM.lazer, COR_IM.lazerLinha), 'LAZER')
         + item(M + 600, quad('url(#im-hachura)', COR_IM.recuo), 'FAIXA DE RECUO') + item(M + 735, quad(COR_IM.livre, '#94A3B8'), 'ÁREA LIVRE'));
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, Arial, sans-serif">
-<defs><pattern id="im-hachura" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#FEF2F2"/><line x1="0" y1="0" x2="0" y2="8" stroke="${COR_IM.recuo}" stroke-width="1" stroke-opacity=".45"/></pattern>
-<pattern id="im-acumulo" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="10" height="10" fill="#FEF3C7"/><line x1="0" y1="0" x2="0" y2="10" stroke="${COR_IM.acumulo}" stroke-width="2.5" stroke-opacity=".55"/></pattern></defs>
+<defs><pattern id="im-hachura" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#FEF2F2"/><line x1="0" y1="0" x2="0" y2="8" stroke="${COR_IM.recuo}" stroke-width="1" stroke-opacity=".45"/></pattern></defs>
 <rect width="100%" height="100%" fill="#fff"/>
 ${out.join('\n')}
 </svg>`;

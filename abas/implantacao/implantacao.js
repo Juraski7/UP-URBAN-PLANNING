@@ -21,7 +21,7 @@ let implTela = null, implSvg = '', implChave = '', implSel = null, implTimer = 0
    PARÂMETROS
    ========================================================= */
 const IMPL_CAMPOS = [
-    ['vagaL', 'VAGA: LARGURA (m)'], ['vagaC', 'VAGA: COMPRIMENTO (m)'], ['via', 'VIA INTERNA (m)'], ['acumulo', 'FAIXA DE ACÚMULO (m)'],
+    ['vagaL', 'VAGA: LARGURA (m)'], ['vagaC', 'VAGA: COMPRIMENTO (m)'], ['via', 'VIA INTERNA (m)'],
     ['afastBlocos', 'ENTRE BLOCOS (m)'], ['afastDivisa', 'DAS DIVISAS, NO MÍNIMO (m)'], ['calcada', 'PASSEIO EM VOLTA DO BLOCO (m)'],
     ['profBloco', 'PROFUNDIDADE DO BLOCO (m)'], ['areaApto', 'ÁREA POR APTO NO PAVIMENTO (m²)']
 ];
@@ -30,7 +30,7 @@ const IMPL_OPCOES = [['vagasRecuoFrente', 'VAGAS NO RECUO DE FRENTE'], ['vagasRe
 const IMPL_POSITIVOS = ['vagaL', 'vagaC', 'via', 'profBloco', 'areaApto'];         // os demais aceitam zero
 function padroesImplantacao() {
     const R = REGRAS.IMPLANTACAO;
-    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via, acumulo: implCtx.acumuloPista || 0,   // pista paralela da faixa de acúmulo (aba Projeto)
+    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via,
              afastBlocos: R.afastamentoBlocos, afastDivisa: R.afastamentoDivisaMin, calcada: R.calcada, profBloco: R.profundidadeBloco,
              areaApto: R.areaPorApto, vagasRecuoFrente: R.vagasNoRecuoFrente, vagasRecuoLateral: R.vagasNoRecuoLateral, blocosPlanta: true };
 }
@@ -40,6 +40,9 @@ function parametrosEstudo() {
     const p = padroesImplantacao();
     IMPL_CAMPOS.forEach(([k]) => { const n = numeroDigitado(IMPL.param[k]); if (n != null && (IMPL_POSITIVOS.includes(k) ? n > 0 : n >= 0)) p[k] = n; });
     IMPL_OPCOES.forEach(([k]) => { if (typeof IMPL.param[k] === 'boolean') p[k] = IMPL.param[k]; });
+    // faixa de acúmulo da aba Empreendimento (acumulo.js), a mesma geometria: o gerador a põe junto à frente
+    const fx = implCtx.acumuloFaixa, g = fx && geometriaAcumulo(fx, true);
+    p.faixa = g ? { L: g.L, A: g.A, topo: g.topo, reservado: g.reservado } : null;
     return p;
 }
 function renderParametros() {
@@ -275,7 +278,7 @@ function desenharEstudoNaTela() {
     txt('im-info', `Blocos a ${fmt(Math.max(R.frente, p.afastDivisa))} m da frente e ${fmt(Math.max(R.lateral, p.afastDivisa))} m das laterais e fundos`
         + (R.zona ? ` (zona ${R.zona}${R.ieEstimado ? ', IE estimado pelos pavimentos' : ''})` : '') + ` • ${fmt(p.afastBlocos)} m entre blocos • via interna de ${fmt(p.via)} m`
         + (estudo && estudo.estrategia ? ` • proposta: blocos em ${ESTRATEGIAS[estudo.estrategia.ordem]}, a ${estudo.estrategia.ang}° da frente` : ''));
-    implTela = desenharEstudo(cen, estudo, { sel: implSel, p });
+    implTela = desenharEstudo(cen, estudo, { sel: implSel, p, faixa: implCtx.acumuloFaixa });
     implSvg = implTela.svg;
     $('im-desenho').innerHTML = implSvg;
     $('im-lazer-auto').classList.toggle('hidden', !IMPL.lazer);
@@ -313,7 +316,8 @@ function renderQuadroEstudo(estudo) {
     const lazerSobreBloco = L && noLote.some(b => GEOM.sobrepoem(GEOM.caixa(GEOM.encolher(L)), b.pts));
     if (eL > 0) linha('lazer', est(aL >= eL - 0.01 && !lazerSobreBloco), fmt(eL) + ' m²', L ? fmt(aL) + ' m²' : 'não coube');
     else linha('lazer', 'ok', 'NÃO EXIGIDA', L ? fmt(aL) + ' m²' : '-', 'DISPENSADA');
-    linha('acumulo', est(!!estudo.acesso), fmt(p.acumulo) + ' m', estudo.acesso ? 'livre na via de acesso' : 'não coube');
+    if (p.faixa) linha('acumulo', est(!!estudo.faixa), `${fmt(p.faixa.L)} m na frente`, estudo.faixa ? 'junto à frente, livre' : 'não coube');
+    else linha('acumulo', 'na', 'sem vagas', '-');
     const aoBlocos = noLote.reduce((s, b) => s + b.w * b.h, 0), toMax = implCtx.toMaxM2, areaLote = implCtx.areaLote || implCen.area;
     linha('to', est(aoBlocos <= toMax, !(toMax > 0)), toMax > 0 ? `máx. ${fmt(toMax)} m²` : '-', `${fmt(aoBlocos)} m² (${fmt(safeDiv(aoBlocos * 100, areaLote))}%)`);
     const areaCx = r => (r[2] - r[0]) * (r[3] - r[1]);
@@ -455,7 +459,7 @@ MODULO('implantacao', {
     iniciar: initImplantacao,
     calcular(ctx) {
         implCtx = { uhs: ctx.uhs || 0, vagasExig: ctx.vagasExig || 0, lazerExig: ctx.lazerExig || 0, toMaxM2: ctx.toMaxM2 || 0, areaLote: ctx.areaLote || 0,
-                    acumuloPista: ctx.acumuloPista || 0 };
+                    acumuloFaixa: ctx.acumuloFaixa || null };
         if (ready && abaImplantacaoAberta()) agendarEstudo();
         return [];
     },
