@@ -13,3 +13,20 @@
 .co-falta { color: #B45309; font-style: italic; }
 .co-digitado { font-size: 10px; font-weight: 600; color: #64748B; border: 1px dashed #94A3B8; border-radius: 4px; padding: 0 4px; }
 .co-vazio { font-size: 12px; color: #64748B; text-align: center; padding: 14px; border: 1px dashed #CBD5E1; border-radius: 8px; }
+
+/* aba aberta do tamanho da janela, sem rolar a página (como o Visualizador): a planta ocupa tudo, cada painel dela rola por
+   dentro; o quadro é uma gaveta embaixo (só o cabeçalho; aberto, 40% da altura com rolagem própria). body.co-tela-cheia: compartimentos.js */
+@media screen {
+    body.co-tela-cheia { overflow: hidden; }
+    body.co-tela-cheia main { padding: 0 !important; }
+    body.co-tela-cheia footer { display: none; }
+    body.co-tela-cheia #tab-comodos { height: calc(100vh - var(--hdr)); display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+    body.co-tela-cheia .co-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; gap: 0; }
+    body.co-tela-cheia .co-planta { flex: 1; min-height: 0; border: 0; border-radius: 0; }
+    body.co-tela-cheia #co-plantalab { height: 100%; min-height: 0; }
+    body.co-tela-cheia #co-quadro { flex: none; max-height: 34px; overflow: hidden; padding: 0 8px; border-top: 1px solid #1B2E24; background: #fff; }
+    body.co-tela-cheia #co-quadro.aberto { max-height: none; height: 40%; overflow: auto; }
+    body.co-tela-cheia .co-quadro-cab { cursor: pointer; position: sticky; top: 0; z-index: 1; background: #fff; padding: 8px 2px; }
+    #co-quadro.aberto .co-seta { display: inline-block; transform: rotate(180deg); }
+}
+.co-seta { font-size: 9px; color: #2E7D32; }
