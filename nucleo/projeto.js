@@ -6,10 +6,23 @@
    Arquivo de texto (JSON) com todos os campos; o que não é campo (ex.: camada do mapa) cada aba acrescenta
    pelos momentos salvarProjeto / carregarCampos / carregarProjeto (nucleo/sistema.js)
    ========================================================= */
-const JSK_APP = 'UP! Urban Planning', JSK_FORMATO = 1, JSK_VERSAO = '3.8';
+const JSK_APP = 'UP! Urban Planning', JSK_FORMATO = 1, JSK_VERSAO = (typeof VERSAO_UP !== 'undefined' && VERSAO_UP) || '3.73';
 const JSK_APPS_ANTIGOS = ['UrbViab JSK'];                     // projetos salvos antes da troca de nome continuam abrindo
 const JSK_TIPOS = [{ description: 'Projeto UP! Urban Planning', accept: { 'application/octet-stream': ['.jsk'] } }];
 let jskHandle = null, jskNome = '', snapshotSalvo = '', alterado = false;
+
+/* Migrações centralizadas de projetos .jsk antigos (executadas antes de preencher o DOM) */
+const MIGRACOES_JSK = [
+    p => {
+        if ('inp-lazer-descoberta' in p.campos && !('inp-lazer-ocupada' in p.campos)) {
+            p.campos['inp-lazer-ocupada'] = p.campos['inp-lazer-descoberta'];
+        }
+    }
+];
+function migrarProjeto(p) {
+    MIGRACOES_JSK.forEach(fn => fn(p));
+    return p;
+}
 
 function coletarCampos() {
     const campos = {};
@@ -45,7 +58,7 @@ function aviso(msg, ms = 2800) {
     document.body.appendChild(t);
     setTimeout(() => t.remove(), ms);
 }
-/* Aviso com um botão de ação (ex.: "Analisar no Imóvel"); some ao clicar ou depois de ms */
+/* Aviso com um botão de ação (ex.: "Ver no Imóvel"); some ao clicar ou depois de ms */
 function avisoAcao(msg, rotulo, fn, ms = 10000) {
     document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
     const t = document.createElement('div');
@@ -150,8 +163,8 @@ async function carregarProjeto(texto, handle, nomeArq) {
     }
     if (p.formato > JSK_FORMATO && !confirm('Este projeto foi salvo numa versão mais nova do sistema. Alguns dados podem não ser carregados. Continuar?')) return;
 
-    // campos renomeados (projetos antigos)
-    if ('inp-lazer-descoberta' in p.campos && !('inp-lazer-ocupada' in p.campos)) p.campos['inp-lazer-ocupada'] = p.campos['inp-lazer-descoberta'];
+    // campos renomeados / migrações centralizadas (projetos antigos)
+    migrarProjeto(p);
 
     // campos que o arquivo não traz (projetos de versões anteriores) começam vazios: nada fica do projeto anterior
     document.querySelectorAll('main input[id]:not([data-nao-salvar]), main select[id]').forEach(el => {

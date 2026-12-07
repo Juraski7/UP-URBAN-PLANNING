@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UP! — Administração</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<!-- UP! Urban Planning — ADMINISTRAÇÃO (/admin): mapa do sistema, normas e relatório de pendências.
+     Lê o código-fonte e as leis da cidade ao abrir (nada gerado à mão).
+     Código: carregar.js (carga paralela), analise.js (modelo e relatório), admin.js (interface sob demanda). -->
+<header>
+    <div class="marca"><b>UP! • ADMIN</b><span id="sub">carregando…</span></div>
+    <nav id="menu" aria-label="Seções da administração">
+        <button type="button" data-sec="relatorio" class="ativo">Pendências <span class="badge" id="bd-relatorio" hidden></span></button>
+        <button type="button" data-sec="revisao">Revisão na tela <span class="badge badge-rasc" id="bd-rascunho" hidden title="Há alterações no rascunho ainda não gravadas">rascunho</span></button>
+        <button type="button" data-sec="normas">Normas <span class="badge" id="bd-normas" hidden></span></button>
+        <button type="button" data-sec="campos">Campos</button>
+        <button type="button" data-sec="fluxo">Fluxo</button>
+        <button type="button" data-sec="funcoes">Funções</button>
+        <button type="button" data-sec="textos">Regras em texto</button>
+    </nav>
+    <div class="busca-global-box">
+        <input type="search" id="busca-global" placeholder="Buscar campo, norma, função ou ctx… (Ctrl+K)" autocomplete="off" aria-label="Busca global">
+        <div id="busca-res" class="busca-res" hidden></div>
+    </div>
+    <div class="topo-acoes">
+        <button type="button" id="btn-recarregar" class="btn-topo" title="Relê os arquivos do sistema e atualiza a análise">↻</button>
+        <a class="voltar" href="../" title="Voltar à tela do usuário">↩ Sistema</a>
+    </div>
+</header>
+<main>
+    <section id="sec-relatorio" class="sec ativo"><p class="vazio">Analisando o sistema…</p></section>
+    <section id="sec-revisao" class="sec"></section>
+    <section id="sec-normas" class="sec"></section>
+    <section id="sec-campos" class="sec"></section>
+    <section id="sec-fluxo" class="sec"></section>
+    <section id="sec-funcoes" class="sec"></section>
+    <section id="sec-textos" class="sec"></section>
+</main>
+<!-- Relatório em Markdown para leitura pela linha de comando (ferramentas/revisao/relatorio_correcoes.py) -->
+<pre id="rel-md" hidden></pre>
+<script src="carregar.js"></script>
+<script src="analise.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

@@ -21,7 +21,13 @@ const FERR_PASSO = { 4: BARRA_TODA, 1: BARRA_TODA, 2: ['select'] };
 // movimento do mouse num arrasto) as funções deste arquivo consultam estes mapas. Fora do render, _memo é null e vale
 // a busca normal, que sempre vê o estado atual ----
 let _memo = null;
-const indices = () => ({ rooms: new Map(S.rooms.map(r => [r.id, r])), units: new Map(S.units.map(u => [u.id, u])), sigTipo: new Map() });
+function indices(){
+  const rooms = new Map(S.rooms.map(r => [r.id, r])), units = new Map(S.units.map(u => [u.id, u]));
+  const openings = new Map(), stairs = new Map();
+  S.openings.forEach(o => { let a = openings.get(o.room); if (!a) openings.set(o.room, a = []); a.push(o); });
+  S.stairs.forEach(st => { let a = stairs.get(st.room); if (!a) stairs.set(st.room, a = []); a.push(st); });
+  return { rooms, units, openings, stairs, sigTipo: new Map() };
+}
 const roomDe = id => _memo ? _memo.rooms.get(id) : room(id);
 const unitDe = id => _memo ? _memo.units.get(id) : unit(id);
 const roomsDe = ids => ids.map(roomDe).filter(Boolean);
@@ -228,7 +234,7 @@ function conferir(){
 const kv = (k, v, t = '') => `<div class="kv"${t ? ` title="${esc(t)}"` : ''}><span>${k}</span><b>${v}</b></div>`;
 function ligarConferir(){
   $('side').querySelectorAll('[data-corrigir]').forEach(b => b.onclick = () => { const [u, r] = b.dataset.corrigir.split('|'); TIPO_SEL = u; irPasso(1); sel = { kind: 'room', id: r }; render(); });
-  $('cfLevar').onclick = () => parent.postMessage({ app: 'plantalab', inst: INST, tipo: 'ir-empreendimento' }, '*'); }
+  $('cfLevar').onclick = () => parent.postMessage({ app: 'plantalab', inst: INST, tipo: 'ir-empreendimento' }, ORIGEM_MSG); }
 
 // ================= passo 2: Edifício =================
 // Pavimento montado por números (p.gen): quantas UHs de cada tipologia, a largura do corredor e o núcleo (escada + elevador).
@@ -239,9 +245,11 @@ const CORREDOR_PADRAO = 1.5, NUCLEO_PADRAO = { w: 3.0, d: 6.0 };     // m, face 
 let PAV_SEL = null, BLOCO_SEL = null;
 function sigTipo(u){ if (_memo && _memo.sigTipo.has(u.id)) return _memo.sigTipo.get(u.id);     // o mesmo tipo repete em vários pavimentos
   const pos = new Map(u.rooms.map((id, i) => [id, i]));
+  const ops = _memo ? u.rooms.flatMap(id => _memo.openings.get(id) || []) : S.openings.filter(o => pos.has(o.room));
+  const sts = _memo ? u.rooms.flatMap(id => _memo.stairs.get(id) || []) : S.stairs.filter(st => pos.has(st.room));
   const s = assinaturaUH(u) + '#' + u.rooms.map(id => { const r = roomDe(id); return r ? (r.h || 2.8) + r.floor : ''; }).join(',')
-    + '#' + S.openings.filter(o => pos.has(o.room)).map(o => [pos.get(o.room), o.type, o.edge, o.t, o.w, o.ht, o.sill, o.vent].join(',')).join(';')
-    + '#' + S.stairs.filter(st => pos.has(st.room)).map(st => JSON.stringify({ ...st, id: 0, room: pos.get(st.room) })).join(';');
+    + '#' + ops.map(o => [pos.get(o.room), o.type, o.edge, o.t, o.w, o.ht, o.sill, o.vent].join(',')).join(';')
+    + '#' + sts.map(st => JSON.stringify({ ...st, id: 0, room: pos.get(st.room) })).join(';');
   if (_memo) _memo.sigTipo.set(u.id, s); return s; }
 const plantaDoAndar = (p, b) => p.gen.planta || (p.type === 'Térreo' && b.terreo ? 'terreo' : 'contorno');
 const sigGen = p => JSON.stringify([p.gen.comp, p.gen.corr, p.gen.nucleo, p.gen.bloco ? (b => b ? [formaDe(b, plantaDoAndar(p, b)) || null, peDe(plantaDe(b, plantaDoAndar(p, b)))] : 0)(blockOf(p.id)) : 0]) +p.gen.comp.map(c => { const u = unitDe(c.t); return u ? sigTipo(u) : 'x'; }).join('|');
@@ -289,9 +297,11 @@ function gerarPavimentoBloco(p){ const b = blockOf(p.id), id = b && plantaDoAnda
   if (!comuns.length) { p.units = []; p.common = []; p.gen.sig = sigGen(p); p.gen.des = desenhoSig(p); return; }
   colocarPavimento(p, [], comuns, []); }
 // confere os pavimentos montados por números: tipologia mudou, refaz; desenho mexido, passa a ser desenhado
-function conferirPavimentos(){ S.floors.forEach(p => { if (!p.gen) return;
-  if (p.gen.des !== desenhoSig(p)) { delete p.gen; p.units.forEach(id => { const u = unitDe(id); if (u) delete u.de; }); }
-  else if (p.gen.sig !== sigGen(p)) gerarPavimento(p); }); }
+function conferirPavimentos(){ const proprio = !_memo; if (proprio) _memo = indices();
+  try { S.floors.forEach(p => { if (!p.gen) return;
+    if (p.gen.des !== desenhoSig(p)) { delete p.gen; p.units.forEach(id => { const u = unitDe(id); if (u) delete u.de; }); }
+    else if (p.gen.sig !== sigGen(p)) gerarPavimento(p); }); }
+  finally { if (proprio) _memo = null; } }
 
 const blocoAtual = () => { if (!blk(BLOCO_SEL)) BLOCO_SEL = S.blocks.length ? S.blocks[0].id : null; return blk(BLOCO_SEL); };
 const andaresDo = b => b ? b.floors.map(pav).filter(p => p && !isPlat(p)) : [];
@@ -315,7 +325,14 @@ function duplicarPavimento(p){ snapshot(); const b = blockOf(p.id);
   S.floors.push(n); if (b) b.floors.splice(b.floors.indexOf(p.id) + 1, 0, n.id);
   if (n.gen) gerarPavimento(n); else { delete n.gen; Object.assign(n, clonePavContent(p)); }
   PAV_SEL = n.id; render(); fit(); }
-function excluirPavimento(p){ if (!confirm(`Excluir o pavimento ${p.name}?${p.gen ? ' As UHs e o corredor dele saem do desenho.' : ' As UHs dele continuam no desenho, sem pavimento.'}`)) return; snapshot();
+function excluirPavimento(p){
+  // Edifício que segue o corte do bloco: o andar sai do corte (b.pilha), senão sincronizarPilha o refaz
+  const b = blockOf(p.id), fs = b ? andaresDo(b) : [];
+  if (b && b.pilha && b.pilha.length && fs.every(andarDoCorte)) { const i = fs.indexOf(p), pilha = pilhaDe(b);
+    if (pilha.length < 2) { alert('O corte do bloco precisa de ao menos um andar. Para mudar as repetições, use o passo Bloco.'); return; }
+    if (!confirm(`Tirar ${p.name}${(p.rep || 1) > 1 ? ` (${p.rep} andares)` : ''} do corte de ${b.name}? O passo Bloco muda junto.`)) return;
+    snapshot(); pilhaPropria(b).splice(i, 1); PAV_SEL = null; render(); fit(); return; }
+  if (!confirm(`Excluir o pavimento ${p.name}?${p.gen ? ' As UHs e o corredor dele saem do desenho.' : ' As UHs dele continuam no desenho, sem pavimento.'}`)) return; snapshot();
   if (p.gen) { const ids = new Set(pavRooms(p)); S.rooms = S.rooms.filter(r => !ids.has(r.id)); S.openings = S.openings.filter(o => !ids.has(o.room)); }
   S.floors = S.floors.filter(x => x !== p); cleanGroups(); PAV_SEL = null; render(); fit(); }
 // pavimento desenhado (ou de projeto antigo) passa a ser montado por números: a composição sai das UHs dele
@@ -341,7 +358,7 @@ function renderCorte(){ const L = $('passoTipos'); if (PASSO !== 2) return; L.hi
   const b = blocoAtual(), ps = b ? [...b.floors].reverse().map(pav).filter(Boolean) : [], soltos = S.floors.filter(p => !blockOf(p.id) && !isPlat(p));
   const barra = p => { if (isPlat(p)) return `<div class="ctPlat">Platibanda</div>`;
     const lv = pavLevels(p), rep = p.rep || 1;
-    return `<button type="button" class="ctPav${p.id === PAV_SEL ? ' on' : ''}${p.gen ? '' : ' des'}" data-pv="${p.id}" data-pt="${esc(p.type || 'Tipo')}" style="min-height:${30 + Math.min(rep - 1, 5) * 9}px" title="Clique para editar este pavimento">
+    return `<button type="button" class="ctPav${p.id === PAV_SEL ? ' on' : ''}${p.gen ? '' : ' des'}" data-pv="${p.id}" data-pt="${esc(p.type || 'Tipo')}" style="--rep:${Math.min(rep, 12)};min-height:${30 + (Math.min(rep, 12) - 1) * 20}px" title="Clique para editar este pavimento">
       <b>${lv ? lvTxt(lv) + ' Pav. – ' : ''}${esc(p.name)}${rep > 1 ? ` <span>×${rep}</span>` : ''}</b><small>${esc(p.type || 'Tipo')} · ${p.units.length ? `${p.units.length} UH · ${esc(compTxt(p))}` : uhsDoPav(p) ? `${uhsDoPav(p)} UH · bloco` : 'sem UH'}</small></button>`; };
   const naoSegue = b && b.pilha && b.pilha.length && ps.some(p => !isPlat(p)) && !andaresDo(b).every(andarDoCorte);
   L.innerHTML = `<h5>Corte${S.blocks.length > 1 ? '' : b ? ' · ' + esc(b.name) : ''}</h5>
@@ -426,10 +443,15 @@ const PE_DIREITO = 2.8;                                  // m; pé-direito de pa
 // o 1X é o par: dois MEIO espelhados, encostados na face direita (o poço fecha entre eles), sem gramado entre eles
 const FORMA_MEIO = [[0, 0], [12.775, 0], [12.775, 6.31], [9.495, 6.31], [9.495, 10.95], [12.775, 10.95], [12.775, 17.26], [0, 17.26], [0, 10.95], [4.765, 10.95], [4.765, 6.31], [0, 6.31]];
 const PADROES_BLOCO = [
-  { nome: 'BLOCO_1X', cat: 'res', contorno: FORMA_MEIO, par: true, uhsPav: 8, grama: 1.5, calcada: 1.5,
-    plantas: [{ id: 'contorno', nome: 'Tipo', tipo: 'Tipo', pe: 2.5 }], pilha: [{ pl: 'contorno', rep: 4 }] },
-  { nome: 'BLOCO_MEIO', cat: 'res', contorno: FORMA_MEIO, uhsPav: 4, grama: 1, calcada: 1.5,
-    plantas: [{ id: 'contorno', nome: 'Tipo', tipo: 'Tipo', pe: 2.5 }], pilha: [{ pl: 'contorno', rep: 4 }] },
+  // T+3: térreo + 3 tipos. O térreo é um pavimento SEM forma própria: usa a forma do bloco (um desenho só no passo Bloco) e tem as
+  // mesmas UHs do tipo. Alturas do corte do escritório: 2,70 m de piso a piso (pé-direito 2,58 + laje 0,12), cobertura a 10,80 m e
+  // platibanda de 1,20 m: 12,00 m no total
+  { nome: 'BLOCO_1X', cat: 'res', contorno: FORMA_MEIO, par: true, uhsPav: 8, grama: 1.5, calcada: 1.5, plat: 1.2,
+    plantas: [{ id: 'pt', nome: 'Térreo', tipo: 'Térreo', pe: 2.58, uhs: 8 }, { id: 'contorno', nome: 'Tipo', tipo: 'Tipo', pe: 2.58 }],
+    pilha: [{ pl: 'pt', rep: 1 }, { pl: 'contorno', rep: 3 }] },
+  { nome: 'BLOCO_MEIO', cat: 'res', contorno: FORMA_MEIO, uhsPav: 4, grama: 1.5, calcada: 1.5, plat: 1.2,
+    plantas: [{ id: 'pt', nome: 'Térreo', tipo: 'Térreo', pe: 2.58, uhs: 4 }, { id: 'contorno', nome: 'Tipo', tipo: 'Tipo', pe: 2.58 }],
+    pilha: [{ pl: 'pt', rep: 1 }, { pl: 'contorno', rep: 3 }] },
   { nome: 'Salão de festas', cat: 'lazer', L: 12, P: 8, qtd: 1 },
   { nome: 'Piscina', cat: 'lazer', L: 10, P: 5, qtd: 1, grama: 2 },
   { nome: 'Churrasqueira', cat: 'lazer', L: 6, P: 4, qtd: 1 },
@@ -439,7 +461,8 @@ const PADROES_BLOCO = [
   { nome: 'Lixeira', cat: 'apoio', L: 3, P: 2, qtd: 1, grama: 0, calcada: 1 }
 ];
 const CHAVE_PADROES = 'plantalab.blocosPadrao';
-const padroesSalvos = () => { try { return JSON.parse(localStorage.getItem(CHAVE_PADROES) || '[]'); } catch (e) { return []; } };
+let _padroesCache = null, _padroesRaw = null;
+const padroesSalvos = () => { try { const raw = localStorage.getItem(CHAVE_PADROES) || '[]'; if (raw !== _padroesRaw) { _padroesRaw = raw; _padroesCache = JSON.parse(raw); } return _padroesCache; } catch (e) { return []; } };
 const ret0 = (L, P, x = 0, y = 0) => [{ x, y }, { x: x + L, y }, { x: x + L, y: y + P }, { x, y: y + P }].map(q => ({ x: r3(q.x), y: r3(q.y) }));
 const r3pts = pts => pts.map(q => ({ x: r3(q.x), y: r3(q.y) }));
 function blocoComContorno(){ let b = blocoAtual(); if (!b) { b = { id: nid(), name: 'Bloco A', start: 1, floors: [] }; S.blocks.push(b); BLOCO_SEL = b.id; } return b; }
@@ -479,8 +502,18 @@ function pilhaPropria(b){ b.pilha = (b.pilha && b.pilha.length ? b.pilha : pilha
   if (!b.pilha.length) b.pilha = [{ pl: 'contorno', rep: 1 }]; delete b.pavs; return b.pilha; }
 const pavsDe = b => pilhaDe(b).reduce((a, e) => a + e.rep, 0);
 const uhsDoBloco = b => pilhaDe(b).reduce((a, e) => a + (plantaDe(b, e.pl).uhs || 0) * e.rep, 0);
-const alturaDoCorte = b => { const p = pilhaDe(b); return p.length ? p.reduce((a, e) => a + e.rep * (peDe(plantaDe(b, e.pl)) + LAJE), 0) + LAJE : 0; };
+// cobertura: a soma dos andares (cada um = pé-direito + a laje dele, de piso a piso); a platibanda vai por cima (b.plat ou a do Edifício)
+const alturaDoCorte = b => pilhaDe(b).reduce((a, e) => a + e.rep * (peDe(plantaDe(b, e.pl)) + LAJE), 0);
+const platDe = b => { const p = b.floors.map(pav).find(q => q && isPlat(q)); return p ? (p.hp ?? PLAT_H) : (b.plat || 0); };
+const alturaTotal = b => (pilhaDe(b).length ? alturaDoCorte(b) + platDe(b) : 0);
 const numerosDoCorte = b => { let a = b.start ?? 1; return pilhaDe(b).map(e => { const r = [a, a + e.rep - 1]; a += e.rep; return r; }); };
+// números do PDDUA por bloco (UP!: IE e recuos). Andares acima do térreo: a partir do Térreo do corte (sem ele, do primeiro que não é
+// Subsolo); IE = AC ÷ AO da edificação (Anexo 1): AC = soma das formas de todos os andares, AO = a maior forma acima do chão (a
+// projeção, com as formas alinhadas); pisoUltimo = do piso do térreo à laje do piso do último pavimento (h = pisoUltimo + 3 m, Art. 38)
+function numerosPddua(b){ const pilha = pilhaDe(b); if (!pilha.length) return { ac: 0, ao: 0, pisoUltimo: 0 };
+  const iT = pilha.findIndex(e => plantaDe(b, e.pl).tipo === 'Térreo'), i0 = iT >= 0 ? iT : Math.max(0, pilha.findIndex(e => plantaDe(b, e.pl).tipo !== 'Subsolo'));
+  const ar = e => areaDoPar(b, formaDe(b, e.pl)), acima = pilha.slice(i0), andares = acima.flatMap(e => Array(e.rep).fill(peDe(plantaDe(b, e.pl)) + LAJE));
+  return { ac: pilha.reduce((s, e) => s + ar(e) * e.rep, 0), ao: Math.max(0, ...acima.map(ar)), pisoUltimo: andares.slice(0, -1).reduce((s, v) => s + v, 0) }; }
 // o que ocupa o terreno (com o entorno em volta): o andar de baixo do corte
 const chaoDe = b => { const e = pilhaDe(b)[0]; return e ? formaDe(b, e.pl) : b.terreo && b.terreo.length >= 3 ? b.terreo : b.contorno; };
 const chaoTodo = b => comPar(b, chaoDe(b));                 // com o espelho do par
@@ -493,7 +526,7 @@ function formaRetangulo(b, id, L, P){ const f = formaPropria(b, id), fs = planta
   guardarAberturas(b, id); gravarForma(b, id, ret0(L, P, c.x0, c.y0)); S.rooms = S.rooms.filter(r => r.id !== ridForma(b, id)); }   // o cômodo da forma é refeito
 // pavimento novo do tipo escolhido; entra no corte (garagem embaixo, cobertura / ático em cima, os outros abaixo deles)
 function novaPlanta(b, tipo){ const pilha = pilhaPropria(b), noTopo = ['Cobertura', 'Ático'];
-  if (tipo === 'Térreo' && !b.terreo) { const q = b.contorno ? bbox(b.contorno) : { x0: 0, y0: 0, x1: 20, y1: 12 };
+  if (tipo === 'Térreo' && !b.terreo && !plantasDe(b).some(p => p.tipo === 'Térreo')) { const q = b.contorno ? bbox(b.contorno) : { x0: 0, y0: 0, x1: 20, y1: 12 };
     formaRetangulo(b, 'terreo', q.x1 - q.x0, q.y1 - q.y0);
     const i = pilha.findIndex(e => !['Garagem', 'Subsolo'].includes(plantaDe(b, e.pl).tipo)); pilha.splice(i < 0 ? pilha.length : i, 0, { pl: 'terreo', rep: 1 });
     return 'terreo'; }
@@ -519,7 +552,7 @@ const catDe = b => b.cat || 'res';
 function novoTipoBloco(pd){ snapshot();
   const outros = S.blocks.flatMap(x => plantasDe(x).map(p => formaPropria(x, p.id)).filter(c => c && c.length)).flat(), x0 = outros.length ? r3(bbox(outros).x1 + 8) : 0;
   const n = { id: nid(), name: pd ? pd.nome : 'Bloco ' + String.fromCharCode(65 + S.blocks.length), start: 1, floors: [] };
-  if (pd) { ['cat', 'par', 'uhsPav', 'pavs', 'qtd', 'grama', 'calcada'].forEach(k => { if (pd[k] != null) n[k] = pd[k]; });
+  if (pd) { ['cat', 'par', 'uhsPav', 'pavs', 'qtd', 'grama', 'calcada', 'plat'].forEach(k => { if (pd[k] != null) n[k] = pd[k]; });
     n.contorno = pd.contorno ? pd.contorno.map(([x, y]) => ({ x: r3(x + x0), y: r3(y) })) : ret0(pd.L, pd.P, x0, 0);
     let xr = bbox(n.contorno).x1 + 4; const aDireita = pts => { const q = pts.map(([x, y]) => ({ x: r3(x + xr), y: r3(y) })); xr = bbox(q).x1 + 4; return q; };
     if (pd.terreo) n.terreo = pd.terreo.pts ? aDireita(pd.terreo.pts) : aDireita(ret0(pd.terreo.L, pd.terreo.P).map(q => [q.x, q.y]));
@@ -537,10 +570,21 @@ function salvarComoPadrao(b){ const nome = (prompt('Nome do padrão:', b.name) |
   const pd = { nome, cat: catDe(b), ...(b.par ? { par: true } : {}), uhsPav: b.uhsPav, pavs: b.pavs, qtd: b.qtd, ...entornoDe(b), contorno: rel(b.contorno), janelas: b.janelas || [],
     ...(b.terreo ? { terreo: { pts: rel(b.terreo) }, janelasT: b.janelasT || [] } : {}),
     ...(b.plantas ? { plantas: b.plantas.map(p => ({ ...p, ...(p.forma ? { forma: rel(p.forma) } : {}) })) } : {}),
-    ...(b.pilha ? { pilha: b.pilha.map(e => ({ ...e })) } : {}), salvo: true };
+    ...(b.pilha ? { pilha: b.pilha.map(e => ({ ...e })) } : {}), ...(platDe(b) ? { plat: platDe(b) } : {}), salvo: true };
   const lista = padroesSalvos().filter(x => x.nome !== nome); lista.push(pd);
   try { localStorage.setItem(CHAVE_PADROES, JSON.stringify(lista)); } catch (e) {} render(); }
 // cômodos das formas (só no passo Bloco): o desenho e as aberturas voltam para o bloco; fora do passo, saem
+// térreo com a MESMA forma do tipo (os padrões BLOCO_1X / BLOCO_MEIO das versões 3.68 a 3.71 a desenhavam à parte): vira um pavimento
+// sem forma própria, que usa a do bloco; o passo Bloco mostra um desenho só. Os andares do Edifício e o corte seguem o pavimento novo
+const mesmaForma = (a, b) => { if (!a || !b || a.length !== b.length) return false; const qa = bbox(a), qb = bbox(b);
+  return a.every((p, i) => Math.abs(p.x - qa.x0 - (b[i].x - qb.x0)) < 0.01 && Math.abs(p.y - qa.y0 - (b[i].y - qb.y0)) < 0.01); };
+function unificarTerreoIgual(){ S.blocks.forEach(b => { if (!b.terreo || !mesmaForma(b.terreo, b.contorno)) return;
+  const t = dadosPl(b, 'terreo') || {}, id = nid(), uhs = plantaDe(b, 'terreo').uhs;
+  b.plantas = [{ id, nome: t.nome || 'Térreo', tipo: 'Térreo', pe: t.pe || PE_DIREITO, uhs }, ...(b.plantas || []).filter(p => p.id !== 'terreo')];
+  (b.pilha || []).forEach(e => { if (e.pl === 'terreo') e.pl = id; });
+  S.floors.forEach(p => { if (p.gen && p.gen.planta === 'terreo' && blockOf(p.id) === b) p.gen.planta = id; });
+  S.rooms = S.rooms.filter(r => r.id !== ridForma(b, 'terreo'));
+  delete b.terreo; delete b.janelasT; if (PLANTA_SEL === 'terreo') PLANTA_SEL = 'contorno'; }); }
 function sincronizarBlocos(){
   const novo = S.rooms.find(r => r._contorno);                                          // desenhado agora com Retângulo / Polígono: a forma do pavimento aberto
   if (novo) { const b = blocoComContorno(), id = plantaDe(b, PLANTA_SEL) ? PLANTA_SEL : 'contorno';
@@ -557,8 +601,11 @@ function sincronizarBlocos(){
     S.rooms.push(r); S.openings = S.openings.filter(o => o.room !== id);
     (janelasDaPlanta(b, pl.id) || []).filter(o => o.edge < r.pts.length).forEach(o => { const n = { ...o, id: o.id || nid(), room: id }; clampT(n); S.openings.push(n); }); }));
   S.rooms.filter(r => r._blocoDe).forEach(r => { const b = blk(r._blocoDe); if (!b) return;
-    const pl = plantaDe(b, formaDoComodo(r)), varias = plantasDe(b).filter(p => formaPropria(b, p.id)).length > 1;
-    r.name = b.name + (varias && pl ? ' · ' + pl.nome : ''); });
+    // o nome diz quais pavimentos usam a forma: a própria e os sem forma própria (que usam a do bloco), ex.: "BLOCO_1X · Térreo e Tipo"
+    const ordem = pilhaDe(b).map(e => e.pl), pos = p => (ordem.indexOf(p.id) + 1 || 99);         // de baixo para cima, como no corte
+    const id = formaDoComodo(r), usam = plantasDe(b).filter(p => p.id === id || (id === 'contorno' && !formaPropria(b, p.id))).sort((x, y) => pos(x) - pos(y));
+    const varias = plantasDe(b).filter(p => formaPropria(b, p.id)).length > 1;
+    r.name = b.name + (usam.length > 1 || varias ? ' · ' + usam.map(p => p.nome).join(usam.length > 2 ? ', ' : ' e ').replace(/, ([^,]+)$/, ' e $1') : ''); });
   if (_memo) _memo = indices(); }
 // corte do bloco → andares do Edifício: com o corte montado (b.pilha) e os andares todos vindos dele (ou nenhum), o Edifício
 // segue o corte, uma linha por andar com as repetições (nome, tipo e repetições do Bloco); andar montado pelos números guarda a
@@ -573,7 +620,11 @@ function sincronizarPilha(){ S.blocks.forEach(b => { if (!b.pilha || !b.pilha.le
     if (p.gen.planta !== e.pl) { if (!p.gen.bloco) { p.units.forEach(id => { const u = unitDe(id); if (u) delete u.de; }); p.gen = { comp: [], bloco: true }; } p.gen.planta = e.pl; refaz = true; }
     if (p.name !== pl.nome || p.type !== pl.tipo || (p.rep || 1) !== e.rep || (p.gen.bloco && p.gen.uhs !== (pl.uhs || 0))) mudou = true;
     p.name = pl.nome; p.type = TIPOS_PAVIMENTO.includes(pl.tipo) ? pl.tipo : 'Tipo'; p.rep = e.rep; if (p.gen.bloco) p.gen.uhs = pl.uhs || 0;
-    if (refaz) { gerarPavimento(p); mudou = true; } });
+    if (refaz) { gerarPavimento(p); mudou = true; }
+    if (Math.abs(pavPD(p) - peDe(pl)) > 1e-6) { mudarPavPD(p, peDe(pl)); mudou = true; } });       // o pé-direito vem do corte
+  // platibanda do tipo de bloco (b.plat): vira o pavimento Platibanda do Edifício uma vez; depois vale a do Edifício (editável)
+  if (b.plat > 0) { if (!b.floors.some(id => isPlat(pav(id)))) { const q = { id: nid(), name: 'Platibanda', type: 'Platibanda', rep: 1, hp: b.plat, units: [], common: [] };
+    S.floors.push(q); b.floors.push(q.id); } delete b.plat; mudou = true; }
   fs.slice(pilha.length).forEach(p => { const ids = new Set(pavRooms(p)); S.rooms = S.rooms.filter(r => !ids.has(r.id)); S.openings = S.openings.filter(o => !ids.has(o.room));
     S.units = S.units.filter(u => !p.units.includes(u.id)); S.floors = S.floors.filter(x => x !== p); mudou = true; });
   if (mudou) { cleanGroups(); if (_memo) _memo = indices(); } }); }
@@ -641,7 +692,7 @@ function painelBloco(){ const b = blocoAtual(); if (!b) return '<h3>Bloco</h3><d
     <div class="row"><div><label title="Faixa verde entre o bloco e a calçada, até o retângulo envolvente (m)">Gramado (m)</label><input id="blGrama" value="${fmt(en.grama)}"></div>
       <div><label title="Calçada em volta de tudo (m)">Calçada (m)</label><input id="blCalcada" value="${fmt(en.calcada)}"></div></div>
     ${g ? (res ? kv('Área do pavimento ' + pl.nome, fmt(areaDoPar(b, formaDe(b, pl.id) || g)) + ' m²', b.par ? 'As duas metades do par' : '') + kv('Pavimentos', pavsDe(b) || '—') + kv('UHs no bloco', uhsDoBloco(b) || '—')
-        + kv('Altura', pavsDe(b) ? fmt(alturaDoCorte(b)) + ' m' : '—', 'Soma dos pés-direitos + lajes de ' + fmt(LAJE) + ' m (estimativa)') : kv('Área', fmt(areaDoPar(b, g)) + ' m²'))
+        + kv('Altura', pavsDe(b) ? fmt(alturaTotal(b)) + ' m' : '—', `Cobertura ${fmt(alturaDoCorte(b))} m (pés-direitos + lajes de ${fmt(LAJE)} m, de piso a piso)${platDe(b) ? ` + platibanda ${fmt(platDe(b))} m` : ''}`) : kv('Área', fmt(areaDoPar(b, g)) + ' m²'))
       + kv('Ocupação com o entorno', `${n(bg.x1 - bg.x0 + 2 * (en.grama + en.calcada))} × ${n(bg.y1 - bg.y0 + 2 * (en.grama + en.calcada))} m`) : ''}
     <div class="ptBotoes"><button type="button" class="btn act" id="blSalvar" ${b.contorno ? '' : 'disabled'} title="Guarda este tipo (formas, pavimentos, corte, números, entorno e janelas) nos padrões deste navegador">★ Salvar como padrão</button>
       ${b.contorno ? '<button type="button" class="btn act" id="blApagar">🗑 Apagar as formas</button>' : ''}${S.blocks.length > 1 ? '<button type="button" class="btn act" id="blExcluir">✕ Excluir este tipo</button>' : ''}</div>`; }
@@ -723,6 +774,8 @@ function renderBloco(){ let g = $('lBloco'); if (!g) { g = el('g', { id: 'lBloco
 const catalogoBlocos = () => S.blocks.filter(b => chaoDe(b) && chaoDe(b).length >= 3 && (catDe(b) === 'res' ? uhsDoBloco(b) > 0 && pavsDe(b) > 0 : (b.qtd ?? 1) > 0)).map(b => { const cs = chaoTodo(b), bb = bbox(cs.flat()), r2 = v => Math.round(v * 100) / 100, res = catDe(b) === 'res', rel = c => c.map(q => [r2(q.x - bb.x0), r2(q.y - bb.y0)]);
   return { id: b.id, nome: b.name, cat: catDe(b), janelas: (b.janelas || []).length, qtd: res ? 0 : b.qtd ?? 1, contorno: rel(cs[0]), ...(cs.length > 1 ? { aneis: cs.map(rel) } : {}),
            L: r2(bb.x1 - bb.x0), P: r2(bb.y1 - bb.y0), uhsPav: res ? b.uhsPav || 0 : 0, uhs: res ? uhsDoBloco(b) : 0, pav: res ? pavsDe(b) : 1,
+           altura: res ? r2(alturaTotal(b)) : 0,                                    // do piso do térreo ao topo da platibanda
+           ...(res ? (n => ({ ac: r2(n.ac), ao: r2(n.ao), pisoUltimo: r2(n.pisoUltimo) }))(numerosPddua(b)) : {}),     // UP!: IE e altura h (PDDUA)
            ...(res ? { corte: pilhaDe(b).map(e => { const p = plantaDe(b, e.pl); return { nome: p.nome, tipo: p.tipo, rep: e.rep, uhs: p.uhs || 0 }; }) } : {}), ...entornoDe(b) }; });
 
 // ---- trocar de passo ----
@@ -762,14 +815,19 @@ if (PASSOS_ATIVOS) {
   const renderOriginal = render;
   render = () => { _memo = indices();
     try {
-      // esquemática que foi mexida no desenho passa a ser desenhada
-      S.units.forEach(u => { if (u.esq && u.esqSig !== assinaturaDesenho(u)) { delete u.esq; delete u.esqSig; } });
-      sincronizarPilha();                                                               // o Edifício segue o corte do bloco
-      conferirPavimentos();                                                             // pode refazer pavimentos (gerarPavimento refaz o índice)
-      if (PASSO === 1) validarTipoSel(); if (PASSO === 2) validarPavSel();
-      sincronizarBlocos();                                                              // passo Bloco: contornos como cômodos editáveis
+      const arrastando = !!drag;
+      if (!arrastando) {
+        // esquemática que foi mexida no desenho passa a ser desenhada
+        S.units.forEach(u => { if (u.esq && u.esqSig !== assinaturaDesenho(u)) { delete u.esq; delete u.esqSig; } });
+        unificarTerreoIgual();                                                            // térreo igual ao tipo: um desenho só (antes do corte)
+        sincronizarPilha();                                                               // o Edifício segue o corte do bloco
+        conferirPavimentos();                                                             // pode refazer pavimentos (gerarPavimento refaz o índice)
+        if (PASSO === 1) validarTipoSel(); if (PASSO === 2) validarPavSel();
+        sincronizarBlocos();                                                              // passo Bloco: contornos como cômodos editáveis
+      }
       _visiveis = PASSO === 4 ? new Set(S.rooms.filter(r => r._blocoDe).map(r => r.id)) : PASSO && PASSO < 3 ? new Set(idsDoPasso()) : null;
-      renderOriginal(); renderBloco(); renderBarraPassos(); renderTipos(); renderCorte(); renderListaBlocos();
+      renderOriginal(); renderBloco();
+      if (!arrastando) { renderBarraPassos(); renderTipos(); renderCorte(); renderListaBlocos(); }
     } finally { _memo = null; } };
   const renderSideOriginal = renderSide;
   renderSide = () => { const s = $('side');
@@ -780,7 +838,7 @@ if (PASSOS_ATIVOS) {
     if (PASSO === 2) { s.innerHTML = painelEdificio(); ligarEdificio(); return; }
     renderSideOriginal(); if (PASSO !== 1) return;
     if (sel && sel.kind === 'stair') return;                                           // escada: só o painel dela (forma, degraus, Blondel)
-    if (!(sel && ['room', 'opening', 'rooms', 'stair', 'dim'].includes(sel.kind))) s.innerHTML = '';     // escada e cota mostram o painel delas
+    if (!(sel && ['room', 'opening', 'rooms', 'dim'].includes(sel.kind))) s.innerHTML = '';     // cota mostra o painel dela
     s.insertAdjacentHTML('afterbegin', tabelaTipo()); ligarTabela(); };
   const buildToolsOriginal = buildTools;
   buildTools = () => {
@@ -789,16 +847,18 @@ if (PASSOS_ATIVOS) {
       try { buildToolsOriginal(); } finally { TOOLS.splice(0, TOOLS.length, ...todos); } }
     else buildToolsOriginal();
   };
+  const enquadrarPts = pts => {
+    const bb = bbox(pts), r = svg.getBoundingClientRect();
+    const z = Math.min(4, Math.max(.04, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
+    view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render();
+  };
   const fitOriginal = fit;
   fit = () => { const ids = idsDoPasso();
     if (PASSO === 1 && S.blocks.some(x => x.contorno)) {                                     // Apartamentos: a tipologia e os blocos (para desenhar dentro)
-      const pts = [...roomsDe(ids).flatMap(r => r.pts), ...S.blocks.filter(x => x.contorno).flatMap(x => comPar(x, formaNoPasso1(x)).flat())], bb = bbox(pts), r = svg.getBoundingClientRect();
-      const z = Math.min(4, Math.max(.04, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
-      view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render(); return; }
+      return enquadrarPts([...roomsDe(ids).flatMap(r => r.pts), ...S.blocks.filter(x => x.contorno).flatMap(x => comPar(x, formaNoPasso1(x)).flat())]); }
     if (ids.length) { zoomTo(ids); render(); return; }
     const c = PASSO === 4 && blocoAtual() && blocoAtual().contorno;                       // passo Bloco: enquadra o contorno
-    if (c) { const bb = bbox(comPar(blocoAtual(), c).flat()), r = svg.getBoundingClientRect(), z = Math.min(4, Math.max(.04, Math.min((r.width - 160) / ((bb.x1 - bb.x0) * PX || 1), (r.height - 160) / ((bb.y1 - bb.y0) * PX || 1))));
-      view.z = z; view.x = (r.width - (bb.x1 - bb.x0) * PX * z) / 2 - bb.x0 * PX * z; view.y = (r.height - (bb.y1 - bb.y0) * PX * z) / 2 - bb.y0 * PX * z; applyView(); render(); return; }
+    if (c) return enquadrarPts(comPar(blocoAtual(), c).flat());
     fitOriginal(); };
   // sem passo guardado: o Bloco, o primeiro
   // abre no último passo usado (1 a 4); o Desenho completo não fica guardado: volta ao Bloco

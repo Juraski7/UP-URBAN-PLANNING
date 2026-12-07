@@ -106,7 +106,7 @@
 #res-plantalab { display: block; width: 100%; height: 624px; border: 0; }
 .res-planta-abrigo:empty { display: none; }
 .res-planta-abrigo { border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px; background: #fff; break-inside: avoid; }
-.res-planta-abrigo svg { display: block; width: 100%; max-width: 640px; max-height: 360px; margin: 0 auto; }
+.res-planta-abrigo svg, .res-planta-abrigo img { display: block; width: 100%; max-width: 640px; max-height: 360px; margin: 0 auto; }
 
 /* QUADRO DE ÁREAS: faixa "DA PLANTA" (o que a aba COMPARTIMENTOS desenhou) com o botão de preencher */
 .qa-planta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 10px; border-radius: 8px;

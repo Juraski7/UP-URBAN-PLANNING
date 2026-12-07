@@ -10,6 +10,11 @@ commit, tag e zip em `_BKP/`.
 Parâmetro de lei novo ou alterado: registre a norma em `leis/<cidade>/normas.js` (regras e tabelas que ela alimenta) e deixe-a
 "a revisar" até o usuário conferir. Parâmetro sem lei confirmada fica na norma 'planilha' e na tela com o aviso "A VALIDAR".
 
+## Relatório de correções (página /admin)
+Quando o usuário pedir para aplicar o relatório de correções: use o texto colado, o arquivo `.md` que ele salvou, ou gere-o com
+`python ferramentas/revisao/relatorio_correcoes.py <pasta temporária fora do projeto>` (pelo PowerShell). Confira cada item antes
+de mudar (a análise é aproximada); o que depender de decisão do usuário (lei, valor, norma) vai para a lista, sem mexer.
+
 ## Testes: nunca dentro da pasta do projeto
 O usuário trabalha com o Live Server aberto, e qualquer arquivo criado ou apagado no projeto recarrega a página dele.
 Páginas e arquivos de teste ficam numa pasta temporária fora do projeto. Encerre só os processos que você abriu, pelo PID.
@@ -18,7 +23,7 @@ Páginas e arquivos de teste ficam numa pasta temporária fora do projeto. Encer
 Quando o usuário disser que vai encerrar, parar, acabar ou terminar ("por hoje é só", "vamos encerrar", "fim da sessão",
 "para o dia"...), faça a revisão abaixo antes de se despedir, sem perguntar.
 
-1. **Revisão estática:** `python ferramentas/revisao/revisar_codigo.py`. Ela lista:
+1. **Revisão estática:** `python ferramentas/revisao/revisar_codigo.py`. Também o relatório da página /admin (`relatorio_correcoes.py`, acima). Ela lista:
    - nomes que ninguém usa;
    - ids inexistentes ou repetidos;
    - linhas repetidas entre arquivos;

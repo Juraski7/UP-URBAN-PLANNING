@@ -45,7 +45,7 @@ TELA('imovel', `
                             ${linhaFicha('Região urbana', '<input type="text" id="txt-regiao-urbana" readonly tabindex="-1" data-nao-salvar placeholder="PREENCHIDA PELO BAIRRO" class="input-yellow uppercase" title="Preenchida pelo bairro (planilha TABELAS.xlsx, aba BAIRROS)">')}
                         </div>
                         <div class="ficha-col">
-                            ${linhaFicha('Área do lote', '<input type="text" inputmode="decimal" id="inp-area-lote" data-mask="area" class="input-yellow font-bold">')}
+                            ${linhaFicha('Área do lote', '<div class="campo-area"><input type="text" inputmode="decimal" id="inp-area-lote" data-mask="area" class="input-yellow font-bold"><span id="txt-area-zeia" class="area-zeia" hidden></span></div>')}
                             ${linhaFicha('Largura do viário', '<input type="text" inputmode="decimal" id="inp-faixa-dominio" data-mask="metro" class="input-yellow font-bold" title="Muro a muro">')}
                             ${linhaFicha('Valor do imóvel (IPTU)', '<input type="text" inputmode="decimal" id="inp-iptu" data-mask="iptu" class="input-yellow font-bold">')}
                             ${linhaFicha('Valor do imóvel (venda)', '<input type="text" inputmode="decimal" id="inp-venda" data-mask="moeda" class="input-yellow font-bold">')}

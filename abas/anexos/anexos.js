@@ -38,13 +38,17 @@ function montarAnexos() {
     Object.entries(notas).forEach(([id, l]) => html(id, l.map(n => `<p>${escHtml(n).replace(/^(\((?:\d+|\*+)\))/, '<b>$1</b>')}</p>`).join('')));
 }
 
-/* destaca a linha da zona do imóvel em todas as tabelas */
-function destacarZonaAnexos() {
-    const z = typeof zonaDoImovel === 'function' ? zonaDoImovel() : null, k = z ? anxChave(z.zona) : '';
+/* destaca a linha da zona do imóvel em todas as tabelas (só percorre o DOM quando a zona muda) */
+let ultimaZonaAnx = null;
+function destacarZonaAnexos(ctx) {
+    const zona = ctx && 'zona' in ctx ? ctx.zona : (typeof zonaDoImovel === 'function' ? (zonaDoImovel() || {}).zona : null);
+    const k = zona ? anxChave(zona) : '';
+    if (k === ultimaZonaAnx) return;
+    ultimaZonaAnx = k;
     let achou = 0;
     document.querySelectorAll('#tab-anexos tr[data-zona]').forEach(tr => { const s = !!k && tr.dataset.zona === k; tr.classList.toggle('anx-zona-imovel', s); achou += s; });
-    txt('txt-anx-zona', !z ? 'Informe o bairro na aba Imóvel para destacar a zona.'
-        : achou ? `Zona do imóvel: ${z.zona} (linha em destaque)` : `Zona do imóvel: ${z.zona} (sem linha própria nestas tabelas)`);
+    txt('txt-anx-zona', !zona ? 'Informe o bairro na aba Imóvel para destacar a zona.'
+        : achou ? `Zona do imóvel: ${zona} (linha em destaque)` : `Zona do imóvel: ${zona} (sem linha própria nestas tabelas)`);
 }
 
 MODULO('anexos', {
@@ -55,5 +59,5 @@ MODULO('anexos', {
             if (b) $(b.dataset.anxIr).scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     },
-    calcular() { destacarZonaAnexos(); return []; }
+    calcular(ctx) { destacarZonaAnexos(ctx); return []; }
 });

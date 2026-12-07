@@ -12,7 +12,7 @@
 'use strict';
 
 const molduraAbrigo = () => $('res-plantalab') && $('res-plantalab').contentWindow;
-const avisarAbrigo = msg => { const w = molduraAbrigo(); if (w) w.postMessage({ app: 'up', ...msg }, '*'); };
+const avisarAbrigo = msg => { const w = molduraAbrigo(); if (w) w.postMessage({ app: 'up', ...msg }, ORIGEM_MSG); };
 const abrigoDesenhado = () => !!$('inp-abrigo-desenho').value;
 const medidasDoDesenho = () => lerJson($('inp-abrigo-medidas').value) || {};
 const COMPARTIMENTOS_ABRIGO = [['org', 'Orgânicos'], ['rec', 'Recicláveis']];
@@ -79,7 +79,7 @@ function recarregarAbrigo() {
 }
 window.addEventListener('message', e => {
     const d = e.data;
-    if (!d || d.app !== 'plantalab' || e.source !== molduraAbrigo()) return;
+    if (!origemValida(e) || !d || d.app !== 'plantalab' || e.source !== molduraAbrigo()) return;
     if (d.tipo === 'pronto') {
         if (!recarregarAbrigo()) semearAbrigo(true);
     }
@@ -89,7 +89,16 @@ window.addEventListener('message', e => {
         avisarAbrigo({ tipo: 'svg' });
         schedule();
     }
-    if (d.tipo === 'svg') html('res-planta-abrigo', abrigoDesenhado() ? d.svg : '');
+    if (d.tipo === 'svg') {
+        const el = $('res-planta-abrigo');
+        if (!abrigoDesenhado() || typeof d.svg !== 'string' || !d.svg) el.textContent = '';
+        else {
+            const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.svg);
+            let img = el.firstElementChild;
+            if (!img || img.tagName !== 'IMG') { el.textContent = ''; img = document.createElement('img'); img.alt = 'Planta do abrigo de resíduos'; el.appendChild(img); }
+            if (img.src !== src) img.src = src;
+        }
+    }
 });
 document.addEventListener('click', e => { if (e.target.closest('#btn-abrigo-voltar')) voltarAsMedidasDigitadas(); });
 /* Ícone de planta (ao lado da engrenagem): mostra / oculta o editor; a escolha fica neste navegador */

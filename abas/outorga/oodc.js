@@ -20,8 +20,8 @@ function mostrarModalidadeOutorga() {
 
 function renderOodc(ctx) {
     mostrarModalidadeOutorga();
-    const p = parametrosOodc(ctx), r = calcularOodc(p), z = zonaOodc(p.zona);
-    const zu = ctx.zona ? (zonaDoImovel() || {}).sigla || ctx.zona : '';
+    const { p, r } = ctx.oodc || (p => ({ p, r: calcularOodc(p) }))(parametrosOodc(ctx)), z = zonaOodc(p.zona);
+    const zuObj = 'zu' in ctx ? ctx.zu : zonaDoImovel(), zu = ctx.zona ? (zuObj || {}).sigla || ctx.zona : '';
     $('inp-oodc-zona').options[0].textContent = 'Zona do imóvel' + (zu ? ` (${zu})` : '');
     $('inp-oodc-ac').placeholder = ctx.acTotal > 0 ? fmtM2(ctx.acTotal) + ' (quadro de áreas)' : 'quadro de áreas (aba Projeto)';
     $('inp-oodc-vt').placeholder = ctx.iptuVal > 0 ? fmtMoeda(ctx.iptuVal) + ' (aba Imóvel)' : 'IPTU (aba Imóvel)';
@@ -29,7 +29,7 @@ function renderOodc(ctx) {
     $('row-oodc-mz3').hidden = z !== 'ZEU';
     $('row-oodc-fachada').hidden = !REGRAS.OODC.desconto.zonas[z];
     txt('txt-oodc-at', ctx.areaLote > 0 ? fmtM2(ctx.areaLote) : 'informe na aba Imóvel');
-    renderRequisitoOodc();
+    renderRequisitoOodc(zuObj);
 
     const se = (id, f) => txt(id, r ? f() : '-');
     se('txt-oodc-cabas', () => fmt(r.caBas)); se('txt-oodc-camax', () => fmt(r.caMax)); se('txt-oodc-fid', () => r.fid == null ? '-' : fmt(r.fid, 2));
@@ -60,22 +60,27 @@ const analiseGeralPronta = () => insercao.estado === 'pronto';
 function mensagemOutorga(id, [estado, texto]) { const el = $(id); el.textContent = texto; el.className = 'oodc-msg' + (estado ? ' oodc-' + estado : ''); }
 
 /* Art. 4º, I: lote na área do Anexo 18.1 (camada da OODC, cruzada pela Análise geral); e de onde vem a zona */
-function renderRequisitoOodc() {
+function renderRequisitoOodc(zu = zonaDoImovel()) {
     const pronto = analiseGeralPronta();
     const achados = ch => pronto ? insercao.camadas[ch] || [] : [];
-    const req = $('txt-oodc-requisito'), noAnexo = achados(CAMADA_OODC);
+    const noAnexo = achados(CAMADA_OODC);
     const parte = noAnexo.reduce((t, a) => t + (a.parte || 0), 0);
-    req.className = 'oodc-requisito' + (!pronto ? '' : noAnexo.length ? ' oodc-ok' : ' oodc-fail');
-    req.textContent = !pronto ? 'Área de OODC (PDDUA, Anexo 18.1): marque o lote em análise na aba Imóvel para verificar.'
+    faixaSituacao('txt-oodc-requisito', !pronto ? '' : noAnexo.length ? 'ok' : 'fail',
+        !pronto ? 'Área de OODC (PDDUA, Anexo 18.1): marque o lote em análise na aba Imóvel para verificar.'
         : noAnexo.length ? `Lote na área de OODC (PDDUA, Anexo 18.1)${parte > 0 ? ': ' + fmtParte(Math.min(parte, 1)) : ''}.`
-        : 'Lote fora da área de OODC (PDDUA, Anexo 18.1): a outorga não se aplica (Art. 4º, I).';
+        : 'Lote fora da área de OODC (PDDUA, Anexo 18.1): a outorga não se aplica (Art. 4º, I).');
     // a zona do imóvel já vem enquadrada (Decreto 15.123/2022, abas/imovel/zoneamento.js): diz de onde ela vem
-    const zu = zonaDoImovel(), escolhida = $('inp-oodc-zona').value;
+    const escolhida = $('inp-oodc-zona').value;
     txt('txt-oodc-zona-nota', escolhida ? `Zona escolhida aqui para a OODC: ${escolhida}${zu ? ` (a do imóvel é ${zu.sigla || zu.zona})` : ''}.`
         : zu && zu.por && zu.por !== 'escolha' ? `Zona do imóvel: ${zu.zona}, pelo enquadramento (${zu.por.nome}, Decreto 15.123/2022, ${zu.por.artigo}); a zona do bairro é ${zu.bairro}.` : '');
 }
 
 MODULO('outorga', {
-    iniciar() { montarOodc(); $('tab-outorga').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); }); },   // select: o recálculo geral só escuta os input
+    iniciar() {
+        montarOodc();
+        $('tab-outorga').addEventListener('change', e => { if (e.target.tagName === 'SELECT') schedule(); });   // select: o recálculo geral só escuta os input
+        abaTelaCheia('tab-outorga', 'ou-tela-cheia');                                     // do tamanho da janela, colunas com rolagem própria
+        document.querySelectorAll('#tab-outorga .ou-alca').forEach(a => alcaLargura(a, $('tab-outorga'), '--ou-esq-l', 'up-outorga-dados-largura', { min: 320, max: 1400 }));
+    },
     calcular(ctx) { renderOodc(ctx); renderOoaus(ctx); return []; }          // OOAUS: ooaus.js
 });

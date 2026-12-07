@@ -29,12 +29,12 @@ function limparHtmlAnalise(html) {
         if (f.nodeType !== 1 || FORA_ANALISE.has(f.tagName)) return f.remove();
         limpar(f);
         if (!TAGS_ANALISE.has(f.tagName)) return f.replaceWith(...f.childNodes);           // outras marcas: fica só o texto
-        const alinhar = /text-align:\s*(left|center|right|justify)/i.exec(f.getAttribute('style') || ''), cor = /(?:^|;)\s*color:\s*([#\w(),.\s%]+)/i.exec(f.getAttribute('style') || '');
+        const st = f.getAttribute('style') || '', alinhar = /text-align:\s*(left|center|right|justify)/i.exec(st), cor = /(?:^|;)\s*color:\s*([#\w(),.\s%]+)/i.exec(st);
         const manter = f.tagName === 'FONT' ? ['face', 'size', 'color'].map(a => [a, f.getAttribute(a)]).filter(([, v]) => v && /^[\w\s#,."'-]+$/.test(v))
             : f.tagName === 'OL' && /^\d+$/.test(f.getAttribute('start') || '') ? [['start', f.getAttribute('start')]] : [];      // numeração seguida
         [...f.attributes].forEach(a => f.removeAttribute(a.name));
         manter.forEach(([a, v]) => f.setAttribute(a, v));
-        const estilo = [alinhar && 'text-align:' + alinhar[1], cor && /^[#\w(),.\s%]+$/.test(cor[1]) && 'color:' + cor[1].trim()].filter(Boolean).join(';');
+        const estilo = [alinhar && 'text-align:' + alinhar[1], cor && 'color:' + cor[1].trim()].filter(Boolean).join(';');
         if (estilo) f.setAttribute('style', estilo);
     });
     limpar(raiz);

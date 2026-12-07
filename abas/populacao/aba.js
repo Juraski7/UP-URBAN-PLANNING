@@ -8,6 +8,6 @@
 
 ABA({
     chave: 'populacao', id: 'tab-populacao', rotulo: 'Perfil Populacional', icone: 'fa-people-group', ordemCalculo: 60,
-    arquivos: ['populacao.js'],
+    arquivos: ['caminhada.js', 'populacao.js'],
     estilos: ['estilo.css']
 });

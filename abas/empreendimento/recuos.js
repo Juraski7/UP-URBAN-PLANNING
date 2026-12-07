@@ -70,12 +70,30 @@ const recuosDoImovel = () => { const zu = zonaDoImovel(); return zu ? { zona: zu
 /* Altura h (PDDUA, Art. 38, § 1º): do piso do térreo até a laje do piso do último pavimento + 3 m.
    Com a altura informada na tabela RECUOS MÍNIMOS: h = altura + 3; sem ela, estimada pelo maior nº de pavimentos x 3 m
    (último piso a (pav - 1) x 3 m do térreo, + 3 m). Devolve { h, altura, estimada, pav } */
+/* Blocos de apartamentos da planta (passo Bloco, aba Compartimentos) com os números do PDDUA (passos.js, numerosPddua):
+   [{ nome, pav, ac, ao, pisoUltimo }] (pisoUltimo: do piso do térreo à laje do piso do último pavimento) */
+const blocosPddua = () => (typeof edificioPlanta !== 'undefined' && edificioPlanta && Array.isArray(edificioPlanta.blocos)
+    ? edificioPlanta.blocos.filter(b => (b.cat || 'res') === 'res' && b.ao > 0 && b.pisoUltimo != null) : []);
+const maiorDe = (lista, f) => lista.reduce((m, x) => (!m || f(x) > f(m) ? x : m), null);
+/* Altura h (PDDUA, Art. 38, § 1º): do piso do térreo até a laje do piso do último pavimento + 3 m. Com a altura digitada no Projeto
+   (essa medida): h = altura + 3; sem ela, a do bloco mais alto da planta; sem planta, pavimentos x 3 m. deBloco: o nome do bloco */
 function alturaH() {
     const altura = vazio('inp-altura-edif') ? null : parseBR($('inp-altura-edif').value);
     const { acrescimo, peDireitoEstimado } = REGRAS.ALTURA;
     if (altura > 0) return { h: altura + acrescimo, altura, estimada: false };
+    const bl = maiorDe(blocosPddua(), b => b.pisoUltimo);
+    if (bl) return { h: bl.pisoUltimo + acrescimo, altura: bl.pisoUltimo, estimada: false, deBloco: bl.nome, pav: bl.pav };
     const pav = Math.max(0, ...tipologias.map(t => parseInt(t.pav, 10) || 0));
     return pav ? { h: pav * peDireitoEstimado, estimada: true, pav } : { h: null };
+}
+/* IE para as regras de recuo (PDDUA, Anexo 1: AC ÷ AO de uma edificação): o do quadro de áreas (a maior das edificações); sem ele,
+   o maior IE dos blocos da planta (AC ÷ AO do bloco); sem planta, os pavimentos das tipologias. Devolve { ie, origem } */
+function ieParaRecuos() {
+    if (projetoIE) return { ie: projetoIE, origem: 'quadro de áreas' };
+    const bl = maiorDe(blocosPddua(), b => b.ac / b.ao);
+    if (bl) return { ie: Math.round(bl.ac / bl.ao * 100) / 100, origem: `AC ÷ AO do ${bl.nome}, planta` };
+    const pav = Math.max(0, ...tipologias.map(t => parseInt(t.pav, 10) || 0));
+    return pav ? { ie: pav, origem: 'pavimentos das tipologias' } : { ie: null, origem: '' };
 }
 const textoRecuo = r => r.semRegra ? 'sem regra na zona' : r.falta ? 'informe ' + r.falta : r.valor === 0 ? 'Livre' : fmt(r.valor) + ' m';
 
@@ -255,7 +273,7 @@ function criarDialogoRecuos() {
       </div>`;
     document.body.appendChild(dlgRecuos);
     dlgRecuos.addEventListener('input', renderRecuos);
-    dlgRecuos.addEventListener('change', renderRecuos);
+    dlgRecuos.addEventListener('change', e => { if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') renderRecuos(); });
     dlgRecuos.addEventListener('click', e => {
         const b = e.target.closest('[data-rc]');
         if (e.target === dlgRecuos || (b && b.dataset.rc === 'fechar')) dlgRecuos.close();
@@ -269,7 +287,8 @@ function abrirRecuos() {
     calcularTudo();
     const z = recuosDoImovel(), { h } = alturaH();
     $('rc-zona').value = z ? z.zona : '-';
-    $('rc-ie').value = projetoIE ? fmt(projetoIE) : '';
+    const ieR = ieParaRecuos().ie;                    // o do quadro de áreas ou o dos blocos da planta
+    $('rc-ie').value = ieR ? fmt(ieR) : '';
     $('rc-h').value = h ? fmt(h) : '';
     $('rc-oodc').checked = $('inp-aplicar-oodc').value === 'SIM';
     renderRecuos();

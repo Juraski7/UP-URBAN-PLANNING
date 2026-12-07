@@ -1,0 +1,124 @@
+/* UP! Urban Planning — aba CONSULTA (consulta.js): consultas recentes à esquerda; busca, configuração da API e a ficha à direita */
+.cs-tipos { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--c-rule, #DDE3DE); }
+.cs-tipos button { padding: 7px 12px; margin-bottom: -1px; border-bottom: 3px solid transparent; font-size: 13px; font-weight: 800; color: #56665C; }
+.cs-tipos button.ativo { border-color: #2E7D32; color: #1B2E24; }
+.cs-tipos span { font-size: 11.5px; color: #94A3B8; }
+.cs-corpo { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .cs-corpo { grid-template-columns: 1fr; } .cs-recentes { order: 2; } }
+
+/* consultas recentes */
+.cs-recentes { border: 1px solid #DDE3DE; border-radius: 10px; overflow: hidden; }
+.cs-recentes-cab { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: #F8FAF9; border-bottom: 1px solid #DDE3DE; font-size: 12px; color: #1B2E24; }
+.cs-recentes-cab button { font-size: 11px; color: #64748B; text-decoration: underline; }
+#cs-recentes { max-height: 70vh; overflow: auto; }
+#cs-recentes button { display: flex; flex-direction: column; width: 100%; padding: 8px 12px; border-bottom: 1px solid #EEF2F0; text-align: left; }
+#cs-recentes button:hover { background: #F1F5F9; }
+#cs-recentes button.ativo { background: #ECFDF5; box-shadow: inset 3px 0 0 #2E7D32; }
+#cs-recentes b { font-size: 12px; font-weight: 700; color: #1B2E24; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cs-recentes small { font-size: 11px; color: #64748B; font-variant-numeric: tabular-nums; }
+
+/* busca e configuração */
+.cs-busca { display: flex; gap: 8px; }
+.cs-busca .cu-input { flex: 1; max-width: 340px; font-size: 15px; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.cs-busca .cu-btn { flex: none; }
+.cs-config { margin-top: 10px; padding: 12px 14px; border: 1px solid #CBD5E1; border-radius: 10px; background: #F8FAFC; display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; }
+.cs-config[hidden] { display: none; }
+.cs-config-nota { margin: 0; font-size: 11.5px; line-height: 1.45; color: #475569; }
+.cs-chave { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-chave .cu-input { flex: 1 1 260px; }
+.cs-chave .cu-btn, .cs-creditos .cu-btn { flex: none; }
+.cs-opcao { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.cs-opcoes { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-left: 22px; }
+.cs-opcoes.desligado { opacity: .45; }
+.cs-dias { width: 64px !important; height: 26px; padding: 0 6px; }
+.cs-creditos { display: flex; align-items: center; gap: 10px; color: #1B2E24; font-weight: 600; }
+.cs-nota { margin: 10px 0 0; font-size: 12.5px; line-height: 1.5; color: #334155; }
+.cs-nota:empty { display: none; }
+.cs-nota.erro { color: #B91C1C; font-weight: 600; }
+.cs-link { color: #1D4ED8; font-weight: 600; text-decoration: underline; }
+
+/* ficha, como no cnpja.com: à esquerda a empresa e, embaixo, as abas (atividades | inscrições estaduais | SUFRAMA);
+   à direita o regime tributário e os sócios */
+#cs-resultado { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(300px, 1fr); gap: 12px; margin-top: 12px; align-items: start; }
+#cs-resultado:empty { display: none; }
+@media (max-width: 1100px) { #cs-resultado { grid-template-columns: 1fr; } }
+.cs-esq, .cs-dir { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cs-rodape { grid-column: 1 / -1; margin: 0; font-size: 11px; color: #64748B; }
+.cs-rodape i { color: #15803D; }
+.cs-cartao { border: 1px solid #DDE3DE; border-radius: 12px; padding: 12px 16px; background: #fff; }
+.cs-cartao-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.cs-cartao-cab h3 { margin: 0; font-size: 15px; font-weight: 800; color: #1B2E24; }
+.cs-topo-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; padding-bottom: 10px; border-bottom: 1px solid #EEF2F0; }
+.cs-nome h3 { margin: 0; font-size: 19px; font-weight: 800; color: #1B2E24; line-height: 1.25; }
+.cs-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 5px; font-size: 12.5px; color: #475569; }
+.cs-situacao { font-weight: 800; } .cs-situacao.ok { color: #15803D; } .cs-situacao.nao { color: #B91C1C; }
+.cs-cnpj { font-weight: 700; color: #1B2E24; font-variant-numeric: tabular-nums; }
+.cs-acoes { display: flex; align-items: center; gap: 4px; flex: none; }
+.cs-acoes .cu-btn { flex: none; }
+.cs-icone { width: 32px; height: 32px; border-radius: 8px; color: #475569; font-size: 14px; }
+.cs-icone:hover { background: #F1F5F9; color: #1B2E24; }
+.cs-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; padding-top: 8px; }
+.cs-colunas > div + div { padding-left: 24px; border-left: 1px solid #EEF2F0; }
+@media (max-width: 760px) { .cs-colunas { grid-template-columns: 1fr; } .cs-colunas > div + div { padding-left: 0; border-left: 0; } .cs-topo-cab { flex-direction: column; } }
+.cs-linha { display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: baseline; gap: 6px; padding: 3px 0; font-size: 13px; }
+.cs-linha > i { color: #94A3B8; font-size: 11.5px; text-align: center; }
+.cs-val { color: #1B2E24; font-weight: 600; overflow-wrap: anywhere; }
+.cs-apagado { color: #94A3B8; font-weight: 500; font-style: italic; }
+.cs-sim { color: #15803D; }
+.cs-copiar { margin-left: 3px; padding: 1px 4px; border-radius: 4px; font-size: 11px; line-height: 1; color: #94A3B8; vertical-align: 1px; }
+.cs-copiar:hover { background: #E2E8F0; color: #1B2E24; }
+/* abas embaixo da ficha */
+.cs-abas-cartao { padding: 0; overflow: hidden; }
+.cs-abas { display: flex; align-items: center; gap: 2px; padding: 0 12px; border-bottom: 1px solid #DDE3DE; }
+.cs-abas button { padding: 10px 12px 8px; border-bottom: 3px solid transparent; font-size: 13px; font-weight: 700; color: #56665C; }
+.cs-abas button.ativo { border-color: #2E7D32; color: #1B2E24; font-weight: 800; }
+.cs-abas button small { margin-left: 3px; font-size: 11px; color: #64748B; }
+.cs-filtro-cnae { margin-left: auto; width: 230px; max-width: 45%; height: 28px; padding: 0 9px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 12px; }
+.cs-filtro-cnae[hidden] { display: none; }
+.cs-rolagem { padding: 4px 8px 8px; }
+.cs-rolagem[hidden] { display: none; }
+.cs-painel-tit { display: none; }
+.cs-tabela tr[hidden] { display: none; }
+.cs-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cs-tabela th { padding: 8px; text-align: left; font-size: 11.5px; font-weight: 700; color: #64748B; border-bottom: 1px solid #DDE3DE; background: #fff; }
+.cs-tabela td { padding: 8px; border-bottom: 1px solid #EEF2F0; color: #1B2E24; vertical-align: top; }
+.cs-mono { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cs-vazio { margin: 6px 0 0; font-size: 12px; color: #64748B; }
+/* direita: regime e sócios */
+.cs-contas { display: flex; gap: 12px; font-size: 12.5px; font-weight: 700; color: #475569; }
+.cs-contas i { color: #94A3B8; }
+.cs-socios { margin: 0; padding: 0; list-style: none; }
+.cs-socios li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid #EEF2F0; font-size: 12px; color: #475569; }
+.cs-socios li:first-child { border-top: 0; padding-top: 0; }
+.cs-socios b { font-size: 13px; color: #1B2E24; }
+.cs-socios i { width: 14px; color: #94A3B8; text-align: center; }
+/* ABA DO TAMANHO DA JANELA, sem rolar a página (body.cs-tela-cheia: consulta.js, abaTelaCheia; como o Visualizador e a Outorga):
+   só rolam por dentro as consultas recentes, as tabelas das abas e a lista de sócios */
+@media screen and (min-width: 1024px) {
+    body.cs-tela-cheia { overflow: hidden; }
+    body.cs-tela-cheia main { padding: 0 !important; }
+    body.cs-tela-cheia footer { display: none; }
+    body.cs-tela-cheia #tab-consulta { height: calc(100vh - var(--hdr)); display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+    body.cs-tela-cheia #tab-consulta > div:last-child { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 0 !important; padding: 10px 16px 12px !important; }
+    body.cs-tela-cheia .cs-corpo { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); margin-top: 10px; }
+    body.cs-tela-cheia .cs-recentes { height: 100%; display: flex; flex-direction: column; }
+    body.cs-tela-cheia #cs-recentes { flex: 1; min-height: 0; max-height: none; }
+    body.cs-tela-cheia .cs-principal { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+    body.cs-tela-cheia #cs-resultado { flex: 1; min-height: 0; margin-top: 10px; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
+    body.cs-tela-cheia .cs-esq, body.cs-tela-cheia .cs-dir { min-height: 0; }
+    body.cs-tela-cheia .cs-topo, body.cs-tela-cheia .cs-regime { flex: none; }
+    body.cs-tela-cheia .cs-abas-cartao, body.cs-tela-cheia .cs-cartao-socios { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    body.cs-tela-cheia .cs-rolagem { flex: 1; min-height: 0; overflow: auto; }
+    body.cs-tela-cheia .cs-tabela thead th { position: sticky; top: 0; }
+    body.cs-tela-cheia .cs-socios { flex: 1; min-height: 0; overflow: auto; }
+}
+@media screen and (min-width: 1024px) and (max-width: 1100px) { body.cs-tela-cheia #cs-resultado { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); } }
+@media print {
+    .cs-corpo { display: block !important; }
+    #cs-resultado { display: block !important; }
+    .cs-esq, .cs-dir { gap: 2.5mm; margin-bottom: 2.5mm; }
+    .cs-cartao { break-inside: avoid; border-width: .25mm; padding: 2.5mm 3.5mm; }
+    .cs-copiar, .cs-abas { display: none !important; }
+    .cs-rolagem[hidden] { display: block !important; }                       /* no papel, todas as abas, cada uma com o título */
+    .cs-painel-tit { display: block; margin: 2mm 0 1mm; font-size: 9pt; font-weight: 800; color: #1B2E24; }
+}

@@ -269,7 +269,7 @@ TELA('empreendimento', `
                         <th class="p-2 text-center">SITUAÇÃO</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-200">
-                        <tr><td class="p-2 font-bold">ALTURA DA EDIFICAÇÃO <span class="text-[10px] font-normal text-slate-500">(h = altura + 3,00 m)</span></td>
+                        <tr><td class="p-2 font-bold" title="PDDUA, Art. 38, § 1º: do piso do pavimento térreo até a laje do piso do último pavimento; h = essa altura + 3,00 m. Vazio: a do bloco mais alto da planta (aba Compartimentos)">ALTURA DA EDIFICAÇÃO <span class="text-[10px] font-normal text-slate-500">(do piso do térreo à laje do piso do último pavimento; h = altura + 3,00 m)</span></td>
                             <td class="p-1.5"><input type="text" inputmode="decimal" id="inp-altura-edif" data-mask="metro" class="input-yellow"></td>
                             <td class="p-2 text-center font-bold whitespace-pre-line" id="calc-altura-h">-</td>
                             <td class="p-2 text-center text-slate-400">-</td></tr>

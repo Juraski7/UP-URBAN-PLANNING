@@ -13,6 +13,7 @@ body.sig-tela-cheia footer:not(.sig-rodape) { display: none; }
 .sig-corpo { display: flex; min-height: 0; position: relative; }
 .sig-painel { width: 320px; flex: none; position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: #fff; border-right: 1px solid #DDE3DE;
     font-size: 12px; line-height: 1.3; }          /* o painel e a ficha tinham a fonte do mapa: aqui, a mesma */
+.sig-painel[hidden] { display: none; }        /* o display: flex acima venceria o hidden do Tailwind (que agora vem antes): o × fecha */
 #sig-camadas { width: var(--sig-camadas-l, 320px); }            /* a alça na borda direita muda a largura (visualizador.js) */
 .sig-alca { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; z-index: 2; }
 .sig-alca:hover, .sig-alca.arrastando { background: linear-gradient(90deg, transparent 2px, #2E7D32 2px, #2E7D32 5px, transparent 5px); }
@@ -36,10 +37,14 @@ body.sig-arrastando #map-container { pointer-events: none; }
     body:not(.print-prep) .imovel-split #lugar-mapa-imovel { margin-top: 0; min-height: 640px; }
     body:not(.print-prep):not(.mapa-embaixo) .imovel-split #lugar-mapa-imovel { min-height: 560px; }
     body:not(.print-prep) .imovel-split .sig { height: 100%; }
-    body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
-    body:not(.print-prep):not(.sig-ampliado) .imovel-split #sig-camadas { left: 0; width: min(var(--sig-camadas-l, 320px), 80%); }
-    body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100% - 70px)); }
+    body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel,
+    body:not(.print-prep):not(.sig-ampliado) #lugar-mapa-populacao .sig-painel { position: absolute; top: 0; bottom: 0; z-index: 1500; box-shadow: 0 0 24px rgba(0,0,0,.25); }
+    body:not(.print-prep):not(.sig-ampliado) .imovel-split #sig-camadas,
+    body:not(.print-prep):not(.sig-ampliado) #lugar-mapa-populacao #sig-camadas { left: 0; width: min(var(--sig-camadas-l, 320px), 80%); }
+    body:not(.print-prep):not(.sig-ampliado) .imovel-split .sig-painel.sig-dir,
+    body:not(.print-prep):not(.sig-ampliado) #lugar-mapa-populacao .sig-painel.sig-dir { right: 46px; width: min(350px, calc(100% - 70px)); }
 }
+#lugar-mapa-populacao #sig-b-posicao { display: none; }
 /* mapa ampliado: ocupa a janela abaixo do cabeçalho; o botão (ou Esc) devolve ao lugar */
 @media screen {
     body.sig-ampliado { overflow: hidden; }
@@ -124,8 +129,11 @@ body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display
 /* ferramentas do mapa no trilho: botão do grupo (ícone + nome) e a linha das ferramentas, aberta à esquerda */
 .sig-grupos { display: flex; flex-direction: column; gap: 4px; }
 .sig-grupo { position: relative; }
-.sig-trilho .sig-grupo-botao { width: 40px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.sig-grupo-botao span { font-size: 7.5px; font-weight: 800; letter-spacing: .03em; }
+.sig-trilho .sig-grupo-botao, .sig-trilho .sig-direto { width: 40px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.sig-grupo-botao span, .sig-direto span { font-size: 7.5px; font-weight: 800; letter-spacing: .03em; }
+.sig-direto span { font-size: 6.8px; letter-spacing: 0; }                       /* DISTÂNCIA cabe nos 40 px */
+.sig-trilho .sig-direto.ativo { background: #EA580C; color: #fff; }           /* Distância / Área em uso */
+.sig-grupos > hr { align-self: center; }
 .sig-trilho .sig-grupo-botao[aria-expanded="true"] { background: #1B2E24; color: #fff; }
 .sig-grupo.em-uso .sig-grupo-botao { box-shadow: inset 0 0 0 2px #EA580C; color: #EA580C; }
 .sig-grupo.em-uso .sig-grupo-botao[aria-expanded="true"] { color: #fff; }
@@ -138,6 +146,17 @@ body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display
 .sig-trilho .sig-ferramentas button:hover { background: #ECFDF5; }
 .sig-trilho .sig-ferramentas button.ativo { background: #EA580C; color: #fff; }
 .sig-trilho .sig-ferramentas button.desligado { color: #94A3B8; }
+/* RÓTULO: menu de caixas embaixo do botão (medicao.js: o que aparece no mapa) */
+.sig-rotulo { position: relative; }
+.sig-rotulo .fa-caret-down { font-size: 9px; margin-left: 1px; }
+.sig-rotulo-menu { position: absolute; top: calc(100% + 11px); left: 50%; transform: translateX(-50%); z-index: 2600; width: 260px;
+    display: flex; flex-direction: column; gap: 7px; padding: 9px 11px 10px; background: #fff; border: 1px solid #CBD5E1; border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18); text-align: left; }
+.sig-rotulo-menu[hidden] { display: none; }
+.sig-rotulo-menu > b { font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #1B2E24; }
+.sig-rotulo-menu label { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; font-size: 12px; font-weight: 700; line-height: 1.25; color: #1B2E24; }
+.sig-rotulo-menu input { flex: none; width: 15px; height: 15px; margin-top: 1px; accent-color: #2E7D32; cursor: pointer; }
+.sig-rotulo-menu small { display: block; font-size: 10.5px; font-weight: 500; color: #64748B; }
 
 /* botão CAMADAS no canto do mapa (onde fica o zoom no Imóvel) e o zoom no pé do trilho */
 .sig-mapa { position: relative; }
@@ -165,6 +184,30 @@ body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display
 .sig-busca-res button:hover, .sig-busca-res button.ativo { background: #ECFDF5; }
 .sig-busca-res small { margin-left: auto; color: #64748B; white-space: nowrap; font-size: 11px; }
 
+/* FILTRO (filtro.js): formulário em cima, a nota e a lista dos filtrados embaixo */
+.flt-form { display: flex; flex-direction: column; gap: 9px; padding: 10px 12px 12px; border-bottom: 1px solid #DDE3DE; }
+.flt-campo { display: flex; flex-direction: column; gap: 3px; margin: 0; }
+.flt-campo > span, .flt-onde legend { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #64748B; }
+.flt-form select, .flt-form input[type=text] { width: 100%; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid #CBD5E1; border-radius: 6px; background: #fff; font-size: 12.5px; color: #15211A; }
+.flt-cond { display: flex; flex-direction: column; gap: 5px; }
+.flt-onde { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; border: 0; font-size: 12.5px; }
+.flt-onde legend { width: 100%; margin-bottom: 2px; }
+.flt-onde label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.flt-onde label:has(input:disabled) { color: #94A3B8; cursor: not-allowed; }
+.flt-botoes { display: flex; gap: 6px; }
+.flt-botoes button { height: 32px; padding: 0 11px; border: 1px solid #CBD5E1; border-radius: 7px; background: #fff; font-size: 12.5px; font-weight: 700; color: #1B2E24; }
+.flt-botoes button:hover { background: #F1F5F9; }
+.flt-botoes button.principal { flex: 1; background: #2E7D32; border-color: #2E7D32; color: #fff; }
+.flt-botoes button.principal:hover { background: #236327; }
+.flt-nota { margin: 0; padding: 9px 12px; font-size: 12px; line-height: 1.45; color: #334155; }
+.flt-nota:empty { display: none; }
+.flt-nota.erro { color: #B91C1C; font-weight: 600; }
+.flt-lista { display: flex; flex-direction: column; border-top: 1px solid #EEF2F0; }
+.flt-lista button { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 12px; border-bottom: 1px solid #EEF2F0; text-align: left; font-size: 12px; color: #1B2E24; }
+.flt-lista button:hover { background: #FEFCE8; }
+.flt-lista button small { flex: none; font-size: 11.5px; font-weight: 700; color: #854D0E; font-variant-numeric: tabular-nums; }
+.flt-mais { margin: 0; padding: 8px 12px; font-size: 11.5px; color: #64748B; }
+
 /* janela EXPORTAR CAMADA (exportar.js) */
 .dlg-exportar { width: min(440px, 94vw); padding: 14px 16px; border: 0; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,.35); color: #1E293B; font-size: 13px; }
 .dlg-exportar::backdrop { background: rgba(15,23,42,.45); }
@@ -172,6 +215,7 @@ body.sig-tela-cheia #sig-b-ampliar, body.sig-tela-cheia #sig-b-posicao { display
 .exp-cab button { width: 28px; height: 28px; border-radius: 6px; color: #64748B; }
 .exp-cab button:hover { background: #F1F5F9; color: #1B2E24; }
 .exp-campo { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; padding: 0; border: 0; }
+.exp-campo[hidden] { display: none; }                         /* Exportar × Incluir (Lote em análise): um ou outro */
 .exp-campo > span, .exp-campo legend { font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; letter-spacing: .03em; }
 .exp-campo select { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 6px; }
 .exp-campo label { display: flex; align-items: center; gap: 6px; }

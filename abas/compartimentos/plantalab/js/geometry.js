@@ -7,14 +7,16 @@ function inside(pt,pts){ let c=false; for(let i=0,j=pts.length-1;i<pts.length;j=
 function edge(r,i){ const a=r.pts[i], b=r.pts[(i+1)%r.pts.length]; const L=Math.hypot(b.x-a.x,b.y-a.y)||1e-9; return {a,b,L,ux:(b.x-a.x)/L,uy:(b.y-a.y)/L}; }
 function inwardSign(r,i){ const e=edge(r,i); const m={x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2}; const t={x:m.x-e.uy*0.02,y:m.y+e.ux*0.02}; return inside(t,r.pts)?1:-1; } // sinal da normal (-uy,ux)
 function isRect(r){ if(r.pts.length!==4) return false; for(let i=0;i<4;i++){const e=edge(r,i); if(Math.abs(e.ux)>1e-6&&Math.abs(e.uy)>1e-6) return false;} return true; }
-function bbox(pts){ const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y); return {x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}; }
+function bbox(pts){ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity; for(let i=0;i<pts.length;i++){ const p=pts[i]; if(p.x<x0)x0=p.x; if(p.y<y0)y0=p.y; if(p.x>x1)x1=p.x; if(p.y>y1)y1=p.y; } return {x0,y0,x1,y1}; }
 // contorno deslocado d metros para dentro (d<0 = para fora), com cantos em esquadria
 // cache: o mesmo contorno é pedido muitas vezes por quadro (cotas, área útil, ímã); chave = deslocamento + coordenadas
 const _offCache=new Map();
 function offsetPoly(r,d){ const key=d+'|'+r.pts.map(p=>p.x+','+p.y).join(';'); let v=_offCache.get(key);
   if(!v){ if(_offCache.size>5000) _offCache.clear(); v=offsetPolyRaw(r,d); _offCache.set(key,v); } return v; }
-function offsetPolyRaw(r,d){ const n=r.pts.length, L=[];
-  for(let i=0;i<n;i++){ const e=edge(r,i), s=inwardSign(r,i), nx=-e.uy*s, ny=e.ux*s; L.push({px:e.a.x+nx*d,py:e.a.y+ny*d,ux:e.ux,uy:e.uy}); }
+function offsetPolyRaw(r,d){ const pts=r.pts, n=pts.length, L=[];
+  let sa=0; for(let i=0;i<n;i++){ const p=pts[i], q=pts[(i+1)%n]; sa+=p.x*q.y-q.x*p.y; }
+  const s=sa>=0?1:-1;
+  for(let i=0;i<n;i++){ const e=edge(r,i), nx=-e.uy*s, ny=e.ux*s; L.push({px:e.a.x+nx*d,py:e.a.y+ny*d,ux:e.ux,uy:e.uy}); }
   return L.map((B,k)=>{ const A=L[(k-1+n)%n], cr=A.ux*B.uy-A.uy*B.ux; if(Math.abs(cr)<1e-9) return {x:B.px,y:B.py};
     const t=((B.px-A.px)*B.uy-(B.py-A.py)*B.ux)/cr; return {x:A.px+A.ux*t,y:A.py+A.uy*t}; }); }
 // área útil / perímetro interno: medidos na face interna das paredes
@@ -45,7 +47,7 @@ function stairPlan(st){
   // leque: pisos em leque a partir do pivô P, entre os ângulos dados (direção d(a)), recortados pela caixa do canto
   const leques=(P,box,angs,d,lv)=>{ const [bx0,by0,bx1,by1]=[box[0].x,box[0].y,box[2].x,box[2].y];
     const fim=a=>{ const [dx,dy]=d(a); let t=Infinity; if(dx>1e-9) t=Math.min(t,(bx1-P.x)/dx); if(dx<-1e-9) t=Math.min(t,(bx0-P.x)/dx); if(dy>1e-9) t=Math.min(t,(by1-P.y)/dy); if(dy<-1e-9) t=Math.min(t,(by0-P.y)/dy); return {x:P.x+dx*t,y:P.y+dy*t}; };
-    const ang=q=>{ for(let k=0;k<=3600;k++){ const a=k/10, e=fim(a); if(Math.hypot(e.x-q.x,e.y-q.y)<1e-6) return a; } return null; };
+    const ang=q=>{ const dx=q.x-P.x, dy=q.y-P.y; if(Math.hypot(dx,dy)<1e-6) return null; const a=((Math.atan2(-dy,-s*dx)*180/Math.PI)%360+360)%360, e=fim(a); return Math.hypot(e.x-q.x,e.y-q.y)<1e-5?a:null; };
     const cantos=box.map(q=>({q,a:ang(q)})).filter(c=>c.a!=null);
     for(let i=0;i<angs.length-1;i++){ const a0=angs[i], a1=angs[i+1];
       steps.push({poly:[P,fim(a0),...cantos.filter(c=>c.a>a0+1e-6&&c.a<a1-1e-6).sort((x,y)=>x.a-y.a).map(c=>c.q),fim(a1)],lv:lv+i+1}); }

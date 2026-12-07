@@ -1,254 +1,146 @@
-/* UP! Urban Planning — aba IMPLANTAÇÃO: estudo de massa automático sobre o terreno da aba Imóvel
-   • Quantos blocos: com uma tipologia, UHs do projeto ÷ (apartamentos por pavimento x pavimentos), arredondado para cima
-     (192 UHs ÷ (8 x 4) = 6 blocos); com mais de uma, BLOCOS / TORRES de cada tipologia (aba Projeto).
-     Bloco L x P: o digitado na tabela BLOCOS ou o padrão (área do pavimento ÷ profundidade padrão).
-   • Afastamentos: das divisas, o recuo da zona (recuos.js), nunca menos que o mínimo; entre blocos, o parâmetro.
-   • Exigências (aba Projeto): vagas de moradores + visitantes, área de lazer mínima (3 ou 1,5 m² por UH) e TO máxima.
-   • GERAR PROPOSTA monta tudo (gerador.js); o usuário arrasta / gira os blocos e o lazer, e vias e vagas são refeitas em volta.
-   O estudo vai no projeto (.jsk) no campo oculto inp-implantacao (JSON). */
+/* UP! Urban Planning — aba ESTUDO DE MASSAS: o GERADOR DE VAGAS E BLOCOS (pasta gerador/, vindo do protótipo _PARKING),
+   numa moldura, como o PlantaLab na aba Compartimentos. Abre em BLOCOS × VAGAS (quantos apartamentos cabem com as vagas
+   exigidas); a aba 1 do gerador faz só as vagas. A PROPOSTA antiga (até a v3.66) saiu: o gerador a substitui.
+   Ponte (gerador/js/ponte.js): o UP! manda o terreno (o anel com a maior frente, em metros), os campos do projeto, os tipos
+   de bloco do passo Bloco da planta (aba Compartimentos) e as regras da faixa de acúmulo; o gerador devolve o estado (campo
+   oculto inp-implantacao-gerador, vai no .jsk), o resumo (quadros desta aba; guardado em inp-implantacao) e o desenho
+   (relatório). Vagas exigidas: a regra da cidade (nucleo/vagas.js), a mesma no Projeto e no gerador, pelo número de AP do arranjo.
+   Campos do projeto: TRAVADOS no gerador (recuos, PcD, idoso, faixa) ou SUGERIDOS (vaga,
+   afastamento entre blocos, vagas nos recuos, pistas: valem quando mudam aqui; o usuário pode testar outro lá). */
 'use strict';
 
-/* Estado salvo: lote = assinatura do terreno (mudou o terreno ou a frente: nova proposta) • blocos: [{ id, x, y, ang }]
-   lazer: [x0, y0, x1, y1] se o usuário arrastou o lazer (senão é automático) • dims: { tipologia: { L, P } } digitados
-   param: parâmetros digitados (os demais vêm de REGRAS.IMPLANTACAO) • editado: o usuário mexeu na proposta */
-const estudoVazio = () => ({ lote: '', blocos: [], lazer: null, dims: {}, param: {}, editado: false });
-let IMPL = estudoVazio();
-let implCtx = {};                                   // exigências do último cálculo (aba Projeto)
-let implCen = null, implEst = null, implP = null, implNec = null, implExig = null, implRec = null;   // terreno, estudo e entradas
-let implTela = null, implSvg = '', implChave = '', implSel = null, implTimer = 0;
-
-/* =========================================================
-   PARÂMETROS
-   ========================================================= */
-const IMPL_CAMPOS = [
-    ['vagaL', 'VAGA: LARGURA (m)'], ['vagaC', 'VAGA: COMPRIMENTO (m)'], ['via', 'VIA INTERNA (m)'],
-    ['afastBlocos', 'ENTRE BLOCOS (m)'], ['afastDivisa', 'DAS DIVISAS, NO MÍNIMO (m)'], ['calcada', 'PASSEIO EM VOLTA DO BLOCO (m)'],
-    ['profBloco', 'PROFUNDIDADE DO BLOCO (m)'], ['areaApto', 'ÁREA POR APTO NO PAVIMENTO (m²)']
-];
-const IMPL_OPCOES = [['vagasRecuoFrente', 'VAGAS NO RECUO DE FRENTE'], ['vagasRecuoLateral', 'VAGAS NOS RECUOS LATERAIS / FUNDOS'],
-    ['blocosPlanta', 'USAR OS TIPOS DE BLOCO DA PLANTA (A PROPOSTA ESCOLHE A COMBINAÇÃO)']];
-const IMPL_POSITIVOS = ['vagaL', 'vagaC', 'via', 'profBloco', 'areaApto'];         // os demais aceitam zero
-function padroesImplantacao() {
-    const R = REGRAS.IMPLANTACAO;
-    return { vagaL: R.vaga.largura, vagaC: R.vaga.comprimento, via: R.via,
-             afastBlocos: R.afastamentoBlocos, afastDivisa: R.afastamentoDivisaMin, calcada: R.calcada, profBloco: R.profundidadeBloco,
-             areaApto: R.areaPorApto, vagasRecuoFrente: R.vagasNoRecuoFrente, vagasRecuoLateral: R.vagasNoRecuoLateral, blocosPlanta: true };
-}
-// número digitado ("2,5" ou "2.5"); vazio ou inválido -> null
-const numeroDigitado = v => { const n = numeroBR(v ?? ''); return Number.isFinite(n) ? n : null; };
-function parametrosEstudo() {
-    const p = padroesImplantacao();
-    IMPL_CAMPOS.forEach(([k]) => { const n = numeroDigitado(IMPL.param[k]); if (n != null && (IMPL_POSITIVOS.includes(k) ? n > 0 : n >= 0)) p[k] = n; });
-    IMPL_OPCOES.forEach(([k]) => { if (typeof IMPL.param[k] === 'boolean') p[k] = IMPL.param[k]; });
-    // faixa de acúmulo da aba Empreendimento (acumulo.js), a mesma geometria: o gerador a põe junto à frente
-    const fx = implCtx.acumuloFaixa, g = fx && geometriaAcumulo(fx, true);
-    p.faixa = g ? { L: g.L, A: g.A, topo: g.topo, reservado: g.reservado } : null;
-    return p;
-}
-function renderParametros() {
-    const pad = padroesImplantacao(), p = parametrosEstudo();
-    $('im-param-campos').innerHTML = IMPL_CAMPOS.map(([k, rot]) => `<label><span class="cu-rotulo">${rot}</span>
-            <input type="text" inputmode="decimal" class="cu-input" data-param="${k}" value="${escHtml(IMPL.param[k] ?? '')}" placeholder="${fmt(pad[k])}"></label>`).join('')
-        + IMPL_OPCOES.map(([k, rot]) => `<label class="im-check"><input type="checkbox" data-param="${k}"${p[k] ? ' checked' : ''}> ${rot}</label>`).join('');
-}
-
-/* =========================================================
-   ENTRADAS: blocos, recuos e exigências
-   ========================================================= */
-/* Blocos a posicionar. Devolve { defs: [{ id, w, h, rotulo, legenda }], linhas (por tipologia), conta, falta } */
-function blocosNecessarios(uhs, p) {
-    const tps = tipologias.map((t, i) => ({ i, torres: parseInt(t.torres, 10) || 0, pav: parseInt(t.pav, 10) || 0,
-                                            aptos: parseInt(t.aptos, 10) || 0, ao: parseBR(t.aoTerreo) }));
-    let lista, conta;
-    if (tps.length === 1) {
-        const t = tps[0], porBloco = t.pav * t.aptos;
-        if (!(uhs > 0) || !porBloco) return { defs: [], linhas: tps, falta: 'Informe as UHs do projeto e, na TIPOLOGIA 01, os PAVIMENTOS e os APTOS / PAVIMENTO (aba Projeto).' };
-        const n = Math.ceil(uhs / porBloco);
-        lista = [{ ...t, n }];
-        conta = `${n} ${n === 1 ? 'bloco' : 'blocos'} = ${uhs} UHs ÷ ${porBloco} UHs por bloco (${t.aptos} apartamentos x ${t.pav} pavimentos), arredondado para cima.`
-            + (t.torres && t.torres !== n ? ` O quadro de áreas tem ${t.torres} em BLOCOS / TORRES.` : '');
-    } else {
-        if (!tps.every(t => t.torres > 0 && t.pav > 0)) return { defs: [], linhas: tps, falta: 'Com mais de uma tipologia, informe BLOCOS / TORRES e PAVIMENTOS de cada uma (aba Projeto).' };
-        lista = tps.map(t => ({ ...t, n: t.torres }));
-        conta = lista.map(t => `Tipologia ${nTp(t.i)}: ${t.n} ${t.n === 1 ? 'bloco' : 'blocos'}`).join(' • ') + ' (BLOCOS / TORRES do quadro de áreas).';
-    }
-    let k = 0;
-    const defs = lista.flatMap(t => {
-        const d = dimsTipologia(t, p);
-        return Array.from({ length: t.n }, (_, j) => ({ id: `${t.i}-${j}`, tp: t.i, w: d.L, h: d.P, ...(d.forma ? { forma: d.forma } : {}), ...(d.formas ? { formas: d.formas } : {}), rotulo: `BLOCO ${String(++k).padStart(2, '0')}`,
-            legenda: `${lista.length > 1 ? 'T' + nTp(t.i) + ' • ' : ''}${t.pav} PAV.${t.aptos ? ` • ${t.aptos} AP/PAV` : ''}` }));
-    });
-    return { defs, linhas: lista, conta };
-}
-/* L x P do bloco: o digitado ou o padrão (P = profundidade padrão; L = área do pavimento ÷ P; área do pavimento = AO do térreo
-   do quadro de áreas ou, sem ela, apartamentos x área por apartamento) */
-function dimsTipologia(t, p) {
-    const area = t.ao > 0 ? t.ao : t.aptos * p.areaApto;
-    let Pp = p.profBloco, Lp = area > 0 ? Math.round(Math.max(Pp, area / Pp) * 10) / 10 : Pp;
-    // contorno do BLOCO desenhado na aba Compartimentos (a mesma tipologia: pavimentos e aptos iguais): a forma real
-    const fp = formaDoBloco(t);
-    if (fp) { Lp = fp.L; Pp = fp.P; }
-    const s = IMPL.dims[t.i] || {}, L = numeroDigitado(s.L), P = numeroDigitado(s.P), digitado = L > 0 || P > 0;
-    return { L: L > 0 ? L : Lp, P: P > 0 ? P : Pp, Lp, Pp, daAO: t.ao > 0, forma: fp && !digitado ? fp.pts : null, formas: fp && !digitado ? fp.aneis : null };
-}
-/* TIPOS DE BLOCO DA PLANTA (passo Bloco da aba Compartimentos: edificioPlanta.blocos). Combinações que atendem as UHs:
-   cada tipo sozinho e os pares (n do 1º, o 2º completa); as de menor ocupação (com o entorno) vão ao motor, que escolhe.
-   Devolve { opcoes: [{ mix, defs, linhas, conta }], escolhida(mix) } ou null (sem tipos, sem UHs ou opção desligada) */
-const MAX_COMBINACOES = 6;
-function catalogoPlanta(uhs, p) {
-    const ed = typeof edificioPlanta !== 'undefined' && edificioPlanta, cat = ed && Array.isArray(ed.blocos) ? ed.blocos : [];
-    if (!p.blocosPlanta || !cat.length || !(uhs > 0)) return null;
-    const comEntorno = t => { const e = t.grama + t.calcada; return { ...t, e, cap: t.uhs || t.uhsPav * t.pav, W: t.L + 2 * e, H: t.P + 2 * e }; };
-    const tipos = cat.filter(t => (t.cat || 'res') === 'res').map(comEntorno);   // apartamentos: combinados pelas UHs
-    const fixos = cat.filter(t => (t.cat || 'res') !== 'res' && t.qtd > 0).map(comEntorno);   // lazer e apoio: a quantidade do tipo, em todas
-    if (!tipos.length) return null;
-    const listas = new Map(), add = ns => { const k = ns.join(','); if (ns.some(n => n > 0) && !listas.has(k)) listas.set(k, ns); };
-    tipos.forEach((t, i) => add(tipos.map((_, k) => k === i ? Math.ceil(uhs / t.cap) : 0)));
-    tipos.forEach((a, i) => tipos.forEach((b, j) => { if (j === i) return;
-        for (let n = 1; n * a.cap < uhs; n++) add(tipos.map((_, k) => k === i ? n : k === j ? Math.ceil((uhs - n * a.cap) / b.cap) : 0)); }));
-    const ocupa = ns => ns.reduce((s, n, i) => s + n * tipos[i].W * tipos[i].H, 0);
-    const montar = ns => {
-        let k = 0;
-        const def = (t, j, rotulo, legenda) => ({ id: `${t.id}-${j}`, tp: 'c-' + t.id, w: t.W, h: t.H, uhs: t.cap, forma: t.contorno.map(([x, y]) => [x + t.e, y + t.e]),
-            ...(t.aneis ? { formas: t.aneis.map(a => a.map(([x, y]) => [x + t.e, y + t.e])) } : {}),
-            entorno: { grama: t.grama, calcada: t.calcada }, rotulo, legenda });
-        const defs = [...ns.flatMap((n, i) => Array.from({ length: n }, (_, j) => { const t = tipos[i];
-                return def(t, j, `BLOCO ${String(++k).padStart(2, '0')}`, `${t.nome} • ${t.pav} PAV. • ${t.uhs && t.uhs !== t.uhsPav * t.pav ? t.uhs + ' AP' : t.uhsPav + ' AP/PAV'}`); })),
-            ...fixos.flatMap(t => Array.from({ length: t.qtd }, (_, j) => def(t, j, t.nome.toUpperCase(), t.cat === 'lazer' ? 'LAZER' : 'APOIO')))];
-        const linhas = [...tipos.map((t, i) => ({ cat: true, nome: t.nome, n: ns[i], pav: t.pav, L: t.L, P: t.P, W: t.W, H: t.H })).filter(l => l.n),
-                        ...fixos.map(t => ({ cat: true, nome: t.nome, n: t.qtd, pav: 1, L: t.L, P: t.P, W: t.W, H: t.H }))];
-        const total = ns.reduce((s, n, i) => s + n * tipos[i].cap, 0);
-        return { mix: ns.join(','), defs, linhas, conta: `${linhas.filter((_, i) => i < linhas.length - fixos.length).map(l => `${l.n} × ${l.nome}`).join(' + ')} = ${total} UHs para ${uhs}`
-            + (fixos.length ? ` • mais ${fixos.map(t => `${t.qtd} × ${t.nome}`).join(', ')}` : '') + ' (tipos de bloco da planta; a combinação é escolhida ao GERAR PROPOSTA).' };
-    };
-    const opcoes = [...listas.values()].sort((x, y) => ocupa(x) - ocupa(y)).slice(0, MAX_COMBINACOES).map(montar);
-    return { opcoes, escolhida: mix => opcoes.find(o => o.mix === mix) || opcoes[0] };
-}
-/* Forma do bloco vinda da planta (edificioPlanta.tipologias[i].contorno, m, canto do retângulo envolvente em 0,0) */
-function formaDoBloco(t) {
-    const ed = typeof edificioPlantaAtual === 'function' && edificioPlantaAtual(), tp = ed && ed.tipologias[t.i];
-    if (!tp || !tp.contorno || tp.contorno.length < 3 || tp.pav !== t.pav || tp.aptos !== t.aptos) return null;
-    const todos = (tp.aneis || [tp.contorno]).flat(), xs = todos.map(q => q[0]), ys = todos.map(q => q[1]);
-    return { pts: tp.contorno, aneis: tp.aneis || null, L: Math.max(...xs), P: Math.max(...ys) };
-}
-/* Recuos da zona para os blocos: o maior entre o do térreo e o dos demais pavimentos (o bloco ocupa todos).
-   IE do quadro de áreas; sem ele, estimado pelos pavimentos (blocos iguais: AC ÷ AO = nº de pavimentos) */
-function recuosEstudo() {
-    const z = recuosDoImovel();
-    if (!z || !z.rec) return { frente: 0, lateral: 0, aviso: 'Informe o BAIRRO (aba Imóvel): sem a zona, os blocos ficam só ao afastamento mínimo das divisas.' };
-    const { h } = alturaH(), pav = Math.max(0, ...tipologias.map(t => parseInt(t.pav, 10) || 0)), ie = projetoIE || pav || null;
-    const valor = regra => { const r = avaliarRegra(regra, { ie, h }); return { v: Math.max(r.terreo.valor || 0, r.demais.valor || 0), falta: r.terreo.falta || r.demais.falta }; };
-    const F = valor(z.rec.frente), Lt = valor($('inp-aplicar-oodc').value === 'SIM' ? z.rec.lateralOodc : z.rec.lateral), falta = F.falta || Lt.falta;
-    return { frente: F.v, lateral: Lt.v, zona: z.zona, ieEstimado: !projetoIE && pav > 0,
-             aviso: falta ? `Recuo da zona ${z.zona}: falta ${falta}; por enquanto vale só o afastamento mínimo das divisas.` : '' };
-}
-
-/* =========================================================
-   ESTUDO
-   ========================================================= */
+let IMPL = { resumo: null, param: {} };                  // inp-implantacao: o resumo do gerador (e os parâmetros dos projetos antigos)
+let implCtx = {};                                        // exigências do último cálculo (aba Projeto)
+let gerPronto = false, gerSvg = '', gerEnviado = '', gerTimer = 0, gerEsperaSvg = null;
+const molduraGerador = () => $('im-ger-moldura') && $('im-ger-moldura').contentWindow;
+const avisarGerador = msg => { const w = molduraGerador(); if (w && gerPronto) w.postMessage({ app: 'up', ...msg }, ORIGEM_MSG); };
 const abaImplantacaoAberta = () => !$('tab-implantacao').classList.contains('hidden');
-const agendarEstudo = (ms = 120) => { clearTimeout(implTimer); implTimer = setTimeout(() => atualizarEstudo(), ms); };
-const ESTRATEGIAS = { fundos: 'fileiras a partir do fundo', esquerda: 'colunas a partir da esquerda', direita: 'colunas a partir da direita' };
+const URL_GERADOR = () => { const u = comVersao('abas/implantacao/gerador/index.html'); return u + (u.includes('?') ? '&' : '?') + 'cidade=' + CLIENTE.cidade; };   // as regras da cidade
 
 /* =========================================================
-   CÁLCULO EM SEGUNDO PLANO (Web Worker): a página não trava enquanto o estudo é calculado.
-   O motor (gerador.js) vai para o worker como texto, o que funciona também com o site aberto do disco.
-   Pedido novo com o worker ocupado: o cálculo antigo é interrompido. Sem worker, calcula na página.
+   O QUE VAI PARA O GERADOR
    ========================================================= */
-let implWorker = null, implOcupado = false, implVersao = 0;
-function trabalhadorEstudo() {
-    if (implWorker === false) return null;
-    if (!implWorker) {
-        try {
-            const fonte = `'use strict';\nconst MOTOR = (${motorImplantacao.toString()})();\n`
-                + 'onmessage = e => { const { id, tarefa, args } = e.data; let r;'
-                + ' try { r = { id, ok: true, valor: MOTOR[tarefa](...args) }; } catch (err) { r = { id, ok: false, erro: String((err && err.stack) || err) }; }'
-                + ' postMessage(r); };';
-            implWorker = new Worker(URL.createObjectURL(new Blob([fonte], { type: 'text/javascript' })));
-        } catch (e) { implWorker = false; return null; }
+/* Recuos dos blocos (RECUOS DOS BLOCOS, acima do gerador): MANUAIS (os digitados) ou DA ZONA: o maior entre o do térreo e o dos
+   demais pavimentos (o bloco ocupa todos), com o IE e a altura h do Projeto; sem eles, os dos blocos da planta (ieParaRecuos e
+   alturaH, recuos.js: a mesma conta da tabela RECUOS MÍNIMOS da aba Projeto). Devolve { frente, lateral, zona, origem, aviso } */
+function recuosEstudo() {
+    const pad = { frente: $('inp-im-recuo-frente'), lateral: $('inp-im-recuo-lateral') };
+    if ($('inp-im-recuo-modo').value === 'MANUAL') {
+        const v = el => { const n = parseBR(el.value); return Number.isFinite(n) && n >= 0 ? n : null; }, f = v(pad.frente), l = v(pad.lateral);
+        return { frente: f || 0, lateral: l || 0, manual: true, origem: 'recuos digitados',
+                 aviso: f == null || l == null ? 'RECUOS DOS BLOCOS manuais: digite a frente e as laterais / fundos (vazio vale 0, só o afastamento mínimo das divisas).' : '' };
     }
-    return implWorker;
+    const z = recuosDoImovel();
+    if (!z || !z.rec) return { frente: 0, lateral: 0, aviso: 'Informe o BAIRRO (aba Imóvel): sem a zona, os blocos ficam só ao afastamento mínimo das divisas (ou use RECUOS DOS BLOCOS manuais).' };
+    const alt = alturaH(), { ie, origem } = ieParaRecuos();
+    const valor = regra => { const r = avaliarRegra(regra, { ie, h: alt.h }); return { v: Math.max(r.terreo.valor || 0, r.demais.valor || 0), falta: r.terreo.falta || r.demais.falta }; };
+    const F = valor(z.rec.frente), Lt = valor($('inp-aplicar-oodc').value === 'SIM' ? z.rec.lateralOodc : z.rec.lateral), falta = F.falta || Lt.falta;
+    const txtH = alt.h == null ? '' : `h ${fmt(alt.h)} m (${alt.deBloco ? `piso do último pavimento do ${alt.deBloco} a ${fmt(alt.altura)} m + ${fmt(REGRAS.ALTURA.acrescimo)}` : alt.estimada ? 'estimada pelos pavimentos' : 'altura do Projeto + ' + fmt(REGRAS.ALTURA.acrescimo)})`;
+    return { frente: F.v, lateral: Lt.v, zona: z.zona, origem: [`zona ${z.zona}`, ie ? `IE ${fmt(ie, ie % 1 ? 2 : 0)} (${origem})` : '', txtH].filter(Boolean).join(' • '),
+             aviso: falta ? `Recuo da zona ${z.zona}: falta ${falta}. Desenhe os blocos no passo Bloco da planta, preencha o quadro de áreas ou a altura na aba Projeto, ou use RECUOS DOS BLOCOS manuais; por enquanto vale só o afastamento mínimo das divisas.` : '' };
 }
-function calcularNoMotor(tarefa, args) {
-    const naPagina = () => new Promise((ok, falha) => setTimeout(() => { try { ok(MOTOR_IMPL[tarefa](...args)); } catch (e) { falha(e); } }, 20));
-    if (implOcupado && implWorker) { implWorker.terminate(); implWorker = null; }
-    const w = trabalhadorEstudo();
-    if (!w) return naPagina();
-    implOcupado = true;
-    return new Promise((ok, falha) => {
-        w.onmessage = e => { implOcupado = false; e.data.ok ? ok(e.data.valor) : falha(new Error(e.data.erro)); };
-        w.onerror = e => {                             // o navegador não deixou criar o worker: daqui em diante, na página
-            e.preventDefault();
-            implOcupado = false; implWorker = false;
-            naPagina().then(ok, falha);
-        };
-        w.postMessage({ id: implVersao, tarefa, args });
+/* campos RECUOS DOS BLOCOS: manuais editáveis; da zona, mostram o valor calculado em cinza */
+function mostrarCamposRecuo(rec) {
+    const manual = $('inp-im-recuo-modo').value === 'MANUAL';
+    [['inp-im-recuo-frente', 'frente'], ['inp-im-recuo-lateral', 'lateral']].forEach(([id, k]) => {
+        const el = $(id); el.disabled = !manual; el.placeholder = manual ? '0,00' : fmt(rec[k] || 0);
     });
 }
-const mostrarCalculando = sim => $('im-desenho').classList.toggle('calculando', sim);
-
-/* Monta ou atualiza o estudo. nova: GERAR PROPOSTA (refaz tudo). Sem mudança nas entradas, só redesenha.
-   O cálculo é feito em segundo plano; enquanto isso, o desenho mostra o estado anterior com o aviso "calculando" */
-async function atualizarEstudo(nova = false) {
-    clearTimeout(implTimer);
-    if (!abaImplantacaoAberta()) return;
+/* terreno: o anel com a maior frente, em metros (x leste, y norte), com a projeção para o GeoJSON */
+function terrenoParaGerador() {
     const aneis = aneisDoTerreno();
-    if (!aneis.length) {                           // sem terreno o estudo salvo continua guardado (o mapa pode ainda estar carregando)
-        implVersao++;
-        implCen = implEst = null; implChave = '';
-        mostrarCalculando(false);
-        mostrarAvisosEstudo([['fail', 'Nenhum terreno: carregue o KML / KMZ / SHP ou desenhe o terreno na aba Imóvel (grupo TERRENO).']]);
-        html('im-desenho', ''); txt('im-info', ''); implSvg = '';
-        return;
-    }
-    const p = parametrosEstudo(), rec = recuosEstudo(), cen = cenarioDeAneis(aneis, rec, p);
-    const nec = blocosNecessarios(implCtx.uhs, p), exig = { vagas: implCtx.vagasExig || 0, lazer: implCtx.lazerExig || 0 };
-    const cat = catalogoPlanta(implCtx.uhs, p);                   // tipos de bloco da planta: a combinação guardada (IMPL.mix) ou a 1ª
-    if (cat) Object.assign(nec, { falta: '' }, cat.escolhida(IMPL.mix));
-    const chave = () => JSON.stringify([cen.assinatura, cen.edificavel, cen.estacionavel, nec.defs.map(d => [d.id, d.w, d.h]), p, exig.lazer, IMPL.blocos, IMPL.lazer]);
-    implCen = cen; implP = p; implNec = nec; implExig = exig; implRec = rec;
-    if (!nova && chave() === implChave) { if (implEst || !nec.defs.length) desenharEstudoNaTela(); return; }    // nada mudou (ou já está calculando isso)
-    implChave = chave();
-    const versao = ++implVersao;
-    if (!nec.defs.length) { implEst = null; mostrarCalculando(false); desenharEstudoNaTela(); return; }
-    const gerar = nova || IMPL.lote !== cen.assinatura || !IMPL.blocos.length;
-    if (gerar) implEst = null;                     // terreno novo: o desenho antigo não vale
-    mostrarCalculando(true);
-    desenharEstudoNaTela();
-    let est;
-    try {
-        est = await (gerar && cat && cat.opcoes.length > 1 ? calcularNoMotor('gerarPropostaMista', [cen, cat.opcoes.map(o => o.defs), p, exig])
-                   : gerar ? calcularNoMotor('gerarProposta', [cen, nec.defs, p, exig])
-                           : calcularNoMotor('completarEstudo', [cen, blocosDoEstado(cen, nec.defs, p), p, exig, IMPL.lazer, true]));
-    } catch (e) {
-        if (versao === implVersao) { mostrarCalculando(false); implChave = ''; aviso('Não foi possível calcular o estudo: ' + e.message); }
-        console.error(e);
-        return;
-    }
-    if (versao !== implVersao) return;            // chegou um pedido mais novo: este resultado já não vale
-    mostrarCalculando(false);
-    implEst = est;
-    if (gerar) Object.assign(IMPL, { lote: cen.assinatura, lazer: null, editado: false });
-    if (gerar && cat) { const o = cat.opcoes[est.lista || 0] || cat.opcoes[0]; IMPL.mix = o.mix; Object.assign(nec, o); }   // combinação escolhida
-    else if (!cat) delete IMPL.mix;
-    implEst.menor = conferirBlocos(cen, implEst.blocos, p);
-    const r2 = v => Math.round(v * 100) / 100;
-    IMPL.blocos = implEst.blocos.map(({ id, x, y, ang }) => ({ id, x: r2(x), y: r2(y), ang: r2(ang) }));
-    implChave = chave();
-    salvarEstudo();
-    desenharEstudoNaTela();
+    if (!aneis.length) return null;
+    const todos = aneis.flatMap(anel => anel.map((l, i) => ({ anel, l, i }))), frentes = todos.filter(x => x.l.frente);
+    const { anel, i } = (frentes.length ? frentes : todos).reduce((m, x) => (x.l.comp > m.l.comp ? x : m));
+    const lados = ladosDoTerreno(), pr = projecaoLocal(lados.flatMap(l => [L.latLng(l.de.lat, l.de.lng), L.latLng(l.para.lat, l.para.lng)]));
+    const o = pr.de([0, 0]), u = pr.de([1, 1]);
+    const pts = anel.map(l => l.a.map(v => Math.round(v * 1000) / 1000));
+    return { pts, frente: i, semFrente: !frentes.length, outrosAneis: aneis.length - 1,
+             geo: { lng0: o.lng, lat0: o.lat, kx: 1 / (u.lng - o.lng), ky: 1 / (u.lat - o.lat) },
+             nome: ($('inp-projeto').value || 'terreno').trim(), assinatura: pts.map(q => q.map(v => v.toFixed(2)).join(',')).join(' ') };
 }
-
-/* Blocos do projeto: os que já estão no estudo ficam onde estão (com o L x P atual); os novos entram no 1º lugar livre */
-function blocosDoEstado(cen, defs, p) {
-    const salvos = new Map(IMPL.blocos.map(b => [b.id, b]));
-    const mantidos = defs.filter(d => salvos.has(d.id)).map(d => { const s = salvos.get(d.id); return { ...d, x: s.x, y: s.y, ang: s.ang }; });
-    conferirBlocos(cen, mantidos, p);              // marca os que estão fora do terreno
-    const novos = posicionarBlocos(cen, defs.filter(d => !salvos.has(d.id)), p, { ordem: 'fundos', ang: 0 }, mantidos.filter(b => !b.fora));
-    const porId = new Map([...mantidos, ...novos].map(b => [b.id, b]));
-    return defs.map(d => porId.get(d.id));
+/* tipos de bloco do passo Bloco da planta (aba Compartimentos): os de apartamentos vão ao gerador; lazer e apoio ficam só
+   no quadro (o gerador ainda não os põe no terreno) */
+function blocosDaPlanta() {
+    const ed = typeof edificioPlanta !== 'undefined' && edificioPlanta, cat = ed && Array.isArray(ed.blocos) ? ed.blocos.filter(t => t.L > 0 && t.P > 0) : [];
+    const res = cat.filter(t => (t.cat || 'res') === 'res');
+    return {
+        tipos: res.map(t => ({ id: String(t.id), nome: t.nome || 'BLOCO', L: t.L, P: t.P, uh: t.uhs || t.uhsPav * t.pav, pav: t.pav,
+            e: (t.grama || 0) + (t.calcada || 0), calcada: t.calcada || 0, formas: t.aneis || (t.contorno ? [t.contorno] : null),
+            obs: `${t.pav} PAV. • gramado ${fmt(t.grama || 0)} + calçada ${fmt(t.calcada || 0)}`, ac: t.ac || 0, ao: t.ao || 0 })),
+        outros: cat.filter(t => (t.cat || 'res') !== 'res').map(t => ({ nome: t.nome, cat: t.cat, qtd: t.qtd || 0, L: t.L, P: t.P, e: (t.grama || 0) + (t.calcada || 0) }))
+    };
 }
-
+/* percentual para o gerador (PcD e idoso), para baixo em 6 casas */
+const razao = v => String(Math.floor(v * 1e6) / 1e6).replace('.', ',');
+const parametroAntigo = (k, pad) => { const n = numeroBR(IMPL.param && IMPL.param[k] != null ? String(IMPL.param[k]) : ''); return Number.isFinite(n) && n > 0 ? n : pad; };
+function dadosParaGerador() {
+    const R = REGRAS.IMPLANTACAO, RV = REGRAS.VAGAS, rec = recuosEstudo(), c = implCtx, fx = c.acumuloFaixa, ex = c.vagasExig || 0;
+    const z = rec.manual ? 'RECUOS DOS BLOCOS manuais, Estudo de Massas' : rec.zona ? 'recuo da ' + rec.origem : 'sem a zona (aba Imóvel)', bool = (k, pad) => (typeof (IMPL.param || {})[k] === 'boolean' ? IMPL.param[k] : pad);
+    const campos = {
+        'p:recuoFrente': rec.frente || 0, 'p:recuoLateral': rec.lateral || 0,
+        'b:recuoFrente': Math.max(rec.frente || 0, R.afastamentoDivisaMin), 'b:recuoLateral': Math.max(rec.lateral || 0, R.afastamentoDivisaMin),
+        'p:pcdPct': ex > 0 ? razao(100 * (c.vagasPcdExig || 0) / ex) : RV.pcdMorador * 100,
+        'p:idosoPct': ex > 0 ? razao(100 * (c.vagasIdosoExig || 0) / ex) : 0
+    };
+    const divisa = `${z}, no mínimo ${fmt(R.afastamentoDivisaMin)} m das divisas`;
+    const origem = { 'p:recuoFrente': z, 'p:recuoLateral': z, 'b:recuoFrente': divisa, 'b:recuoLateral': divisa,
+        'p:pcdPct': 'vagas PcD exigidas ÷ vagas exigidas, aba Projeto',
+        'p:idosoPct': 'vagas de idoso exigidas ÷ vagas exigidas, aba Projeto',
+        'p:perp': 'FAIXA DE ACÚMULO, perpendiculares por pista', 'p:divisa': 'FAIXA DE ACÚMULO, divisa do lado da desaceleração', 'p:pistasOpcao': 'FAIXA DE ACÚMULO, pistas' };
+    const sugeridos = { 'p:vagaL': parametroAntigo('vagaL', R.vaga.largura), 'p:vagaC': parametroAntigo('vagaC', R.vaga.comprimento),
+        'b:afastBlocos': parametroAntigo('afastBlocos', R.afastamentoBlocos),
+        'p:vagasRecuoFrente': bool('vagasRecuoFrente', R.vagasNoRecuoFrente), 'p:vagasRecuoLateral': bool('vagasRecuoLateral', R.vagasNoRecuoLateral) };
+    // ESPELHADOS: o mesmo campo da aba Projeto (faixa de acúmulo); mudar lá muda aqui, mudar aqui muda lá (mensagem 'campo': espelharNoProjeto)
+    const espelhados = fx ? { 'p:perp': String(fx.perp), 'p:divisa': fx.viaPublica ? 'VIA' : 'LOTE', ...(fx.pistas >= 1 && fx.pistas <= 3 ? { 'p:pistasOpcao': String(fx.pistas) } : {}) } : {};
+    // LAZER: o aberto = o exigido (aba Projeto) menos o construído da planta (blocos de lazer); APOIO e lazer construído: os blocos da planta
+    const pl = blocosDaPlanta(), lz = lazerDoEstudo(pl);
+    campos['b:lazerArea'] = Math.round(lz.aberto * 100) / 100;
+    origem['b:lazerArea'] = `área de lazer exigida ${fmt(lz.exigido)} m² (aba Projeto)${lz.construido ? ` menos ${fmt(lz.construido)} m² de lazer construído da planta` : ''}`;
+    sugeridos['b:lazerPartes'] = '3';
+    const fixos = pl.outros.filter(o => o.qtd > 0).map(o => ({ nome: o.nome, cat: o.cat, qtd: o.qtd, L: o.L, P: o.P, w: o.L + 2 * o.e, h: o.P + 2 * o.e }));
+    return { terreno: terrenoParaGerador(), campos, origem, sugeridos, espelhados, tipos: pl.tipos, fixos };
+}
+/* lazer do estudo: exigido (aba Projeto), construído (blocos de lazer da planta: L × P × quantidade) e o aberto que falta */
+function lazerDoEstudo(pl) {
+    const exigido = implCtx.lazerExig || 0, construido = pl.outros.filter(o => o.cat === 'lazer').reduce((s, o) => s + o.L * o.P * (o.qtd || 0), 0);
+    return { exigido, construido, aberto: Math.max(0, exigido - construido) };
+}
+/* campo espelhado mudado no gerador: vai para o campo da aba Projeto (o Projeto recalcula e devolve o mesmo valor ao gerador) */
+function espelharNoProjeto(k, v) {
+    const s = String(v ?? '');
+    if (k === 'p:pistasOpcao') {
+        if (!/^[123]$/.test(s)) return;                                  // "comparar 1 e 2 pistas" fica só no gerador
+        $('inp-acumulo-pistas').value = s === '3' ? 'N' : s;
+        if (s === '3') $('inp-acumulo-pistas-n').value = '3';
+    } else if (k === 'p:perp') { const n = Math.round(numeroBR(s)); if (!(n >= 0)) return; $('inp-acumulo-perp').value = String(n); }
+    else if (k === 'p:divisa') $('inp-acumulo-divisa').value = s === 'VIA' ? 'VIA' : 'LOTE';
+    else return;
+    calcularTudo(); verificarAlteracao();
+}
+function carregarGerador() {
+    const d = dadosParaGerador();
+    gerEnviado = JSON.stringify(d);
+    avisarGerador({ tipo: 'carregar', ...d, estado: $('inp-implantacao-gerador').value });
+}
+/* o projeto mudou: manda de novo só se o que vai ao gerador mudou, e só com a aba à vista (escondida, fica para quando
+   ela abrir: aoAbrir) */
+function atualizarGerador() {
+    clearTimeout(gerTimer);
+    gerTimer = setTimeout(() => {
+        if (!gerPronto || !abaImplantacaoAberta()) return;
+        const d = dadosParaGerador(), t = JSON.stringify(d);
+        if (t === gerEnviado) return;
+        gerEnviado = t;
+        avisarGerador({ tipo: 'atualizar', ...d });
+    }, 300);
+}
+/* a moldura só é carregada na primeira vez que a aba abre (o gerador é pesado); depois, só reenquadra */
+function abrirMolduraGerador() {
+    const f = $('im-ger-moldura');
+    if (!f.getAttribute('src')) f.src = URL_GERADOR();
+    else { atualizarGerador(); avisarGerador({ tipo: 'mostrar' }); }
+}
 function salvarEstudo() {
     const v = JSON.stringify(IMPL);
     if ($('inp-implantacao').value === v) return;
@@ -256,351 +148,223 @@ function salvarEstudo() {
     verificarAlteracao();
 }
 
-/* =========================================================
-   TELA: avisos, desenho e quadros
-   ========================================================= */
-const mostrarAvisosEstudo = avisos => html('im-avisos', avisos.map(([t, m]) => `<p class="obs-msg obs-${t}">${escHtml(m)}</p>`).join(''));
-
-function desenharEstudoNaTela() {
-    const cen = implCen, estudo = implEst, p = implP, R = implRec, avisos = [];
-    if (cen.semFrente) avisos.push(['warn', 'Nenhum lado marcado como FRENTE (mapa da aba Imóvel): o estudo usa o maior lado do terreno como frente.']);
-    if (cen.outrosAneis) avisos.push(['warn', 'O terreno tem mais de um polígono: o estudo usa o que tem a maior frente.']);
-    if (R.aviso) avisos.push(['warn', R.aviso]);
-    if (implNec.falta) avisos.push(['warn', implNec.falta]);
-    if (!cen.edificavel) avisos.push(['fail', 'Os recuos não deixam área edificável no terreno.']);
-    if (estudo) {
-        const fora = estudo.blocos.filter(b => b.fora).length;
-        if (fora) avisos.push(['fail', `${fora === 1 ? '1 bloco não coube' : fora + ' blocos não couberam'} no terreno (à direita, fora dele). Diminua o bloco (L x P) ou os afastamentos, ou arraste para um espaço livre.`]);
-        if (estudo.erroVias) avisos.push(['fail', estudo.erroVias]);
-        if (implExig.lazer > 0 && !estudo.lazer) avisos.push(['fail', `Não coube a área de lazer mínima (${fmt(implExig.lazer)} m²) fora dos blocos e das vias.`]);
+window.addEventListener('message', e => {
+    const d = e.data;
+    if (!origemValida(e) || !d || d.app !== 'gerador' || e.source !== molduraGerador()) return;
+    if (d.tipo === 'pronto') { gerPronto = true; gerPainel = ''; carregarGerador(); return; }
+    if (d.tipo === 'campo') { if (String(d.chave).startsWith('up:')) campoDoPainel(d.chave.slice(3), d.valor); else espelharNoProjeto(d.chave, d.valor); return; }
+    if (d.tipo === 'acao') { if (d.acao === 'levar') levarAoProjeto(); return; }
+    if (d.tipo === 'estado') {
+        if (d.svg) gerSvg = d.svg;
+        if (!d.inicial) {
+            IMPL.resumo = d.resumo || null;
+            $('inp-implantacao-gerador').value = d.estado;
+            salvarEstudo();
+            verificarAlteracao();
+        } else if (d.resumo && d.resumo.vagas != null) IMPL.resumo = d.resumo;    // reaberto: o mesmo resultado, sem contar como alteração
+        renderEstudo();
+        if (gerEsperaSvg && gerSvg) { gerEsperaSvg(); gerEsperaSvg = null; }
     }
-    mostrarAvisosEstudo(avisos);
-    txt('im-info', `Blocos a ${fmt(Math.max(R.frente, p.afastDivisa))} m da frente e ${fmt(Math.max(R.lateral, p.afastDivisa))} m das laterais e fundos`
-        + (R.zona ? ` (zona ${R.zona}${R.ieEstimado ? ', IE estimado pelos pavimentos' : ''})` : '') + ` • ${fmt(p.afastBlocos)} m entre blocos • via interna de ${fmt(p.via)} m`
-        + (estudo && estudo.estrategia ? ` • proposta: blocos em ${ESTRATEGIAS[estudo.estrategia.ordem]}, a ${estudo.estrategia.ang}° da frente` : ''));
-    implTela = desenharEstudo(cen, estudo, { sel: implSel, p, faixa: implCtx.acumuloFaixa });
-    implSvg = implTela.svg;
-    $('im-desenho').innerHTML = implSvg + `<div class="im-zoom no-print"><button type="button" data-zoom="+" title="Aproximar (roda do mouse)">＋</button>`
-        + `<button type="button" data-zoom="-" title="Afastar">−</button><button type="button" data-zoom="0" title="Desenho inteiro">⤢</button></div>`;
-    aplicarZoom();
-    $('im-lazer-auto').classList.toggle('hidden', !IMPL.lazer);
-    renderQuadroEstudo(estudo);
-}
-
-function renderQuadroEstudo(estudo) {
-    const p = implP, nec = implNec;
-    // BLOCOS: L x P editáveis (em cinza, o padrão); não troca a tabela enquanto o usuário digita nela
-    if (!$('im-blocos').contains(document.activeElement)) html('im-blocos', nec.linhas.map(t => {
-        if (t.cat) return `<tr><td class="p-2 font-bold">${escHtml(t.nome.toUpperCase())} <span class="text-[10px] font-normal text-slate-500">(tipo de bloco da planta)</span></td>
-            <td class="p-2 text-center">${t.n}</td><td class="p-2 text-center">${t.pav}</td><td class="p-2 text-center">${fmt(t.L)}</td><td class="p-2 text-center">${fmt(t.P)}</td>
-            <td class="p-2 text-center whitespace-nowrap" title="Com o gramado e a calçada: ${fmt(t.W)} × ${fmt(t.H)} m">${fmt(t.W * t.H)} m²</td></tr>`;
-        const d = dimsTipologia(t, p), s = IMPL.dims[t.i] || {};
-        const inp = (k, pad, rot) => `<input type="text" inputmode="decimal" class="input-yellow im-dim" data-dim="${k}" data-tp="${t.i}" value="${escHtml(s[k] ?? '')}" placeholder="${fmt(pad)}" aria-label="${rot} do bloco da tipologia ${nTp(t.i)}">`;
-        return `<tr><td class="p-2 font-bold">TIPOLOGIA ${nTp(t.i)}${d.daAO ? '' : ' <span class="text-[10px] font-normal text-slate-500">(área estimada)</span>'}</td>
-            <td class="p-2 text-center">${t.n ?? '-'}</td><td class="p-2 text-center">${t.pav || '-'}</td>
-            <td class="p-1">${inp('L', d.Lp, 'Comprimento')}</td><td class="p-1">${inp('P', d.Pp, 'Profundidade')}</td>
-            <td class="p-2 text-center whitespace-nowrap">${fmt(d.L * d.P)} m²</td></tr>`;
-    }).join(''));
-    txt('im-conta', nec.conta || '');
-
-    const linha = (k, s, ex, es, rot) => { txt('im-ex-' + k, ex); txt('im-es-' + k, es); setStatus('im-st-' + k, s, rot); };
-    if (!estudo) {
-        ['blocos', 'afast', 'vagas', 'lazer', 'acumulo', 'to'].forEach(k => linha(k, 'na', '-', '-'));
-        txt('im-es-livre', '-');
-        return;
-    }
-    const n = estudo.blocos.length, noLote = estudo.blocos.filter(b => !b.fora), dentro = estudo.blocos.filter(b => b.dentro).length;
-    linha('blocos', est(dentro === n), String(n), `${dentro} de ${n}`);
-    linha('afast', n < 2 ? 'na' : est(estudo.menor >= p.afastBlocos - 0.02), `≥ ${fmt(p.afastBlocos)} m`, n < 2 ? '-' : `menor: ${fmt(estudo.menor)} m`);
-    const nv = estudo.vagas.length, ev = implExig.vagas;
-    linha('vagas', est(nv >= ev, !(ev > 0)), ev > 0 ? String(ev) : '-', String(nv));
-    const L = estudo.lazer, aL = L ? (L[2] - L[0]) * (L[3] - L[1]) : 0, eL = implExig.lazer;
-    const lazerSobreBloco = L && noLote.some(b => GEOM.sobrepoem(GEOM.caixa(GEOM.encolher(L)), b.pts));
-    if (eL > 0) linha('lazer', est(aL >= eL - 0.01 && !lazerSobreBloco), fmt(eL) + ' m²', L ? fmt(aL) + ' m²' : 'não coube');
-    else linha('lazer', 'ok', 'NÃO EXIGIDA', L ? fmt(aL) + ' m²' : '-', 'DISPENSADA');
-    if (p.faixa) linha('acumulo', est(!!estudo.faixa), `${fmt(p.faixa.L)} m na frente`, estudo.faixa ? 'junto à frente, livre' : 'não coube');
-    else linha('acumulo', 'na', 'sem vagas', '-');
-    const aoBlocos = noLote.reduce((s, b) => s + b.w * b.h, 0), toMax = implCtx.toMaxM2, areaLote = implCtx.areaLote || implCen.area;
-    linha('to', est(aoBlocos <= toMax, !(toMax > 0)), toMax > 0 ? `máx. ${fmt(toMax)} m²` : '-', `${fmt(aoBlocos)} m² (${fmt(safeDiv(aoBlocos * 100, areaLote))}%)`);
-    const areaCx = r => (r[2] - r[0]) * (r[3] - r[1]);
-    const vias = (estudo.acesso ? areaCx(estudo.acesso) : 0) + estudo.corredores.reduce((s, r) => s + areaCx(r) - p.via * p.via, 0);   // cruzamento contado uma vez
-    txt('im-es-livre', `≈ ${fmt(Math.max(0, implCen.area - aoBlocos - vias - nv * p.vagaL * p.vagaC - aL))} m²`);
-}
+});
 
 /* =========================================================
-   ARRASTAR E GIRAR
+   TELA: avisos, quadro dos blocos e verificação
    ========================================================= */
-let arrastoIm = null, imZoom = null;              // imZoom: { base, v } = viewBox inteiro e o do zoom (null: o desenho inteiro)
-const IM_IMA_PX = 8;                                // alcance do ímã, em pixels da tela
-const svgEstudo = () => $('im-desenho').querySelector('svg');
-function pontoEstudo(e) {
-    const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgEstudo().getScreenCTM().inverse());
-    return implTela.Pinv([q.x, q.y]);
-}
-/* giro com ímã: múltiplos de 90° e a direção de cada lado do terreno (até 4°); fora disso, graus inteiros */
-function imantarGiro(a) {
-    const norm = g => ((g % 360) + 540) % 360 - 180;
-    const alvos = [0, 90, 180, -90, ...implCen.lados.flatMap(l => { const g = Math.atan2(l.b[1] - l.a[1], l.b[0] - l.a[0]) * 180 / Math.PI; return [g, g + 90, g + 180, g + 270]; })];
-    const t = alvos.find(t => Math.abs(norm(a - t)) < 4);
-    return t != null ? Math.round(norm(t) * 100) / 100 : Math.round(norm(a));
+function renderEstudo() {
+    const r = IMPL.resumo, c = implCtx, rec = recuosEstudo(), t = terrenoParaGerador(), pl = blocosDaPlanta(), avisos = [];
+    if (!t) avisos.push(['fail', 'Nenhum terreno: carregue o KML / KMZ / SHP ou desenhe o terreno na aba Imóvel (grupo TERRENO).']);
+    else {
+        if (t.semFrente) avisos.push(['warn', 'Nenhum lado marcado como FRENTE (mapa da aba Imóvel): o estudo usa o maior lado do terreno como frente.']);
+        if (t.outrosAneis) avisos.push(['warn', 'O terreno tem mais de um polígono: o estudo usa o que tem a maior frente.']);
+    }
+    if (rec.aviso) avisos.push(['warn', rec.aviso]);
+    if (!pl.tipos.length) avisos.push(['warn', 'Nenhum tipo de bloco de apartamentos: desenhe os blocos no passo Bloco da planta (aba Compartimentos).']);
+    if (r && r.invalido && r.motivo) avisos.push(['fail', 'Arranjo do gerador inválido: ' + r.motivo]);
+    if (r && r.desatualizada) avisos.push(['warn', `Simulação do gerador desatualizada (${r.desatualizada}): clique em SIMULAR DE NOVO no gerador.`]);
+    html('im-avisos', avisos.map(([k, m]) => `<p class="obs-msg obs-${k}">${escHtml(m)}</p>`).join(''));
+    mostrarCamposRecuo(rec);
+    const R = REGRAS.IMPLANTACAO;
+    txt('im-info', `Blocos a ${fmt(Math.max(rec.frente || 0, R.afastamentoDivisaMin))} m da frente e ${fmt(Math.max(rec.lateral || 0, R.afastamentoDivisaMin))} m das laterais e fundos`
+        + (rec.origem ? ` • ${rec.origem}` : '')
+        + (r && r.afastMin != null ? ` • ${fmt(r.afastMin)} m entre blocos` : '') + (r && r.titulo ? ` • ${r.titulo}` : '') + (r && r.lado ? ` • frente no lado L${r.lado}` : ''));
+
+    // BLOCOS: os do arranjo escolhido no gerador (blocos × vagas); sem ele, os tipos da planta
+    const usados = r && r.tipos ? r.tipos : null, cel = v => `<td class="p-2 text-center">${v}</td>`;
+    html('im-blocos', [
+        ...(usados || pl.tipos.map(x => ({ ...x, n: null }))).map(x => `<tr><td class="p-2 font-bold">${escHtml(String(x.nome).toUpperCase())}</td>${cel(x.n ?? '-')}${cel(x.pav || '-')}${cel(x.uh || '-')}`
+            + `${cel(`${fmt(x.L)} × ${fmt(x.P)}`)}${cel(`${fmt((x.L + 2 * x.e) * (x.P + 2 * x.e))} m²`)}</tr>`),
+        ...pl.outros.map(x => { const postos = r && r.fixosPostos ? r.fixosPostos.filter(f => f.nome.startsWith(x.nome)).length : null;
+            return `<tr><td class="p-2 font-bold">${escHtml(String(x.nome).toUpperCase())} <span class="text-[10px] font-normal text-slate-500">(${x.cat === 'lazer' ? 'lazer construído' : 'apoio'}${postos != null && postos < x.qtd ? `, ${postos} de ${x.qtd} no terreno` : ''})</span></td>`
+                + `${cel(x.qtd)}${cel('1')}${cel('-')}${cel(`${fmt(x.L)} × ${fmt(x.P)}`)}${cel(`${fmt((x.L + 2 * x.e) * (x.P + 2 * x.e))} m²`)}</tr>`; })
+    ].join('') || '<tr><td colspan="6" class="p-2 text-center text-slate-400">Desenhe os blocos no passo Bloco da planta (aba Compartimentos).</td></tr>');
+    txt('im-conta', usados ? `${r.programa ? r.programa + ' • ' : ''}${r.ap} apartamentos em ${r.blocos} ${r.blocos === 1 ? 'bloco' : 'blocos'} (gerador, BLOCOS × VAGAS)`
+        : pl.tipos.length ? 'Tipos de bloco da planta: SIMULAR BLOCOS × VAGAS no gerador escolhe quantos de cada.' : '');
+
+    // VERIFICAÇÃO (ids im-ex-*, im-es-*, im-st-*: os vínculos de norma usam os EXIGIDO)
+    const linha = (k, s, ex, es) => { txt('im-ex-' + k, ex); txt('im-es-' + k, es); setStatus('im-st-' + k, s); };
+    const tem = r && r.vagas != null, bl = r && r.ap != null, sem = !(c.vagasExig > 0);
+    linha('ap', bl ? est(r.ap >= c.uhs, !(c.uhs > 0)) : 'na', c.uhs > 0 ? `${c.uhs} UHs` : '-', bl ? `${r.ap} AP` : '-');
+    linha('blocos', bl ? est(!r.foraRecuo) : 'na', bl ? String(r.blocos) : '-', bl ? `${r.blocos - r.foraRecuo} de ${r.blocos}` : '-');
+    linha('afast', bl && r.blocos > 1 ? est(!r.pertos) : 'na', bl ? `≥ ${fmt(r.afastMin)} m` : '-', bl && r.menorAfast != null ? `menor: ${fmt(r.menorAfast)} m` : '-');
+    // vagas exigidas (nucleo/vagas.js, a mesma conta do Projeto): pelas UHs do projeto e, com o arranjo, pelos AP dele
+    // (vale a maior das duas; a outra vai junto quando é diferente)
+    const vxProj = c.uhs > 0 ? vagasExigidas(c.uhs) : null, vxEst = bl ? vagasExigidas(r.ap) : null;
+    const vx = vxProj && vxEst ? (vxEst.auto > vxProj.auto ? vxEst : vxProj) : vxProj || vxEst, porExtenso = v => `${v.moradores} mor.${v.visitantes ? ` + ${v.visitantes} vis.` : ''}`;
+    const outra = vxProj && vxEst && vxProj.auto !== vxEst.auto ? (vx === vxProj ? ` • ${r.ap} AP do estudo: ${vxEst.auto}` : ` • ${c.uhs} UHs do projeto: ${vxProj.auto}`) : '';
+    linha('vagas', tem ? est(r.vagas >= Math.max(c.vagasExig || 0, vx ? vx.auto : 0), sem && !bl) : 'na', vx ? `${vx.auto} (${porExtenso(vx)})${outra}` : '-', tem ? String(r.vagas) : '-');
+    // PcD e idoso: com o arranjo, a regra sobre as vagas oferecidas por ele (visitantes = os exigidos para os AP; o resto, moradores),
+    // como o gerador faz; só as vagas (aba 1 do gerador): as exigidas pelo Projeto
+    const vxOf = bl && tem ? vagasExigidas(r.ap, REGRAS.VAGAS, { moradores: Math.max(0, r.vagas - vxEst.visitantes), visitantes: vxEst.visitantes }) : null;
+    const exPcd = vxOf ? vxOf.pcd : c.vagasPcdExig || 0, exIdoso = vxOf ? vxOf.idoso : c.vagasIdosoExig || 0, sobre = vxOf ? ` (das ${r.vagas} do estudo)` : '';
+    linha('pcd', tem ? est(r.pcd >= exPcd, sem && !vxOf) : 'na', sem && !vxOf ? '-' : exPcd + sobre, tem ? String(r.pcd) : '-');
+    linha('idoso', tem ? est(r.idoso >= exIdoso, sem && !vxOf) : 'na', sem && !vxOf ? '-' : exIdoso + sobre, tem ? String(r.idoso) : '-');
+    // motos e bicicletas: as do arranjo postas no desenho pelo gerador (campo "Motos e bicicletas"); senão, a área a reservar
+    // (as vagas de REGRAS.VAGAS.motoBike, sem circulação)
+    const vm = vxEst || vx, mb = REGRAS.VAGAS.motoBike, mp = (r && r.motosPostos) || [], postas = mp.reduce((t, m) => t + m.n, 0);
+    const exMB = vm ? vm.motos + vm.bikes : 0, areaMB = exMB * mb.largura * mb.comprimento;
+    linha('motos', !vm || !vm.motosBikes ? 'na' : bl && mp.length ? est(postas >= exMB) : 'warn', vm ? (vm.motosBikes ? `${vm.motos} motos + ${vm.bikes} bicicletas` : 'NÃO EXIGIDAS') : '-',
+        !vm || !vm.motosBikes ? '-' : bl && mp.length ? `${postas} no desenho (${fmt(mp.reduce((t, m) => t + m.area, 0))} m²)` : `≈ ${fmt(areaMB)} m² a reservar`);
+    if (vm && vm.motosBikes && !(bl && mp.length)) setStatus('im-st-motos', 'warn', 'FORA DO DESENHO');
+    const fx = c.acumuloFaixa;
+    linha('acumulo', tem && fx ? est(!!r.faixa) : 'na', fx ? `${fx.pistas} ${fx.pistas === 1 ? 'pista' : 'pistas'} • ${fmt(fx.L)} m` : 'sem vagas',
+        tem ? (r.faixa ? `${r.faixa.pistas} ${r.faixa.pistas === 1 ? 'pista' : 'pistas'} • ${fmt(r.faixa.L)} m • ${r.faixa.veiculos} veíc.` : 'não coube') : '-');
+    // LAZER: o aberto posto pelo gerador (o cenário de 1 a 3 partes) + o construído da planta posto no terreno; na aba 1, só a área livre
+    const lz = lazerDoEstudo(pl), fixosPostos = (r && r.fixosPostos) || [];
+    const construidoPosto = fixosPostos.filter(f => f.cat === 'lazer').reduce((s, f) => s + f.area, 0);
+    if (lz.exigido > 0 && bl && r.lazerK != null) linha('lazer', est(r.lazerArea + construidoPosto >= lz.exigido - 0.01), fmt(lz.exigido) + ' m²',
+        `${fmt(r.lazerArea)} m² em ${r.lazerK} parte${r.lazerK > 1 ? 's' : ''}${construidoPosto ? ` + ${fmt(construidoPosto)} m² construído` : ''}`);
+    else if (lz.exigido > 0) linha('lazer', tem ? est(r.livre >= lz.aberto) : 'na', fmt(lz.exigido) + ' m²', tem ? `${fmt(r.livre)} m² livres (lazer não desenhado)` : '-');
+    else linha('lazer', 'ok', 'NÃO EXIGIDA', '-');
+    const toMax = c.toMaxM2, areaLote = c.areaLote || (r && r.lote) || 0, ao = bl ? r.areaBlocos + fixosPostos.reduce((s, f) => s + f.area, 0) : 0;
+    linha('to', bl ? est(ao <= toMax, !(toMax > 0)) : 'na', toMax > 0 ? `máx. ${fmt(toMax)} m²` : '-', bl ? `${fmt(ao)} m²${areaLote ? ` (${fmt(safeDiv(ao * 100, areaLote))}%)` : ''}` : '-');
+    // VIABILIDADE do arranjo: área construída dos blocos da planta (AC de cada tipo × quantidade), CA, IE por bloco (PDDUA, Anexo 1:
+    // AC ÷ AO de cada edificação) e a OODC estimada (nucleo/outorga.js, a mesma conta da aba Outorga, com a AC do arranjo)
+    const v = viabilidadeDoArranjo(r, pl), zb = c.b, ieTxt = x => (x == null ? 'livre' : fmt(x));
+    linha('ca', v && zb ? (v.ca <= zb.caBas + 1e-9 ? 'ok' : v.ca <= zb.caMax + 1e-9 ? 'warn' : 'fail') : 'na',
+        zb ? `básico ${fmt(zb.caBas)} • máx. ${fmt(zb.caMax)}` : '-', v ? `${fmt(v.ca, 3)} (${fmt(v.ac)} m²)` : '-');
+    if (v && zb && v.ca > zb.caBas + 1e-9 && v.ca <= zb.caMax + 1e-9) setStatus('im-st-ca', 'warn', 'REQUER OODC');
+    const cabe = (x, lim) => lim == null || x <= lim + 1e-9;
+    linha('ie', v && zb ? (cabe(v.ie, zb.ie) ? 'ok' : cabe(v.ie, zb.ieOodc) ? 'warn' : 'fail') : 'na',
+        zb ? `máx. ${ieTxt(zb.ie)}${zb.ieOodc !== zb.ie ? ` • c/ OODC ${ieTxt(zb.ieOodc)}` : ''}` : '-', v ? `${fmt(v.ie)} (${v.ieNome})` : '-');
+    if (v && zb && !cabe(v.ie, zb.ie) && cabe(v.ie, zb.ieOodc)) setStatus('im-st-ie', 'warn', 'REQUER OODC');
+    linha('oodc', v && v.oodc ? (v.oodc.adquirida > 0 ? 'warn' : 'ok') : 'na', v && v.oodc && v.oodc.adquirida > 0 ? `${fmt(v.oodc.adquirida)} m² a adquirir` : '-',
+        v && v.oodc ? (v.oodc.adquirida > 0 ? `R$ ${fmt(v.oodc.valor)}` : 'não precisa') : '-');
+    if (v && v.oodc && v.oodc.adquirida > 0) setStatus('im-st-oodc', 'warn', 'ESTIMADA');
+    $('im-levar').disabled = !(r && r.vagas != null);
+    txt('im-ex-livre', '-'); txt('im-es-livre', tem ? `≈ ${fmt(r.livre)} m²${areaLote ? ` (${fmt(safeDiv(r.livre * 100, areaLote))}%)` : ''}` : '-'); setStatus('im-st-livre', 'na', '-');
+    txt('im-nota', !r ? 'Ainda sem cálculo: SIMULAR BLOCOS × VAGAS no gerador (ou GERAR VAGAS, na aba 1, para só as vagas).'
+        : r.aba === 'blocos' ? 'Blocos × vagas: o arranjo escolhido no gerador (o vencedor ou o que foi clicado / ajustado à mão).' : 'Só as vagas (aba 1 do gerador): sem blocos.');
+    // relatório: o desenho como imagem (o <style> do desenho do gerador não alcança o resto da página); só troca quando muda
+    if ($('im-ger-impressao').dataset.svg !== String(gerSvg.length) + gerSvg.slice(-200)) {
+        $('im-ger-impressao').dataset.svg = String(gerSvg.length) + gerSvg.slice(-200);
+        html('im-ger-impressao', gerSvg ? `<img alt="Desenho do estudo de massas" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(gerSvg)}">` : '');
+    }
+    painelNoGerador();
 }
 
-/* ---- ZOOM: o viewBox do SVG (roda do mouse no ponto do cursor, botões ＋ − ⤢; arrastar o fundo desloca) ---- */
-function aplicarZoom() {
-    const svg = svgEstudo();
-    if (!svg) return;
-    const base = [0, 0, svg.width.baseVal.value, svg.height.baseVal.value];
-    if (imZoom && (imZoom.base[2] !== base[2] || imZoom.base[3] !== base[3])) imZoom = null;     // outro desenho: inteiro
-    svg.setAttribute('viewBox', (imZoom ? imZoom.v : base).map(v => v.toFixed(1)).join(' '));
+/* =========================================================
+   O QUADRO DENTRO DO GERADOR: a aba fica do tamanho da janela, só com o gerador (sem rolar a página); os avisos, os RECUOS
+   DOS BLOCOS, o LEVAR AO PROJETO e os quadros vão para o painel da direita dele (mensagem 'painel'; gerador/js/ponte.js),
+   refeitos a cada renderEstudo, só quando mudam. O que o usuário muda lá volta como 'campo' (chave 'up:<id>') ou 'acao'.
+   O quadro daqui (#im-dados) fica para o relatório impresso e para a revisão campo a campo.
+   ========================================================= */
+let gerPainel = '';
+function painelNoGerador() {
+    const at = v => escHtml(String(v ?? '')), texto = el => at(el ? el.textContent.trim() : '');
+    const rotulo = td => `${at([...td.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim())}${td.querySelector('span') ? `<small>${texto(td.querySelector('span'))}</small>` : ''}`;
+    const modo = $('inp-im-recuo-modo'), campo = (id, rot) => { const el = $(id);
+        return `<label>${rot}<input data-up="${id}" inputmode="decimal" value="${at(el.value)}" placeholder="${at(el.placeholder)}"${el.disabled ? ' disabled' : ''}></label>`; };
+    const blocos = [...$('im-blocos').rows].map(tr => tr.cells.length < 6 ? `<tr><td colspan="5" class="vazio">${texto(tr)}</td></tr>`
+        : `<tr><td>${rotulo(tr.cells[0])}</td>${[1, 2, 3, 4].map(i => `<td>${texto(tr.cells[i])}</td>`).join('')}</tr>`).join('');
+    const verif = [...$('im-verificacao').rows].map(tr => { const st = tr.cells[3].firstElementChild;
+        return `<tr><td>${rotulo(tr.cells[0])}</td><td>${texto(tr.cells[1])}</td><td><b>${texto(tr.cells[2])}</b></td><td><span class="${at(st.className)}">${texto(st)}</span></td></tr>`; }).join('');
+    const h = `${$('im-avisos').innerHTML}
+        <div class="up-recuos"><b>RECUOS DOS BLOCOS</b><select data-up="inp-im-recuo-modo" title="${at(modo.title)}">${[...modo.options].map(o => `<option value="${at(o.value)}"${o.selected ? ' selected' : ''}>${at(o.text)}</option>`).join('')}</select>
+            <div class="up-par">${campo('inp-im-recuo-frente', 'Frente (m)')}${campo('inp-im-recuo-lateral', 'Laterais e fundos (m)')}</div></div>
+        ${$('im-info').textContent ? `<p class="up-info">${texto($('im-info'))}</p>` : ''}
+        <button type="button" class="up-levar" data-up-acao="levar"${$('im-levar').disabled ? ' disabled' : ''} title="${at($('im-levar').title)}">➜ LEVAR AO PROJETO: UHs E VAGAS</button>
+        <table class="up-tab up-blocos"><thead><tr><th>BLOCOS</th><th>QTD</th><th>PAV</th><th>AP</th><th>L × P (m)</th></tr></thead><tbody>${blocos}</tbody></table>
+        ${$('im-conta').textContent ? `<p class="up-nota">${texto($('im-conta'))}</p>` : ''}
+        <table class="up-tab up-verif"><thead><tr><th>VERIFICAÇÃO</th><th>EXIGIDO</th><th>ESTUDO</th><th></th></tr></thead><tbody>${verif}</tbody></table>
+        ${$('im-nota').textContent ? `<p class="up-nota">${texto($('im-nota'))}</p>` : ''}`;
+    if (h === gerPainel) return;
+    gerPainel = h;
+    avisarGerador({ tipo: 'painel', html: h });
 }
-function zoomEm(fator, centro) {
-    const svg = svgEstudo();
-    if (!svg) return;
-    const base = [0, 0, svg.width.baseVal.value, svg.height.baseVal.value], v = imZoom ? imZoom.v : base;
-    const w = Math.min(base[2], Math.max(base[2] / 30, v[2] * fator)), f = w / v[2];
-    const [cx, cy] = centro || [v[0] + v[2] / 2, v[1] + v[3] / 2];
-    imZoom = w >= base[2] - 1e-6 ? null : { base, v: [cx - (cx - v[0]) * f, cy - (cy - v[1]) * f, w, v[3] * f] };
-    aplicarZoom();
-}
-const pontoSvg = e => { const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(svgEstudo().getScreenCTM().inverse()); return [q.x, q.y]; };
-const pxPorMetro = () => { const svg = svgEstudo(); return implTela.esc * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width; };
-
-/* ---- ÍMÃ: bordas e centros dos outros blocos e do lazer, o afastamento entre blocos e os vértices da área edificável ---- */
-function alvosDoIma(excluir) {
-    const E = implCen.edificavel || [];
-    return { caixas: [...implEst.blocos.filter(b => b.id !== excluir && !b.fora && b.pts).map(b => GEOM.limites(b.pts)), ...(excluir !== 'lazer' && implEst.lazer ? [implEst.lazer] : [])],
-             xs: E.map(p => p[0]), ys: E.map(p => p[1]) };
-}
-/* B = [x0, y0, x1, y1] (m): o menor ajuste (até tol) em x e em y; gap: o afastamento entre blocos (encosta a essa distância) */
-function imantarCaixa(B, alvos, tol, gap) {
-    const eixo = (i0, i1, soltos) => {
-        let melhor = null;
-        const tenta = (v, borda) => { const d = v - borda; if (Math.abs(d) <= tol && (!melhor || Math.abs(d) < Math.abs(melhor.d))) melhor = { d, g: v }; };
-        soltos.forEach(v => { tenta(v, B[i0]); tenta(v, B[i1]); });
-        alvos.caixas.forEach(o => {
-            [o[i0], o[i1]].forEach(v => { tenta(v, B[i0]); tenta(v, B[i1]); });
-            const co = (o[i0] + o[i1]) / 2, cb = (B[i0] + B[i1]) / 2;
-            if (Math.abs(co - cb) <= tol && (!melhor || Math.abs(co - cb) < Math.abs(melhor.d))) melhor = { d: co - cb, g: co };
-            if (gap > 0) { tenta(o[i1] + gap, B[i0]); tenta(o[i0] - gap, B[i1]); }
-        });
-        return melhor;
-    };
-    const x = eixo(0, 2, alvos.xs), y = eixo(1, 3, alvos.ys);
-    return { dx: x ? x.d : 0, dy: y ? y.d : 0, gx: x ? x.g : null, gy: y ? y.g : null };
-}
-/* linhas-guia do ímã (por cima do desenho, até soltar) */
-function mostrarGuias(gx, gy) {
-    const svg = svgEstudo();
-    if (!svg) return;
-    const g0 = svg.querySelector('#im-guias');
-    if (g0) g0.remove();
-    if (gx == null && gy == null) return;
-    const vb = svg.viewBox.baseVal, lin = [];
-    if (gx != null) { const [x] = implTela.P([gx, 0]); lin.push(`<line x1="${x}" y1="${vb.y}" x2="${x}" y2="${vb.y + vb.height}"/>`); }
-    if (gy != null) { const [, y] = implTela.P([0, gy]); lin.push(`<line x1="${vb.x}" y1="${y}" x2="${vb.x + vb.width}" y2="${y}"/>`); }
-    svg.insertAdjacentHTML('beforeend', `<g id="im-guias" stroke="#0EA5E9" stroke-width="1" stroke-dasharray="6 4" pointer-events="none">${lin.join('')}</g>`);
+/* campo do painel no gerador (RECUOS DOS BLOCOS): vai para o campo daqui, como se fosse digitado */
+function campoDoPainel(id, valor) {
+    if (!['inp-im-recuo-modo', 'inp-im-recuo-frente', 'inp-im-recuo-lateral'].includes(id)) return;
+    $(id).value = String(valor ?? '');
+    $(id).dispatchEvent(new Event('input', { bubbles: true }));
+    $(id).dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/* bloco movido pelo teclado ou pelo botão: redesenha na hora; vias e vagas são refeitas logo depois */
-function moverSelecionado(fn) {
-    const b = implSel && implEst && implEst.blocos.find(x => x.id === implSel);
-    if (!b) { aviso('Clique num bloco do desenho para selecioná-lo.'); return; }
-    fn(b);
-    implEst.menor = conferirBlocos(implCen, implEst.blocos, implP);
-    IMPL.blocos = implEst.blocos.map(({ id, x, y, ang }) => ({ id, x, y, ang }));
-    IMPL.editado = true;
-    desenharEstudoNaTela();
-    agendarEstudo(350);
+/* VIABILIDADE: { ac, ca, ie, ieNome, oodc } do arranjo de blocos × vagas (AC e AO de cada tipo vêm da planta) ou null */
+function viabilidadeDoArranjo(r, pl) {
+    if (!r || !r.tipos || !(implCtx.areaLote > 0)) return null;
+    const porId = new Map(pl.tipos.map(t => [t.id, t])), usados = r.tipos.map(u => ({ ...u, t: porId.get(String(u.id)) })).filter(u => u.t && u.t.ac > 0 && u.t.ao > 0);
+    if (!usados.length) return null;
+    const ac = usados.reduce((s, u) => s + u.n * u.t.ac, 0) + (r.fixosPostos || []).reduce((s, f) => s + f.area, 0), alto = usados.reduce((m, u) => (!m || u.t.ac / u.t.ao > m.t.ac / m.t.ao ? u : m), null);
+    const oodc = implCtx.zona ? calcularOodc({ ...parametrosOodc({ zona: implCtx.zona, areaLote: implCtx.areaLote, iptuVal: implCtx.iptuVal }), acTotal: ac }) : null;
+    return { ac, ca: ac / implCtx.areaLote, ie: alto.t.ac / alto.t.ao, ieNome: alto.nome, oodc };
 }
-/* lazer mudado à mão (mover, cantos ou medidas digitadas): passa a ser do usuário; vias e vagas refeitas em volta */
-function mudarLazer(L) {
-    const r2 = v => Math.round(v * 100) / 100;
-    implEst.lazer = L.map(r2);
-    IMPL.lazer = implEst.lazer.slice();
-    IMPL.editado = true;
-    desenharEstudoNaTela();
-    agendarEstudo(350);
-}
-/* a seleção (bloco ou lazer) desloca dx, dy (m) */
-function moverSelecao(dx, dy) {
-    const r2 = v => Math.round(v * 100) / 100;
-    if (implSel === 'lazer' && implEst && implEst.lazer) { const L = implEst.lazer; mudarLazer([L[0] + dx, L[1] + dy, L[2] + dx, L[3] + dy]); return; }
-    moverSelecionado(b => { b.x = r2(b.x + dx); b.y = r2(b.y + dy); });
-}
-
-function initArrastoEstudo() {
-    const box = $('im-desenho');
-    box.addEventListener('wheel', e => {
-        if (!svgEstudo()) return;
-        e.preventDefault();
-        zoomEm(e.deltaY > 0 ? 1.2 : 1 / 1.2, pontoSvg(e));
-    }, { passive: false });
-    box.addEventListener('pointerdown', e => {
-        if (!implEst || e.button > 1 || e.target.closest('.im-zoom, [data-cota], [data-lazer-dim]')) return;     // botões e cotas: no clique
-        const alvo = e.target.closest('[data-bloco], [data-girar], [data-lazer], [data-lazer-canto]');
-        e.preventDefault();
-        box.focus({ preventScroll: true });
-        const ini = pontoEstudo(e);
-        if (!alvo || e.button === 1) arrastoIm = { tipo: 'pan', sx: e.clientX, sy: e.clientY, v: imZoom ? imZoom.v.slice() : null, ini };
-        else if (alvo.dataset.lazerCanto) arrastoIm = { tipo: 'canto', i: +alvo.dataset.lazerCanto, ini, orig: implEst.lazer.slice() };
-        else if (alvo.dataset.lazer) { implSel = 'lazer'; arrastoIm = { tipo: 'lazer', ini, orig: implEst.lazer.slice() }; }
-        else {
-            const id = alvo.dataset.girar || alvo.dataset.bloco, b = implEst.blocos.find(x => x.id === id);
-            if (!b) return;
-            implSel = id;
-            arrastoIm = { tipo: alvo.dataset.girar ? 'girar' : 'bloco', ini, b, orig: { x: b.x, y: b.y, ang: b.ang }, caixa: GEOM.limites(b.pts) };
-        }
-        try { box.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro já solto: segue sem captura */ }
-    });
-    let quadro = 0;                                    // cantos do lazer: um redesenho por quadro
-    box.addEventListener('pointermove', e => {
-        const a = arrastoIm;
-        if (!a) return;
-        if (a.tipo === 'pan') {
-            const svg = svgEstudo(), r = svg.getBoundingClientRect(), mx = e.clientX - a.sx, my = e.clientY - a.sy;
-            if (!a.moveu && Math.hypot(mx, my) < 3) return;
-            a.moveu = true;
-            if (!a.v) return;                              // sem zoom: o desenho inteiro já está à vista
-            const k = a.v[2] / r.width;
-            imZoom.v = [a.v[0] - mx * k, a.v[1] - my * k, a.v[2], a.v[3]];
-            aplicarZoom();
-            return;
-        }
-        const m = pontoEstudo(e), dx = m[0] - a.ini[0], dy = m[1] - a.ini[1], ppm = pxPorMetro();
-        if (!a.moveu && Math.hypot(dx, dy) * ppm < 3) return;          // até 3 px é clique (só seleciona)
-        a.moveu = true;
-        box.classList.add('arrastando');
-        const r1 = v => Math.round(v * 10) / 10, tol = e.altKey ? 0 : IM_IMA_PX / ppm;     // Alt: sem ímã
-        if (a.tipo === 'canto') {
-            const L = a.orig.slice(), ix = a.i === 0 || a.i === 3 ? 0 : 2, iy = a.i < 2 ? 1 : 3;
-            L[ix] = r1(a.orig[ix] + dx); L[iy] = r1(a.orig[iy] + dy);
-            const s = imantarCaixa([L[ix], L[iy], L[ix], L[iy]], alvosDoIma('lazer'), tol, 0);
-            L[ix] += s.dx; L[iy] += s.dy;
-            if (ix === 0) L[0] = Math.min(L[0], L[2] - 2); else L[2] = Math.max(L[2], L[0] + 2);    // no mínimo 2 m
-            if (iy === 1) L[1] = Math.min(L[1], L[3] - 2); else L[3] = Math.max(L[3], L[1] + 2);
-            implEst.lazer = L;
-            if (!quadro) quadro = requestAnimationFrame(() => { quadro = 0; desenharEstudoNaTela(); mostrarGuias(s.gx, s.gy); });
-            return;
-        }
-        box.classList.add('im-movendo');
-        if (a.tipo === 'lazer') {
-            const o = a.orig, B = [o[0] + r1(dx), o[1] + r1(dy), o[2] + r1(dx), o[3] + r1(dy)];
-            const s = imantarCaixa(B, alvosDoIma('lazer'), tol, 0), ddx = r1(dx) + s.dx, ddy = r1(dy) + s.dy;
-            implEst.lazer = [o[0] + ddx, o[1] + ddy, o[2] + ddx, o[3] + ddy];
-            box.querySelector('[data-lazer]').setAttribute('transform', `translate(${(ddx * implTela.esc).toFixed(1)} ${(-ddy * implTela.esc).toFixed(1)})`);
-            mostrarGuias(s.gx, s.gy);
-            return;
-        }
-        const { b, orig } = a, esc = implTela.esc;
-        let s = { dx: 0, dy: 0, gx: null, gy: null };
-        if (a.tipo === 'bloco') {
-            const c = a.caixa, ex = r1(dx), ey = r1(dy);
-            s = imantarCaixa([c[0] + ex, c[1] + ey, c[2] + ex, c[3] + ey], alvosDoIma(b.id), tol, implP.afastBlocos);
-            b.x = orig.x + ex + s.dx; b.y = orig.y + ey + s.dy;
-        }
-        else b.ang = imantarGiro(Math.atan2(m[1] - b.y, m[0] - b.x) * 180 / Math.PI - 90);     // alça no eixo y do bloco
-        const [cx, cy] = implTela.P([orig.x, orig.y]);
-        const g = box.querySelector(`[data-bloco="${CSS.escape(b.id)}"]`);
-        g.setAttribute('transform', `translate(${((b.x - orig.x) * esc).toFixed(1)} ${(-(b.y - orig.y) * esc).toFixed(1)}) rotate(${(orig.ang - b.ang).toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})`);
-        mostrarGuias(s.gx, s.gy);
-        implEst.menor = conferirBlocos(implCen, implEst.blocos, implP);
-        g.classList.toggle('im-erro', !b.ok);
-    });
-    const soltar = () => {
-        const a = arrastoIm;
-        arrastoIm = null;
-        box.classList.remove('arrastando', 'im-movendo');
-        mostrarGuias(null, null);
-        if (!a) return;
-        if (a.tipo === 'pan') { if (!a.moveu && implSel) { implSel = null; desenharEstudoNaTela(); } return; }    // clique no fundo: tira a seleção
-        if (!a.moveu) { desenharEstudoNaTela(); return; }               // só selecionou: aparecem a alça de giro e as cotas
-        const r2 = v => Math.round(v * 100) / 100;
-        if (a.tipo === 'lazer' || a.tipo === 'canto') IMPL.lazer = implEst.lazer.map(r2);
-        else { a.b.x = r2(a.b.x); a.b.y = r2(a.b.y); IMPL.blocos = implEst.blocos.map(({ id, x, y, ang }) => ({ id, x, y, ang })); }
-        IMPL.editado = true;
-        atualizarEstudo();                              // vias, vagas e lazer refeitos em segundo plano
-    };
-    box.addEventListener('pointerup', soltar);
-    box.addEventListener('pointercancel', soltar);
-    // clique: zoom pelos botões; cota da seleção (digitar a distância); medida do lazer (digitar)
-    box.addEventListener('click', e => {
-        const z = e.target.closest('[data-zoom]');
-        if (z) { if (z.dataset.zoom === '0') { imZoom = null; aplicarZoom(); } else zoomEm(z.dataset.zoom === '+' ? 1 / 1.4 : 1.4); return; }
-        const k = e.target.closest('[data-cota]');
-        if (k && implSel) {
-            const d = +k.dataset.d, v = numeroDigitado(prompt(`Distância até ${k.querySelector('title').textContent.includes('divisa') ? 'a divisa' : 'o vizinho'} (m):`, fmt(d)));
-            if (v == null || v < 0) return;
-            const t = v - d, mov = { esq: [t, 0], dir: [-t, 0], baixo: [0, t], cima: [0, -t] }[k.dataset.cota];
-            moverSelecao(...mov);
-            return;
-        }
-        const ld = e.target.closest('[data-lazer-dim]');
-        if (ld && implEst && implEst.lazer) {
-            const L = implEst.lazer, larg = ld.dataset.lazerDim === 'L', atual = larg ? L[2] - L[0] : L[3] - L[1];
-            const v = numeroDigitado(prompt(`${larg ? 'Largura' : 'Profundidade'} do lazer (m):`, fmt(atual)));
-            if (v == null || v < 1) return;
-            mudarLazer(larg ? [L[0], L[1], L[0] + v, L[3]] : [L[0], L[1], L[2], L[1] + v]);
-        }
-    });
-    box.addEventListener('keydown', e => {
-        if (!implSel) return;
-        const d = e.shiftKey ? 0.1 : 0.5, mov = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
-        if (e.key === 'Escape') { implSel = null; desenharEstudoNaTela(); return; }
-        if (!mov && (e.key.toLowerCase() !== 'r' || implSel === 'lazer')) return;
-        e.preventDefault();
-        if (mov) moverSelecao(...mov);
-        else moverSelecionado(b => { b.ang = imantarGiro(b.ang + 90); });
-    });
+/* LEVAR AO PROJETO: as UHs (blocos × vagas) e as vagas oferecidas do arranjo vão para a aba Projeto. Idoso: só visitantes; PcD: as dos
+   visitantes até o exigido delas, o resto dos moradores; visitantes comuns completam o exigido deles; o resto é de moradores */
+function levarAoProjeto() {
+    const r = IMPL.resumo, c = implCtx;
+    if (!r || r.vagas == null) return;
+    // visitantes: os exigidos para os AP do arranjo (as UHs que vão ao Projeto); sem blocos, os do Projeto
+    const vis = r.ap != null ? vagasExigidas(r.ap).visitantes : c.vagasVisExig;
+    const visPcdExig = r.ap != null ? vagasExigidas(r.ap, REGRAS.VAGAS, { moradores: Math.max(0, r.vagas - vis), visitantes: vis }).visitantesPcd : c.vagasVisPcdExig;
+    const visIdoso = r.idoso, visPcd = Math.min(r.pcd, visPcdExig), morPcd = r.pcd - visPcd, visComum = Math.max(0, vis - visPcd - visIdoso);
+    const morComum = Math.max(0, r.vagas - morPcd - visPcd - visIdoso - visComum);
+    const vagas = { 'morador-comum': morComum, 'morador-pcd': morPcd, 'vis-comum': visComum, 'vis-pcd': visPcd, 'vis-idoso': visIdoso };
+    const uhs = r.ap != null ? r.ap : null;
+    if (!confirm(`Levar ao Projeto${uhs != null ? ` ${uhs} UHs e` : ''} as ${r.vagas} vagas do estudo?\n`
+        + `Moradores: ${morComum} comuns + ${morPcd} PcD • Visitantes: ${visComum} comuns + ${visPcd} PcD + ${visIdoso} idoso.\nOs valores digitados lá são trocados.`)) return;
+    if (uhs != null) { $('inp-uhs').value = String(uhs); $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true })); }   // o Imóvel acompanha
+    Object.entries(vagas).forEach(([k, n]) => { $(`inp-vagas-${k}-ofer`).value = String(n); });
+    calcularTudo(); verificarAlteracao();
+    aviso('UHs e vagas oferecidas levadas à aba Projeto.');
 }
 
-function initImplantacao() {
-    renderParametros();
-    $('im-gerar').addEventListener('click', () => {
-        if (IMPL.editado && !confirm('Gerar uma nova proposta? As posições atuais dos blocos e do lazer serão substituídas.')) return;
-        implSel = null;
-        atualizarEstudo(true);
-    });
-    $('im-girar').addEventListener('click', () => moverSelecionado(b => { b.ang = imantarGiro(b.ang + 90); }));
-    $('im-lazer-auto').addEventListener('click', () => { IMPL.lazer = null; atualizarEstudo(); });
-    $('im-btn-param').addEventListener('click', e => {
-        const aberto = $('im-param').classList.toggle('hidden') === false;
-        e.currentTarget.setAttribute('aria-expanded', String(aberto));
-    });
-    $('im-baixar').addEventListener('click', () => {
-        if (implSvg) baixarArquivo(new Blob([implSvg], { type: 'image/svg+xml' }), `Estudo_de_massas - ${($('inp-projeto').value || 'projeto').trim()}.svg`);
-    });
-    $('im-param-campos').addEventListener('change', e => {
-        const el = e.target, k = el.dataset.param;
-        if (!k) return;
-        if (el.type === 'checkbox') IMPL.param[k] = el.checked;
-        else if (el.value.trim() === '') delete IMPL.param[k];
-        else IMPL.param[k] = el.value.trim();
-        atualizarEstudo();
-    });
-    $('im-blocos').addEventListener('change', e => {
-        const el = e.target, k = el.dataset.dim;
-        if (!k) return;
-        const s = IMPL.dims[el.dataset.tp] || (IMPL.dims[el.dataset.tp] = {});
-        if (el.value.trim() === '') delete s[k];
-        else s[k] = el.value.trim();
-        atualizarEstudo();
-    });
-    initArrastoEstudo();
-}
-
+/* =========================================================
+   MOMENTOS DA ABA
+   ========================================================= */
 MODULO('implantacao', {
-    iniciar: initImplantacao,
     calcular(ctx) {
-        implCtx = { uhs: ctx.uhs || 0, vagasExig: ctx.vagasExig || 0, lazerExig: ctx.lazerExig || 0, toMaxM2: ctx.toMaxM2 || 0, areaLote: ctx.areaLote || 0,
-                    acumuloFaixa: ctx.acumuloFaixa || null };
-        if (ready && abaImplantacaoAberta()) agendarEstudo();
+        implCtx = { uhs: ctx.uhs || 0, vagasExig: ctx.vagasExig || 0, vagasPcdExig: ctx.vagasPcdExig || 0, vagasIdosoExig: ctx.vagasIdosoExig || 0,
+                    vagasVisExig: ctx.vagasVisExig || 0, vagasVisPcdExig: ctx.vagasVisPcdExig || 0,
+                    lazerExig: ctx.lazerExig || 0, toMaxM2: ctx.toMaxM2 || 0, areaLote: ctx.areaLote || 0, acumuloFaixa: ctx.acumuloFaixa || null,
+                    b: ctx.b || null, zona: ctx.zona || '', iptuVal: ctx.iptuVal || 0 };           // b: índices da zona (CA, IE)
+        if (ready) { atualizarGerador(); if (abaImplantacaoAberta()) renderEstudo(); }    // escondida: refeita ao abrir e na impressão
         return [];
     },
-    aoAbrir() { atualizarEstudo(); },
-    carregarCampos() {
-        IMPL = { ...estudoVazio(), ...(lerJson($('inp-implantacao').value) || {}) };
-        implEst = null; implChave = ''; implSel = null;
-        renderParametros();
+    ajustarImpressao: () => renderEstudo(),
+    iniciar() {                                     // RECUOS DOS BLOCOS: o gerador recebe os recuos novos (as caixas também recalculam pelo input)
+        ['inp-im-recuo-modo', 'inp-im-recuo-frente', 'inp-im-recuo-lateral'].forEach(id => $(id).addEventListener('change', () => { atualizarGerador(); renderEstudo(); }));
+        $('im-levar').addEventListener('click', levarAoProjeto);
+        abaTelaCheia('tab-implantacao', 'im-tela-cheia');
     },
-    carregarProjeto: () => atualizarEstudo()        // depois do mapa do projeto (aba Imóvel); o projeto só conta como aberto ao terminar
+    aoAbrir() { abrirMolduraGerador(); renderEstudo(); },
+    carregarCampos() {
+        const lido = lerJson($('inp-implantacao').value) || {};
+        IMPL = { resumo: lido.resumo || lido.gerResumo || null, param: lido.param || {} };      // gerResumo / param: projetos da v3.66 e antes
+        gerSvg = '';
+    },
+    carregarProjeto() {                              // depois do mapa do projeto (aba Imóvel)
+        if (gerPronto) carregarGerador();            // a moldura já aberta recebe o estado do projeto novo
+        renderEstudo();
+    },
+    /* relatório sem o desenho ainda (a aba não foi aberta): abre a moldura e espera o primeiro desenho */
+    async prepararImpressao() {
+        if (gerSvg || !$('inp-implantacao-gerador').value) return;
+        const f = $('im-ger-moldura');
+        await new Promise(ok => {
+            const fim = setTimeout(ok, 15000);
+            gerEsperaSvg = () => { clearTimeout(fim); ok(); };
+            if (!f.getAttribute('src')) f.src = URL_GERADOR();
+        });
+        renderEstudo();
+    }
 });

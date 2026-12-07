@@ -14,11 +14,8 @@
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/leaflet-geoman.css">
 
-<!-- Tailwind via CDN (para produção, compile o CSS com a CLI do Tailwind) -->
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
-</script>
+<!-- Tailwind CSS pré-compilado (recompilar ao adicionar classes novas: python ferramentas/gerar_tailwind.py) -->
+<link rel="stylesheet" href="css/tailwind.min.css">
 
 <link rel="stylesheet" href="css/base.css">
 <link id="estilo-impressao" rel="stylesheet" href="css/print.css">
@@ -92,7 +89,7 @@ tailwind.config = { theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif
 
 <footer class="no-print bg-[#1B2E24] text-slate-300 text-xs py-4 border-t border-slate-800">
     <div class="px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.65.1</p>
+        <p>© 2026 JSK Engenharia • UP! Urban Planning v3.78.6</p>
     </div>
 </footer>
 

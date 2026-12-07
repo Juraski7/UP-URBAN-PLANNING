@@ -14,7 +14,6 @@ function abrirNormas() {
         dlg.className = 'dlg-normas no-print';
         dlg.addEventListener('click', e => {
             if (e.target === dlg || e.target.closest('[data-fechar]')) dlg.close();
-            if (e.target.closest('[data-modo-normas]') && typeof ativarModoNormas === 'function') { ativarModoNormas(!modoNormas); dlg.close(); }   // nucleo/revisao_normas.js
         });
         document.body.appendChild(dlg);
     }
@@ -22,7 +21,7 @@ function abrirNormas() {
     dlg.innerHTML = `
         <div class="normas-cab"><b><i class="fa-solid fa-scale-balanced"></i> NORMAS USADAS (${NORMAS.length})</b>
             <span>${pend ? `${pend} a revisar` : 'todas conferidas'}</span>
-            <button type="button" class="normas-modo" data-modo-normas title="Selo ⚖ em cada campo da tela: de qual norma vem o valor, conferir e ligar normas (também pelo endereço com ?dev=1)">${typeof modoNormas !== 'undefined' && modoNormas ? 'Desligar a revisão campo a campo' : 'Revisar campo a campo'}</button>
+            <!-- revisão campo a campo e o mapa das normas: página /admin (fora da tela do usuário) -->
             <button type="button" data-fechar title="Fechar"><i class="fa-solid fa-xmark"></i></button></div>
         <p class="normas-ajuda">Cada norma lista as regras que o sistema aplica, com o valor de hoje. Quando uma norma mudar: atualize os itens dela
             (<code>regras.js</code> e a planilha) e marque-a como conferida em <code>leis/${escHtml(CLIENTE.cidade)}/normas.js</code>.

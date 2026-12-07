@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de Vagas e Blocos — UP!</title>
+<!-- arquivos com a versão do UP! no endereço (?v=..., vinda da moldura): o navegador não usa os antigos guardados -->
+<script>document.write('<link rel="stylesheet" href="css/app.css' + location.search + '">');</script>
+</head>
+<body>
+<header>
+    <div class="marca"><b>GERADOR DE VAGAS</b><span id="marca-sub">opção 1: vagas sem blocos, com a faixa de acúmulo</span></div>
+    <nav id="submenu">
+        <button type="button" data-aba="vagas" class="ativo" title="Só as vagas (sem blocos), com a faixa de acúmulo">1 · VAGAS</button>
+        <button type="button" data-aba="blocos" title="Blocos (BLOCO_1X, BLOCO_MEIO) e as vagas que sobram em volta deles: quantos apartamentos o terreno comporta com as vagas exigidas">2 · BLOCOS × VAGAS</button>
+    </nav>
+    <nav id="ferramentas">
+        <button data-modo="nav" class="ativo" title="Arrastar o fundo desloca; roda do mouse = zoom">✋ Navegar</button>
+        <button data-modo="desenhar" title="Clique nos vértices; digite um número + Enter para a distância; Shift = ortogonal; clique no 1º ponto ou Enter para fechar">✏️ Desenhar terreno</button>
+        <button data-modo="editar" title="Arraste os vértices do terreno">⬚ Editar vértices</button>
+        <button data-modo="frente" title="Clique num lado do terreno para marcá-lo como FRENTE">⬓ Marcar frente</button>
+        <button data-modo="obst" title="Dois cliques: cantos opostos de um obstáculo retangular. Clique num obstáculo com Ctrl para apagar">▨ Obstáculo</button>
+        <button data-modo="ajuste" data-so="vagas" title="Ajuste à mão: mover, girar (pino), esticar, duplicar e excluir vagas e vias; arrastar e espelhar a faixa de acúmulo (o motor refaz as vagas com ela ali)">✥ Ajustar</button>
+        <button data-modo="blocos" data-so="blocos" hidden title="Ajuste à mão: mover, girar (pino), duplicar e excluir blocos, vagas e vias; esticar vias; arrastar e espelhar a faixa de acúmulo; agarra no lote, recuos e blocos; as vagas se refazem sozinhas">✥ Ajustar</button>
+        <span class="sep"></span>
+        <label class="btn-arquivo" title="Projeto do UP! (.jsk), KML ou GeoJSON">📂 Importar<input type="file" id="arquivo" accept=".jsk,.kml,.geojson,.json"></label>
+        <select id="exemplos"><option value="">Exemplos…</option><option value="ret">Retângulo 60 × 40</option><option value="L">Em L 80 × 60</option><option value="trap">Trapézio ~10.000 m²</option><option value="estreito">Estreito 25 × 90</option></select>
+        <button id="enquadrar">⤢ Enquadrar</button>
+        <button id="limpar">🗑 Limpar</button>
+    </nav>
+</header>
+<main>
+    <aside id="painel">
+        <section id="sec-blocos" data-so="blocos" hidden>
+            <h3>BLOCOS <small class="validar">TESTE • REFERÊNCIA DO UP!</small></h3>
+            <table class="tipos-bloco">
+                <thead><tr><th></th><th>Tipo</th><th>L (m)</th><th>P (m)</th><th>AP</th><th title="gramado + passeio">Ent. (m)</th></tr></thead>
+                <tbody id="tipos-bloco"></tbody>
+            </table>
+            <p class="nota">Entorno = gramado + passeio em volta do corpo (podem ficar no recuo, dentro do lote; sem vagas nem vias). BLOCO_1X = dois BLOCO_MEIO espelhados (passos.js e _apoio/blocos.dxf do UP!). Depois, no UP!, entram os blocos do próprio usuário.</p>
+            <div class="grade2">
+                <label>Recuo do corpo: frente (m)<input data-b="recuoFrente" value="3,75"></label>
+                <label>Recuo do corpo: divisas (m)<input data-b="recuoLateral" value="3,75"></label>
+                <label>Entre blocos, corpo a corpo (m)<input data-b="afastBlocos" value="6,00"></label>
+                <label>Do tipo menor: até (un.)<input data-b="maxOutros" value="2"></label>
+                <label title="Área de lazer descoberta posta no terreno depois das vagas, onde tirar menos vagas (0 = sem)">Área de lazer aberta (m²)<input data-b="lazerArea" value="0"></label>
+                <label title="O lazer pode ser dividido em até 3 partes; o gerador fica com o de menos partes, salvo se outro poupar vagas">Lazer: até (partes)<select data-b="lazerPartes"><option value="1">1 parte</option><option value="2">2 partes</option><option value="3" selected>3 partes</option></select></label>
+                <label title="As vagas de moto e bicicleta exigidas (1,20 × 2,40), em grupos de até 2 fileiras de 12, postas depois das vagas onde tirarem menos">Motos e bicicletas<select data-b="motos"><option value="sim" selected>no desenho</option><option value="nao">só contadas</option></select></label>
+                <label>Simulação<select data-b="alcance"><option value="fronteira">perto do limite (padrão)</option><option value="todos">todos os níveis (curva inteira)</option></select></label>
+            </div>
+            <p class="nota">Cada nível soma 16 AP (o mdc dos tipos). Para cada nível, o programa (quantos de cada tipo) e a implantação (giro × ordem × fileiras) com mais vagas. A estimativa ordena os arranjos; os melhores vão ao motor de vagas (esforço rápido) e o vencedor, ao esforço escolhido em VIAS.</p>
+            <div id="vagas-regra" class="nota"></div>
+            <div id="fixos-planta" class="nota"></div>
+            <div id="regras-lista"></div>
+        </section>
+        <section>
+            <h3>VAGA <small class="validar">A VALIDAR</small></h3>
+            <div class="grade2">
+                <label>Largura (m)<input data-p="vagaL" value="2,40"></label>
+                <label>Comprimento (m)<input data-p="vagaC" value="4,80"></label>
+                <label>Paralela: comprimento (m)<input data-p="vagaParalela" value="5,50"></label>
+            </div>
+            <div class="checks">Ângulos testados:
+                <label><input type="checkbox" data-ang="90" checked>90°</label>
+                <label><input type="checkbox" data-ang="60" checked>60°</label>
+                <label><input type="checkbox" data-ang="45" checked>45°</label>
+                <label><input type="checkbox" data-ang="30">30°</label>
+                <label><input type="checkbox" data-ang="0" checked>paralela</label>
+            </div>
+        </section>
+        <section>
+            <h3>VIAS <small class="validar">A VALIDAR</small></h3>
+            <div class="grade2">
+                <label>Com vaga a 90° (mão dupla)<input data-p="via90" value="5,00"></label>
+                <label>Com vaga a 60° (mão única)<input data-p="via60" value="5,00"></label>
+                <label>Com vaga a 45° (mão única)<input data-p="via45" value="3,50"></label>
+                <label>Com vaga a 30° (mão única)<input data-p="via30" value="2,50"></label>
+                <label>Com vaga paralela (mão única)<input data-p="via0" value="3,00"></label>
+                <label>Troncos, anel e acesso (mão dupla)<input data-p="viaCirc" value="5,00"></label>
+                <label title="Via que não dá continuidade no viário: só serve às vagas dela (os corredores do tronco + pente)">Via de um só acesso (sem saída; 0 = igual às outras)<input data-p="viaUmAcesso" value="0"></label>
+                <label>Beco máximo (m; 0 = livre)<input data-p="beco" value="0"></label>
+            </div>
+            <p class="nota">Larguras por ângulo de referência: Curitiba, Decreto 1021/2013, Art. 4º, V (paralela 3,00; até 30° 2,50; 31° a 45° 3,50; 46° a 90° 5,00 m).</p>
+            <div class="checks">Circulação:
+                <label><input type="checkbox" data-modo-circ="pente" checked>Tronco + pente</label>
+                <label><input type="checkbox" data-modo-circ="anel" checked>Anel (2 troncos)</label>
+                <label><input type="checkbox" data-modo-circ="perimetral" checked>Anel perimetral</label>
+            </div>
+            <div class="checks">
+                <label><input type="checkbox" data-p="misto" checked>misturar ângulos entre corredores (anéis)</label>
+                <label><input type="checkbox" data-p="preencher" checked>preencher sobras com vagas inclinadas e paralelas</label>
+            </div>
+            <label class="linha">Direção dos corredores
+                <select data-p="thetaFixo"><option value="">automática (varredura a cada 3° + lados do terreno)</option><option value="0">paralelos à frente</option><option value="90">perpendiculares à frente</option></select></label>
+            <label class="linha">Esforço da busca
+                <select data-p="esforco"><option value="completo" selected>completo (padrão: nada é cortado para ganhar tempo)</option><option value="maximo">máximo (ainda mais orientações, partidas e saltos)</option><option value="rapido">rápido (só para testar o terreno)</option></select></label>
+        </section>
+        <section>
+            <h3>VAGAS ESPECIAIS <small class="validar">A VALIDAR</small></h3>
+            <div class="checks"><label><input type="checkbox" data-p="especiais" checked>reservar PCD e idosos junto à entrada</label></div>
+            <div class="grade2">
+                <label>PCD (% das vagas, mín. 1)<input data-p="pcdPct" value="2"></label>
+                <label>Idosos (% das vagas)<input data-p="idosoPct" value="5"></label>
+            </div>
+            <p class="nota">PCD com faixa de 1,20 m compartilhada por duas vagas (Lei 10.098/2000, NBR 9050, Res. CONTRAN 965/2022): cada par usa 3 vagas comuns vizinhas. Idosos: Lei 10.741/2003.</p>
+        </section>
+        <section>
+            <h3>RECUOS E CALÇADA</h3>
+            <div class="grade2">
+                <label>Frente (m)<input data-p="recuoFrente" value="5,00"></label>
+                <label>Laterais e fundos (m)<input data-p="recuoLateral" value="1,50"></label>
+                <label class="linha">Calçada na borda do estacionamento, laterais e fundos (m; 0 = sem)<input data-p="calcada" value="1,50"></label>
+            </div>
+            <div class="checks">
+                <label><input type="checkbox" data-p="vagasRecuoFrente">vagas no recuo de frente</label>
+                <label><input type="checkbox" data-p="vagasRecuoLateral" checked>vagas nos recuos laterais / fundos</label>
+            </div>
+            <p class="nota">Calçada (legislação municipal, A VALIDAR) só na borda de fora: calçada | vaga | via | vaga | calçada ou calçada | via | vaga | vaga | via | calçada. Vaga com vaga e via com vaga não levam calçada no meio. Cabe dentro do recuo quando ele não tem vagas.</p>
+        </section>
+        <section>
+            <h3>FAIXA DE ACÚMULO <small>AGETRAN • 3% das vagas</small></h3>
+            <div class="checks"><label><input type="checkbox" data-p="faixa" checked>com faixa de acúmulo junto à frente</label></div>
+            <div class="grade2">
+                <label>Pistas<select data-p="pistasOpcao"><option value="1">1 pista</option><option value="2">2 pistas</option><option value="3">3 pistas</option><option value="1,2" selected>comparar 1 e 2 pistas</option></select></label>
+                <label>Perpendiculares por pista<input data-p="perp" value="1"></label>
+                <label class="linha">Sentido da rua (confira a seta junto à frente)<select data-p="sentidoRua">
+                    <option value="dupla">mão dupla: testa os dois lados</option>
+                    <option value="esq">mão única ⇐ (da direita para a esquerda, olhando da rua)</option>
+                    <option value="dir">mão única ⇒ (da esquerda para a direita, olhando da rua)</option></select></label>
+                <label class="linha">Divisa do lado da desaceleração<select data-p="divisa"><option value="LOTE">lote vizinho</option><option value="VIA">via pública (+5,00 m)</option></select></label>
+            </div>
+            <p class="nota">A entrada (desaceleração a 30°) fica do lado de onde vêm os carros; a saída, do outro. Por isso o sentido da rua decide se a faixa é espelhada.</p>
+        </section>
+    </aside>
+    <div class="alca" data-alca="painel" title="Arraste para alargar o painel; duplo clique volta ao padrão"></div>
+
+    <div id="tela">
+        <div id="vista">
+            <svg id="svg" tabindex="0"></svg>
+            <div id="dica"></div>
+            <div id="digitado"></div>
+            <div id="rodape"><span id="coord"></span><span id="info-terreno"></span></div>
+            <div id="processando" hidden>
+                <div class="proc-topo"><span class="girando"></span><b id="proc-etapa">Preparando…</b><span id="proc-tempo">0:00</span></div>
+                <div class="barra"><i id="proc-barra"></i></div>
+                <div id="proc-detalhe"></div>
+                <div id="proc-melhor"></div>
+                <button id="proc-parar" type="button">Interromper e ficar com o que já foi calculado</button>
+            </div>
+        </div>
+        <div id="comparativo" hidden></div>
+    </div>
+
+    <div class="alca" data-alca="resultado" title="Arraste para alargar o painel; duplo clique volta ao padrão"></div>
+    <aside id="resultado">
+        <div data-so="vagas">
+            <button id="gerar" class="btn-gerar">✨ GERAR VAGAS</button>
+            <button id="gerar-todas" class="btn-sec" title="Calcula um cenário para cada lado com 10 m ou mais e compara">⇄ Gerar para todas as frentes</button>
+            <div id="cenarios"></div>
+        </div>
+        <div data-so="blocos" hidden>
+            <button id="simular" class="btn-gerar">🏢 SIMULAR BLOCOS × VAGAS</button>
+            <div id="sims"></div>
+        </div>
+        <div id="aj-vagas"></div>
+        <div id="avisos"></div>
+        <!-- no UP!: o quadro da aba Estudo de Massas (avisos, recuos dos blocos, LEVAR AO PROJETO, blocos e verificação; js/ponte.js) -->
+        <details id="up-painel" class="up-painel" open hidden><summary>PROJETO (UP!) • VERIFICAÇÃO DO ESTUDO</summary><div id="up-painel-corpo"></div></details>
+        <div id="lista"></div>
+        <div id="resumo"></div>
+        <div id="camadas" class="checks">
+            <label><input type="checkbox" data-cam="numeros">números das vagas</label>
+            <label><input type="checkbox" data-cam="setas" checked>sentido das vias</label>
+            <label><input type="checkbox" data-cam="cotas" checked>cotas do terreno</label>
+            <label><input type="checkbox" data-cam="semuso" checked>áreas sem uso</label>
+        </div>
+        <div class="exportar">
+            <button id="exp-svg">⬇ SVG</button><button id="exp-dxf">⬇ DXF</button><button id="exp-geo">⬇ GeoJSON</button>
+        </div>
+        <p class="nota">Protótipo. Parâmetros "A VALIDAR" ainda sem lei conferida. Faixa de acúmulo e vaga no padrão do UP! (regras.js); a opção 2 (melhor posição dos blocos) usa este mesmo motor, com os blocos como obstáculos.</p>
+    </aside>
+</main>
+<!-- as regras são as da cidade do UP! (leis/<cidade>/regras.js: a faixa de acúmulo e REGRAS.GERADOR; ?cidade= vem da moldura);
+     js/up.js prepara o acumulo.js do UP! (o mesmo desenho da faixa do Empreendimento); js/ponte.js liga a moldura ao UP! -->
+<script>(() => { const q = new URLSearchParams(location.search), cidade = (q.get('cidade') || 'campo_grande').replace(/[^\w-]/g, ''), v = location.search;
+    document.write(['js/motor.js', `../../../leis/${cidade}/regras.js`, '../../../nucleo/vagas.js', 'js/up.js', '../../empreendimento/acumulo.js', 'js/app.js', 'js/blocos-motor.js', 'js/blocos-app.js',
+        'js/snap.js', 'js/blocos-ajuste.js', 'js/vagas-ajuste.js', 'js/ponte.js'].map(f => '<script src="' + f + v + '"><\/script>').join('')); })();</script>
+</body>
+</html>

@@ -10,21 +10,21 @@ import re, subprocess, sys, collections, os
 sys.stdout.reconfigure(encoding='utf-8')
 os.chdir(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 arqs = [f for f in subprocess.check_output(['git', 'ls-files'], text=True).split('\n')
-        if f and not f.startswith(('_apoio/', 'camadas/', 'dados/')) and '/lib/' not in f and f.endswith(('.js', '.html', '.css'))]   # lib/: de terceiros; camadas/ e dados/: gerados
+        if f and not f.startswith(('_apoio/', 'camadas/', 'dados/', 'lib/')) and f != 'css/tailwind.min.css' and '/lib/' not in f and f.endswith(('.js', '.html', '.css'))]   # lib/: de terceiros; camadas/, dados/ e tailwind.min.css: gerados
 txt = {f: open(f, encoding='utf-8').read() for f in arqs}
 js = {f: t for f, t in txt.items() if f.endswith(('.js', '.html'))}
 tudo = '\n'.join(js.values())
 
 decl = re.compile(r'^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^\s*(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=', re.M)
+tok_sem_ponto = collections.Counter(re.findall(r'(?<![\w$.])[A-Za-z_$][\w$]*(?![\w$])', tudo))
+tok_com_ponto = collections.Counter(re.findall(r'\.([A-Za-z_$][\w$]*)\b', tudo))
 print('== declarados e usados uma única vez (possível código morto) ==')
 for f, t in js.items():
     if f.startswith('dados/'): continue
     for m in decl.finditer(t):
         n = m.group(1) or m.group(2)
         if len(n) < 3: continue
-        c = len(re.findall(r'(?<![\w$.])' + re.escape(n) + r'(?![\w$])', tudo))
-        c += len(re.findall(r'\.' + re.escape(n) + r'\b', tudo))  # obj.nome / window.nome
-        if c <= 1: print(f'  {f}: {n}')
+        if tok_sem_ponto[n] + tok_com_ponto[n] <= 1: print(f'  {f}: {n}')
 
 print('== getElementById/querySelector("#x") sem elemento com esse id ==')
 ids_def = set(re.findall(r'id\s*=\s*["\']([\w-]+)["\']', tudo)) | set(re.findall(r'\.id\s*=\s*["\']([\w-]+)', tudo))
@@ -54,12 +54,13 @@ for f, t in txt.items():
         if re.search(r'console\.log|\bdebugger\b|\bTODO\b|\bFIXME\b', l): print(f'  {f}:{i}: {l.strip()[:100]}')
 
 print('== classes CSS que não aparecem em nenhum JS/HTML (confira as montadas no código) ==')
+toks_css = set(re.findall(r'(?<![\w-])[a-zA-Z][\w-]*(?![\w-])', tudo))
 for f, t in txt.items():
     if not f.endswith('.css'): continue
     corpo = re.sub(r'\{[^{}]*\}', '{}', re.sub(r'/\*.*?\*/', '', t, flags=re.S))
     for c in sorted(set(re.findall(r'\.([a-zA-Z][\w-]*)', corpo))):
         if c.startswith(('leaflet', 'fa-', 'pm')): continue
-        if not re.search(r'(?<![\w-])' + re.escape(c) + r'(?![\w-])', tudo): print(f'  {f}: .{c}')
+        if c not in toks_css: print(f'  {f}: .{c}')
 
 
 print('== vínculos campo -> norma (leis/<cidade>/vinculos.js) ==')

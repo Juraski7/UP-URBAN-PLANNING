@@ -146,16 +146,14 @@ const REGRAS = {
         desenho: { portaoPorFaixa: 3.00, faixaPedestre: 1.50, manobra: 9.63, desaceleracaoPorPista: 6.00, saidaPorPista: 3.00 }
     },
     IMPLANTACAO: {
-        fonte: 'a confirmar (parâmetros da aba Estudo de Massas; vaga conforme a prancha TIPOS DE VAGA)',
+        fonte: 'a confirmar (valores iniciais do gerador de vagas e blocos da aba Estudo de Massas; vaga conforme a prancha TIPOS DE VAGA)',
+        // vias, calçada do estacionamento e regras dos blocos: abas/implantacao/gerador/js/regras.js (norma planilha.gerador-vagas);
+        // o entorno do bloco (gramado + calçada) vem do passo Bloco da planta
         vaga: { largura: 2.40, comprimento: 4.80 },     // vaga comum (prancha TIPOS DE VAGA, aba Vagas)
-        via: 5.00,                     // via interna / corredor de manobra com vagas a 90° (a confirmar)
-        afastamentoBlocos: 6.00,       // entre blocos no mesmo lote (a confirmar)
+        afastamentoBlocos: 6.00,       // entre blocos no mesmo lote, corpo a corpo (a confirmar)
         afastamentoDivisaMin: 1.50,    // das divisas, quando o recuo da zona é menor (Código Civil, Art. 1.301: janela a menos de 1,5 m)
-        calcada: 1.50,                 // passeio em volta dos blocos, sem via nem vaga (projeto)
         vagasNoRecuoFrente: false,     // vagas descobertas na faixa de recuo de frente (a confirmar)
-        vagasNoRecuoLateral: true,     // vagas descobertas nas faixas de recuo laterais e de fundos (a confirmar)
-        profundidadeBloco: 16,         // P do bloco (m); L = área do pavimento ÷ P (projeto)
-        areaPorApto: 55                // m² de pavimento por apartamento, com a circulação, quando o quadro não tem a AO do térreo (projeto)
+        vagasNoRecuoLateral: true      // vagas descobertas nas faixas de recuo laterais e de fundos (a confirmar)
     },
     /* Abrigo de resíduos sólidos — TR S1002 (residencial) da SEMADUR, Campo Grande/MS (o TR S1001 é o não residencial).
        Parâmetros tirados da calculadora de pré-dimensionamento do Eng. Osmair Simões (TRs S1001 e S1002): a validar
@@ -198,12 +196,12 @@ const REGRAS = {
         faixas: typeof CO_GEOMETRIA === 'undefined' ? [] : traduzirGeometria(CO_GEOMETRIA.faixas)    // tabela da planilha
     },
     // as três abaixo vêm das abas da planilha (texto do artigo traduzido em tabelas.js (nesta pasta)); null = aba com problema ("TABELA PENDENTE")
-    CO_PE_DIREITO: CO_PE_DIREITO && {
+    CO_PE_DIREITO: typeof CO_PE_DIREITO !== 'undefined' && CO_PE_DIREITO && {     // typeof: o arquivo carrega também sem as tabelas (gerador)
         fonte: CO_PE_DIREITO.fonte,
         // permanência que não está na aba (especiais): pé-direito fixado no Código para a destinação (Art. 114, § 2º)
         minimo: { prolongada: null, transitoria: null, especiais: null, ...CO_PE_DIREITO.minimo }
     },
-    CO_ABERTURAS: CO_ABERTURAS && {             // tabela por permanência (aba CO_ABERTURAS)
+    CO_ABERTURAS: typeof CO_ABERTURAS !== 'undefined' && CO_ABERTURAS && {             // tabela por permanência (aba CO_ABERTURAS)
         fonte: 'Código de Obras, Art. 124',
         fracao: CO_ABERTURAS.fracao,             // área das aberturas ≥ fração da área do compartimento (1/7 prolongada, 1/10 transitória)
         fracaoTexto: CO_ABERTURAS.fracaoTexto,
@@ -211,10 +209,157 @@ const REGRAS = {
         ventilacao: CO_ABERTURAS.ventilacao,     // parte da área exigida que deve permitir ventilação (0,5 = metade)
         semRegra: CO_ABERTURAS.semRegra          // permanência sem fração na tabela (especiais: "VALIDAR E CONSULTA")
     },
-    CO_BANHEIROS: CO_BANHEIROS && {
+    CO_BANHEIROS: typeof CO_BANHEIROS !== 'undefined' && CO_BANHEIROS && {
         fonte: CO_BANHEIROS.fonte,
         areaUnico: CO_BANHEIROS.areaUnico,       // instalação sanitária única na edificação
         areaCada: CO_BANHEIROS.areaCada          // mais de uma: área mínima de cada
+    },
+    /* GERADOR DE VAGAS E BLOCOS (aba Estudo de Massas, abas/implantacao/gerador): as regras dos blocos e do estacionamento, com
+       pergunta, resposta, status (CONFIRMADA / A CONFIRMAR) e "aplicada" (o motor já usa?). Só dados: vão também para os Workers.
+       Mudar um valor: troque o número; desligar: ativa: false. Norma: planilha.gerador-vagas (normas.js) */
+    GERADOR: {
+        versao: '2026-11-25',
+
+        /* ---------------- BLOCOS (aba 2) ---------------- */
+        blocos: [
+            {
+                id: 'recuo-corpo', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'O CORPO do bloco fica dentro do polígono do recuo das divisas.',
+                valores: { frente: 3.75, divisas: 3.75 },
+                fonte: 'usuário (2026-11-25): "geralmente 3,75 m"; os campos da aba 2 começam com estes valores'
+            },
+            {
+                id: 'entorno-no-recuo', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'O entorno do bloco (gramado + passeio) pode ficar no recuo, dentro do lote; nele não há vaga nem via.',
+                fonte: 'usuário (2026-11-25)'
+            },
+            {
+                id: 'afastamento', ativa: true, aplicada: true, status: 'A CONFIRMAR',
+                regra: 'Distância mínima entre blocos, corpo a corpo, em qualquer posição.',
+                valores: { minimo: 6.00 },
+                fonte: 'UP! leis/campo_grande/regras.js, IMPLANTACAO.afastamentoBlocos (a confirmar)'
+            },
+            {
+                id: 'faces', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'FRENTE do bloco = os lados maiores (L). LATERAL = os lados menores (P).',
+                fonte: 'usuário (2026-11-25): "frente lateral maior"'
+            },
+            {
+                id: 'lateral-lateral', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'Blocos LADO A LADO (lateral diante de lateral): basta o afastamento mínimo.',
+                resposta: 'afastamento',                    // 'afastamento' | 'via'
+                fonte: 'usuário (2026-11-25): "lado a lado ok"'
+            },
+            {
+                id: 'frente-frente', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'Blocos FRENTE A FRENTE (frente diante de frente): só com VIA entre eles.',
+                fonte: 'usuário (2026-11-25): "blocos frente a frente, só com via"'
+            },
+            {
+                id: 'frente-frente-vagas', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                pergunta: 'A via entre as frentes pode ter vagas, ou tem que ser só circulação?',
+                resposta: 'pode ter vagas',                 // 'pode ter vagas' | 'só circulação'
+                regra: 'A via entre as frentes pode ter vagas (calçada | via com vagas | calçada).',
+                fonte: 'usuário (2026-11-25), resposta à pergunta 1'
+            },
+            {
+                id: 'frente-frente-distancia', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                pergunta: 'Com a via no meio, qual a distância mínima entre as frentes? Diante da via, o entorno pode ser só a calçada?',
+                resposta: 'entorno + via + entorno',        // 'entorno + via + entorno' | 'afastamento'
+                regra: 'No mínimo o afastamento (6,00 m corpo a corpo), qualquer que seja o que fica entre eles. Diante da via o entorno é '
+                    + 'inteiro: via | calçada | gramado | bloco. No 1X: 3,00 + 5,00 + 3,00 = 11,00 m. Vale o maior.',
+                fonte: 'usuário (2026-11-25), pergunta 4: "no mínimo 6 m de corpo a corpo, independente se tem calçada, via, grama"; '
+                    + 'e "via, calçada, gramado, bloco: sim"'
+            },
+            {
+                id: 'entorno-ordem', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'O entorno do bloco é, de fora para dentro: calçada (passeio) e gramado, encostado no bloco.',
+                fonte: 'usuário (2026-11-25): "via, calçada, gramado, bloco: sim". Por enquanto só muda o desenho (o entorno conta inteiro).'
+            },
+            {
+                id: 'frente-frente-via', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                pergunta: 'Essa via precisa estar ligada ao portão (fazer parte da circulação), sem ser beco?',
+                resposta: 'ligada ao portão (idealmente)',
+                regra: 'A via entre as frentes é uma via da circulação (todas ligadas ao portão). O motor de vagas recebe a linha entre as '
+                    + 'frentes como VIA OBRIGATÓRIA (prioridade na distribuição dos corredores; sem ela, a alternativa perde para qualquer '
+                    + 'uma que a tenha) e, no fim, confere que a via cobre pelo menos "cobertura" do trecho em que as frentes se olham.',
+                valores: { cobertura: 0.8 },
+                fonte: 'usuário (2026-11-25), pergunta 1: "idealmente essa via precisa se ligar ao portão como as outras, sem ser um beco"'
+            },
+            {
+                id: 'frente-lateral', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                pergunta: 'Frente de um bloco diante da lateral de outro: basta o afastamento ou precisa de via?',
+                resposta: 'afastamento',                    // 'afastamento' | 'via'
+                regra: 'Frente diante de lateral: bastam os 6,00 m, podendo ou não ter via.',
+                fonte: 'usuário (2026-11-25), pergunta 2. Hoje não acontece: num arranjo todos os blocos têm o mesmo giro.'
+            },
+            {
+                id: 'acesso', ativa: true, aplicada: false, status: 'CONFIRMADA',
+                pergunta: 'Onde o bloco se conecta (acesso)? Esse acesso precisa chegar numa calçada ou via sem passar pelo entorno de outro bloco?',
+                resposta: 'pelo recorte das laterais menores',
+                regra: 'O acesso de cada bloco é pelo recorte das laterais menores e tem que chegar numa calçada ou via, sem depender de '
+                    + 'passar pelo gramado de outro bloco.',
+                fonte: 'usuário (2026-11-25), pergunta 3. No UP!, o acesso vira um dado do bloco desenhado pelo usuário.'
+            }
+            // vagas exigidas: REGRAS.VAGAS (moradores, visitantes, PcD, idoso, motos e bicicletas; nucleo/vagas.js), as mesmas da aba Projeto
+        ],
+
+        /* ---------------- ESTACIONAMENTO (aba 1 e aba 2) ---------------- */
+        estacionamento: [
+            {
+                id: 'corredor-vagas', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'Corredor entre vagas (via interna de estacionamento e manobra): vagas até 45° (inclusive 30° e paralela), mínimo '
+                    + '3,00 m; vagas a mais de 45° (60° e 90°), mínimo 5,00 m. Os campos de VIAS começam com estes valores.',
+                valores: { ate45: 3.00, acima45: 5.00 },
+                fonte: 'LOUOS de Campo Grande, Arts. 38 e 39 (trecho enviado pelo usuário em 2026-11-25; conferir no texto da lei)'
+            },
+            {
+                id: 'acesso-lote', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'Acesso de veículos ao lote (pista contígua de entrada e saída, de 21 a 200 vagas): mínimo 5,00 m. Usado também nos '
+                    + 'troncos e no anel (campo "Troncos, anel e acesso").',
+                valores: { largura: 5.00 },
+                fonte: 'LOUOS de Campo Grande, Arts. 38 e 39 (trecho enviado pelo usuário em 2026-11-25; conferir no texto da lei)'
+            },
+            {
+                id: 'via-circulacao', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'DECISÃO DO PROJETO: as vias de circulação têm 6,00 m — corredores de vagas a 60° e 90° (mão dupla), troncos, anel '
+                    + 'e acesso. Fica acima dos mínimos da LOUOS (5,00 m) e vale mais que eles nos campos de VIAS. Os corredores de mão única '
+                    + 'com vagas até 45° continuam pela regra corredor-vagas.',
+                valores: { largura: 6.00 },
+                fonte: 'Usuário, 2026-11-25 ("as vias são de 6 m")'
+            },
+            {
+                // DESLIGADA em 2026-11-25 (usuário: "vamos mudar a regra e voltar para todas as vias com 6 m"); ativa: true a religa
+                id: 'via-um-acesso', ativa: false, aplicada: true, status: 'CONFIRMADA',
+                regra: 'VIA DE UM SÓ ACESSO: a que não dá continuidade no viário — serve só ao estacionamento das vagas dela (só entra quem '
+                    + 'vai estacionar ali) e não interliga com outras vias — pode ter 5,00 m em vez de 6,00 m. No motor: os corredores do '
+                    + 'TRONCO + PENTE (cada dente sai do tronco e acaba nas vagas). Nos anéis o corredor liga as duas pontas: 6,00 m.',
+                pergunta: 'Ela continua de mão dupla? Há comprimento máximo (o campo "Beco máximo" do motor)?',
+                resposta: 'definição dada pelo usuário em 2026-11-25; mão dupla e comprimento: a confirmar',
+                valores: { largura: 5.00 },
+                fonte: 'Usuário, 2026-11-25'
+            },
+            {
+                id: 'via-interna-sem-saida', ativa: true, aplicada: false, status: 'CONFIRMADA',
+                regra: 'NOTA (configuração ainda não implementada): via interna sem saída, cul-de-sac ou de prédio garagem: pista de no '
+                    + 'mínimo 6,00 m + calçadas de 1,50 m de cada lado = caixa de 9,00 m.',
+                valores: { pista: 6.00, calcada: 1.50, caixa: 9.00 },
+                fonte: 'LC nº 74/2005, Art. 50, II, "b" e Art. 50-A, II, "f" (redação da LC nº 186/2011) — trecho enviado pelo usuário em 2026-11-25'
+            },
+            {
+                id: 'calcada-borda', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'Calçada na borda de fora do estacionamento, nas laterais e nos fundos: calçada | vaga | via | vaga | calçada ou '
+                    + 'calçada | via | vaga | vaga | via | calçada. Vaga com vaga e via com vaga não levam calçada no meio; cabe no recuo sem vagas.',
+                valores: { largura: 1.50 },
+                fonte: 'usuário (2026-11-25), "conforme a legislação da cidade" (falta citar o artigo); o campo "Calçada" começa com este valor'
+            },
+            {
+                id: 'calcada-muro', ativa: true, aplicada: true, status: 'CONFIRMADA',
+                regra: 'Na divisa: via (ou vaga) | calçada | muro de divisa. Não precisa de gramado; ele só aparece se sobrar espaço '
+                    + '(recuo sem vagas maior que a calçada).',
+                fonte: 'usuário (2026-11-25): "via, calçada, muro de divisa sim, não precisa de gramado, apenas se houver espaço sobrando"'
+            }
+        ]
     }
 };
 

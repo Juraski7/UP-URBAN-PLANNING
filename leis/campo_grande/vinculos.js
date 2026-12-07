@@ -8,6 +8,7 @@
 'use strict';
 const VINCULOS = {
  "txt-regiao-urbana": { "itens": ["pddua.regiao"] },
+ "txt-area-zeia": { "itens": ["pddua.zeia-area"] },
  "txt-macrozona": { "itens": ["pddua.macrozona"] },
  "txt-zona-urbana": { "itens": ["pddua.zona-urbana"] },
  "txt-za": { "itens": ["pddua.zona-ambiental"] },
@@ -50,9 +51,9 @@ const VINCULOS = {
  "txt-ca-camin": { "itens": ["pddua.indices"] },
  "txt-ca-cabas": { "itens": ["pddua.indices"] },
  "txt-ca-camax": { "itens": ["pddua.indices"] },
- "txt-ie-sem": { "itens": ["pddua.indices"] },
+ "txt-ie-sem": { "itens": ["pddua.indices", "pddua.ie-edificacao"] },
  "txt-ie-com": { "itens": ["pddua.indices"] },
- "calc-altura-h": { "itens": ["pddua.altura"] },
+ "calc-altura-h": { "itens": ["pddua.altura", "pddua.ie-edificacao"] },
  "txt-rec-frente-regra": { "itens": ["pddua.indices"] },
  "rec-frente-val": { "itens": ["pddua.indices", "pddua.altura"] },
  "txt-rec-lateral-regra": { "itens": ["pddua.indices"] },
@@ -95,9 +96,13 @@ const VINCULOS = {
  "co-plantalab": { "itens": ["nbr-9050.escada", "nbr-9050.patamar", "nbr-12721.areas", "nbr-12721.eficiencia", "planilha.edificio-padroes"] },
  "im-ex-afast": { "itens": ["planilha.implantacao"] },
  "im-ex-vagas": { "itens": ["planilha.vagas-morador", "louos.vagas-visitante"] },
+ "im-ex-motos": { "itens": ["louos.vagas-motos-bikes"] },
  "im-ex-lazer": { "itens": ["louos.lazer"] },
  "im-ex-acumulo": { "itens": ["agetran.acumulo"] },
  "im-ex-to": { "itens": ["pddua.indices"] },
+ "im-ex-ca": { "itens": ["pddua.indices"] },
+ "im-ex-ie": { "itens": ["pddua.indices", "pddua.ie-edificacao"] },
+ "im-ex-oodc": { "itens": ["lc469.formula"] },
  "co-quadro": { "itens": ["codigo-obras.classificacao", "codigo-obras.circulo", "codigo-obras.pe-direito", "codigo-obras.banheiros", "codigo-obras.aberturas"] },
  "cu-lista": { "itens": ["louos.categorias", "louos.comp-locacional", "pddua.categorias-zona"] },
  "vg-lista": { "itens": ["louos.vagas-atividade"] }

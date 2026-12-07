@@ -97,10 +97,26 @@ const espera = setInterval(async () => {
             const sem = t => t.replace(/<[^>]+>/g, '');
             const oodc = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO' }] }, [{ r: 'MZ 1', parte: .4 }, { r: 'MZ 2', parte: .6 }]));
             const zeis = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL' }] }, [{ r: 'ZEIS 1', parte: .625 }, { r: 'ZEIS 2', parte: .1 }]));
-            const zeia = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_AMBIENTAL' }] }, [{ r: 'ZEIA 4', parte: .277 }, { r: 'ZEIA 1', parte: .01 }]));
-            ok(oodc === '100% do terreno' && zeis === '72,5% do terreno' && zeia === 'ZEIA 4 (27,7% do terreno)ZEIA 1 (1,0% do terreno)' && /Outorga Onerosa do Direito de Construir - OODC/.test($('tb-insercao').textContent)
+            const zeia = sem(valorDaLinha({ camadas: [{ chave: 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_AMBIENTAL' }] }, [{ r: 'ZEIA 4', parte: .277, area: 277 }, { r: 'ZEIA 1', parte: .01, area: NaN }]));
+            ok(oodc === '100% do terreno' && zeis === '72,5% do terreno' && zeia === 'ZEIA 4 (27,7% do terreno • 277,00 m²)ZEIA 1 (1,0% do terreno)' && /Outorga Onerosa do Direito de Construir - OODC/.test($('tb-insercao').textContent)
                 && /\(Receber\) - TDC/.test($('tb-insercao').textContent), 'inserção: respostas sem SIM "' + oodc + '", "' + zeis + '" e "' + zeia + '"; siglas nos nomes');
 
+        }
+        // ZEIA no lote: ao lado da ÁREA DO LOTE (área útil = lote − ZEIA 1; ZEIA 2 informada), recorte no mapa e linhas no rótulo do lote
+        {
+            const insAntes = insercao, recAntes = zeiaRecortes, campo = () => $('txt-area-zeia').hidden ? '' : $('txt-area-zeia').textContent;
+            const com = zs => { insercao = { estado: 'pronto', camadas: { [CAMADA_ZEIA]: zs } }; renderAreaZeia(1000); return campo(); };
+            const z1 = com([{ r: 'ZEIA 1', area: 200 }]), z2 = com([{ r: 'ZEIA 2', area: 150 }]);
+            const z12 = com([{ r: 'ZEIA 1', area: 200 }, { r: 'ZEIA 2', area: 150 }]), z3 = com([{ r: 'ZEIA 3', area: 90 }]);
+            // recorte: quadrado de 20 x 20 m com a metade numa ZEIA 1 de teste (200 m²)
+            const c = map.getCenter(), d = 20 / 110540, e = 20 / (111320 * Math.cos(c.lat * Math.PI / 180));
+            const q = (x0, x1) => turf.polygon([[[c.lng + x0 * e, c.lat], [c.lng + x1 * e, c.lat], [c.lng + x1 * e, c.lat + d], [c.lng + x0 * e, c.lat + d], [c.lng + x0 * e, c.lat]]], { r: 'ZEIA 1' });
+            zeiaRecortes = recortarZeias(q(0, 1), [q(0.5, 2)]);
+            const rot = linhasDoRotuloDoLote();
+            ok(z1 === '(ÁREA ÚTIL 800,00 m²)' && z2 === '(ÁREA TOTAL 1.000,00 m² E ZEIA 2 150,00 m²)' && z12 === '(ÁREA ÚTIL 800,00 m² E ZEIA 2 150,00 m²)' && z3 === ''
+                && zeiaRecortes.length === 1 && Math.abs(zeiaRecortes[0].area - 200) < 3 && rot.includes('<span class="rot-zeia">ÁREA ZEIA 1: '),
+                `ZEIA no lote: "${z1}" | "${z2}" | "${z12}" | "${z3}" | recorte ${zeiaRecortes.map(z => fmt(z.area)).join()} m² | rótulo "${rot}"`);
+            insercao = insAntes; zeiaRecortes = recAntes; desenharZeiaNoLote(); calcularTudo();
         }
         // fora dos bairros: ZEU (linha própria da Zona de Expansão Urbana, sem as categorias (*)) e RURAL (usos da ZRural, sem índices)
         {
@@ -275,8 +291,8 @@ const espera = setInterval(async () => {
         }
         // PERFIL POPULACIONAL: setores do IBGE no raio do lote; a cidade inteira dá o total do município (planilha: 786.797 e 898.100)
         {
-            openTab('tab-populacao'); await dorme(100);
-            for (let i = 0; i < 100 && estudoPop.estado !== 'pronto' && estudoPop.estado !== 'sem-terreno'; i++) await dorme(100);
+            openTab('tab-populacao'); await carregarCenso(); await dorme(100);
+            for (let i = 0; i < 200 && estudoPop.estado !== 'pronto' && estudoPop.estado !== 'sem-terreno'; i++) await dorme(100);
             calcularTudo();
             const cidade = turf.bboxPolygon([-55.5, -21.5, -53.5, -19.5]);
             const tot = ANOS_CENSO.map(a => Math.round(somarAno(a, cidade, false).v.POP_T));
@@ -306,7 +322,7 @@ const espera = setInterval(async () => {
                 && CLIENTE.abas.slice(2, 5).join() === 'populacao,perfilemp,equipamentos' && ABAS_CADASTRO.find(a => a.chave === 'empreendimento').rotulo === 'Projeto',
                 'equipamentos: ' + eqpRaio.itens.length + ' no raio; EMEI ' + def + ' crianças → ' + fmt(salas, 2) + ' salas, ' + fmt(area, 2) + ' m²; fator ' + fmt(fator, 4) + '; abas e Projeto');
             $('inp-pop-uhs').value = '';
-            $('inp-pop-mapa').value = 'nao'; calcularTudo(); openTab('tab-basico');
+            openTab('tab-basico'); calcularTudo();
         }
         // aba ANEXOS 8.1 E 8.2: as quatro tabelas da planilha, as notas e a linha da zona do imóvel em destaque
         {
@@ -314,7 +330,7 @@ const espera = setInterval(async () => {
             const tabs = document.querySelectorAll('#tab-anexos .anx-tabela').length, dest = [...document.querySelectorAll('#tab-anexos .anx-zona-imovel')].map(tr => tr.dataset.zona);
             const z1 = document.querySelector('#anx-tab-81 tr[data-zona="Z1"]').textContent;
             ok(tabs === 4 && dest.length === 4 && dest.every(z => z === zonaDoImovel().zona.toUpperCase()) && $('anx-notas-81').children.length === 4 && $('anx-notas-82').children.length === 10
-                && /A1, A2/.test(z1) && /6,6/.test($('anx-notas-82').textContent) && CLIENTE.abas.indexOf('anexos') === CLIENTE.abas.indexOf('implantacao') + 1,
+                && /A1, A2/.test(z1) && /6,6/.test($('anx-notas-82').textContent) && CLIENTE.abas.indexOf('anexos') === CLIENTE.abas.indexOf('outorga') + 1 && CLIENTE.abas.indexOf('implantacao') === CLIENTE.abas.indexOf('empreendimento') + 1,
                 'Anexos 8.1 e 8.2: ' + tabs + ' tabelas, zona do imóvel em destaque (' + dest.join(', ') + '), notas 8.1/8.2 = ' + $('anx-notas-81').children.length + '/' + $('anx-notas-82').children.length);
             Object.entries(c0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
         }
@@ -330,7 +346,7 @@ const espera = setInterval(async () => {
             const linhaEnd = [...fichaI.querySelectorAll('tr')].find(tr => tr.firstChild.textContent === 'Endereço');
             const chips = fichaI.querySelector('.ficha-chips'); $('sig-ident-corpo').appendChild(fichaI);     // na página, para o estilo valer
             const gtc = chips ? getComputedStyle(chips).gridTemplateColumns : '', colChips = !chips ? 4 : /^repeat\((\d+)/.test(gtc) ? +gtc.match(/^repeat\((\d+)/)[1] : gtc.split(' ').length; fichaI.remove();
-            ok(imv.ordemSecoes.join() === 'Identificação,Lote,Endereço,Infraestrutura' && secI.join() === imv.ordemSecoes.filter(s => secI.includes(s)).join() && secI.length >= 3
+            ok(imv.ordemSecoes.join() === 'Identificação,Lote,Valores IPTU 2026,Endereço,Infraestrutura' && secI.join() === imv.ordemSecoes.filter(s => secI.includes(s)).join() && secI.length >= 3
                 && ['PROPRIETAR', 'INSCRICAO', 'CODLOTE', 'CIB', 'MATRICULA', 'ENDERECO', 'QUADRA', 'LOTE', 'BAIRRO'].every(k => imv.campos.includes(k)) && !imv.campos.includes('TAXACAO')
                 && (!valorDoCampo(imv, fI, 'COMPLEMENT') || linhaEnd && linhaEnd.textContent.includes(valorDoCampo(imv, fI, 'COMPLEMENT')) && ![...fichaI.querySelectorAll('tr')].some(tr => tr.firstChild.textContent === 'Complemento'))
                 && colChips === 4,
@@ -376,6 +392,11 @@ const espera = setInterval(async () => {
                 && (local.lote || $('inp-endereco').value === 'RUA DIGITADA'), 'novo lote em análise: ficha do lote anterior trocada (bairro ' + $('inp-bairro').value + ', proprietário "' + $('inp-proprietario').value + '", endereço digitado "' + $('inp-endereco').value + '")');
             ['inp-proprietario', 'inp-inscricao', 'inp-endereco', 'inp-quadra', 'inp-lote', 'inp-iptu', 'inp-ficha-cadastro'].forEach(id => { $(id).value = ''; });
             document.querySelectorAll('.aviso-acao').forEach(e => e.remove()); $('inp-bairro').value = ''; calcularTudo();
+            // cadastro de imóveis: o Valor do imóvel (IPTU) vem do RS_TOTAL (valores IPTU 2026: RS_LOTE, RS_EDIF, RS_TOTAL)
+            const cIm = camadasMapa.LIM_IMOVEIS && camadasMapa.LIM_IMOVEIS.c, valIm = { RS_LOTE: '21010.42', RS_EDIF: '172563.79', RS_TOTAL: '193574.21' };
+            const fiIm = cIm ? fichaDoCadastro(cIm, { properties: { a: cIm.campos.map(n => valIm[n] || '') } }) : [];
+            ok(cIm && ['RS_LOTE', 'RS_EDIF', 'RS_TOTAL'].every(n => cIm.campos.includes(n)) && fiIm.some(([id, v]) => id === 'inp-iptu' && v === MASKS.iptu(193574.21)),
+                'cadastro de imóveis: campos RS_LOTE/RS_EDIF/RS_TOTAL; Valor do imóvel (IPTU) = RS_TOTAL (' + JSON.stringify(fiIm) + ')');
         }
         // exportar camada (abas/visualizador/exportar.js): SHP lido de volta pelo mesmo leitor da importação (shpjs), KML, KMZ e DXF
         {
@@ -417,7 +438,19 @@ const espera = setInterval(async () => {
             abrirExportar(); await dorme(50);
             ok(document.querySelector('.dlg-exportar').open && $('exp-camada').options.length >= 3 && $('sig-b-arquivo').querySelector('.fa-file-import') && $('sig-b-exportar').querySelector('.fa-file-export'),
                 'janela exportar: camadas do mapa; ícones importar (seta para dentro) e exportar (seta para fora)');
+            // Lote em análise: no topo da lista; troca "Exportar" por "Incluir"; o limite (e a ZEIA e as vias, quando há) num ZIP só
+            const opLote = $('exp-camada').options[0].value === EXPORTAR_LOTE;
+            $('exp-camada').value = EXPORTAR_LOTE; notaExportar();
+            const trocou = $('exp-area-campos').hidden && !$('exp-lote-campos').hidden;
+            $('exp-camada').selectedIndex = 1; notaExportar();
             document.querySelector('.dlg-exportar').close();
+            const rLote = await exportarCamada(EXPORTAR_LOTE, 'shp', 'tela', null, { limite: true, zeia: true, vias: true });
+            const shpsLote = rLote.blob ? Object.keys((await JSZip.loadAsync(await rLote.blob.arrayBuffer())).files).filter(n => n.endsWith('.shp')) : [];
+            // DXF: uma classe por layer, em até 31 caracteres (a camada encurta, a classe não)
+            const cv = camadasMapa.LOUOS_HIERARQUIZACAO_VIARIA.c, fv = cv.regras.map((_, s) => ({ type: 'Feature', properties: { a: [], s }, geometry: { type: 'LineString', coordinates: [[-54.6, -20.4], [-54.59, -20.4]] } }));
+            const layersV = [...textoDxf(cv, fv).matchAll(/\r\nLAYER\r\n2\r\n([^\r]+)/g)].map(m => m[1]);
+            ok(opLote && trocou && shpsLote.includes('LOTE_EM_ANALISE.shp') && layersV.length === cv.regras.length + 1 && new Set(layersV).size === layersV.length && layersV.every(l => l.length <= 31),
+                `exportar Lote em análise: ${shpsLote.join(', ') || rLote.erro}; DXF da Hierarquização com ${layersV.length - 1} classes em layers distintos`);
         }
         // a interface de SIG é a mesma no Imóvel: mapa dentro de #sig, camadas na coluna, sem tela cheia
         ok($('sig').parentNode.id === 'lugar-mapa-imovel' && $('bloco-mapa').parentNode.id === 'sig-lugar-mapa' && $('camadas-painel').parentNode.id === 'sig-lugar-camadas'
@@ -433,6 +466,16 @@ const espera = setInterval(async () => {
         // lote já em análise: a ficha mostra Tirar; o × do LOTE EM ANÁLISE tira sem apagar
         const fichaLote = fichaFeicao(lotes, fLote);
         ok(fichaLote.querySelector('[data-acao=tirar]') && !fichaLote.querySelector('[data-acao=juntar]'), 'ficha do lote em análise: Juntar vira Tirar');
+        // ficha de Imóveis: ícone de copiar ao lado da inscrição, que copia só os números
+        {
+            const im = camadasMapa.LIM_IMOVEIS.c, a = im.campos.map(k => k === 'INSCRICAO' ? '05530140018' : k === 'PROPRIETAR' ? 'TESTE' : '');
+            const fIm = { type: 'Feature', properties: { a, s: 0 }, geometry: { type: 'Polygon', coordinates: [[[-54.62, -20.47], [-54.619, -20.47], [-54.619, -20.471], [-54.62, -20.47]]] } };
+            const b = fichaFeicao(im, fIm).querySelector('.ficha-copiar'), copiar0 = copiarTexto;
+            let copiado = ''; copiarTexto = t => { copiado = t; };
+            if (b) b.click();
+            copiarTexto = copiar0;
+            ok(b && b.closest('tr').textContent.includes('05.53.014.001-8') && copiado === '05530140018', 'ficha de Imóveis: copiar a inscrição só com os números (' + copiado + ')');
+        }
         document.querySelector(`#lista-terrenos-total .lote-etiqueta[data-terreno="${tLote.id}"] button`).click();
         ok(!tLote.analise && terrenos.includes(tLote) && emAnalise().length === 2, '× do LOTE EM ANÁLISE tira o terreno (continua na lista)');
         alternarAnalise(tLote);
@@ -459,7 +502,13 @@ const espera = setInterval(async () => {
             const antes = emAnalise(), campos0 = coletarCampos();
             analisarLoteDoCadastro(lotes, fLote, false); await dorme(50);
             const tC = terrenos.find(t => t.origem === 'cadastro' && t.analise), qd = $('inp-quadra').value, end = $('inp-endereco').value;
-            const fichaSalva = (terrenosParaSalvar().find(x => x.origem === 'cadastro') || {}).ficha;
+            const salvoC = terrenosParaSalvar().find(x => x.origem === 'cadastro') || {}, fichaSalva = salvoC.ficha;
+            // ÁREA CADASTRO: a do lote clicado, no rótulo do lote (abaixo de ÁREA LOTE) e no projeto
+            for (let i = 0; i < 80 && !document.querySelector('.medida-lote .rot-cadastro'); i++) await dorme(100);
+            const rotC = (document.querySelector('.medida-lote span') || {}).textContent || '';
+            ok(tC.areaCadastro > 0 && tC.areaCadastro === areaDoCadastro(lotes, fLote) && salvoC.areaCadastro === tC.areaCadastro
+                && rotC.includes('ÁREA LOTE: ') && rotC.includes('ÁREA CADASTRO: ' + MASKS.area(tC.areaCadastro)),
+                'ÁREA CADASTRO do lote clicado no rótulo e no projeto (' + rotC + ')');
             removerTerreno(tC);
             alternarAnalise(antes.find(t => t.origem !== 'cadastro'));
             for (let i = 0; i < 60 && $('inp-quadra').value === qd; i++) await dorme(50);
@@ -522,14 +571,17 @@ const espera = setInterval(async () => {
         abrirIdentificar(loteUniao.layer.getBounds().getCenter()); await dorme(50);
         ok(!$('sig-ident').hidden && identSig.achados.some(a => a.c.chave === 'LIM_BAIRROS') && $('sig-ident-corpo').querySelector('.ficha'),
             'identificar: ' + identSig.achados.map(a => a.c.rotulo).join(', '));
-        // ferramentas no trilho: MEDIR, TERRENO e EDITAR; o grupo abre a linha das ferramentas e elas funcionam como na barra do mapa
+        // ferramentas no trilho: Distância e Área direto (com uma barra depois) e os grupos TERRENO e EDITAR; o grupo abre a linha
+        // das ferramentas; as ferramentas funcionam como na barra do mapa
         const gruposSig = [...document.querySelectorAll('#sig-grupos .sig-grupo-botao')].map(b => b.textContent.trim());
+        const diretos = [...document.querySelectorAll('#sig-grupos > .sig-direto')].map(b => b.dataset.ferramenta).join(',');
         document.querySelector('#sig-grupos .sig-grupo-botao').click();
         const linhaAberta = !document.querySelector('#sig-grupos .sig-ferramentas').hidden;
         document.querySelector('#sig-grupos [data-ferramenta=dist]').click();
-        const emUso = document.querySelector('#sig-grupos [data-ferramenta=dist]').classList.contains('ativo') && document.querySelector('.sig-grupo').classList.contains('em-uso');
+        const emUso = document.querySelector('#sig-grupos [data-ferramenta=dist]').classList.contains('ativo') && document.querySelector('#sig-grupos .sig-ferramentas').hidden;
         document.querySelector('#sig-grupos [data-ferramenta=dist]').click();          // de novo: conclui/cancela o desenho
-        ok(gruposSig.join(',') === 'MEDIR,TERRENO,EDITAR' && linhaAberta && emUso && !map.pm.globalDrawModeEnabled(), 'trilho: ' + gruposSig.join(', ') + ' (linha abre, ferramenta em uso marcada)');
+        ok(gruposSig.join(',') === 'TERRENO,EDITAR' && diretos === 'dist,area' && !!document.querySelector('#sig-grupos > .sig-direto[data-ferramenta=area] + hr')
+            && linhaAberta && emUso && !map.pm.globalDrawModeEnabled(), 'trilho: ' + diretos + ' direto, barra, ' + gruposSig.join(', ') + ' (linha abre, Distância em uso marcada e fecha a linha)');
         await prepararBusca(); $('sig-busca').value = 'joel dibo'; await renderBusca();
         ok(CAMADAS_BUSCA.length > 1000 && buscaAchados.length && /JOEL DIBO/.test(buscaAchados[0][0]), 'busca: ' + CAMADAS_BUSCA.length + ' nomes; ' + (buscaAchados[0] || []).slice(0, 2).join(' · '));
         $('sig-busca').value = 'usf ana maria do couto'; await renderBusca(); const usf = buscaAchados[0];
@@ -541,23 +593,42 @@ const espera = setInterval(async () => {
         identSig = null; icone.fire('click', { latlng: icone.getLatLng() }); await dorme(50);
         ok(identSig && identSig.achados.some(a => a.c.chave === 'EQP_SAUDE'), 'clique no ícone da Saúde abre o Identificar: ' + (identSig ? identSig.achados.map(a => a.c.rotulo).join(', ') : 'não abriu'));
         ligarCamada('EQP_SAUDE', false);
-        // Juntar no visualizador fica no mapa (para juntar mais lotes); Analisar vai para a aba Imóvel
+        // Juntar e Analisar no visualizador ficam no mapa (o aviso leva ao Imóvel)
         const fJuntar = camadasMapa.LIM_LOTES.passes[0].getLayers()[1].feature, nJ = terrenos.length;
         analisarLoteDoCadastro(camadasMapa.LIM_LOTES.c, fJuntar, true); await dorme(50);
         const tJ = terrenos[terrenos.length - 1];
         ok(terrenos.length === nJ + 1 && tJ.analise && !$('tab-visualizador').classList.contains('hidden'), 'Juntar no visualizador continua no mapa');
         alternarAnalise(tJ); terrenos.splice(terrenos.indexOf(tJ), 1); grupoTerrenos.removeLayer(tJ.layer); if (tJ.rotulo) rotulosTerrenos.removeLayer(tJ.rotulo); recompor(); renderTerrenos();
+        // FILTRO (filtro.js): bairros cujo nome contém "jardim" na camada inteira; lista, amarelo no mapa e Filtrados no EXPORTAR
+        {
+            $('sig-b-filtro').click(); await dorme(100);
+            const C = k => document.querySelector(`#sig-filtro-corpo [data-flt="${k}"]`), mudar = (k, v) => { C(k).value = v; C(k).dispatchEvent(new Event('change', { bubbles: true })); };
+            const bai = camadasMapa.LIM_BAIRROS.c, inteira = document.querySelector('#sig-filtro-corpo [name=flt-onde][value=tudo]');
+            mudar('camada', 'LIM_BAIRROS'); mudar('campo', String(bai.campos.indexOf('BAIRRO'))); C('v1').value = 'jardim'; inteira.checked = true;
+            C('filtrar').click(); for (let i = 0; i < 100 && /Procurando/.test(C('nota').textContent); i++) await dorme(100);
+            const fs = filtroSig ? filtroSig.fs : [], identFechado = $('sig-ident').hidden;
+            const todos = fs.length > 0 && fs.every(f => /JARDIM/.test(semAcento(valorDoCampo(bai, f, 'BAIRRO')).toUpperCase()));
+            C('exportar').click(); await dorme(50);
+            const filt = document.querySelector('.dlg-exportar [name=exp-area][value=filtro]'), expOk = filt && filt.checked && !filt.disabled;
+            document.querySelector('.dlg-exportar').close();
+            const numeros = [numeroDigitado('1.000'), numeroDigitado('12,5'), numeroDigitado('12.5')].join('|');
+            C('limpar').click();
+            ok(todos && identFechado && C('lista').children.length === 0 && !filtroSig && camadaFiltroMapa.getLayers().length === 0 && expOk && numeros === '1000|12.5|12.5',
+                `filtro: ${fs.length} bairros com "jardim" (Identificar fechado; Filtrados no exportar=${expOk}; números ${numeros}); Limpar tira do mapa`);
+            painelSig('filtro', false);
+        }
         $('sig-busca').value = ''; $('sig-busca-res').hidden = true; ligarCamada('LIM_BAIRROS', false);
         openTab('tab-vagas'); await dorme(100);
         ok(!document.body.classList.contains('sig-tela-cheia'), 'sair do visualizador para outra aba tira a tela cheia (a página rola)');
         openTab('tab-basico'); await dorme(150);
         ok($('sig').parentNode.id === 'lugar-mapa-imovel' && !document.body.classList.contains('sig-tela-cheia'), 'mapa de volta no imóvel');
-        // NÚMERO DE UHs do Imóvel e UHs do Empreendimento: um preenche o outro
+        // NÚMERO DE UHs sincronizado entre todas as abas (Perfil Populacional, Perfil Empreendimento, Imóvel, Projeto e Categoria de Uso)
         const uhsAntes = $('inp-uhs').value;
-        $('inp-uhs-imovel').value = '48'; $('inp-uhs-imovel').dispatchEvent(new Event('input', { bubbles: true }));
-        const uhImovelParaEmp = $('inp-uhs').value === '48';
+        $('inp-pop-uhs').value = '48'; $('inp-pop-uhs').dispatchEvent(new Event('input', { bubbles: true }));
+        const dePop = $('inp-uhs').value === '48' && $('inp-uhs-imovel').value === '48' && $('cu-uhs').value === '48' && (!$('inp-pe-uhs') || $('inp-pe-uhs').value === '48');
         $('inp-uhs').value = '52'; $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true }));
-        ok(uhImovelParaEmp && $('inp-uhs-imovel').value === '52', 'NÚMERO DE UHs: Imóvel ↔ Empreendimento');
+        const deEmp = $('inp-uhs-imovel').value === '52' && $('inp-pop-uhs').value === '52' && $('cu-uhs').value === '52' && (!$('inp-pe-uhs') || $('inp-pe-uhs').value === '52');
+        ok(dePop && deEmp, 'NÚMERO DE UHs sincronizado: Perfil Populacional ↔ Perfil Empreendimento ↔ Imóvel ↔ Projeto ↔ Categoria de Uso');
         // caixa PDF das CARACTERÍSTICAS BÁSICAS: desmarcar a linha e a tabela do empreendimento inteira (caixa do cabeçalho)
         const marcar = (sel, v) => { const c = document.querySelector(sel); c.checked = v; c.dispatchEvent(new Event('change', { bubbles: true })); };
         const tabEmp = $('inp-categoria-uso').closest('.pdf-linhas');
@@ -592,15 +663,35 @@ const espera = setInterval(async () => {
         ok(ladosTerreno.filter(l => l.frente).length === 1, 'reaberto: frentes=' + ladosTerreno.filter(l => l.frente).length);
         ok(terrenos.filter(t => !t.visivel).length === 1, 'reaberto: ocultos=' + terrenos.filter(t => !t.visivel).length);
         ok(!alterado, 'reaberto sem "alterações não salvas"');
-        // botão Analisar (tabela TERRENOS): do Visualizador, só este terreno em análise, a aba Imóvel e a análise completa
+        // botão Analisar (tabela TERRENOS): do Visualizador, só este terreno em análise e a análise completa; continua no Visualizador,
+        // com o aviso "Ver no Imóvel"
         {
             const antes = emAnalise(), campos0 = coletarCampos(), alvo = terrenos.find(t => !t.analise);
             openTab('tab-visualizador'); await dorme(150);
             document.querySelector(`#lista-terrenos tr[data-terreno="${alvo.id}"] [data-acao=analisar]`).click(); await dorme(300);
-            ok(!$('tab-basico').classList.contains('hidden') && emAnalise().length === 1 && emAnalise()[0] === alvo && $('inp-area-lote').value === MASKS.area(alvo.area)
-                && map.getBounds().contains(alvo.layer.getBounds()), 'botão Analisar: aba Imóvel, só ' + alvo.nome + ' em análise, ÁREA DO LOTE ' + $('inp-area-lote').value);
+            const av = document.querySelector('.aviso-acao'), cond = [!$('tab-visualizador').classList.contains('hidden') && $('tab-basico').classList.contains('hidden'),
+                !!av && /Ver no Imóvel|Desfazer/.test(av.textContent), emAnalise().length === 1 && emAnalise()[0] === alvo, $('inp-area-lote').value === MASKS.area(alvo.area),
+                map.getBounds().contains(alvo.layer.getBounds())];
+            ok(cond.every(Boolean), 'botão Analisar: continua no Visualizador (aviso "Ver no Imóvel"), só ' + alvo.nome + ' em análise, ÁREA DO LOTE '
+                + $('inp-area-lote').value + ' (' + cond.join(',') + (av ? ' "' + av.textContent.trim().slice(0, 80) + '"' : '') + ')');
+            // menu RÓTULO (grupo EDITAR do trilho): caixas Cotas, Área polígono, Área cadastro e Área ZEIAs; desmarcar some do mapa
+            const gEditar = [...document.querySelectorAll('.sig-grupo')].find(g => g.querySelector('[data-ferramenta=rotulos]'));
+            gEditar.querySelector('.sig-grupo-botao').click(); gEditar.querySelector('[data-ferramenta=rotulos]').click(); await dorme(50);
+            const menu = gEditar.querySelector('.sig-rotulo-menu'), caixa = id => menu.querySelector(`[data-rotulo=${id}]`);
+            const trocar = (id, v) => { caixa(id).checked = v; caixa(id).dispatchEvent(new Event('change', { bubbles: true })); };
+            const visivel = sel => [...document.querySelectorAll(sel)].some(e => getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none');
+            const menuOk = !menu.hidden && menu.querySelectorAll('[data-rotulo]').length === 4 && [...menu.querySelectorAll('[data-rotulo]')].every(c => c.checked);
+            trocar('cotas', false); await dorme(30);
+            const semCotas = map.getContainer().classList.contains('sem-cotas') && !visivel('.medida-lado') && visivel('.medida-lote .rot-poligono');
+            trocar('poligono', false); await dorme(30);
+            const semPoligono = !visivel('.medida-lote .rot-poligono') && /poligono/.test(localStorage.getItem(CHAVE_ROTULOS_MAPA));
+            trocar('cotas', true); trocar('poligono', true); await dorme(30);
+            ok(menuOk && semCotas && semPoligono && visivel('.medida-lado') && visivel('.medida-lote .rot-poligono') && !map.getContainer().classList.contains('sem-cotas'),
+                'menu RÓTULO: 4 caixas; sem Cotas some só a cota; sem Área polígono some a linha ÁREA LOTE; marcar de novo volta (' + [menuOk, semCotas, semPoligono].join(',') + ')');
+            abrirGrupoSig(null, false);
             await dorme(800); document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
             definirAnalise(antes, true); Object.entries(campos0).forEach(([id, v]) => { $(id).value = v; }); calcularTudo();
+            openTab('tab-basico'); await dorme(100);
         }
         ok($('inp-pdf-fora').value.split(',').length === 5 && !document.querySelector('[data-pdf="analise"]').checked && $('analise-texto').innerHTML === 'Texto <b>negrito</b><ol><li>um</li></ol>' && !document.querySelector('[data-pdf="inp-venda"]').checked && document.querySelector('[data-pdf="inp-projeto"]').checked
             && tabEmp.classList.contains('pdf-fora'), 'reaberto: caixas PDF desmarcadas=' + $('inp-pdf-fora').value);
@@ -609,35 +700,137 @@ const espera = setInterval(async () => {
         ok($('inp-pdf-fora').value === '' && !document.querySelector('.pdf-fora'), 'caixa PDF: todas de volta');
         // 5b) abas que usam os lados (recuos e implantação) com frente marcada
         for (const id of ['tab-empreendimento', 'tab-implantacao']) { openTab(id); await dorme(150); calcularTudo(); }
-        ok(!!document.querySelector('#tab-empreendimento svg, #tab-implantacao svg'), 'desenho de recuos/implantação');
-        openTab('tab-implantacao'); await dorme(400);
-        if (svgEstudo()) {                             // zoom: roda / botões mudam o viewBox; ⤢ volta ao desenho inteiro
-            const larg = () => svgEstudo().viewBox.baseVal.width, w0 = larg();
-            $('im-desenho').querySelector('[data-zoom="+"]').click(); const w1 = larg();
-            desenharEstudoNaTela(); const w2 = larg();        // redesenhar mantém o zoom
-            $('im-desenho').querySelector('[data-zoom="0"]').click();
-            ok(w1 < w0 * 0.8 && Math.abs(w2 - w1) < 0.5 && Math.abs(larg() - w0) < 0.5, `Estudo de Massas: zoom pelos botões, mantido ao redesenhar (${w0} → ${w1} → ${larg()})`);
+        ok(/gerador\/index\.html/.test($('im-ger-moldura').getAttribute('src') || ''), 'Estudo de Massas: abre o gerador ao abrir a aba');
+        {   // Estudo de Massas = GERADOR DE VAGAS E BLOCOS (abas/implantacao/gerador, numa moldura; implantacao.js e gerador/js/ponte.js):
+            // o projeto chega ao gerador (terreno, campos travados, regras e desenho da faixa do UP!), GERAR VAGAS (esforço
+            // rápido) volta como resumo, quadro, desenho do relatório e estado; o estado reabre o resultado sem recalcular
+            const g0 = $('inp-implantacao-gerador').value, i0 = $('inp-implantacao').value;
+            openTab('tab-implantacao');
+            let w = null;
+            const temTerreno = () => { w = molduraGerador(); try { return gerPronto && w && w.eval('S.terreno.length') >= 3; } catch (e) { return false; } };
+            for (let k = 0; k < 150 && !temTerreno(); k++) await dorme(100);
+            const ev = t => w.eval(t), vagaL = w && w.document.querySelector('[data-p="vagaL"]'), porUH = w && w.document.querySelector('[data-b="vagasPorUH"]');
+            ok(temTerreno() && !porUH && /visitantes/.test(w.document.getElementById('vagas-regra').textContent) && !vagaL.disabled && ev('numCampo')(vagaL) === REGRAS.IMPLANTACAO.vaga.largura && ev('aba') === 'blocos'
+                && ev('MOTOR.REGRAS.FAIXA_ACUMULO.desenho.manobra') === REGRAS.FAIXA_ACUMULO.desenho.manobra
+                && typeof w.desenhoAcumulo === 'function' && w.document.querySelector('[data-modo="desenhar"]').style.display === 'none',
+                'gerador: abre em BLOCOS × VAGAS com o terreno do projeto (' + (w && ev('S.terreno.length')) + ' vértices), a regra das vagas exigidas da cidade, vaga sugerida, regras e desenho da faixa do UP!');
+            ev("mudarAba('vagas')");
+            w.document.querySelector('[data-p="esforco"]').value = 'rapido';
+            // sem Workers (o motor calcula na página, o mesmo resultado) e esperando a promessa direto: no Edge sem janela o tempo
+            // virtual corre na frente dos Workers, e esperar consultando o relógio gasta o orçamento de tempo dos testes seguintes (abrigo)
+            ev('Worker = undefined');
+            await ev('executar([frenteEfetiva()])');
+            const n = ev('resultado && resultado.melhores[0] ? resultado.melhores[0].n : 0');
+            for (let k = 0; k < 40 && !(IMPL.resumo && IMPL.resumo.vagas === n); k++) await dorme(100);
+            ok(n > 0 && $('inp-implantacao-gerador').value.length > 500 && IMPL.resumo && IMPL.resumo.vagas === n
+                && $('im-es-vagas').textContent === String(n) && $('im-ex-vagas').textContent !== '' && /^data:image\/svg\+xml/.test(($('im-ger-impressao').querySelector('img') || {}).src || '') && /<svg[^>]*viewBox="0 0 1000 700"/.test(gerSvg) && /class="vaga/.test(gerSvg),
+                'gerador: GERAR VAGAS (rápido) = ' + n + ' vagas no quadro, no estado do projeto e no desenho do relatório');
+            const estado = $('inp-implantacao-gerador').value;
+            ev('resultado = null; cenarios = []; render();');
+            carregarGerador();
+            for (let k = 0; k < 30 && !ev('resultado'); k++) await dorme(100);
+            ok(ev('resultado && resultado.melhores[0].n') === n && ev('!!(resultado.cen && resultado.cen.paraMundo)') && ev('cenarios.length') === 1 && $('inp-implantacao-gerador').value === estado,
+                'gerador: reaberto do projeto com as ' + n + ' vagas, sem recalcular e sem mudar o estado');
+            // LAZER E APOIO: cenários de 1 a 3 partes + a guarita; postos fora do bloco, sem se sobrepor; sem vagas, custo 0
+            const lz = ev(`(() => { const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], lote = R(0, 0, 60, 40);
+                const cens = MB.cenariosExtras({ lazer: 240, partesMax: 3, fixos: [{ nome: 'Guarita', cat: 'apoio', qtd: 1, w: 5, h: 5, L: 3, P: 3 }] });
+                const bloco = R(0, 0, 30, 40), sob = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+                return cens.map(c => { const r = MB.posicionarExtras({ lote, estacionavel: lote }, null, [bloco], c.itens, { vagaL: 2.4, vagaC: 4.8 });
+                    const area = r.itens.filter(i => i.tipo === 'lazer').reduce((s, i) => s + (i.r[2] - i.r[0]) * (i.r[3] - i.r[1]), 0);
+                    return { k: c.k, n: r.itens.length, coube: r.coube, custo: r.custo, area: Math.round(area), foraDoBloco: r.itens.every(i => i.r[0] >= 30 - 1e-9),
+                             semSobrepor: r.itens.every((i, x) => r.itens.every((j, y) => x === y || !sob(i.r, j.r))) }; }); })()`);
+            ok(lz.length === 3 && lz.every((c, i) => c.k === i + 1 && c.n === i + 2 && c.coube && c.custo === 0 && Math.abs(c.area - 240) <= 2 && c.foraDoBloco && c.semSobrepor),
+                'gerador: lazer em 1, 2 ou 3 partes + apoio, fora do bloco e sem se sobrepor ' + JSON.stringify(lz));
+            // VAGAS EXIGIDAS pela regra da cidade (nucleo/vagas.js, a mesma conta do Projeto): 320 AP = 320 moradores + 16 visitantes;
+            // 40 AP (até 50): sem visitantes
+            const vx = ev('exigidasDe(320, parametrosBlocos().pb)'), vxUp = vagasExigidas(320);
+            ok(vx.auto === 336 && vx.visitantes === 16 && vx.motos === vxUp.motos && vx.bikes === vxUp.bikes && vx.pcd === vxUp.pcd && ev('exigidasDe(40, parametrosBlocos().pb).auto') === 40,
+                'gerador: vagas exigidas pela regra da cidade, a mesma do Projeto ' + JSON.stringify(vx));
+            // MOTOS E BICICLETAS NO DESENHO: 23 motos = 2 fileiras de 12 (14,40 × 4,80) e 9 bicicletas = 1 fileira (10,80 × 2,40), postas
+            // como o apoio; "só contadas": nenhum item
+            const mbx = ev('itensMotosBikes(320, parametrosBlocos().pb)'), mbNao = ev("itensMotosBikes(320, { ...parametrosBlocos().pb, motos: 'nao' })");
+            const cMB = ev("MB.cenariosExtras({ lazer: 0, fixos: [], motos: itensMotosBikes(320, parametrosBlocos().pb) })");
+            const q = (x, y) => Math.abs(x - y) < 1e-9;
+            ok(mbx.length === 2 && mbx[0].n === 23 && q(mbx[0].w, 14.4) && q(mbx[0].h, 4.8) && mbx[1].n === 9 && q(mbx[1].w, 10.8) && q(mbx[1].h, 2.4) && !mbNao.length
+                && cMB.length === 1 && cMB[0].itens.length === 2 && cMB[0].itens.every(i => i.tipo === 'motos'),
+                'gerador: motos e bicicletas no desenho (grupos de até 2 fileiras de 12, como o apoio) ' + JSON.stringify(mbx));
+            // PcD e idoso pela regra da cidade sobre as vagas oferecidas (blocos × vagas: p.regraEsp no motor), 3 visitantes
+            const esp = await ev(`(async () => { const p = { ...parametros(), esforco: 'rapido', regraEsp: { vis: 3, pcdMor: 0.03, pcdVis: 0.02, idosoVis: 0.05 } };
+                const cen = MOTOR.cenario(S.terreno, frenteEfetiva(), p, S.obst), r = await MOTOR.gerar(cen, p, () => {}, { sinal: { cancelado: false } });
+                const m = r.melhores[0]; return m ? { n: m.n, pcd: m.met.esp.pcd, idoso: m.met.esp.idoso } : null; })()`);
+            ok(esp && esp.idoso === 1 && Math.abs(esp.pcd - (Math.ceil(Math.max(0, esp.n - 3) * 0.03 - 1e-9) + 1)) <= 1,
+                'gerador: PcD e idoso pela regra sobre as vagas oferecidas (moradores 3% para cima, visitantes 2% e idoso 5%, mín. 1) ' + JSON.stringify(esp));
+            // SIMULAÇÃO DESATUALIZADA: feita com outro lazer (ou antes dele), avisa para simular de novo
+            const velha = ev(`(() => { const { pb, tipos } = parametrosBlocos(), s = { pb: { ...pb, extras: { ...pb.extras, lazer: pb.extras.lazer + 100 } }, tipos };
+                return [simDesatualizada(s), simDesatualizada({ pb, tipos }), simDesatualizada({ pb: { ...pb, regraVagas: undefined, vagasPorUH: 1 }, tipos })]; })()`);
+            ok(/lazer/.test(velha[0]) && velha[1] === '' && /regra antiga/.test(velha[2]), 'gerador: simulação desatualizada (lazer ou regra das vagas mudaram) ' + JSON.stringify(velha));
+            // O QUADRO DO UP! DENTRO DO GERADOR (painel da direita) e a aba do tamanho da janela, sem rolar a página
+            gerPainel = ''; renderEstudo();
+            const painel = () => w.document.getElementById('up-painel');
+            for (let k = 0; k < 30 && painel().hidden; k++) await dorme(100);
+            ok(!painel().hidden && painel().querySelectorAll('.up-verif tbody tr').length === $('im-verificacao').rows.length && !!painel().querySelector('[data-up-acao="levar"]')
+                && /MOTOS/.test(painel().textContent) && document.body.classList.contains('im-tela-cheia') && document.documentElement.scrollHeight <= innerHeight + 1
+                && getComputedStyle($('im-dados')).display === 'none' && $('im-ger-moldura').getBoundingClientRect().bottom <= innerHeight + 1,
+                `Estudo de Massas do tamanho da janela (${document.documentElement.scrollHeight} ≤ ${innerHeight}), o quadro do UP! dentro do gerador`);
+            {   // RECUOS DOS BLOCOS mudados no painel do gerador voltam ao UP!
+                const modo0 = $('inp-im-recuo-modo').value, sel = painel().querySelector('[data-up="inp-im-recuo-modo"]');
+                sel.value = 'MANUAL'; sel.dispatchEvent(new w.Event('change'));
+                for (let k = 0; k < 20 && $('inp-im-recuo-modo').value !== 'MANUAL'; k++) await dorme(50);
+                const foi = $('inp-im-recuo-modo').value === 'MANUAL';
+                $('inp-im-recuo-modo').value = modo0; $('inp-im-recuo-modo').dispatchEvent(new Event('change'));
+                ok(foi, 'painel do gerador: RECUOS DOS BLOCOS vão ao campo do UP!');
+            }
+            $('inp-implantacao-gerador').value = g0; $('inp-implantacao').value = i0;
+            MODULOS.implantacao.carregarCampos(); carregarGerador();
+            // descarrega o gerador: a moldura dele divide o processo com as do PlantaLab (os testes do abrigo medem tempo)
+            { const f = $('im-ger-moldura'), g = f.cloneNode(false); g.removeAttribute('src'); f.replaceWith(g); gerPronto = false; }
         }
-        {   // Estudo de Massas, edição à mão: ímã (afastamento entre blocos e alinhamento) e cotas da seleção (vizinho e divisa)
-            const im = imantarCaixa([10.3, 0.2, 20.3, 5.2], { caixas: [[0, 0, 4, 5]], xs: [], ys: [] }, 0.5, 6);
-            const cx = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-            const cs = cotasDaSelecao({ lote: cx(0, 0, 60, 80) }, { blocos: [{ id: 'a', pts: cx(10, 10, 20, 20) }, { id: 'b', pts: cx(30, 12, 40, 22) }], lazer: [12, 30, 18, 40] }, 'a');
-            const d = k => { const x = cs.find(c => c.dir === k); return x && [x.d, x.alvo]; };
-            ok(Math.abs(im.dx + 0.3) < 1e-9 && im.gx === 10 && Math.abs(im.dy + 0.2) < 1e-9 && JSON.stringify([d('esq'), d('dir'), d('cima'), d('baixo')]) === JSON.stringify([[10, 'divisa'], [10, 'vizinho'], [10, 'vizinho'], [10, 'divisa']]),
-                'Estudo de Massas: ímã a 6 m do vizinho e alinhado; cotas até o vizinho e a divisa ' + JSON.stringify([im, cs.map(c => [c.dir, c.d, c.alvo])]));
-        }
-        {   // Estudo de Massas: a faixa de acúmulo é a da aba Empreendimento (pistas ao longo da frente, portões, guarita), junto
-            // à frente; a via de acesso sai dos portões; nenhuma vaga sobre a faixa; o desenho é o mesmo (acumulo.js)
-            const fx = { pistas: 1, perp: 1, par: 2, entrada: 6, saida: 3, nE: 1, nS: 1, viaPublica: false, L: 31.23, testada: 60 }, g = geometriaAcumulo(fx, true);
-            const lote = [[0, 0], [60, 0], [60, 80], [0, 80]], c = { lote, lados: [], frente: { x0: 0, x1: 60 }, edificavel: [[5, 5], [55, 5], [55, 75], [5, 75]], estacionavel: lote, rot: 0 };
-            const p = { via: 5, vagaL: 2.4, vagaC: 4.8, calcada: 1.5, faixa: { L: g.L, A: g.A, topo: g.topo, reservado: g.reservado } };
-            const v = MOTOR_IMPL.gerarVagas(c, [], p, null, true), f = v.faixa;
-            const res = f ? g.reservado.map(q => q.map(([u, y]) => [f.m ? f.s + g.L - u : f.s + u, y])) : [];
-            const sobre = v.vagas.filter(r => res.some(q => GEOM.sobrepoem(GEOM.caixa(GEOM.encolher(r)), q))).length;
-            const svg = f ? desenharEstudo(c, { blocos: [], vagas: v.vagas, corredores: v.corredores, acesso: v.acesso, faixa: f, lazer: null }, { p, faixa: fx }).svg : '';
-            ok(f && Math.abs(v.acesso[1] - g.topo) < 1e-6 && v.vagas.length > 50 && sobre === 0 && /FAIXA DE ACÚMULO 31,23 m/.test(svg) && /acu-car/.test(svg),
-                'Estudo de Massas: faixa de acúmulo da aba Empreendimento junto à frente, via saindo dos portões, sem vagas sobre ela '
-                + JSON.stringify([f, v.acesso && v.acesso[1], g.topo, v.vagas.length, sobre, v.erro]));
+        {   // correlações: altura e IE dos blocos da planta nos recuos (Projeto e Estudo de Massas); recuos manuais; faixa de acúmulo
+            // espelhada entre o gerador e o Projeto; Outorga do tamanho da janela, colunas com rolagem própria
+            const ed0 = edificioPlanta, alt0 = $('inp-altura-edif').value, div0 = $('inp-acumulo-divisa').value;
+            // T+3 com 3 m de piso a piso: o piso do último pavimento fica a 9 m (PDDUA, Art. 38, § 1º: h = 9 + 3 = 12); IE = AC ÷ AO = 4
+            edificioPlanta = { tipologias: [], uhs: 0, avisos: [], blocos: [{ id: 'x', nome: 'BLOCO_T', cat: 'res', altura: 12.12, pav: 4, ac: 1600, ao: 400, pisoUltimo: 9 }] };
+            $('inp-altura-edif').value = '';
+            const a = alturaH(), ie = ieParaRecuos();
+            ok(a.h === 12 && a.deBloco === 'BLOCO_T' && ie.ie === (projetoIE || 4), `altura e IE da planta: h ${a.h} (piso do último pavimento 9 + 3, ${a.deBloco}), IE ${ie.ie} (${ie.origem})`);
+            // IE por edificação (PDDUA, Anexo 1): a torre (1.200 ÷ 300 = 4) e o lazer (200 ÷ 200 = 1); o empreendimento todo daria 2,8
+            const lz0 = [$('inp-lazer-construida').value, $('inp-lazer-ocupada').value];
+            $('inp-lazer-construida').value = '200'; $('inp-lazer-ocupada').value = '200';
+            const ies = iesDasEdificacoes(false, { edificacoes: [{ nome: 'Tipologia 01', ac: 1200, ao: 300 }] });
+            $('inp-lazer-construida').value = lz0[0]; $('inp-lazer-ocupada').value = lz0[1];
+            ok(ies.length === 2 && ies[0].ie === 4 && ies[1].nome === 'lazer' && ies[1].ie === 1, 'IE por edificação: ' + JSON.stringify(ies));
+            // Estudo de Massas: viabilidade do arranjo (AC dos blocos da planta) e LEVAR AO PROJETO (UHs e vagas oferecidas)
+            const c0 = implCtx, r0 = IMPL.resumo, campos0 = coletarCampos();
+            implCtx = { ...c0, areaLote: 2000, zona: c0.zona || '', b: null, vagasVisExig: 3, vagasVisPcdExig: 1 };
+            const v = viabilidadeDoArranjo({ tipos: [{ id: 'a', nome: 'A', n: 2 }] }, { tipos: [{ id: 'a', ac: 1600, ao: 400 }] });
+            ok(v && v.ac === 3200 && v.ca === 1.6 && v.ie === 4 && v.ieNome === 'A', 'Estudo de Massas: viabilidade do arranjo (AC 3.200 m², CA 1,6, IE 4) ' + JSON.stringify(v && [v.ac, v.ca, v.ie]));
+            IMPL.resumo = { vagas: 70, pcd: 3, idoso: 1, ap: 64 };
+            levarAoProjeto();
+            const of = k => $(`inp-vagas-${k}-ofer`).value;
+            ok($('inp-uhs').value === '64' && $('inp-uhs-imovel').value === '64' && [of('morador-comum'), of('morador-pcd'), of('vis-comum'), of('vis-pcd'), of('vis-idoso')].join() === '65,2,1,1,1',
+                'LEVAR AO PROJETO: 64 UHs e 70 vagas (moradores 65 + 2 PcD, visitantes 1 + 1 PcD + 1 idoso) ' + [of('morador-comum'), of('morador-pcd'), of('vis-comum'), of('vis-pcd'), of('vis-idoso')].join());
+            implCtx = c0; IMPL.resumo = r0;
+            Object.entries(campos0).filter(([id]) => /^inp-(uhs|vagas-)/.test(id)).forEach(([id, val]) => { $(id).value = val; });
+            $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true })); calcularTudo();
+            edificioPlanta = ed0; $('inp-altura-edif').value = alt0;
+            $('inp-im-recuo-modo').value = 'MANUAL'; $('inp-im-recuo-frente').value = '4'; $('inp-im-recuo-lateral').value = '2,5';
+            const rm = recuosEstudo(), dm = dadosParaGerador();
+            ok(rm.manual && rm.frente === 4 && rm.lateral === 2.5 && dm.campos['p:recuoFrente'] === 4 && dm.campos['b:recuoLateral'] === Math.max(2.5, REGRAS.IMPLANTACAO.afastamentoDivisaMin),
+                'Estudo de Massas: RECUOS DOS BLOCOS manuais vão ao gerador');
+            $('inp-im-recuo-modo').value = ''; $('inp-im-recuo-frente').value = ''; $('inp-im-recuo-lateral').value = '';
+            espelharNoProjeto('p:divisa', 'VIA'); const espVia = $('inp-acumulo-divisa').value, de = dadosParaGerador().espelhados;
+            espelharNoProjeto('p:pistasOpcao', '3'); const p3 = [$('inp-acumulo-pistas').value, $('inp-acumulo-pistas-n').value];
+            espelharNoProjeto('p:pistasOpcao', '1,2'); const comparar = $('inp-acumulo-pistas').value;
+            ok(espVia === 'VIA' && (!implCtx.acumuloFaixa || de['p:divisa'] === 'VIA') && p3.join() === 'N,3' && comparar === 'N',
+                'faixa de acúmulo espelhada: divisa e pistas mudadas no gerador mudam no Projeto ("comparar" fica só no gerador) ' + JSON.stringify([espVia, de, p3]));
+            $('inp-acumulo-divisa').value = div0; $('inp-acumulo-pistas').value = '1'; $('inp-acumulo-pistas-n').value = ''; calcularTudo();
+            openTab('tab-outorga'); await dorme(200);
+            const esq = document.querySelector('#outorga-oodc .ou-esq');
+            ok(document.body.classList.contains('ou-tela-cheia') && document.documentElement.scrollHeight <= innerHeight + 1 && getComputedStyle(esq).overflowY === 'auto'
+                && !!document.querySelector('#outorga-oodc .ou-alca') && getComputedStyle(document.querySelector('#outorga-oodc .ou-alca')).display === 'block',
+                `Outorga do tamanho da janela: sem rolar a página (${document.documentElement.scrollHeight} ≤ ${innerHeight}), colunas com rolagem própria e alça`);
+            openTab('tab-basico'); await dorme(100);
+            ok(!document.body.classList.contains('ou-tela-cheia'), 'Outorga: fora dela a página volta a rolar');
         }
         // normas (leis/<cidade>/normas.js): toda regra e tabela citada existe; botão e janela
         const regraFalta = NORMAS.flatMap(n => n.regras.filter(r => !(r in REGRAS)));
@@ -748,7 +941,8 @@ const espera = setInterval(async () => {
         pop2.value = ''; pop2.dispatchEvent(new Event('input', { bubbles: true }));
         $('inp-res-org-larg').value = '1.2'; $('inp-res-org-comp').value = '1'; $('inp-res-rec-larg').value = '2'; $('inp-res-rec-comp').value = '2'; calcularTudo(); await dorme(1200);
         cRec().pts[1].x += 0.5; cRec().pts[2].x += 0.5;                                            // o usuário alarga os recicláveis
-        aw.eval("S.openings.push({id:'tela-org',type:'window',room:S.rooms[0].id,edge:0,t:0.5,w:0.6,ht:0.5,sill:1.6})"); aw.render(); await dorme(1800);
+        // calcularTudo: o recálculo que a planta agenda espera um quadro (requestAnimationFrame), irregular no Edge sem janela
+        aw.eval("S.openings.push({id:'tela-org',type:'window',room:S.rooms[0].id,edge:0,t:0.5,w:0.6,ht:0.5,sill:1.6})"); aw.render(); await dorme(1800); calcularTudo();
         ok(abrigoDesenhado() && $('inp-res-rec-larg').value === '2.5' && $('inp-res-rec-larg').readOnly && $('inp-res-org-vent').value === '0.3' && $('inp-res-org-vent').readOnly,
             'abrigo: desenho → C = ' + $('inp-res-rec-larg').value + ' e ventilação ' + $('inp-res-org-vent').value + ' m² (janela 0,60 × 0,50)');
         // compartimento novo: conta como orgânicos (verde); trocado para Recicláveis no painel, soma nos recicláveis
@@ -789,10 +983,10 @@ const espera = setInterval(async () => {
             + " const o=orto({shiftKey:true},1,0.2); undo(); return rep&&r.pts.length===n+1&&reto&&o[1]===0&&o[0]===1; })()");
         await dorme(1500);
         ok(degrau === true, 'PlantaLab: arrastar a parede ao lado de um vértice novo faz um degrau (paredes continuam retas); Shift trava H/V');
-        ok($('res-planta-abrigo').querySelector('svg'), 'abrigo: planta desenhada no relatório');
+        ok($('res-planta-abrigo').querySelector('img[src^="data:image/svg+xml"]'), 'abrigo: planta desenhada no relatório');
         const projAbrigo = JSON.stringify(montarProjeto());
         await carregarProjeto(projAbrigo, null, 'abrigo.jsk'); await dorme(1500);
-        ok(AS().rooms.length === 2 && cRec().pts[1].x - cRec().pts[0].x > 2.6 && $('inp-res-rec-larg').value === '2.5' && $('res-planta-abrigo').querySelector('svg'), 'abrigo: desenho volta ao reabrir o projeto');
+        ok(AS().rooms.length === 2 && cRec().pts[1].x - cRec().pts[0].x > 2.6 && $('inp-res-rec-larg').value === '2.5' && $('res-planta-abrigo').querySelector('img[src^="data:image/svg+xml"]'), 'abrigo: desenho volta ao reabrir o projeto');
         $('btn-abrigo-voltar').click(); await dorme(800);
         ok(!abrigoDesenhado() && !$('inp-res-rec-larg').readOnly && $('inp-res-rec-larg').value === '2.5' && !$('res-planta-abrigo').innerHTML, 'abrigo: voltar às medidas digitadas');
         ['org-larg', 'org-comp', 'rec-larg', 'rec-comp', 'org-vent', 'rec-vent'].forEach(k => { $('inp-res-' + k).value = ''; }); calcularTudo();
@@ -805,6 +999,16 @@ const espera = setInterval(async () => {
         preencherImpressao(); chamar('ajustarImpressao');
         const b = map.getBounds();
         ok(b.contains(loteUniao.layer.getBounds()), 'impressão enquadra o lote (só desenhado, sem KML)');
+        document.body.classList.add('print-prep');
+        const largPapel = $('bloco-mapa').getBoundingClientRect().width;
+        ok(Math.abs(largPapel - 185.5 / 25.4 * 96) < 2, 'Preparando…: o mapa na largura do papel (' + Math.round(largPapel) + ' px), senão sai cortado e fora do centro');
+        openTab('tab-populacao'); await dorme(300);
+        map.setView([-20.40, -54.50], 15, { animate: false }); chamar('ajustarImpressao');
+        const bPop = map.getBounds(), bTer = L.latLngBounds([]); terrenos.filter(t => t.visivel).forEach(t => bTer.extend(t.layer.getBounds()));
+        const cLote = bTer.getCenter();                                         // o centro dos terrenos à vista, como no Imóvel
+        ok(bPop.contains(loteUniao.layer.getBounds()) && (!camadaPopBounds || bPop.contains(camadaPopBounds)) && map.distance(map.getCenter(), cLote) < 30,
+            'impressão pelo Perfil Populacional: centrada no lote, com a área de influência à vista (' + Math.round(map.distance(map.getCenter(), cLote)) + ' m do centro)');
+        openTab('tab-basico'); await dorme(100); document.body.classList.remove('print-prep');
         ok(/^v\d+\.\d+/.test($('menu-versao').textContent) && document.querySelector('body > footer').textContent.includes($('menu-versao').textContent), 'versão no pé do menu: ' + $('menu-versao').textContent);
         // camadas no papel: cópia em SVG das feições à vista (o Chrome não imprimia o canvas nem a imagem dele); o canvas fica fora
         ligarCamada('LIM_BAIRROS', true, false); await camadasMapa.LIM_BAIRROS.pedidos.tudo; voltarCanvas(); chamar('ajustarImpressao');
@@ -895,27 +1099,48 @@ const espera = setInterval(async () => {
             const b1x = E('blocoAtual().id'), espelhoNaTela = pd.querySelectorAll('#lBloco path').length === E('S.blocks.length') * 2 + 1;
             const c1x = E(`catalogoBlocos().find(c => c.id === '${b1x}')`), a1x = E('areaDoPar(blocoAtual(), blocoAtual().contorno)');
             E('irPasso(2)'); await dorme(150);
-            const comuns1x = E(`andaresDo(blk('${b1x}')).map(p => p.common.length).join()`), tp1x = E('resumoEdificio()').tipologias.find(t => t.uhs === 32);
+            const h1x = E(`blockHeight(blk('${b1x}'))`), comuns1x = E(`andaresDo(blk('${b1x}')).map(p => p.common.length).join()`), tp1x = E('resumoEdificio()').tipologias.find(t => t.uhs === 32);
             const im1x = (() => { const s0 = edificioPlanta; edificioPlanta = { tipologias: [], uhs: 0, avisos: [], blocos: [c1x] };
-                const o = catalogoPlanta(32, { blocosPlanta: true }); edificioPlanta = s0; return o && o.opcoes[0].defs[0]; })();
+                const o = blocosDaPlanta().tipos[0]; edificioPlanta = s0; return o; })();
             ok(resPad === 'BLOCO_1X,BLOCO_MEIO' && espelhoNaTela && c1x && Math.abs(c1x.L - 25.55) < 0.01 && Math.abs(c1x.P - 17.26) < 0.01 && c1x.aneis && c1x.aneis.length === 2
-                && c1x.uhs === 32 && c1x.pav === 4 && c1x.grama === 1.5 && Math.abs(a1x - 366.34) < 0.05 && comuns1x === '2' && tp1x && Math.abs(tp1x.acTerreo - 366.34) < 1
-                && im1x && im1x.formas && im1x.formas.length === 2 && Math.abs(im1x.w - (25.55 + 6)) < 0.01,
-                'BLOCO_1X = dois BLOCO_MEIO espelhados (área, entorno do conjunto, Edifício e Estudo de Massas) ' + JSON.stringify([resPad, espelhoNaTela, c1x && [c1x.L, c1x.P, c1x.uhs, c1x.pav], a1x, comuns1x, tp1x && tp1x.acTerreo, im1x && im1x.w]));
+                && c1x.uhs === 32 && c1x.pav === 4 && c1x.grama === 1.5 && Math.abs(a1x - 366.34) < 0.05 && comuns1x === '2,2'
+                && c1x.corte.map(e => e.nome + '×' + e.rep).join() === 'Térreo×1,Tipo×3' && Math.abs(c1x.altura - 12) < 0.01 && Math.abs(c1x.pisoUltimo - 8.1) < 0.01 && Math.abs(h1x.roof - 10.8) < 0.01 && Math.abs(h1x.total - 12) < 0.01
+                && Math.abs(c1x.ac / c1x.ao - 4) < 0.01 && E("PADROES_BLOCO.find(p => p.nome === 'BLOCO_MEIO').grama") === 1.5 && tp1x && Math.abs(tp1x.acTerreo - 366.34) < 1
+                && im1x && im1x.formas && im1x.formas.length === 2 && Math.abs(im1x.L - 25.55) < 0.01 && im1x.uh === 32 && Math.abs(im1x.e - 3) < 1e-9,
+                'BLOCO_1X = dois BLOCO_MEIO espelhados, T+3 (térreo + 3 tipos, 2,70 de piso a piso, cobertura 10,80 + platibanda 1,20 = 12,00), MEIO com gramado de 1,50 (área, entorno do conjunto, Edifício e Estudo de Massas) ' + JSON.stringify([resPad, espelhoNaTela, c1x && [c1x.L, c1x.P, c1x.uhs, c1x.pav, c1x.altura, c1x.pisoUltimo], h1x, a1x, comuns1x, tp1x && tp1x.acTerreo, im1x && [im1x.L, im1x.uh, im1x.e]]));
+            // padrão T+3 sem desenho à parte; bloco das versões 3.68-3.71 (térreo com forma própria igual à do tipo) vira um desenho só
+            const formas1x = E(`plantasDe(blk('${b1x}')).filter(p => formaPropria(blk('${b1x}'), p.id)).length`);
+            E(`BLOCO_SEL = '${b1x}'; irPasso(4)`); await dorme(100);
+            const nome1x = E(`(S.rooms.find(r => r._blocoDe === '${b1x}') || {}).name`); E('irPasso(2)'); await dorme(100);
+            const mig = E(`(() => { novoTipoBloco(PADROES_BLOCO.find(p => p.nome === 'BLOCO_MEIO')); const b = blocoAtual();
+                b.terreo = b.contorno.map(p => ({ x: p.x + 40, y: p.y })); b.plantas = [{ id: 'terreo', nome: 'Térreo', tipo: 'Térreo', pe: 2.5 }, ...b.plantas.filter(p => p.tipo !== 'Térreo')];
+                b.pilha = [{ pl: 'terreo', rep: 1 }, { pl: 'contorno', rep: 3 }]; render();
+                const r = { terreo: !!b.terreo, corte: pilhaDe(b).map(e => plantaDe(b, e.pl).nome + '×' + e.rep).join(), uhs: uhsDoBloco(b), formas: plantasDe(b).filter(p => formaPropria(b, p.id)).length };
+                S.floors = S.floors.filter(f => !b.floors.includes(f.id)); S.blocks = S.blocks.filter(x => x !== b); cleanGroups();
+                BLOCO_SEL = '${b1x}'; PAV_SEL = null; render(); return r; })()`);
+            ok(formas1x === 1 && nome1x === 'BLOCO_1X · Térreo e Tipo' && !mig.terreo && mig.corte === 'Térreo×1,Tipo×3' && mig.uhs === 16 && mig.formas === 1,
+                'BLOCO_1X / MEIO: um desenho só no passo Bloco; bloco antigo com o térreo igual ao tipo convertido ' + JSON.stringify([formas1x, nome1x, mig]));
+            // Edifício que segue o corte: ＋ Pavimento entra no corte e Excluir o tira do corte (antes o andar voltava)
+            E(`window.confirm = () => true; BLOCO_SEL = '${b1x}'; validarPavSel()`); await dorme(50);
+            const nCorte = () => E(`pilhaDe(blk('${b1x}')).length`), n0 = nCorte();
+            E('novoPavimento()'); await dorme(100); const n1 = nCorte();
+            E(`(() => { const fs = andaresDo(blk('${b1x}')); excluirPavimento(fs[fs.length - 1]); })()`); await dorme(150);
+            const n2 = nCorte(), nAndares = E(`andaresDo(blk('${b1x}')).length`);
+            ok(n1 === n0 + 1 && n2 === n0 && nAndares === n0, `Edifício: ＋ Pavimento entra no corte e Excluir o tira (${n0} → ${n1} → ${n2}; andares ${nAndares})`);
             // pé-direito de um pavimento sem cômodos (Organizar edifício): fica guardado no pavimento, não volta a 2,80
             const pdVazio = E("(() => { const p = { id: 'tpd', name: 'X', type: 'Tipo', rep: 1, units: [], common: [] }; mudarPavPD(p, 2.5); return pavPD(p); })()");
             ok(pdVazio === 2.5, 'pé-direito de pavimento sem cômodos guardado: ' + pdVazio);
             E('S.floors = []; S.blocks = []; S.rooms = S.rooms.filter(r => !r.auto); BLOCO_SEL = null; PAV_SEL = null; irPasso(1)'); await dorme(100);
-            // Estudo de Massas: combinações dos tipos de apartamento pelas UHs; lazer / apoio em quantidade fixa em todas
+            // Estudo de Massas: os tipos de apartamento da planta vão ao gerador (forma, UHs, entorno); lazer / apoio ficam no quadro
             const edSalvo = edificioPlanta, ret = (L, P) => [[0, 0], [L, 0], [L, P], [0, P]];
             edificioPlanta = { tipologias: [], uhs: 0, avisos: [], blocos: [
                 { id: 'a', nome: 'Bloco A', cat: 'res', qtd: 0, contorno: ret(30, 16), L: 30, P: 16, uhsPav: 8, pav: 5, grama: 1, calcada: 1.2 },
                 { id: 'b', nome: 'Bloco B', cat: 'res', qtd: 0, contorno: ret(20, 12), L: 20, P: 12, uhsPav: 4, pav: 4, grama: 1, calcada: 1.2 },
                 { id: 'g', nome: 'Guarita', cat: 'apoio', qtd: 1, contorno: ret(3, 3), L: 3, P: 3, uhsPav: 0, pav: 1, grama: 0, calcada: 1 }] };
-            const cp = catalogoPlanta(100, { blocosPlanta: true }), uhsDe = o => o.defs.reduce((s, d) => s + d.uhs, 0);
-            ok(cp && cp.opcoes.length > 1 && cp.opcoes.every(o => uhsDe(o) >= 100 && o.defs.filter(d => d.legenda === 'APOIO').length === 1)
-                && cp.opcoes.some(o => new Set(o.defs.filter(d => d.uhs).map(d => d.id.split('-')[0])).size === 2) && Math.abs(cp.opcoes[0].defs[0].w - 34.4) < 1e-6,
-                'Estudo de Massas: ' + (cp ? cp.opcoes.length : 0) + ' combinações de tipos (mistas incluídas), guarita em todas, entorno no tamanho (' + (cp ? cp.opcoes[0].conta : '') + ')');
+            const bp = blocosDaPlanta();
+            ok(bp.tipos.map(t => t.nome + ':' + t.uh + ':' + t.e).join() === 'Bloco A:40:2.2,Bloco B:16:2.2' && bp.tipos[0].formas.length === 1
+                && bp.outros.length === 1 && bp.outros[0].nome === 'Guarita' && bp.outros[0].qtd === 1,
+                'Estudo de Massas: tipos de apartamento da planta para o gerador (UHs e entorno), guarita no quadro ' + JSON.stringify(bp.tipos.map(t => [t.nome, t.uh, t.e])));
             edificioPlanta = edSalvo;
             ok(E('PASSO') === 1 && pd.querySelectorAll('#tools .btn svg').length === 7, 'passo Apartamentos, com a barra inteira (7 ferramentas)');
             E("novaTipologia('2 quartos')"); await dorme(300);
@@ -1099,6 +1324,39 @@ const espera = setInterval(async () => {
         tipologias = JSON.parse(tpAntes); renderTipologias(); $('inp-uhs').value = uhsAntesPlanta;
         await carregarProjeto(projPlanta, null, 'planta.jsk'); await dorme(800);
         openTab('tab-basico'); await dorme(100);
+        // aba CONSULTA (CNPJ): com o fetch simulado (o teste não consulta a internet nem gasta créditos); a chave não vai no projeto
+        if (typeof consultarCnpj === 'function') {
+            const fetch0 = window.fetch, pedidos = [], guardado = ['up-consultas-cnpj', 'up-cnpja-chave', 'up-cnpja-opcoes'].map(k => [k, localStorage.getItem(k)]);
+            const fixa = { updated: '2026-11-27T10:00:00Z', taxId: '00000000000191', head: true, status: { text: 'Ativa' }, statusDate: '2005-11-03',
+                company: { name: 'EMPRESA <i>TESTE</i> SA', equity: 1000, nature: { id: 2062, text: 'Sociedade Empresária Limitada' }, simples: { optant: true, since: '2010-01-01' }, simei: { optant: false },
+                    members: [{ person: { type: 'NATURAL', name: 'FULANO', taxId: '***1**' }, role: { text: 'Sócio' } }] },
+                address: { street: 'Rua Teste', number: '10', city: 'Campo Grande', state: 'MS', zip: '79002174' }, mainActivity: { id: 6810202, text: 'Aluguel de imóveis próprios' },
+                registrations: [{ number: '283456789', state: 'MS', enabled: true }] };
+            window.fetch = async (url, op = {}) => { pedidos.push({ url: String(url), auth: (op.headers || {}).Authorization || '' }); return new Response(JSON.stringify(fixa), { status: 200 }); };
+            try {
+                ['up-consultas-cnpj', 'up-cnpja-chave', 'up-cnpja-opcoes'].forEach(k => localStorage.removeItem(k));
+                openTab('tab-consulta'); await dorme(100);
+                $('cs-cnpj').value = '00.000.000/0001-92'; $('cs-form').requestSubmit(); await dorme(50);
+                const recusou = /inválido/.test($('cs-nota').textContent) && !pedidos.length;
+                $('cs-cnpj').value = '00000000000191'; $('cs-form').requestSubmit(); await dorme(100);
+                const R = $('cs-resultado'), aberta = pedidos[0] && pedidos[0].url === 'https://open.cnpja.com/office/00000000000191' && !pedidos[0].auth;
+                const ficha = R.querySelector('.cs-nome h3').textContent.includes('EMPRESA <i>TESTE</i> SA') && /6810-2\/02/.test(R.textContent) && /\(206-2\)/.test(R.textContent) && /79002-174/.test(R.textContent);
+                await consultarCnpj('00000000000191'); const guardada = pedidos.length === 1;
+                const propAntes = $('inp-proprietario').value; R.querySelector('[data-cs-acao=imovel]').click();
+                const levou = $('inp-proprietario').value === 'EMPRESA <I>TESTE</I> SA'; definirCampo('inp-proprietario', propAntes);
+                $('cs-b-config').click(); $('cs-chave').value = 'CHAVE-DE-TESTE'; $('cs-salvar-chave').click();
+                await consultarCnpj('00000000000191', { atualizar: true });
+                const com = pedidos.at(-1), comercial = com.url.startsWith('https://api.cnpja.com/office/00000000000191?') && /registrations=ORIGIN/.test(com.url) && com.auth === 'CHAVE-DE-TESTE';
+                const semChaveNoProjeto = !JSON.stringify(montarProjeto()).includes('CHAVE-DE-TESTE');
+                document.querySelectorAll('.aviso-acao').forEach(e => e.remove());
+                ok(recusou && aberta && ficha && guardada && levou && comercial && semChaveNoProjeto && /283456789/.test(R.textContent),
+                    `consulta CNPJ: dígito errado recusado, API aberta, ficha (texto da API escapado), guardada sem nova consulta, Levar ao Imóvel, comercial com a chave no cabeçalho e fora do projeto (${[recusou, aberta, ficha, guardada, levou, comercial, semChaveNoProjeto].join(',')})`);
+            } finally {
+                window.fetch = fetch0; $('cs-config').hidden = true;
+                guardado.forEach(([k, v]) => v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+            }
+            openTab('tab-basico'); await dorme(100);
+        }
         // 8) apagar tudo
         limparTerrenos(); renderTerrenos();
         ok(!loteUniao && !ladosTerreno.length, 'limpo');

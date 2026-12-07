@@ -17,7 +17,8 @@ abas/<aba>/                uma pasta por aba
     tela.js                  o HTML da aba
     estilo.css               estilos só desta aba
     *.js                     o código da aba
-css/base.css, css/print.css   estilos comuns e de impressão
+css/base.css, css/print.css, css/tailwind.min.css   estilos comuns, impressão e Tailwind pré-compilado
+ferramentas/gerar_tailwind.py recompila css/tailwind.min.css (rodar só quando adicionar classes Tailwind novas)
 ferramentas/gerar_dados.py    planilha → dados/<cidade>/ (rodar só quando a planilha mudar)
 ferramentas/gerar_camadas.py  projeto QGIS + shapefiles + .sld → camadas/<cidade>/ (rodar quando a base GEO mudar)
 ferramentas/gerar_censo.py    setores censitários IBGE 2010 e 2022 (GeoPackage da análise do censo) → dados/<cidade>/censo/
@@ -27,11 +28,46 @@ CLAUDE.md                     instruções para o Claude: versionar e revisão d
 
 ## Outro cliente
 Edite `cliente/cliente.js`: `abas` lista as abas que ele recebe, na ordem da tela
-(`visualizador`, `imovel`, `compartimentos`, `empreendimento`, `outorga`, `implantacao`, `anexos`, `categoria`, `vagas`). A aba Imóvel é obrigatória: é carregada primeiro, em qualquer posição do menu.
+(`visualizador`, `imovel`, `compartimentos`, `empreendimento`, `implantacao`, `outorga`, `anexos`, `categoria`, `vagas`, `consulta`). A aba Imóvel é obrigatória: é carregada primeiro, em qualquer posição do menu.
+A aba `consulta` (v3.77, `abas/consulta/consulta.js`) consulta CNPJ no CNPJá: API aberta (grátis, 5 por minuto) ou, com a chave
+da conta, a comercial (`api.cnpja.com`, cabeçalho Authorization; inscrições estaduais da UF do endereço, Simples, SUFRAMA, cache de
+até N dias; consome créditos). A chave e as opções ficam só no localStorage do navegador (nunca no projeto, no código ou no git); as
+últimas 30 fichas também (consultas recentes, sem nova consulta). "Levar ao Imóvel" preenche o PROPRIETÁRIO; "Procurar no mapa"
+põe a rua na busca do Visualizador. O teste geral usa o fetch simulado (não consulta a internet).
 `abaInicial` diz em que aba o site abre (Campo Grande: `visualizador`); sem ela, abre no Imóvel.
 A aba `visualizador` é o mapa do Imóvel em tela de SIG: busca da cidade no topo, camadas fixas à esquerda (opacidade à vista), clique no mapa = IDENTIFICAR todas as camadas ligadas no ponto, escala e coordenada UTM no rodapé. É o mesmo mapa (ele muda de aba), então o que se faz numa aparece na outra.
 A aba `compartimentos` traz o editor de plantas PlantaLab (`abas/compartimentos/plantalab/`, cópia de `_WOCA/plantalab` com a ponte `js/ponte.js`): os cômodos desenhados viram os compartimentos verificados no Código de Obras.
 A aba `implantacao` (Estudo de Massas: estudo de massa automático) usa o quadro de áreas e os recuos da aba `empreendimento`: as duas vão juntas.
+Desde a v3.67 ela é só o GERADOR DE VAGAS E BLOCOS (`abas/implantacao/gerador/`, o antigo protótipo `D:\UP\_PARKING`, numa moldura
+como o PlantaLab; ponte em `implantacao.js` e `gerador/js/ponte.js`); a PROPOSTA antiga (blocos retangulares, vagas a 90°) saiu. Abre em
+BLOCOS × VAGAS. A aba fica do tamanho da janela, sem rolar a página (v3.72, como Outorga e Compartimentos): só o gerador, com os
+painéis laterais alargáveis (alças); o quadro do UP! (avisos, RECUOS DOS BLOCOS, LEVAR AO PROJETO, BLOCOS e VERIFICAÇÃO DO ESTUDO)
+aparece dentro do gerador, no painel da direita (`painelNoGerador`, implantacao.js; mensagem 'painel'); o `#im-dados` da aba fica
+para o relatório impresso e a revisão campo a campo. Os BLOCOS vêm do passo Bloco da planta (aba Compartimentos): forma, medidas,
+pavimentos, UHs e entorno. VAGAS EXIGIDAS: `nucleo/vagas.js` (`vagasExigidas`, REGRAS.VAGAS), a mesma conta no Projeto e no gerador,
+pelo número de AP de cada nível: moradores + visitantes (automóvel), PcD, idoso, motos e bicicletas. PcD e idoso no gerador (v3.73):
+a regra sobre as vagas oferecidas pelo arranjo (`p.regraEsp` no motor.js). Motos e bicicletas (v3.73): postas no desenho como o
+apoio, em grupos de até 2 fileiras de 12 vagas de 1,20 × 2,40 (`itensMotosBikes`, blocos-app.js; campo "Motos e bicicletas": no
+desenho ou só contadas). Simulação feita com outro lazer, apoio ou regra de vagas fica DESATUALIZADA (aviso e SIMULAR DE NOVO).
+Do projeto vêm o terreno, a frente, os recuos da zona, PcD e idoso e a faixa de acúmulo (as `REGRAS.FAIXA_ACUMULO` e o `acumulo.js` do Empreendimento, também nos Workers):
+travados (verde) no gerador. Vaga, afastamento entre blocos e vagas nos recuos vêm sugeridos (`REGRAS.IMPLANTACAO`) e podem ser
+trocados lá. Pistas, perpendiculares por pista e divisa do lado da desaceleração da FAIXA DE ACÚMULO são ESPELHADOS (borda azul no
+gerador): o mesmo campo da aba Projeto, mudar num muda no outro (como as UHs do Imóvel e do Projeto). RECUOS DOS BLOCOS (acima do
+gerador): DA ZONA (a regra da tabela de recuos com o IE e a altura h; sem quadro de áreas, o IE são os pavimentos do bloco mais alto
+da planta; sem a altura digitada no Projeto, a altura dele: `ieParaRecuos` e `alturaH` em `abas/empreendimento/recuos.js`, as mesmas
+do Projeto) ou MANUAIS. IE (PDDUA, Anexo 1: AC ÷ AO DE UMA EDIFICAÇÃO): o Projeto calcula o de cada edificação (um bloco de cada
+tipologia, lazer, outras áreas: `iesDasEdificacoes`, quadro_areas.js) e confere o maior; a planta manda AC, AO e a altura do piso do
+último pavimento de cada bloco (`numerosPddua`, passos.js; h = essa altura + 3 m, Art. 38, § 1º). O quadro VERIFICAÇÃO DO ESTUDO tem
+também CA, IE e OODC do arranjo (área construída dos blocos da planta) e o botão LEVAR AO PROJETO (UHs e vagas oferecidas).
+LAZER E APOIO no gerador (v3.70): depois das vagas, o apoio e o lazer construído da planta (blocos de categoria apoio / lazer) e o
+lazer aberto (o exigido no Projeto menos o construído) em 1, 2 ou 3 partes são postos onde tiram menos vagas; cada parte é um
+cenário (botões LAZER no detalhe do arranjo): fica o de menos partes, salvo se outro poupar vagas; se tiram vagas, o motor refaz as
+vagas em volta (`posicionarExtras` / `cenariosExtras` em `gerador/js/blocos-motor.js`). As regras do gerador são `REGRAS.GERADOR`
+em `leis/<cidade>/regras.js` (a página do gerador carrega o regras.js da cidade); os dois motores usam um executor de Workers só
+(`criarExecutorWorkers`, gerador/js/motor.js). O estado (resultado escolhido, simulação de blocos e o ajuste à mão) vai no projeto em
+`inp-implantacao-gerador`; o resumo (`inp-implantacao`) alimenta os quadros BLOCOS e VERIFICAÇÃO DO ESTUDO (apartamentos, blocos na
+área edificável, afastamento, vagas, PcD, idoso, faixa, lazer na área livre, TO, área livre) e o desenho vai para o relatório (como
+imagem). Detalhes do motor: `abas/implantacao/gerador/LEIA-ME.md`.
 A aba `outorga` (OUTORGA ONEROSA) calcula a OODC pela LC 469/2022 (`nucleo/outorga.js`, a mesma conta da linha da OODC no
 Empreendimento): zona, área do lote, área construída e IPTU vêm das outras abas e podem ser trocados ali; um menu escolhe OODC ou OOAUS, uma por vez. A OOAUS/ZEU segue a Lei 6.795/2022 e o Decreto 15.253/2022
 (`abas/outorga/ooaus.js`): requisito pela ZEU na Análise geral, P (% fora do perímetro urbano) pelo mapa, Fn, Fl, VTu da MZ3 (A VALIDAR) e as parcelas 40/30/30.
@@ -49,6 +85,9 @@ e `PDDUA_A82_*`), com as notas e a linha da zona do imóvel em destaque. Só con
 O QUADRO DE ÁREAS (Empreendimento) tem dois modos (`quadro_areas.js`, salvo em `inp-quadro-modo`): SIMPLIFICADO, só a área construída e a
 ocupada digitadas; DETALHADO (padrão e projetos antigos), tipologias, lazer e outras áreas, ou a planta da aba Compartimentos.
 
+Abas do tamanho da janela (sem rolar a página; cada painel rola por dentro): Visualizador, Compartimentos e Outorga. As duas últimas
+usam `abaTelaCheia` e a Outorga também `alcaLargura` (alça entre dados e cálculo, largura guardada no navegador), em `nucleo/interface.js`.
+
 ## Camadas do mapa (Imóvel e Visualizador)
 `python ferramentas/gerar_camadas.py` lê o projeto QGIS `J:\JSK\GEO\JSK\MS_CGR\_CAMPO_GRANDE.qgz` (grupos, ordem, nomes e
 opacidade das camadas) e a simbologia do `.sld` de cada shapefile, e grava `camadas/campo_grande/`. Camada nova no QGIS: salve o
@@ -61,6 +100,9 @@ Endereço (o complemento junto, `JUNTAR_CAMPO`) e Infraestrutura (selos, 4 por l
 o gerador mantém o estilo da geração anterior e avisa.
 Cotas do lote em análise (`abas/imovel/medicao.js`): alinhadas com os lados; clique no lado marca a FRENTE; a ferramenta
 EDITAR > Unir cotas soma um trecho do contorno numa cota só (salva no projeto com os lados, pela geometria, como as frentes).
+EDITAR > Rótulo ▾ (v3.75): menu de caixas do que aparece no mapa (`ROTULOS_MAPA`, guardado no navegador): Cotas, Área polígono
+("ÁREA LOTE"), Área cadastro (A_LOTE do lote clicado, ou do lote do cadastro que coincide com o terreno; vai no projeto em
+`areaCadastro`) e Área ZEIAs. O rótulo do lote é texto branco com contorno preto de 3 px, uma linha por área, por cima das cotas.
 O mapa tem a mesma interface de SIG no Imóvel e no Visualizador (`#sig`, `abas/visualizador`): painel de camadas à esquerda
 (mapa base, filtro, árvore; em cada camada: enquadrar, rótulos e a engrenagem da transparência; exportar fica no trilho), Identificar e
 ferramentas à direita. A camada de cima da lista fica por cima no mapa, como no QGIS: a ordem dos grupos e das camadas é a do projeto QGIS.
@@ -78,10 +120,41 @@ sem as categorias (*)) ou "RURAL" (categorias da linha ZRural, sem índices); a 
 O clique no mapa abre o IDENTIFICAR, com a FICHA de cada feição: nomes dos campos, seções e formatos ficam no início do gerador (`ROTULOS_CAMPO`,
 `SECAO_CAMPO`, `FORMATO_CAMPO`); mudou um nome, rode o gerador de novo (rápido: os ladrilhos são reaproveitados).
 Nos lotes e imóveis, a ficha tem Analisar / Juntar (ou Tirar, se já está em análise): o lote vira um terreno "Cadastro" da tabela TERRENOS.
+Analisar (na ficha e na tabela TERRENOS) não troca de aba (v3.75): fora do Imóvel, o aviso tem o botão "Ver no Imóvel".
+FILTRO (v3.76, `abas/visualizador/filtro.js`, botão do funil no trilho; painel à direita no lugar do Identificar): camada + campo da
+tabela + condição (contém, é igual a, começa com; ≥, ≤, entre) + onde (área visível ou camada inteira, em qualquer zoom). Camada em
+ladrilhos inteira: lê de 16 em 16, guarda só o que passa e solta o resto (`todasAsFeicoes`, exportar.js); Lotes e Imóveis (~1.000 a
+1.750 ladrilhos, ~10 s no computador) perguntam antes (v3.76.1). Os filtrados ficam em amarelo no mapa (até 30.000), listados
+(clique enquadra) e saem todos no EXPORTAR (opção Filtrados).
+Trilho do mapa (v3.76.1): Distância e Área direto (o grupo MEDIR saiu), uma barra, e os grupos TERRENO e EDITAR.
+EXPORTAR > ★ Lote em análise (v3.77.3, `partesDoLote` em exportar.js): num arquivo só, o limite do lote, a ZEIA recortada nele e os
+trechos da Hierarquização Viária até 30 m do lote (cortados ~65 m em volta), cada parte separada (SHP: um shapefile por parte;
+KML: uma pasta; DXF: um layer por parte e classe). DXF: nome do layer CAMADA_CLASSE em até 31 caracteres, encurtando a camada.
 O gerador também grava `camadas/<cidade>/busca.js` (ruas, bairros, loteamentos e equipamentos da busca do Visualizador) e
 aplica `AJUSTES_SIMBOLO` sobre o `.sld` (logradouros mais grossos, ícones dos equipamentos…): o QGIS fica como está. A ANÁLISE GERAL (aba Imóvel) cruza o lote em análise com as camadas do
 grupo LOUOS + PLANO DIRETOR e as APAs (`quadro` no índice; a lista fica no início do gerador). As três APAs saem numa linha só,
 "INSERIDO EM ÁREA DE PROTEÇÃO AMBIENTAL (APA)?", com cada zona e a parte do terreno.
+ZEIA no lote (v3.74, `abas/imovel/camadas.js` e `zoneamento.js`): o recorte de cada ZEIA dentro do lote em análise é medido como a
+área do lote (UTM) e aparece na Análise geral (% e m², ZEIA 1 a 5), ao lado da ÁREA DO LOTE ("(ÁREA ÚTIL …)" = lote − ZEIA 1; com ZEIA 2,
+"(ÁREA TOTAL … E ZEIA 2 …)"), no mapa (pintado com a cor da ZEIA; o rótulo do lote vira "ÁREA LOTE: …" com uma linha por ZEIA) e
+no KML dos desenhos (pasta "ZEIA no lote em análise"). Só informa: TO, CA e as outras contas continuam pela área do lote (norma
+`pddua.zeia-area`, a revisar).
+
+## Administração (`/admin`): o mapa do sistema e o relatório de correções
+Página separada da tela do usuário (http://127.0.0.1:5501/admin/ no Live Server). Lê o código-fonte e as leis da cidade a cada vez
+que abre (nada gerado à mão: arquivo, campo ou norma novos entram sozinhos). Código: `admin/carregar.js` (carrega o sistema só
+para ler), `admin/analise.js` (o modelo) e `admin/admin.js` (a tela). Seções:
+- **Relatório de correções e ajustes**: normas a revisar, o que foi marcado errado ou anotado na revisão campo a campo (inclusive o
+  rascunho deste navegador), parâmetros "a confirmar", regras de recuo em texto não reconhecidas, vínculos quebrados, resultados
+  sem norma e problemas do código (ids inexistentes, entradas que ninguém lê, funções que ninguém chama). **Copiar para o Claude**
+  ou **Salvar .md**; pela linha de comando (PowerShell): `python ferramentas/revisao/relatorio_correcoes.py <pasta temporária>`.
+- **Fluxo das abas**: a ordem do cálculo e o que cada aba entrega às outras pelo `ctx`.
+- **Campos**: cada campo de cada aba, quem lê e quem escreve, o que influencia e de que depende (por trecho de código: aproximado),
+  e as normas ligadas. Endereço direto: `/admin/#campos/inp-uhs`.
+- **Funções**: quem chama quem, campos e `ctx` de cada uma.
+- **Normas legais** e **Normas por texto** (as regras de recuo lidas do texto da tabela, com a leitura do sistema ao lado; as
+  referências digitadas na revisão; a fonte de cada bloco de regras.js; os textos das janelas "i").
+- **Revisão campo a campo** (o antigo `?dev=1`).
 
 ## Normas usadas: revisar e atualizar
 `leis/<cidade>/normas.js` lista cada norma usada (PDDUA, LOUOS, Código de Obras, TR S1002, AGETRAN, NBR 9050 e os parâmetros
@@ -97,7 +170,8 @@ Enquanto a norma estiver "a revisar", o sistema avisa: selo no botão e, onde ho
 O teste geral confere se toda regra e tabela citada em `normas.js` existe.
 
 ### Revisão campo a campo (modo revisão de normas)
-Liga pelo botão **Revisar campo a campo** da janela da balança, ou pelo endereço com `?dev=1` (fica lembrado no navegador).
+Fica na página de ADMINISTRAÇÃO (`/admin`, seção Revisão campo a campo), que abre o sistema com `?dev=1` numa moldura.
+A tela do usuário não tem botão para ligar e o modo não fica lembrado no navegador (só o endereço com `?dev=1` liga).
 Cada campo que puxa valor de norma ganha um selo ⚖ (verde conferido, laranja a revisar, vermelho errado ou sem lei); campo
 de cálculo sem norma ganha um "+". Clicar no selo abre a ficha: norma, artigo, valor aplicado e de onde vem, com
 **conferido / errado** e anotação, **tirar** um item e **ligar** o campo a outra norma (um item de `normas.js` ou uma
@@ -166,8 +240,8 @@ python ferramentas/revisao/bench_planta.py C:/Temp/teste_up/b.png  # trabalho de
 
 ## Bibliotecas (lib/)
 As bibliotecas do mapa são cópias locais em `lib/`, com versão fixa: Leaflet 1.9.4, Leaflet-Geoman 2.17.0, shpjs 4.0.4, JSZip 3.10.1,
-Leaflet-Omnivore 0.3.4 e Turf 6.5.0 (o PlantaLab tem as dele em `abas/compartimentos/plantalab/lib`). Ficam na internet só
-o Tailwind (CDN, compila o CSS ao abrir; para produção, compilar com a CLI do Tailwind), a Font Awesome e a fonte Inter.
+Leaflet-Omnivore 0.3.4 e Turf 6.5.0 (o PlantaLab tem as dele em `abas/compartimentos/plantalab/lib`), além do Tailwind CSS v3
+pré-compilado em `css/tailwind.min.css` (recompilar via `python ferramentas/gerar_tailwind.py`). Ficam na internet só a Font Awesome e a fonte Inter.
 Ao trocar a versão do Leaflet ou do Geoman, conferir os internos usados: `map._rawPanBy` (`abas/imovel/mapa.js`),
 `_redraw` / `_redrawRequest` do renderer (`abas/imovel/imovel.js`, impressão) e `map.pm.Draw[forma]._finishShape` /
 `_layer` / `_hintMarker` (`abas/imovel/medicao.js`).

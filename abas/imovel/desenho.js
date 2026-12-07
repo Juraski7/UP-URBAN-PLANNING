@@ -309,8 +309,10 @@ const kmlPoligono = (nome, aneis, estilo, desc = '') =>
     aneis.map((r, i) => `<${i ? 'innerBoundaryIs' : 'outerBoundaryIs'}><LinearRing><coordinates>${kmlCoords([...r, r[0]])}</coordinates></LinearRing></${i ? 'innerBoundaryIs' : 'outerBoundaryIs'}>`).join('') +
     `</Polygon></Placemark>`;
 
+// cor #rrggbb → KML aabbggrr (alfa: '00' a 'ff'); usada também por abas/visualizador/exportar.js
+const corKml = (hex, alfa) => { const h = String(hex).replace('#', '').padEnd(6, '0'); return alfa + h.slice(4, 6) + h.slice(2, 4) + h.slice(0, 2); };
 function exportarKml() {
-    const itens = { medicoes: [], lados: [], camada: [] };
+    const itens = { medicoes: [], lados: [], camada: [], zeia: [] };
     const nomes = { dist: 'Distância', via: 'Largura do viário', area: 'Área' };
     if (medicoes) medicoes.eachLayer(l => {
         const t = l.medida.tipo;
@@ -323,6 +325,16 @@ function exportarKml() {
         `LOTE EM ANÁLISE (união) - ${fmtM2(areaDe([p]))}`, p, 'terreno')));
     ladosTerreno.forEach((l, i) => itens.lados.push(kmlLinha(`${l.frente ? 'FRENTE' : 'LATERAL/FUNDOS'} - ${fmtM(l.comp)}`, [l.a, l.b],
         l.frente ? 'frente' : 'lateral', `Lado ${i + 1} • ${l.frente ? 'frente' : 'lateral_fundos'} • ${fmt(l.comp, 3)} m`)));
+    // trechos de ZEIA dentro do lote em análise (camadas.js), com a cor de cada ZEIA
+    const estilosZeia = new Map();
+    zeiaRecortes.forEach(z => {
+        const g = z.geo.geometry, id = 'zeia-' + z.r.replace(/\W+/g, '');
+        estilosZeia.set(id, z.cor);
+        (g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []).forEach(p => {
+            const aneis = p.map(anel => anel.slice(0, -1).map(([lng, lat]) => L.latLng(lat, lng)));
+            itens.zeia.push(kmlPoligono(`${z.r} - ${fmtM2(areaDe(aneis))}`, aneis, id, `${z.r} dentro do lote em análise (medida no mapa)`));
+        });
+    });
     if (!itens.medicoes.length && !itens.camada.length && !itens.lados.length) return aviso('Não há desenhos no mapa para exportar.');
 
     // cores KML: aabbggrr
@@ -334,7 +346,8 @@ function exportarKml() {
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${escHtml(projeto)} - desenhos UP! Urban Planning</name>
 ${estilo('dist', 'ffeb6325', 3)}${estilo('via', 'ff2626dc', 4)}${estilo('area', 'ffeb6325', 3, '1ff6823b')}${estilo('terreno', 'ff4aa316', 3, '265ec522')}
 ${estilo('camada', 'ff08b3ea', 3, '3308b3ea')}${estilo('frente', 'ff0c58ea', 4)}${estilo('lateral', 'ff2626dc', 4)}
-${pasta('Medições', itens.medicoes)}${pasta('Terrenos', itens.camada)}${pasta('Lados do terreno (frente x lateral/fundos)', itens.lados)}
+${[...estilosZeia].map(([id, cor]) => estilo(id, 'ff2a170f', 2, corKml(cor, '8c'))).join('')}
+${pasta('Medições', itens.medicoes)}${pasta('Terrenos', itens.camada)}${pasta('ZEIA no lote em análise', itens.zeia)}${pasta('Lados do terreno (frente x lateral/fundos)', itens.lados)}
 </Document></kml>`;
     const nome = nomeSugerido().replace(/\.jsk$/, '') + '_desenhos.kml';
     baixarArquivo(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }), nome);

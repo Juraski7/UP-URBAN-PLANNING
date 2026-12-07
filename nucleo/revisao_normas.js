@@ -1,6 +1,6 @@
 /* UP! Urban Planning — MODO REVISÃO DE NORMAS (para conferir de qual lei sai cada número da tela)
-   • Liga e desliga pelo botão da janela NORMAS (balança na barra do topo) ou pelo endereço com ?dev=1; fica lembrado neste
-     navegador. Não aparece no relatório impresso.
+   • Só liga pelo endereço com ?dev=1: a página de administração (/admin, seção Revisão campo a campo) abre o sistema assim,
+     numa moldura. A tela do usuário fica limpa: não há botão para ligar e nada fica lembrado no navegador. Não sai no relatório.
    • Selo ⚖ em cada campo ligado a uma norma (leis/<cidade>/vinculos.js): verde = conferido, laranja = a revisar,
      vermelho = errado ou sem lei confirmada (norma 'planilha'). Campo de cálculo ainda sem norma: selo "+" apagado.
      Os selos ficam numa camada por cima da página (não mexem nos campos, que o recálculo reescreve).
@@ -12,7 +12,7 @@
    • Os números em si não mudam aqui: tabelas na planilha (ferramentas/gerar_dados.py) e o resto em leis/<cidade>/regras.js. */
 'use strict';
 
-const CHAVE_MODO_NORMAS = 'up-modo-normas', CHAVE_RASCUNHO_VINCULOS = 'up-vinculos-rascunho';
+const CHAVE_RASCUNHO_VINCULOS = 'up-vinculos-rascunho';                 // o /admin também lê o rascunho (relatório de correções)
 const SITUACOES_CAMPO = [['a revisar', 'A revisar'], ['conferido', 'Conferido'], ['errado', 'Errado']];
 const vinculosDoArquivo = JSON.stringify(VINCULOS);
 let vinculos = JSON.parse(vinculosDoArquivo), vinculosAlterados = false, rascunhoAntigo = null, modoNormas = false;
@@ -233,7 +233,6 @@ function cliqueFicha(e) {
 /* ---------- ligar / desligar ---------- */
 function ativarModoNormas(ligar) {
     modoNormas = ligar;
-    try { localStorage.setItem(CHAVE_MODO_NORMAS, ligar ? '1' : '0'); } catch (e) {}
     document.body.classList.toggle('modo-normas', ligar);
     if (!camadaSelos) {
         camadaSelos = document.createElement('div');
@@ -252,8 +251,6 @@ function ativarModoNormas(ligar) {
     }
     camadaSelos.hidden = $('nrm-barra').hidden = !ligar;
     if (ligar) desenharSelos();
-    const b = document.querySelector('[data-modo-normas]');
-    if (b) b.textContent = ligar ? 'Desligar a revisão campo a campo' : 'Revisar campo a campo';
 }
 // os selos acompanham a página: rolagem, tamanho, troca de aba e recálculo (que pode mostrar ou esconder linhas)
 ['scroll', 'resize'].forEach(ev => window.addEventListener(ev, desenharSelos, { passive: true, capture: true }));
@@ -263,10 +260,6 @@ setInterval(() => { if (modoNormas && !document.hidden) desenharSelos(); }, 1500
 const atualizarPendenciasSemSelos = atualizarPendencias;
 atualizarPendencias = itens => { atualizarPendenciasSemSelos(itens); desenharSelos(); };
 window.addEventListener('sistema-pronto', () => {
-    const peloEndereco = /[?&]dev=1\b/.test(location.search);
-    let ligar = peloEndereco;
-    try { ligar ||= localStorage.getItem(CHAVE_MODO_NORMAS) === '1'; } catch (e) {}
-    if (ligar) ativarModoNormas(true);
-    // ?dev=1 liga uma vez (e fica lembrado); sai do endereço para que, depois do Sair, recarregar não ligue de novo
-    if (peloEndereco) history.replaceState(null, '', location.pathname + location.search.replace(/([?&])dev=1\b&?/, '$1').replace(/[?&]$/, '') + location.hash);
+    try { localStorage.removeItem('up-modo-normas'); } catch (e) { /* versões antigas lembravam o modo no navegador: esquece */ }
+    if (/[?&]dev=1\b/.test(location.search)) ativarModoNormas(true);      // só pelo endereço (a moldura do /admin)
 });

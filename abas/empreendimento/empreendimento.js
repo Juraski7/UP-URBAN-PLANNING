@@ -190,20 +190,25 @@ function calcularEmpreendimento(ctx) {
     const caRequerOodc = sCA === 'warn' || sCA === 'fail';
 
     /* 8. ÍNDICE DE ELEVAÇÃO E RECUOS */
-    const ieProj = safeDiv(acTotal, aoTotal);
-    const temIE = aoTotal > 0;
-    txt('calc-ie-proj', fmt(ieProj, 4));
+    // IE por edificação (PDDUA, Anexo 1): o maior entre as edificações do quadro (um bloco de cada tipologia, lazer, outras áreas);
+    // AC ÷ AO do empreendimento todo diluiria a torre com as áreas baixas (lazer, guarita)
+    const ies = iesDasEdificacoes(simples, tp), maiorIE = ies.reduce((m, e) => (!m || e.ie > m.ie ? e : m), null);
+    const ieProj = maiorIE ? maiorIE.ie : 0;
+    const temIE = !!maiorIE;
+    html('calc-ie-proj', `${fmt(ieProj, 4)}${maiorIE && ies.length > 1 ? `<div class="text-[10px] font-normal text-slate-500">maior: ${escHtml(maiorIE.nome)} (IE de cada edificação)</div>` : ''}`);
     // recuo exigido pela regra da zona para o IE do projeto e a altura estimada (recuos.js)
     projetoIE = temIE ? ieProj : null;
     // altura h = altura informada + 3 m (ou estimada pelos pavimentos)
     const alt = alturaH(), hEst = alt.h;
     txt('calc-altura-h', alt.h == null ? '-' : alt.estimada ? `h ≈ ${fmt(alt.h)} m\n(estimada: ${alt.pav} pav. x ${fmt(REGRAS.ALTURA.peDireitoEstimado)} m)`
-        : `h = ${fmt(alt.altura)} + ${fmt(REGRAS.ALTURA.acrescimo)} = ${fmt(alt.h)} m`);
-    const recZ = recuosDoImovel();
+        : `h = ${fmt(alt.altura)} + ${fmt(REGRAS.ALTURA.acrescimo)} = ${fmt(alt.h)} m` + (alt.deBloco ? `\n(piso do último pavimento do ${alt.deBloco}, planta)` : ''));
+    $('inp-altura-edif').placeholder = alt.deBloco ? fmt(alt.altura) + ' (planta)' : '';     // vazio: a do bloco mais alto da planta (piso do último pavimento)
+    const recZ = recuosDoImovel(), ieRec = ieParaRecuos();       // sem quadro de áreas: o IE pelos pavimentos dos blocos da planta
     [['frente', 'rec-frente-val', 'st-rec-frente'], ['lateral', 'rec-lat-val', 'st-rec-lat'], ['lateralOodc', 'rec-oodc-val', 'st-rec-oodc']].forEach(([k, id, st]) => {
         if (!recZ || !recZ.rec) { txt(id, '-'); setStatus(st, 'na'); return; }
-        const r = avaliarRegra(recZ.rec[k], { ie: projetoIE, h: hEst });
-        txt(id, r.porPiso ? `Térreo / 1º: ${textoRecuo(r.terreo)}\nDemais: ${textoRecuo(r.demais)}` : textoRecuo(r.demais));
+        const r = avaliarRegra(recZ.rec[k], { ie: ieRec.ie, h: hEst });
+        const nota = !projetoIE && ieRec.ie && /IE/.test(recZ.rec[k] || '') ? `\n(IE ${fmt(ieRec.ie)}: ${ieRec.origem})` : '';
+        txt(id, (r.porPiso ? `Térreo / 1º: ${textoRecuo(r.terreo)}\nDemais: ${textoRecuo(r.demais)}` : textoRecuo(r.demais)) + nota);
         setStatus(st, r.demais.falta || r.demais.semRegra ? 'na' : 'ok');
     });
     // acima do IE da zona: se couber no IE com outorga -> requer OODC; senão reprova (null = livre)
@@ -216,7 +221,8 @@ function calcularEmpreendimento(ctx) {
     ['row-oodc-aplicar', 'row-oodc-area', 'row-oodc-valor'].forEach(id => $(id).classList.toggle('hidden', !caRequerOodc));
     txt('txt-oodc-aplicavel', sCA === 'na' ? '-' : caRequerOodc ? 'SIM (CA SUPERIOR AO BÁSICO)' : 'NÃO (CA DENTRO DO BÁSICO)');
     if (caRequerOodc) {
-        const r = calcularOodc(parametrosOodc({ ...ctx, acTotal }));
+        const pOodc = parametrosOodc({ ...ctx, acTotal }), r = calcularOodc(pOodc);
+        ctx.oodc = { p: pOodc, r };                            // reaproveitado pela aba Outorga Onerosa
         oodcArea = r ? r.adquirida : acTotal - areaLote * b.caBas;
         if ($('inp-aplicar-oodc').value === 'SIM' && r) oodcValor = r.valor;
     }
@@ -237,17 +243,15 @@ function calcularEmpreendimento(ctx) {
     };
     // PcD e idoso: percentual das vagas OFERECIDAS do grupo (sem elas, das exigidas); PcD morador para cima,
     // visitante PcD e idoso para baixo, no mínimo 1
-    const abaixo = v => Math.floor(v + 1e-9);
-    const exMorTot = arredCima(uhs * RV.moradorPorUH);
-    const exMorPcd = arredCima((ofer('morador-comum', 'morador-pcd') || exMorTot) * RV.pcdMorador);
+    // (nucleo/vagas.js: a mesma conta do gerador de vagas e blocos, no Estudo de Massas)
+    const oferMor = ofer('morador-comum', 'morador-pcd'), oferVis = ofer('vis-comum', 'vis-pcd', 'vis-idoso');
+    const VX = vagasExigidas(uhs, RV, { moradores: oferMor, visitantes: oferVis });
+    const { moradores: exMorTot, moradoresPcd: exMorPcd, visitantes: exVisTot, visitantesPcd: exVisPcd, visitantesIdoso: exVisIdoso } = VX;
     linhaVaga('morador-comum', Math.max(0, exMorTot - exMorPcd));
     linhaVaga('morador-pcd', exMorPcd);
     const sVagasMor = totalVagas('st-vagas-morador', exMorTot, ['morador-comum', 'morador-pcd'], 'calc-vagas-morador-exig', 'calc-vagas-morador-total-ofer');
 
     // visitantes (Art. 38, VIII e § 2º): só acima de 50 moradias; 5% das vagas exigidas de morador, sem a fração
-    const exVisTot = uhs > RV.visitantesAcimaDeUHs ? abaixo(exMorTot * RV.visitantesPorVaga) : 0;
-    const baseVis = ofer('vis-comum', 'vis-pcd', 'vis-idoso') || exVisTot;
-    const exVisPcd = exVisTot ? Math.max(1, abaixo(baseVis * RV.pcdVisitante)) : 0, exVisIdoso = exVisTot ? Math.max(1, abaixo(baseVis * RV.idosoVisitante)) : 0;
     linhaVaga('vis-comum', Math.max(0, exVisTot - exVisPcd - exVisIdoso));
     linhaVaga('vis-pcd', exVisPcd);
     linhaVaga('vis-idoso', exVisIdoso);
@@ -255,15 +259,14 @@ function calcularEmpreendimento(ctx) {
 
     // motos e bicicletas (Art. 38, VII e § 2º): acima de 20 vagas de automóvel exigidas, 10% delas sem a fração;
     // 70% motos e 30% bicicletas, cada uma para baixo
-    const exAuto = exMorTot + exVisTot;
-    const exMB = exAuto > RV.motosBikesAcimaDeVagas ? abaixo(exAuto * RV.motosBikesPorVaga) : 0;
-    const sMoto = linhaVaga('moto', abaixo(exMB * RV.motosProporcao));
-    const sBike = linhaVaga('bike', abaixo(exMB * (1 - RV.motosProporcao)));
-    totalVagas('st-vagas-mb', exMB, ['moto', 'bike'], 'calc-vagas-mb-total-exig', 'calc-vagas-mb-total-ofer');
+    const sMoto = linhaVaga('moto', VX.motos);
+    const sBike = linhaVaga('bike', VX.bikes);
+    totalVagas('st-vagas-mb', VX.motosBikes, ['moto', 'bike'], 'calc-vagas-mb-total-exig', 'calc-vagas-mb-total-ofer');
     txt('calc-vagas-carga-exig', `NO MÍNIMO ${RV.cargaDescargaMin} ${RV.cargaDescargaMin === 1 ? 'VAGA' : 'VAGAS'}`);
     const sCarga = setStatus('st-vagas-carga', est(int('inp-vagas-carga-ofer') >= RV.cargaDescargaMin, vazio('inp-vagas-carga-ofer')));
-    // exigências usadas pelo estudo de massa (aba Estudo de Massas)
-    Object.assign(ctx, { vagasExig: exMorTot + exVisTot, lazerExig, toMaxM2 });
+    // exigências usadas pelo estudo de massa (aba Estudo de Massas; PcD e idoso: o gerador de vagas)
+    Object.assign(ctx, { vagasExig: VX.auto, vagasPcdExig: VX.pcd, vagasIdosoExig: exVisIdoso, vagasVisExig: exVisTot, vagasVisPcdExig: exVisPcd,
+                         vagasMotosExig: VX.motos, vagasBikesExig: VX.bikes, lazerExig, toMaxM2 });
 
     /* 11. BACIA DE DETENÇÃO */
     const volPluvial = areaLote * REGRAS.BACIA.coeficiente * (toProjPct / 100) * REGRAS.BACIA.multiplicador;
@@ -277,8 +280,8 @@ function calcularEmpreendimento(ctx) {
     BACIA.forEach(id => mostrarModo(id, mb.includes(id) ? 'manual' : id === auto ? 'auto' : '', terceira));
 
     /* 12. FAIXA DE ACÚMULO (AGETRAN; REGRAS.FAIXA_ACUMULO) */
-    const ac = faixaAcumulo(exAuto);
-    Object.assign(ctx, { acumuloPista: ac.pistaM, acumuloFaixa: ac.faixa });
+    const ac = faixaAcumulo(VX.auto, oferMor + oferVis);
+    Object.assign(ctx, { acumuloFaixa: ac.faixa });
     const sAcumulo = ac.status;
 
     /* 13. RESÍDUOS (TR S1002): volume de cada compartimento = massa diária / massa específica x intervalo entre coletas;
@@ -296,10 +299,11 @@ function calcularEmpreendimento(ctx) {
     const tipos = tiposRes.linhas.map(l => [l.q, l.u]).filter(([, u]) => u > 0);
     const uhsTipos = tipos.reduce((s, [, u]) => s + u, 0);
     const quartosTipos = tipos.reduce((s, [q, u]) => s + q * u, 0);
-    txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${tipos.reduce((s, [q, u]) => s + u * (q + 1), 0)} hab.` : 'tipologias não informadas');
-    const pop = valorResiduo('inp-res-moradores', tipos.reduce((s, [q, u]) => s + u * (q + 1), 0));
-    const massa = pop * num('inp-res-taxa-hab'), fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
-    const util =num('inp-res-altura-util') > 0 ? num('inp-res-altura-util') : RR.alturaUtil;
+    const popTipos = tipos.reduce((s, [q, u]) => s + u * (q + 1), 0);
+    txt('calc-res-soma-tipos', uhsTipos ? `${uhsTipos} UHs • ${quartosTipos} quartos • ${popTipos} hab.` : 'tipologias não informadas');
+    const pop = valorResiduo('inp-res-moradores', popTipos);
+    const taxaHab = num('inp-res-taxa-hab'), massa = pop * taxaHab, fOrg = Math.min(100, Math.max(0, num('inp-res-pct-org'))) / 100;
+    const altUtil = num('inp-res-altura-util'), util = altUtil > 0 ? altUtil : RR.alturaUtil;
     txt('calc-res-org-util', fmt(util)); txt('calc-res-rec-util', fmt(util));
     const compRes = (fr, rho, dias) => { const diario = rho > 0 ? massa * fr / rho : 0; return { massa: massa * fr, diario, vol: diario * dias, area: diario * dias / util }; };
     const org = compRes(fOrg, num('inp-res-ro'), int('inp-res-dias-org')), rec = compRes(1 - fOrg, num('inp-res-rr'), int('inp-res-dias-rec'));
@@ -395,19 +399,15 @@ function calcularEmpreendimento(ctx) {
     ];
 }
 
-/* NÚMERO DE UHs no Imóvel (CARACTERÍSTICAS BÁSICAS DO EMPREENDIMENTO) = UHs daqui: um preenche o outro; o projeto guarda só o daqui */
-document.addEventListener('input', e => {
-    const par = { 'inp-uhs': 'inp-uhs-imovel', 'inp-uhs-imovel': 'inp-uhs' }[e.target.id];
-    if (par) $(par).value = e.target.value;
-});
-
 MODULO('empreendimento', {
     aoAbrir: () => avisarAbrigo({ tipo: 'enquadrar' }),  // o desenho do abrigo estava oculto: reenquadra (abrigo.js)
     iniciar() { initQuadro(); padroesResiduos(); lerTiposRes(); },
     calcular: calcularEmpreendimento,
     pronto() { initRecuos(); },
     carregarCampos(campos) {
-        $('inp-uhs-imovel').value = $('inp-uhs').value;
+        const uhsVal = $('inp-uhs').value || campos['inp-pop-uhs'] || '';
+        $('inp-uhs').value = uhsVal;
+        sincronizarUhs(uhsVal, 'inp-uhs');
         lerTiposRes(campos);                           // UHs por tipologia do abrigo (linhas)
         html('res-planta-abrigo', ''); recarregarAbrigo();       // desenho do abrigo do projeto aberto (abrigo.js)
         ['org', 'rec'].forEach(k => {                  // projetos antigos: só a área -> largura 1,00 m e comprimento = área

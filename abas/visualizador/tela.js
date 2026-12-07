@@ -1,7 +1,7 @@
 /* UP! Urban Planning — tela (HTML) da aba VISUALIZADOR: montada na página por nucleo/carregar.js (TELA).
    A interface de SIG do mapa (#sig), a mesma no Visualizador (do tamanho da janela) e no Imóvel (dentro da página): botão Camadas
    e busca no canto do mapa; camadas à esquerda; mapa no centro (o bloco do mapa do Imóvel, sem a faixa de título, com a tabela
-   TERRENOS numa gaveta embaixo); Identificar e ferramentas à direita (inclusive carregar arquivo e layout de impressão); escala e
+   TERRENOS numa gaveta embaixo); Identificar ou Filtro (filtro.js) e ferramentas à direita (inclusive carregar arquivo e layout de impressão); escala e
    coordenada UTM do mouse no rodapé (visualizador.js). O que é só da tela é no-print: na impressão fica o bloco do mapa. */
 'use strict';
 
@@ -32,8 +32,14 @@ TELA('visualizador', `
                     <button type="button" class="sig-x" id="sig-fechar-ident" aria-label="Fechar identificar"><i class="fa-solid fa-xmark"></i></button></div>
                 <div id="sig-ident-corpo" class="sig-painel-corpo"></div>
             </aside>
+            <aside id="sig-filtro" class="sig-painel sig-dir no-print" aria-label="Filtro" hidden>
+                <div class="sig-cab"><i class="fa-solid fa-filter" aria-hidden="true"></i><h2>Filtro</h2>
+                    <button type="button" class="sig-x" id="sig-fechar-filtro" aria-label="Fechar filtro"><i class="fa-solid fa-xmark"></i></button></div>
+                <div id="sig-filtro-corpo" class="sig-painel-corpo"></div>
+            </aside>
             <nav class="sig-trilho no-print" aria-label="Ferramentas do mapa">
                 <button type="button" id="sig-b-ident" aria-pressed="false" title="Identificar (clique no mapa)"><i class="fa-solid fa-circle-info"></i></button>
+                <button type="button" id="sig-b-filtro" aria-pressed="false" title="Filtrar uma camada pelos dados da tabela (ex.: imóveis por área, bairro por nome, rua por largura)"><i class="fa-solid fa-filter"></i></button>
                 <hr>
                 <div id="sig-grupos" class="sig-grupos"></div>
                 <hr>

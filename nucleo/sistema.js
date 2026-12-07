@@ -32,9 +32,33 @@ let pending = false;
 function schedule() {
     if (pending) return;
     pending = true;
-    requestAnimationFrame(() => { pending = false; calcularTudo(); verificarAlteracao(); });
+    const rodar = () => { pending = false; calcularTudo(); verificarAlteracao(); };
+    if (document.hidden) setTimeout(rodar, 0);
+    else requestAnimationFrame(rodar);
 }
-document.addEventListener('input', e => { if (e.target.matches('input:not([data-mask])')) schedule(); });
+/* Número de UHs compartilhado entre todas as abas: preencher ou alterar qualquer um atualiza todos os outros */
+const CAMPOS_UHS = ['inp-uhs', 'inp-uhs-imovel', 'inp-pop-uhs', 'inp-pe-uhs', 'cu-uhs'];
+function sincronizarUhs(valor, origemId = '') {
+    const limpo = String(valor ?? '').trim();
+    CAMPOS_UHS.forEach(id => {
+        if (id === origemId) return;
+        const el = $(id);
+        if (el && el.value !== limpo) el.value = limpo;
+    });
+    if (origemId !== 'inp-uhs' && typeof renderPlantaNoQuadro === 'function') renderPlantaNoQuadro();
+    if (origemId !== 'cu-uhs' && typeof renderCategoriasUso === 'function') renderCategoriasUso();
+}
+document.addEventListener('input', e => {
+    const t = e.target;
+    if (CAMPOS_UHS.includes(t.id)) {
+        sincronizarUhs(t.value, t.id);
+        schedule();
+        return;
+    }
+    if (!t.matches('input:not([data-mask])') || t.type === 'search' || t.type === 'range' || t.type === 'color'
+        || t.closest('#camadas-painel, #dlg-desenho, #tab-categoria, #tab-vagas')) return;
+    schedule();
+});
 
 function calcularTudo() {
     const ctx = {}, itens = [];

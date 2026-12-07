@@ -78,20 +78,21 @@ function usarPlanta() {
     const digitado = tipologias.some(t => TP_CAMPOS.some(c => String(t[c]).trim()));
     if (digitado && !confirm('Trocar as tipologias e o número de UHs pelos da planta? (os valores digitados no quadro serão substituídos)')) return;
     tipologias = ed.tipologias.map(tipologiaDaPlanta);
-    renderTipologias();
     $('inp-uhs').value = ed.uhs;
+    renderTipologias();
     $('inp-uhs').dispatchEvent(new Event('input', { bubbles: true }));      // UHs também no Imóvel (empreendimento.js)
     schedule();
-    renderPlantaNoQuadro();
 }
 
 /* Subtotais (escreve na tabela) e somas de todas as tipologias. completas: todas com blocos, pavimentos e apartamentos */
 function calcularTipologias() {
     let ac = 0, ao = 0, uhs = 0;
-    const contas = [];
+    const contas = [], edificacoes = [];                 // edificacoes: um bloco de cada tipologia (IE por edificação, PDDUA Anexo 1)
     tipologias.forEach((t, i) => {
         const blocos = parseInt(t.torres, 10) || 1, pav = parseInt(t.pav, 10) || 1;
-        const sAc = blocos * (tpNum(t, 'acTerreo') + tpNum(t, 'acTipo') * (pav - 1)), sAo = blocos * tpNum(t, 'aoTerreo');
+        const acBloco = tpNum(t, 'acTerreo') + tpNum(t, 'acTipo') * (pav - 1), aoBloco = tpNum(t, 'aoTerreo');
+        const sAc = blocos * acBloco, sAo = blocos * aoBloco;
+        edificacoes.push({ nome: `Tipologia ${nTp(i)}`, ac: acBloco, ao: aoBloco });
         const el = document.querySelector(`[data-sub-ac="${i}"]`);
         if (el) { el.textContent = fmt(sAc) + ' m²'; document.querySelector(`[data-sub-ao="${i}"]`).textContent = fmt(sAo) + ' m²'; }
         ac += sAc; ao += sAo;
@@ -100,7 +101,15 @@ function calcularTipologias() {
         contas.push(`${tipologias.length > 1 ? `Tipologia ${nTp(i)}: ` : ''}${b} bloco(s) × ${p} pavimento(s) × ${a} apartamento(s)`);
     });
     const completas = tipologias.every(t => ['torres', 'pav', 'aptos'].every(c => String(t[c]).trim() !== ''));
-    return { ac, ao, uhs, completas, conta: contas.join('; ') };
+    return { ac, ao, uhs, completas, conta: contas.join('; '), edificacoes };
+}
+/* IE de cada edificação (PDDUA, Anexo 1: "IE = AC/AO de uma edificação"): um bloco de cada tipologia, a linha LAZER e cada linha
+   livre que computa AC / AO; no quadro simplificado, o empreendimento todo como uma edificação. Devolve [{ nome, ie }] */
+function iesDasEdificacoes(simples, tp) {
+    const m2 = id => parseBR($(id).value) || 0, ie = (nome, ac, ao) => (ao > 0 ? [{ nome, ie: ac / ao }] : []);
+    if (simples) return ie('empreendimento (quadro simplificado)', m2('inp-ac-simples'), m2('inp-ao-simples'));
+    return [...tp.edificacoes.flatMap(e => ie(e.nome, e.ac, e.ao)), ...ie('lazer', m2('inp-lazer-construida'), m2('inp-lazer-ocupada')),
+            ...['lazer', 'outras'].flatMap(g => LIVRES[g].linhas.filter(l => !('valor' in l)).flatMap(l => ie((l.nome || 'outra área').toLowerCase(), numLinha(l, 'ac'), numLinha(l, 'ao'))))];
 }
 
 /* ---------------------------------------------------------------- LINHAS LIVRES (LAZER e OUTRAS) */

@@ -16,7 +16,7 @@ async function calcularForaDoPerimetro() {
     foraDoPerimetro = { forma, p: null, calculando: true };
     let p = null;
     try {
-        const c = listaCamadas().find(x => x.chave === CAMADA_PERIMETRO), [x0, y0, x1, y1] = turf.bbox(t);
+        const c = (typeof camadasMapa !== 'undefined' && camadasMapa[CAMADA_PERIMETRO] && camadasMapa[CAMADA_PERIMETRO].c) || listaCamadas().find(x => x.chave === CAMADA_PERIMETRO), [x0, y0, x1, y1] = turf.bbox(t);
         const dentro = (await feicoesDaCamada(c, [x0 - FOLGA_GRAUS, y0 - FOLGA_GRAUS, x1 + FOLGA_GRAUS, y1 + FOLGA_GRAUS])).reduce((s, f) => s + areaComum(t, f), 0);
         p = Math.max(0, Math.min(100, 100 * (1 - dentro / turf.area(t))));
     } catch (e) { p = null; }
@@ -26,9 +26,9 @@ async function calcularForaDoPerimetro() {
 }
 
 function parametrosOoaus(ctx) {
-    const v = id => ($(id) || {}).value || '', pDig = v('inp-ooaus-p').trim();
+    const v = id => ($(id) || {}).value || '', pDig = v('inp-ooaus-p').trim(), pVal = pDig !== '' ? parseBR(pDig) : NaN;
     return { a: parseBR(v('inp-ooaus-a')) || ctx.areaLote || 0, excl: parseBR(v('inp-ooaus-excl')) || 0,
-             p: pDig !== '' && Number.isFinite(parseBR(pDig)) ? Math.max(0, Math.min(100, parseBR(pDig))) : foraDoPerimetro.p ?? 100,
+             p: Number.isFinite(pVal) ? Math.max(0, Math.min(100, pVal)) : foraDoPerimetro.p ?? 100,
              vtu: parseBR(v('inp-ooaus-vtu')) || REGRAS.OOAUS.vtu, natureza: v('inp-ooaus-natureza'), local: v('inp-ooaus-local'),
              isento: !!v('inp-ooaus-isencao') };
 }
@@ -67,10 +67,9 @@ function renderOoaus(ctx) {
 function renderRequisitoOoaus() {
     const pronto = analiseGeralPronta();
     const zeu = pronto ? (insercao.camadas[CAMADA_ZEU] || []).reduce((t, a) => t + (a.parte || 0), 0) : 0;
-    const req = $('txt-ooaus-requisito');
-    req.className = 'oodc-requisito' + (!pronto ? '' : zeu > 0 ? ' oodc-ok' : ' oodc-fail');
-    req.textContent = !pronto ? 'Zona de Expansão Urbana (Lei 6.795/2022, Art. 1º): marque o lote em análise na aba Imóvel para verificar.'
+    faixaSituacao('txt-ooaus-requisito', !pronto ? '' : zeu > 0 ? 'ok' : 'fail',
+        !pronto ? 'Zona de Expansão Urbana (Lei 6.795/2022, Art. 1º): marque o lote em análise na aba Imóvel para verificar.'
         : !zeu ? 'Lote fora da Zona de Expansão Urbana: a OOAUS não se aplica (Art. 1º).'
         : `Lote na Zona de Expansão Urbana: ${fmtParte(Math.min(zeu, 1))}.`
-          + (zeu < 0.9995 ? ' Gleba parte na ZEU e parte na zona rural: desmembrar e usar só a parte na ZEU (Art. 7º, § 2º).' : '');
+          + (zeu < 0.9995 ? ' Gleba parte na ZEU e parte na zona rural: desmembrar e usar só a parte na ZEU (Art. 7º, § 2º).' : ''));
 }

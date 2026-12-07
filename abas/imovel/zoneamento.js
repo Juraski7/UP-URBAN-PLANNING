@@ -11,10 +11,15 @@ const toEmPorcentagem = texto => texto.replace(/- (0,\d+)/g, (m, v) => '- ' + fm
 const numerosDeNota = texto => [...new Set((String(texto).match(/\((\d+)\)/g) || []).map(m => +m.slice(1, -1)))];
 const crescente = (a, b) => a - b;
 
-/* Notas de uma tabela, no rodapé dela (a linha do rodapé some quando não há nota) */
+/* Notas de uma tabela, no rodapé dela (a linha do rodapé some quando não há nota; guarda raw para vincularNotas não invalidar html()) */
 function renderNotas(id, linhas) {
-    html(id, linhas.map(l => `<p>${l}</p>`).join(''));
+    const el = $(id), h = linhas.map(l => `<p>${l}</p>`).join('');
+    if (el.dataset.raw === h) return;
+    el.dataset.raw = h;
+    el.innerHTML = h;
+    notasSujas = true;
 }
+let notasSujas = true;
 
 /* =========================================================
    ENQUADRAMENTO (Decreto 15.123/2022): o lote que toca uma ZEIE (Art. 6º), uma centralidade (Art. 4º) ou um eixo de
@@ -36,10 +41,10 @@ function sobrepostasDoLote() {
 function zonaDoImovel() {
     const base = zonaDoBairro($('inp-bairro').value), escolha = ($('inp-enquadramento') || {}).value || '', sobre = sobrepostasDoLote();
     const alvo = escolha === 'bairro' ? null : escolha || (sobre[0] && sobre[0].zona);
-    const daBase = base ? { ...base, bairro: base.sigla || base.zona, por: null } : null;
+    const daBase = base ? { ...base, bairro: base.sigla || base.zona, por: null, sobre } : null;
     if (!alvo || !indicesDaZona(alvo)) return daBase;
     return { zona: alvo, sigla: alvo, macrozona: base ? base.macrozona : '-', bairro: base ? base.sigla || base.zona : null,
-             por: escolha ? 'escolha' : sobre[0] };
+             por: escolha ? 'escolha' : sobre[0], sobre };
 }
 
 document.addEventListener('change', e => { if (e.target.id === 'inp-enquadramento') schedule(); });     // select: o recálculo geral só escuta os input
@@ -69,7 +74,7 @@ function renderZoneamento(areaLote) {
     /* enquadramento */
     se(zu, 'txt-zona-urbana', () => zu.bairro);                                   // a do bairro (fora dos bairros: ZEU / ZONA RURAL)
     se(zu, 'txt-enquadramento', () => zu.sigla || zu.zona);
-    const sobre = sobrepostasDoLote(), por = zu && zu.por;
+    const sobre = zu ? zu.sobre : sobrepostasDoLote(), por = zu && zu.por;
     txt('txt-enquadramento-nota', !zu ? '' : por === 'escolha' ? `Enquadramento escolhido: ${zu.zona} (no lugar da zona do bairro, ${zu.bairro}).`
         : por ? `O lote está em ${por.nome}${por.parte > 0 ? ' (' + fmtParte(Math.min(por.parte, 1)) + ')' : ''}: valem os usos e os índices da ${zu.zona} (Decreto 15.123/2022, ${por.artigo}). O zoneamento ambiental segue o bairro.`
             + (sobre.length > 1 ? ` Também toca: ${sobre.slice(1).map(s => s.nome).join(', ')}.` : '')
@@ -120,7 +125,7 @@ ${fmt(fachada.demais * 100)}% demais pav.`
             .filter(n => RECUOS_NOTAS[n]).sort(crescente).map(n => `(${n}) ${RECUOS_NOTAS[n]}.`));
     // categorias que a zona não admite: riscadas em vermelho na própria tabela CATEGORIAS DE USO (renderUsos)
 
-    return { amb, b, usos, zona };
+    return { amb, b, usos, zona, zu, rec };
 }
 
 /* =========================================================
@@ -147,11 +152,15 @@ const numeroCategoria = c => +c.replace(/\D/g, '');
 function renderUsos(usos, via, ctx, catSel, notas, zona) {
     let foraZona = false, foraVia = false;
     CAMPOS_USO.forEach(c => {
-        if (!usos) return html('txt-uso-' + c, '-');
+        const el = $('txt-uso-' + c);
+        if (!usos) {
+            if (el.dataset.raw !== '-') { el.dataset.raw = '-'; el.innerHTML = '-'; notasSujas = true; }
+            return;
+        }
         const permitidas = [...usos[c].matchAll(/([A-Z]+\d+)\s*(\(\*+\))?/g)].map(m => ({ cod: m[1], tok: m[1] + (m[2] || '') }));
         const doGrupo = categoriasDoGrupo(LETRA_USO[c]), vistas = new Set(permitidas.map(p => p.cod));
         const foraDaZona = [...doGrupo.keys()].filter(k => !vistas.has(k)).map(cod => ({ cod, fora: true }));
-        html('txt-uso-' + c, [...permitidas, ...foraDaZona].sort((p, q) => numeroCategoria(p.cod) - numeroCategoria(q.cod)).map(({ cod, tok, fora }) => {
+        const h = [...permitidas, ...foraDaZona].sort((p, q) => numeroCategoria(p.cod) - numeroCategoria(q.cod)).map(({ cod, tok, fora }) => {
             if (fora) {
                 foraZona = true;
                 return `<span class="uso-zona" title="Não permitida na zona ${escHtml(zona || '')} - ${escHtml(doGrupo.get(cod))}">${cod}</span>`;
@@ -162,7 +171,8 @@ function renderUsos(usos, via, ctx, catSel, notas, zona) {
             if (sv && sv.s === 'fail') foraVia = true;
             const dica = sv && sv.s !== 'ok' ? ` title="${sv.s === 'fail' ? 'Permitida na zona, mas não comportada pela largura do viário: e' : 'E'}xige via ≥ ${fmt(sv.base)} m${sv.s === 'cond' ? ` (VERIFICAR NOTA (${sv.nota}))` : ''}"` : '';
             return cls ? `<span class="${cls}"${dica}>${tok}</span>` : tok;
-        }).join(', ') || '-');
+        }).join(', ') || '-';
+        if (el.dataset.raw !== h) { el.dataset.raw = h; el.innerHTML = h; notasSujas = true; }
     });
     $('row-uso-legenda').classList.toggle('hidden', !foraZona && !foraVia);
     $('leg-uso-zona').hidden = !foraZona; $('leg-uso-via').hidden = !foraVia;
@@ -231,7 +241,12 @@ function marcarNotas(el, criar) {
         no.replaceWith(frag);
     });
 }
+let ultimaChaveNotas = '';
 function vincularNotas() {
+    const chaveCel = Object.values(CELULAS_DAS_NOTAS).flat().map(id => ($(id) || {}).textContent || '').join('|');
+    if (!notasSujas && chaveCel === ultimaChaveNotas) return;
+    notasSujas = false;
+    ultimaChaveNotas = chaveCel;
     Object.entries(CELULAS_DAS_NOTAS).forEach(([grupo, celulas]) => {
         const notas = {};                                                  // marca -> texto da nota
         [...$(grupo).querySelectorAll('p')].forEach(p => {
@@ -266,6 +281,25 @@ document.addEventListener('click', e => {
     piscar([...document.querySelectorAll('.nota-ref')].filter(a => a.dataset.grupo === grupo && a.dataset.marca === m).map(a => a.closest('td') || a));
 });
 
+/* ZEIA no lote em análise (área medida no mapa, camadas.js), ao lado da ÁREA DO LOTE: com ZEIA 1, "(ÁREA ÚTIL …)" = área do
+   lote − ZEIA 1; com ZEIA 2, "(ÁREA TOTAL … E ZEIA 2 …)"; com as duas, "(ÁREA ÚTIL … E ZEIA 2 …)". Só informa: TO, CA e as
+   outras contas continuam pela ÁREA DO LOTE (normas.js, pddua.zeia-area) */
+function renderAreaZeia(areaLote) {
+    const el = $('txt-area-zeia');
+    if (!el) return;
+    const z = typeof zeiasDoLote === 'function' ? zeiasDoLote() : {}, z1 = z['ZEIA 1'], z2 = z['ZEIA 2'];
+    const m2 = v => Number.isFinite(v) ? MASKS.area(v) : 'SEM MEDIDA', temLote = areaLote > 0;
+    const partes = [], dicas = [];
+    if (z1 != null) {
+        partes.push('ÁREA ÚTIL ' + (temLote && Number.isFinite(z1) ? MASKS.area(Math.max(0, areaLote - z1)) : '-'));
+        dicas.push(`Área útil: área do lote${temLote ? ` (${MASKS.area(areaLote)})` : ''} menos a parte em ZEIA 1 (${m2(z1)}, medida no mapa)`);
+    } else if (z2 != null) partes.push('ÁREA TOTAL ' + (temLote ? MASKS.area(areaLote) : '-'));
+    if (z2 != null) { partes.push('ZEIA 2 ' + m2(z2)); dicas.push(`Parte do lote em ZEIA 2: ${m2(z2)} (medida no mapa)`); }
+    el.hidden = !partes.length;
+    el.textContent = partes.length ? `(${partes.join(' E ')})` : '';
+    el.title = dicas.join('\n');
+}
+
 /* =========================================================
    CÁLCULO DA ABA (nucleo/sistema.js)
    ========================================================= */
@@ -273,10 +307,11 @@ MODULO('imovel', {
     /* terreno e zoneamento: vão para o contexto, usados pelas outras abas */
     calcular(ctx) {
         const areaLote = parseBR($('inp-area-lote').value), largVia = parseBR($('inp-faixa-dominio').value);
-        const { amb, b, usos, zona } = renderZoneamento(areaLote);
+        const { amb, b, usos, zona, zu, rec } = renderZoneamento(areaLote);
+        renderAreaZeia(areaLote);
         const faixaVia = largVia > 0 ? faixaPelaVia(largVia) : null, limiteUhZona = limiteUhDaZona(zona);   // Z5 / ZEU: sem olhar a via
         html('txt-limite-unidades-max', limiteUhZona ? textoLimiteUhZona(limiteUhZona) : faixaVia ? textoLimiteUH(faixaVia) : '-');
-        Object.assign(ctx, { areaLote, iptuVal: parseBR($('inp-iptu').value), largVia, temVia: largVia > 0, amb, b, usos, zona,
+        Object.assign(ctx, { areaLote, iptuVal: parseBR($('inp-iptu').value), largVia, temVia: largVia > 0, amb, b, usos, zona, zu, rec,
             semZon: !b || areaLote <= 0,                       // índices urbanísticos não podem ser avaliados
             faixaVia, limiteUhZona, limiteUH: limiteUhZona ?? (faixaVia ? faixaVia.maxUH : NaN) });
     },

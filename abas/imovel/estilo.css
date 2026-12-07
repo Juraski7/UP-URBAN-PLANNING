@@ -26,6 +26,7 @@
 #map-container { height: var(--mapa-a); flex: none; }
 #map-container.arrastando, #map-container.arrastando * { cursor: grabbing !important; }   /* botão do meio arrastando o mapa */
 body.print-prep .map-block { width: var(--mapa-l); margin-left: auto; margin-right: auto; }
+body.print-prep #sig-lugar-mapa > .map-block { flex: none; }      /* no SIG (flex em linha) o flex: 1 ignorava a largura: o mapa era enquadrado mais largo que o papel e saía cortado */
 /* prévia (botão "Layout de impressão"): legenda do PDF visível e botão destacado */
 /* legenda das camadas: dentro do mapa, só no layout do papel e na impressão */
 .map-legenda { display: none; }
@@ -63,8 +64,14 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
     line-height: 1.25; pointer-events: auto; cursor: pointer; }
 .medida-terreno small { font-size: 9.5px; letter-spacing: .08em; color: #15803D; }
 .medida-terreno > span:hover { background: #DCFCE7; border-color: #15803D; }
-.medida-lote > span { border-width: 2px; background: #F0FDF4; }
-.medida-lote small { color: #166534; }
+/* lote em análise: "ÁREA LOTE: …", a do cadastro e as das ZEIAs (camadas.js), uma por linha; texto branco em negrito com
+   contorno preto de 3 px (sombras em volta), sem caixa */
+.medida-lote > span { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; color: #fff; font-size: 14px; font-weight: 800; line-height: 1.35;
+    text-shadow: 3px 0 0 #000, 2.8px 1.2px 0 #000, 2.1px 2.1px 0 #000, 1.2px 2.8px 0 #000, 0 3px 0 #000, -1.2px 2.8px 0 #000, -2.1px 2.1px 0 #000, -2.8px 1.2px 0 #000,
+        -3px 0 0 #000, -2.8px -1.2px 0 #000, -2.1px -2.1px 0 #000, -1.2px -2.8px 0 #000, 0 -3px 0 #000, 1.2px -2.8px 0 #000, 2.1px -2.1px 0 #000, 2.8px -1.2px 0 #000,
+        1.5px 0 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 0 -1.5px 0 #000, 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000; }
+.medida-lote > span > span { display: block; }
+.medida-lote > span:hover { background: none; color: #BBF7D0; }
 /* tabela TERRENOS (abaixo do mapa) */
 .terrenos-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;
     padding: 8px 12px; font: 800 12px Inter, sans-serif; letter-spacing: .04em; color: #1B2E24; background: #F0FDF4; }
@@ -73,7 +80,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .terrenos-dica .fa-star { color: #CA8A04; }
 .medida-outro > span { border-color: #94A3B8; color: #334155; background: rgba(248,250,252,.92); }
 .medida-outro small { color: #64748B; }
-.medida-uniao > span { transform: translate(-50%, -125%); border-style: double; border-width: 3px; }   /* acima do conjunto */
+.medida-uniao > span { transform: translate(-50%, -150%); }   /* acima do conjunto */
 .terrenos-tabela { min-width: 780px; border-left: 0; border-right: 0; }
 .terrenos-tabela tr.terreno-lote > td { background: #F0FDF4; }
 .terrenos-tabela tr.terreno-oculto > td { opacity: .55; }
@@ -142,9 +149,13 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .modo-apagar .leaflet-interactive:hover { stroke: #DC2626 !important; }
 .medir-bar a.ativo, .medir-bar a.ativo:hover { background: #EA580C; color: #fff; animation: ferramenta-ativa 1.4s ease-in-out infinite; position: relative; z-index: 1; }
 @keyframes ferramenta-ativa { 0%, 100% { box-shadow: 0 0 0 2px #FDBA74; } 50% { box-shadow: 0 0 0 5px rgba(234,88,12,.35); } }
-/* rótulos ocultos (botão da barra): somem cotas e áreas; a medida ao vivo do desenho continua */
-.sem-rotulos .medida:not(.medida-viva):not(.medida-desenho) { visibility: hidden; }
-.sem-rotulos .medida > span { pointer-events: none !important; }
+/* menu RÓTULO (medicao.js): cotas = medidas de comprimento; área polígono = a linha "ÁREA LOTE", os outros terrenos e as áreas
+   medidas; área cadastro e área ZEIAs = as linhas delas no rótulo do lote. A medida ao vivo do desenho continua */
+.sem-cotas .medida:not(.medida-terreno):not(.medida-area):not(.medida-viva):not(.medida-desenho),
+.sem-poligono .medida-terreno:not(.medida-lote), .sem-poligono .medida-area { visibility: hidden; }
+.sem-cotas .medida:not(.medida-terreno):not(.medida-area) > span, .sem-poligono .medida-terreno:not(.medida-lote) > span,
+.sem-poligono .medida-area > span { pointer-events: none !important; }
+.sem-poligono .rot-poligono, .sem-cadastro .rot-cadastro, .sem-zeia .rot-zeia { display: none !important; }
 .medir-bar a.desligado, .medir-bar a.desligado:hover { background: #E2E8F0; color: #64748B; }
 /* faixa no topo do mapa: ferramenta ativa e como terminar */
 .faixa-desenho { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 140px);
@@ -186,7 +197,7 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .camada-icone { background: none; border: none; }
 /* botões da camada (enquadrar, rótulos, transparência): discretos; aparecem ao passar o mouse e na camada marcada */
 .camadas-acoes { display: flex; gap: 1px; flex: none; opacity: 0; transition: opacity .12s; }
-.camadas-item:hover .camadas-acoes, .camadas-item.marcada .camadas-acoes { opacity: 1; }
+.camadas-item:hover .camadas-acoes, .camadas-item.marcada .camadas-acoes, #camadas-mapa-base > .camadas-linha .camadas-acoes { opacity: 1; }
 .camadas-acoes button { width: 18px; height: 16px; font-size: 10px; color: #94A3B8; border-radius: 4px; }
 .camadas-acoes button:hover { color: #1B2E24; background: #E2E8F0; }
 .camadas-acoes button.on { color: #fff; background: #2E7D32; }
@@ -221,6 +232,9 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-chips .nao { background: #FEE2E2; color: #991B1B; }
 .ficha-vazia { color: #64748B; padding: 6px 0; }
 .ficha-nao-informada { color: #94A3B8; font-weight: 500; font-style: italic; }
+/* copiar a inscrição só com os números (camadas.js, fichaFeicao) */
+.ficha-copiar { margin-left: 4px; padding: 1px 4px; border-radius: 4px; font-size: 11px; line-height: 1; color: #64748B; cursor: pointer; vertical-align: 1px; }
+.ficha-copiar:hover { background: #E2E8F0; color: #1B2E24; }
 .ficha-acoes button:disabled { opacity: .45; cursor: not-allowed; }
 .ficha-acoes { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid #E2E8F0; background: #F8FAFC; }
 .ficha-acoes button { padding: 5px 9px; border-radius: 6px; font: 700 11px Inter, sans-serif; color: #2E7D32; border: 1px solid #CBD5E1; background: #fff; }
@@ -286,6 +300,12 @@ body.print-prep #map-caption { display: block; font-size: 11px; color: #475569; 
 .ficha-projeto { padding-bottom: 8px; }
 .ficha-rot { font-size: 12.5px; color: var(--c-mut); }
 .ficha-campo { min-width: 0; }
+/* ÁREA DO LOTE com ZEIA (zoneamento.js): o campo do tamanho do valor e, ao lado, "(ÁREA ÚTIL …)" */
+.campo-area { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.campo-area input { flex: 1 1 auto; min-width: 0; }
+.campo-area:has(.area-zeia:not([hidden])) input { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 9ch; padding: 0 12px; }
+.area-zeia { min-width: 0; font-size: 11px; font-weight: 700; line-height: 1.2; color: #92400E; cursor: help; }
+.area-zeia[hidden] { display: none; }
 .ficha-linha.pdf-fora > :not(.pdf-caixa) { opacity: .4; }
 /* tela: campos e rótulos de 12 px, como no Empreendimento (o papel tem os seus tamanhos, print.css) */
 @media screen {

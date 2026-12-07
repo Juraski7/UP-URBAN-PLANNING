@@ -54,8 +54,8 @@ const areaDe = ll => poligonosDe(ll).reduce((s, [ext, ...furos]) => s + areaAnel
 /* =========================================================
    RÓTULOS
    ========================================================= */
-const fmtM = v => fmt(v) + ' m';
-const fmtM2 = v => fmt(v) + ' m²';
+const fmtM = MASKS.metro;
+const fmtM2 = MASKS.area;
 const meio = (p, q) => L.latLng((p.lat + q.lat) / 2, (p.lng + q.lng) / 2);
 // ângulo do lado p→q na tela, em graus, entre -90 e 90 (o texto nunca de cabeça para baixo); o Mercator conserva os ângulos: vale em qualquer zoom
 function anguloLado(p, q) {
@@ -97,19 +97,23 @@ function editarComprimento(layer, iAnel, i) {
     const poli = layer instanceof L.Polygon, ll = layer.getLatLngs();
     const anel = poli ? poligonosDe(ll)[iAnel][0] : ll;
     const j = poli ? (i + 1) % anel.length : i + 1;
-    const a = anel[i], b = anel[j], atual = distancia(a, b);
+    const a = anel[i], b = anel[j], pr = projecaoLocal([a, b]), [x1, y1] = pr.para(a), [x2, y2] = pr.para(b), atual = Math.hypot(x2 - x1, y2 - y1);
     const txt = prompt(`Comprimento do lado (m):\n(o ponto final se move na mesma direção)`, fmt(atual));
     if (txt === null) return;
     const novo = numeroBR(txt);
     if (!(novo > 0)) return aviso('Comprimento inválido.');
-    const pr = projecaoLocal([a, b]), [x1, y1] = pr.para(a), [x2, y2] = pr.para(b), k = novo / Math.hypot(x2 - x1, y2 - y1);
+    const k = novo / (atual || 1);
     anel[j] = pr.de([x1 + (x2 - x1) * k, y1 + (y2 - y1) * k]);
     layer.setLatLngs(ll);
     layer.fire('pm:edit');                                     // terrenos.js atualiza área, lados e tabela
 }
 // rótulo de área de um terreno (título em cima, valor embaixo); cls: medida-lote | medida-outro | medida-uniao. Clique: terrenos.js
-const rotuloTerreno = (latlng, area, titulo = 'ÁREA', cls = '') => rotulo(latlng, `<small>${titulo}</small><br>${fmtM2(area)}`,
-    'medida-terreno ' + cls, true);
+// lote em análise (medida-lote): "ÁREA LOTE: 1.000,00 m²" (área do polígono) e, embaixo, a do cadastro e as das ZEIAs (camadas.js);
+// cada linha some pelo menu RÓTULO
+const rotuloTerreno = (latlng, area, titulo = 'ÁREA', cls = '') => /medida-lote/.test(cls)
+    ? rotulo(latlng, `<span class="rot-poligono">${titulo}: ${fmtM2(area)}</span>${typeof linhasDoRotuloDoLote === 'function' ? linhasDoRotuloDoLote() : ''}`,
+        'medida-terreno ' + cls, true).setZIndexOffset(1000)                                   // por cima das cotas dos lados
+    : rotulo(latlng, `<small>${titulo}</small><br>${fmtM2(area)}`, 'medida-terreno ' + cls, true);
 
 /* =========================================================
    CAMPOS DO FORMULÁRIO
@@ -229,7 +233,7 @@ const ESTILO_LADO = {
     lateral: { color: '#DC2626', weight: 4, opacity: 1, dashArray: null },
     frente:  { color: '#EA580C', weight: 4, opacity: 1, dashArray: null }
 };
-let ladosGrupo = null, ladosTerreno = [], ladosLayer = null, ladosTotal = 0;     // ladosLayer: polígono do lote em análise
+let ladosGrupo = null, ladosTerreno = [], ladosTotal = 0;
 // cotas unidas: cada grupo, os lados em ordem pela geometria ([[lat, lng], [lat, lng]]), como as frentes: vale enquanto os lados existirem
 let cotasUnidas = [], rotulosUnidos = [];
 
@@ -238,7 +242,7 @@ const mesmoLado = (a, b, [fa, fb]) => (mesmoPonto(a, fa) && mesmoPonto(b, fb)) |
 
 function limparLados() {
     if (ladosGrupo) ladosGrupo.clearLayers();
-    ladosTerreno = []; ladosLayer = null; ladosTotal = 0; rotulosUnidos = []; inicioUniao = null;
+    ladosTerreno = []; ladosTotal = 0; rotulosUnidos = []; inicioUniao = null;
 }
 
 /* layer: polígono do lote em análise (os lados vêm dos anéis externos dele; com vários terrenos, a união deles);
@@ -251,10 +255,10 @@ function montarLados(layer, salvo = {}, anteriores = [], editavel = layer) {
     const posicoes = anteriores.length && ladosTotal === total ? new Set(anteriores.filter(l => l.frente).map(l => l.pos))
                    : salvo.posicoes && salvo.total === total ? new Set(salvo.posicoes) : null;
     const livres = (salvo.frentes || []).map(f => f.map(c => L.latLng(c)));    // cada frente salva marca um lado só (polígonos repetidos)
-    ladosGrupo.clearLayers(); ladosTerreno = []; ladosLayer = layer; ladosTotal = total; rotulosUnidos = []; inicioUniao = null;
+    ladosGrupo.clearLayers(); ladosTerreno = []; ladosTotal = total; rotulosUnidos = []; inicioUniao = null;
     if (salvo.unidas) cotasUnidas = salvo.unidas.map(g => g.map(s => s.map(c => [...c])));       // projeto aberto
     let k = 0;
-    aneis.forEach(anel => anel.forEach((a, i) => {
+    aneis.forEach((anel, iAnel) => anel.forEach((a, i) => {
         const b = anel[(i + 1) % anel.length], comp = distancia(a, b), pos = k++;
         if (comp < 0.01) return;
         let frente;
@@ -264,25 +268,25 @@ function montarLados(layer, salvo = {}, anteriores = [], editavel = layer) {
             frente = iF >= 0;
             if (frente) livres[iF] = null;
         }
-        const lado = { a, b, comp, frente, pos, anel: aneis.indexOf(anel) };
-        lado.linha = L.polyline([a, b], { ...ESTILO_LADO.lateral, pane: 'ladosTerreno', interactive: false, pmIgnore: true }).addTo(ladosGrupo);
+        const lado = { a, b, comp, frente, pos, anel: iAnel };
+        lado.linha = L.polyline([a, b], { ...(frente ? ESTILO_LADO.frente : ESTILO_LADO.lateral), pane: 'ladosTerreno', interactive: false, pmIgnore: true }).addTo(ladosGrupo);
         // área de clique invisível e mais larga (a linha tracejada só recebe clique nos traços)
         lado.alvo = L.polyline([a, b], { pane: 'ladosTerreno', color: '#000', opacity: 0.001, weight: 16, pmIgnore: true, bubblingMouseEvents: false, className: 'lado-alvo' }).addTo(ladosGrupo);
         lado.alvo.on('click', () => { if (modoApagar) apagarTerreno(); else if (modoUnir) clicarParaUnir(lado); else if (!ferramentaAtiva()) alternarFrente(lado); });
-        const iAnel = aneis.indexOf(anel);
-        lado.rotulo = (editavel ? rotuloEditavel(meio(a, b), '', 'medida-lado', () => editarComprimento(editavel, iAnel, i), apagarTerreno)
-                                : rotulo(meio(a, b), '', 'medida-lado')).addTo(ladosGrupo);
+        lado.alvo.bindTooltip(frente ? 'FRENTE (clique para voltar a LATERAL/FUNDOS)' : 'LATERAL/FUNDOS (clique para marcar como FRENTE)', { sticky: true });
+        const cls = frente ? 'medida-frente' : 'medida-lado', txtCota = `${frente ? 'FRENTE: ' : ''}${fmtM(comp)}`, ang = anguloLado(a, b);
+        lado.rotulo = (editavel ? rotuloEditavel(meio(a, b), txtCota, cls, () => editarComprimento(editavel, iAnel, i), apagarTerreno, ang)
+                                : rotulo(meio(a, b), txtCota, cls, false, ang)).addTo(ladosGrupo);
         lado.editavel = !!editavel;
         lado.rotulo.aoUnir = () => clicarParaUnir(lado);
         ladosTerreno.push(lado);
-        pintarLado(lado);
     }));
     pintarUnidas();
 }
 
 /* ---------- cotas unidas ---------- */
 const segmentoDe = l => [[l.a.lat, l.a.lng], [l.b.lat, l.b.lng]];
-const ladoDoSegmento = s => ladosTerreno.find(l => mesmoLado(l.a, l.b, s.map(c => L.latLng(c))));
+const ladoDoSegmento = s => { const pts = [L.latLng(s[0]), L.latLng(s[1])]; return ladosTerreno.find(l => mesmoLado(l.a, l.b, pts)); };
 // grupos cujos lados existem todos no lote em análise: [[lado, ...], ...]
 const gruposUnidos = () => cotasUnidas.map(g => g.map(ladoDoSegmento)).filter(g => g.length > 1 && g.every(Boolean));
 function pintarUnidas() {
@@ -373,7 +377,7 @@ const GRUPOS_FERRAMENTAS = [
         ['descricao', 'fa-compass-drafting', 'Desenhar por descrição: rumos/azimutes e distâncias ou coordenadas UTM'],
         ['centralizar', 'fa-crosshairs', 'Centralizar o lote em análise no mapa']] },
     { titulo: 'EDITAR', cls: 'medir-acoes', itens: [
-        ['rotulos', 'fa-tag', 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)'],
+        ['rotulos', 'fa-tag', 'Rótulos do mapa: escolha o que aparece (cotas, área do polígono, do cadastro e das ZEIAs)'],
         ['unir', 'fa-link', 'Unir cotas do lote em análise: clique no primeiro e no último lado do trecho; numa cota unida, para separar (Esc sai)'],
         ['apagar', 'fa-eraser', 'Apagar feição: clique aqui e depois na feição (Esc sai)'],
         ['limpar', 'fa-trash-can', 'Apagar todas as medições'],
@@ -381,7 +385,7 @@ const GRUPOS_FERRAMENTAS = [
 ];
 // só a ferramenta em uso fica destacada
 function marcarBotoes() {
-    document.querySelectorAll('.medir-bar [data-ferramenta], .sig-ferramentas [data-ferramenta]').forEach(a => {   // também no trilho do Visualizador
+    document.querySelectorAll('.medir-bar [data-ferramenta], .sig-ferramentas [data-ferramenta], .sig-direto').forEach(a => {   // também no trilho do Visualizador
         const f = a.dataset.ferramenta;
         a.classList.toggle('ativo', f === modoMedida || (f === 'apagar' && modoApagar) || (f === 'unir' && modoUnir));
     });
@@ -392,7 +396,7 @@ const ferramentaAtiva = () => !!map && (map.pm.globalDrawModeEnabled() || map.ge
 const marcarDesenhando = ligar => map.getContainer().classList.toggle('desenhando', ligar);
 function usarFerramenta(f) {
     if (f === 'centralizar') return centralizarTerreno();         // ações diretas: não interrompem um desenho em andamento
-    if (f === 'rotulos') return alternarRotulos();
+    if (f === 'rotulos') return abrirMenuRotulos();
     if (f === 'exportar') return exportarKml();
     const desenhando = map.pm.globalDrawModeEnabled();
     if (desenhando && modoMedida === f) return terminarDesenho();       // clicar de novo na ferramenta conclui o desenho
@@ -417,19 +421,34 @@ function usarFerramenta(f) {
     marcarBotoes();
 }
 
-/* Mostra/oculta os rótulos do mapa (cotas, áreas, lote em análise, frente, via, medições); as linhas continuam.
-   A medida ao vivo de um desenho em andamento continua aparecendo */
-let rotulosOcultos = false;
-function alternarRotulos() {
-    rotulosOcultos = !rotulosOcultos;
-    map.getContainer().classList.toggle('sem-rotulos', rotulosOcultos);
-    document.querySelectorAll('[data-ferramenta=rotulos]').forEach(a => {                 // barra do mapa e trilho do Visualizador
-        a.classList.toggle('desligado', rotulosOcultos);
-        a.querySelector('i').className = 'fa-solid ' + (rotulosOcultos ? 'fa-eye-slash' : 'fa-tag');
-        a.title = rotulosOcultos ? 'Mostrar as cotas e áreas do mapa' : 'Ocultar as cotas e áreas do mapa (para ver o mapa de longe)';
-    });
-    aviso(rotulosOcultos ? 'Cotas e áreas ocultas (o botão mostra de novo).' : 'Cotas e áreas visíveis.');
+/* RÓTULO (botão do grupo EDITAR, com menu de caixas; o menu fica no trilho, visualizador.js): o que aparece no mapa.
+   Cada caixa desmarcada põe a classe "sem-<id>" no mapa (estilo.css); a escolha fica guardada neste navegador.
+   As linhas continuam; a medida ao vivo de um desenho em andamento também */
+const ROTULOS_MAPA = [
+    { id: 'cotas', nome: 'Cotas', dica: 'medidas das divisas, da frente, da via e das distâncias' },
+    { id: 'poligono', nome: 'Área polígono', dica: 'calculada pelo polígono do imóvel (e dos outros terrenos e áreas medidas)' },
+    { id: 'cadastro', nome: 'Área cadastro', dica: 'área do lote no cadastro da Prefeitura (shapefile)' },
+    { id: 'zeia', nome: 'Área ZEIAs', dica: 'parte do lote em cada ZEIA (1, 2…)' }];
+const CHAVE_ROTULOS_MAPA = 'up-rotulos-ocultos';
+const rotulosOcultos = new Set((() => { try { return JSON.parse(localStorage.getItem(CHAVE_ROTULOS_MAPA) || '[]'); } catch (e) { return []; } })());
+const htmlMenuRotulos = () => '<b>Rótulos no mapa</b>' + ROTULOS_MAPA.map(r =>
+    `<label><input type="checkbox" data-rotulo="${r.id}" data-nao-salvar${rotulosOcultos.has(r.id) ? '' : ' checked'}><span>${r.nome}<small>${r.dica}</small></span></label>`).join('');
+function aplicarRotulos() {
+    if (!map) return;
+    ROTULOS_MAPA.forEach(r => map.getContainer().classList.toggle('sem-' + r.id, rotulosOcultos.has(r.id)));
+    document.querySelectorAll('[data-rotulo]').forEach(c => { c.checked = !rotulosOcultos.has(c.dataset.rotulo); });
+    document.querySelectorAll('[data-ferramenta=rotulos]').forEach(b => b.classList.toggle('desligado', ROTULOS_MAPA.every(r => rotulosOcultos.has(r.id))));
 }
+function abrirMenuRotulos(abrir) {
+    document.querySelectorAll('.sig-rotulo-menu').forEach(m => { m.hidden = abrir === undefined ? !m.hidden : !abrir; });
+}
+document.addEventListener('change', e => {
+    const c = e.target.closest('[data-rotulo]');
+    if (!c) return;
+    if (c.checked) rotulosOcultos.delete(c.dataset.rotulo); else rotulosOcultos.add(c.dataset.rotulo);
+    try { localStorage.setItem(CHAVE_ROTULOS_MAPA, JSON.stringify([...rotulosOcultos])); } catch (er) {}
+    aplicarRotulos();
+});
 
 /* Conclui o desenho em andamento (botão da ferramenta clicado de novo); sem pontos suficientes, cancela */
 function terminarDesenho() {
@@ -491,6 +510,7 @@ function initMedicao() {
     // camada própria acima dos polígonos (overlayPane = 400) e abaixo dos rótulos: o clique no lado sempre chega nele
     map.createPane('ladosTerreno').style.zIndex = 450;
     ladosGrupo = L.layerGroup().addTo(map);
+    aplicarRotulos();                                           // o que ficou escolhido no menu RÓTULO
 
     const Barra = L.Control.extend({
         options: { position: 'topleft' },

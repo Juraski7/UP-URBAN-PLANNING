@@ -1,5 +1,6 @@
 /* UP! Urban Planning — tela (HTML) da aba OUTORGA ONEROSA: montada na página por nucleo/carregar.js (TELA).
-   Cartões como os da aba Imóvel (estilo em abas/imovel/estilo.css). O código está em oodc.js e ooaus.js; as contas, em nucleo/outorga.js. */
+   Cartões como os da aba Imóvel (estilo em abas/imovel/estilo.css). Na tela, a aba fica do tamanho da janela (como o Visualizador):
+   dados à esquerda e cálculo à direita, cada coluna rola por dentro, e a alça entre elas alarga os dados (oodc.js). O código está em oodc.js e ooaus.js; as contas, em nucleo/outorga.js. */
 'use strict';
 
 const linhaOodc = (rotulo, campo, id = '') => `<div class="ficha-linha"${id ? ` id="${id}"` : ''}><span class="ficha-rot">${rotulo}</span><div class="ficha-campo">${campo}</div></div>`;
@@ -14,7 +15,7 @@ TELA('outorga', `
             <span class="text-[10px] sm:text-xs bg-white/10 text-slate-200 px-2 py-0.5 rounded font-mono">OODC • OOAUS</span>
         </div>
 
-        <div class="p-4 sm:p-6 mt-4 space-y-3 cartoes">
+        <div class="p-4 sm:p-6 mt-4 cartoes ou-corpo">
             <!-- uma modalidade por vez (quase sempre é uma ou outra): o menu escolhe; a impressão leva só a escolhida -->
             <div class="outorga-menu">
                 <label for="inp-outorga-tipo">Modalidade</label>
@@ -23,7 +24,7 @@ TELA('outorga', `
                     <option value="ooaus">OOAUS · Outorga Onerosa de Alteração do Uso</option>
                 </select>
             </div>
-            <div id="outorga-oodc" class="space-y-3">
+            <div id="outorga-oodc" class="ou-colunas"><div class="ou-col ou-esq">
             <!-- OODC: os dados vêm das abas Imóvel e Empreendimento; aqui dá para trocar a zona e informar o que só a OODC usa -->
             <article class="cartao" id="row-oodc">
                 <div class="cartao-cab"><h3>Outorga Onerosa do Direito de Construir (OODC)</h3><span class="cartao-fonte">LC 469/2022</span></div>
@@ -57,6 +58,7 @@ TELA('outorga', `
                 </div>
                 <p class="cartao-nota" id="txt-oodc-zona-nota"></p>
             </article>
+            </div><div class="alca-largura ou-alca" title="Arraste para alargar os dados (duplo clique volta ao padrão)"></div><div class="ou-col ou-dir">
 
             <article class="cartao" id="row-oodc-calculo">
                 <div class="cartao-cab"><h3>Cálculo da OODC</h3><span class="cartao-fonte">LC 469/2022 · Art. 6º · PDDUA, Anexo 8.2</span></div>
@@ -76,9 +78,9 @@ TELA('outorga', `
                 </dl>
                 <p class="oodc-msg" id="txt-oodc-msg"></p>
             </article>
-
             </div>
-            <div id="outorga-ooaus" class="space-y-3" hidden>
+            </div>
+            <div id="outorga-ooaus" class="ou-colunas" hidden><div class="ou-col ou-esq">
             <!-- OOAUS/ZEU: alteração do uso rural para urbano, loteamento na Zona de Expansão Urbana (Lei 6.795/2022); código em ooaus.js -->
             <article class="cartao" id="row-ooaus">
                 <div class="cartao-cab"><h3>Outorga Onerosa de Alteração do Uso do Solo na ZEU (OOAUS)</h3><span class="cartao-fonte">Lei 6.795/2022 · Decreto 15.253/2022</span></div>
@@ -111,6 +113,7 @@ TELA('outorga', `
                 </div>
                 </div>
             </article>
+            </div><div class="alca-largura ou-alca" title="Arraste para alargar os dados (duplo clique volta ao padrão)"></div><div class="ou-col ou-dir">
 
             <article class="cartao" id="row-ooaus-calculo">
                 <div class="cartao-cab"><h3>Cálculo da OOAUS</h3><span class="cartao-fonte">Lei 6.795/2022 · Art. 6º e 7º</span></div>
@@ -129,6 +132,7 @@ TELA('outorga', `
                     <li>A área vira um novo bairro na Macrozona 3, Zona Urbana 5 e Zona Ambiental 5 (α 0,70 e β 0,30) (Art. 14). Valores corrigidos pelo IPCA-E no pagamento (Art. 7º, § 1º).</li>
                 </ul>
             </article>
+            </div>
             </div>
         </div>
     </section>

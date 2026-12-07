@@ -175,3 +175,6 @@ function destacar(texto, termos) {
 }
 // faixa de situação dos cartões (classe .oodc-requisito, abas/imovel/estilo.css): estado 'ok' | 'fail' | '' e o texto
 function faixaSituacao(id, estado, texto) { const el = $(id); el.className = 'oodc-requisito' + (estado ? ' oodc-' + estado : ''); el.textContent = texto; }
+// postMessage entre a página e os iframes da mesma origem (em file://, location.origin é 'null' e só '*' funciona)
+const ORIGEM_MSG = location.protocol === 'file:' ? '*' : location.origin;
+const origemValida = e => location.protocol === 'file:' || e.origin === location.origin;

@@ -112,7 +112,7 @@ function avaliarAberturas(c) {
 
     const fonte = R.fonte, msgs = [];
     const ilegiveis = vents.map((v, a) => Number.isNaN(v) ? a + 1 : 0).filter(Boolean);
-    const maiores = vents.map((v, a) => Number.isFinite(v) && v > areas[a] + 1e-9 ? a + 1 : 0).filter(Boolean);
+    const maiores = vents.map((v, a) => Number.isFinite(v) && v > totais[a] + 1e-9 ? a + 1 : 0).filter(Boolean);
     if (ilegiveis.length) msgs.push(`Área ventilada não entendida na abertura ${ilegiveis.join(', ')}: use m² (ex.: 0,60 m²) ou % (ex.: 50%).`);
     if (maiores.length) msgs.push(`Área ventilada maior que a área da abertura ${maiores.join(', ')}: considerada a área da abertura.`);
     const areaOk = total + 1e-9 >= exigida;
@@ -299,11 +299,11 @@ function campoDaPlanta({ id, campo, valor }) {
 
 let edificioPlanta = null;                                          // { tipologias, uhs, avisos } (plantalab/js/ponte.js)
 const molduraPlanta = () => $('co-plantalab') && $('co-plantalab').contentWindow;
-const avisarPlanta = msg => { const w = molduraPlanta(); if (w) w.postMessage({ app: 'up', ...msg }, '*'); };
+const avisarPlanta = msg => { const w = molduraPlanta(); if (w) w.postMessage({ app: 'up', ...msg }, ORIGEM_MSG); };
 const enviarPlanta = () => avisarPlanta({ tipo: 'carregar', projeto: lerJson($('inp-planta').value) });
 window.addEventListener('message', e => {
     const d = e.data;
-    if (!d || d.app !== 'plantalab' || e.source !== molduraPlanta()) return;
+    if (!origemValida(e) || !d || d.app !== 'plantalab' || e.source !== molduraPlanta()) return;
     if (d.tipo === 'pronto') { enviarPlanta(); verificacaoEnviada = ''; return enviarVerificacao(); }   // a moldura (re)carregou
     if (d.tipo === 'mudou') {
         $('inp-planta').value = JSON.stringify(d.projeto);
@@ -331,16 +331,14 @@ function carregarComodos(campos = {}) {
 }
 
 function initComodos() {
-    $('co-quadro').addEventListener('click', e => {                   // linha do quadro: o cômodo fica selecionado na planta
+    $('co-quadro').addEventListener('click', e => {
+        if (e.target.closest('.co-quadro-cab')) return $('co-quadro').classList.toggle('aberto');     // gaveta do quadro
         if (e.target.closest('[data-info]')) return;
         const tr = e.target.closest('[data-co-linha]'), c = tr && comodos[+tr.dataset.coLinha];
         if (!c || !c.planta) return;
         avisarPlanta({ tipo: 'selecionar', id: c.planta });
     });
-    // gaveta do quadro (o cabeçalho abre e fecha); a aba aberta fica do tamanho da janela, sem rolar a página (como o Visualizador)
-    $('co-quadro').addEventListener('click', e => { if (e.target.closest('.co-quadro-cab')) $('co-quadro').classList.toggle('aberto'); });
-    new MutationObserver(() => document.body.classList.toggle('co-tela-cheia', !$('tab-comodos').classList.contains('hidden')))
-        .observe($('tab-comodos'), { attributes: true, attributeFilter: ['class'] });
+    abaTelaCheia('tab-comodos', 'co-tela-cheia');
     carregarComodos();
 }
 

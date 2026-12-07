@@ -119,7 +119,7 @@ SECAO_CAMPO = {s: set(c.split()) for s, c in {
 # formato do valor: m2, m, rs (R$), sn (S/N vira ✓/✗), inscricao, data (AAAAMMDD), n0 / n2 (número com 0 ou 2 casas), fracao
 FORMATO_CAMPO = {**{c: 'm2' for c in 'A_TERRENO A_LOTE A_EDIFICAD AREA_M2 AREA_M²'.split()},
                  **{c: 'm' for c in 'TESTADA D_MEDIA D_INICIO D_MEIO D_FIM compriment ESQUINA_M QUADRA_M'.split()},
-                 **{c: 'rs' for c in 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT'.split()},
+                 **{c: 'rs' for c in 'VR_VENAL VR_CONST VR_AVAL IPTU_TOT RS_LOTE RS_EDIF RS_TOTAL'.split()},
                  **{c: 'sn' for c in SECAO_CAMPO['Infraestrutura']},
                  'A_ED_UH': 'm2', 'A_ED_TOT': 'm2', 'FRACAO': 'fracao',
                  'HAB_POR_DOM': 'n2', 'DENS_HAB_HA': 'n2', 'AREA_HA': 'n2', 'MEDIA_REND_RESP': 'rs', 'POP_T': 'n0', 'DPPO': 'n0', 'MOR_DPPO': 'n0',
@@ -132,6 +132,7 @@ FICHA_CAMADA = {'CGR_LIM_IMOVEIS': [
                        ('MATRICULA', 'Matrícula/transcrição')]),
     ('Lote', [('A_TERRENO', 'Área terreno'), ('A_LOTE', 'Área lote'), ('A_ED_UH', 'Área edificada UH'), ('A_ED_TOT', 'Área edificada total'),
               ('FRACAO', 'Fração ideal'), ('USOIMOVEL', 'Uso e ocupação')]),
+    ('Valores IPTU 2026', [('RS_LOTE', 'Valor do terreno'), ('RS_EDIF', 'Valor da edificação'), ('RS_TOTAL', 'Valor total')]),
     ('Endereço', [('ENDERECO', 'Endereço'), ('COMPLEMENT', 'Complemento'), ('QUADRA', 'Quadra'), ('LOTE', 'Lote'), ('PARCEL', 'Parcelamento'),
                   ('BAIRRO', 'Bairro'), ('REG_URB', 'Região urbana')]),
     ('Infraestrutura', [(c, ROTULOS_CAMPO[c]) for c in 'AGUA ESGOTO REDEELETRI ILUMPUBLIC REDETELEFO PAVIMENTAC MEIOFIO COLETALIXO LIMPEZA COLETIVO ESCPOSTRFA'.split()])]}
@@ -299,7 +300,7 @@ GRUPOS_EXTRA = [{'grupo': 'CENSO - IBGE', 'itens': [
     {'arquivo': 'CGR_IBGE_SETORES_2022', 'nome': 'Setores censitários 2022', 'opacidade': 1.0},
     {'arquivo': 'CGR_IBGE_SETORES_2010', 'nome': 'Setores censitários 2010', 'opacidade': 1.0}]}]
 SEM_SLD.update({
-    'CGR_IBGE_SETORES_2022': [{'titulo': '', 'campo': None, 'valor': None, 'simbolos': [{'t': 'area', 'preench': None, 'contorno': {'cor': '#2563eb', 'larg': 1.2}}]}],
+    'CGR_IBGE_SETORES_2022': [{'titulo': '', 'campo': None, 'valor': None, 'simbolos': [{'t': 'area', 'preench': None, 'contorno': {'cor': '#000000', 'larg': 1.2}}]}],
     'CGR_IBGE_SETORES_2010': [{'titulo': '', 'campo': None, 'valor': None, 'simbolos': [{'t': 'area', 'preench': None, 'contorno': {'cor': '#f59e0b', 'larg': 1.2}}]}]})
 
 

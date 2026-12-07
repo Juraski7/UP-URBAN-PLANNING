@@ -9,29 +9,29 @@ const GRUPOS_EQP = [['Saúde', ['EQP_SAUDE']], ['Educação', ['EQP_EMEIs', 'EQP
                     ['Lazer', ['EQP_PRACAS', 'EQP_PARQUES', 'EQP_ACADEMIAS']], ['Assistência social', ['EQP_ASSISTENCIA_SOCIAL']]];
 const TIPO_ESCOLA = { EQP_EMEIs: 'EMEI', EQP_ESCOLA_MUNICIPAL: 'EM' };
 
-/* unidades no raio: [{ grupo, camada, chave, nome, endereco, bairro, dist }], refeitas quando o terreno ou o raio mudam */
+/* unidades na abrangência (mancha de caminhada ou raio do Perfil Populacional): [{ grupo, camada, chave, nome, endereco, bairro, dist }] */
 let eqpRaio = { chave: null, estado: 'vazio', itens: [] };
 async function buscarEquipamentos(raio) {
-    const t = terrenoGeoJSON();
-    const chave = t ? JSON.stringify(t.geometry.coordinates) + '|' + raio : null;
+    const usaAid = typeof estudoPop !== 'undefined' && estudoPop.estado === 'pronto' && estudoPop.modo === 'caminhada' && estudoPop.area;
+    const buf = usaAid ? null : (typeof bufferDoTerreno === 'function' ? bufferDoTerreno(raio) : null);
+    const t = buf ? buf.t : terrenoGeoJSON();
+    const chave = usaAid ? 'aid|' + estudoPop.chave : (buf ? buf.chave : (t ? JSON.stringify(t.geometry.coordinates) + '|' + raio : null));
     if (chave === eqpRaio.chave) return;
     if (!t || !window.turf) { eqpRaio = { chave, estado: 'sem-terreno', itens: [] }; return; }
     eqpRaio = { chave, estado: 'carregando', itens: [] };
     try {
-        const area = turf.buffer(t, raio, { units: 'meters' }), [x0, y0, x1, y1] = turf.bbox(area);
+        const area = usaAid ? estudoPop.area : (buf ? buf.area : turf.buffer(t, raio, { units: 'meters' })), [x0, y0, x1, y1] = turf.bbox(area);
         const borda = turf.flatten(turf.polygonToLine(t)).features;
         const dist = p => turf.booleanPointInPolygon(p, t) ? 0 : Math.min(...borda.map(l => turf.pointToLineDistance(p, l, { units: 'meters' })));
+        const pares = GRUPOS_EQP.flatMap(([grupo, chaves]) => chaves.map(ch => ({ grupo, ch, c: (typeof camadasMapa !== 'undefined' && camadasMapa[ch] && camadasMapa[ch].c) || listaCamadas().find(x => x.chave === ch) })).filter(x => x.c));
+        const listas = await Promise.all(pares.map(x => feicoesDaCamada(x.c, [x0, y0, x1, y1])));
         const itens = [];
-        for (const [grupo, chaves] of GRUPOS_EQP) for (const ch of chaves) {
-            const c = listaCamadas().find(x => x.chave === ch);
-            if (!c) continue;
-            (await feicoesDaCamada(c, [x0, y0, x1, y1])).forEach(f => {
-                const ponto = f.geometry.type === 'Point';
-                if (ponto ? !turf.booleanPointInPolygon(f, area) : !turf.booleanIntersects(f, area)) return;
-                itens.push({ grupo, camada: c.rotulo, chave: ch, nome: tituloFeicao(c, f), endereco: valorDoCampo(c, f, 'ENDERECO'),
-                             bairro: valorDoCampo(c, f, 'BAIRRO'), dist: dist(ponto ? f : turf.pointOnFeature(f)) });
-            });
-        }
+        pares.forEach(({ grupo, ch, c }, k) => listas[k].forEach(f => {
+            const ponto = f.geometry.type === 'Point';
+            if (ponto ? !turf.booleanPointInPolygon(f, area) : !turf.booleanIntersects(f, area)) return;
+            itens.push({ grupo, camada: c.rotulo, chave: ch, nome: tituloFeicao(c, f), endereco: valorDoCampo(c, f, 'ENDERECO'),
+                         bairro: valorDoCampo(c, f, 'BAIRRO'), dist: dist(ponto ? f : turf.pointOnFeature(f)) });
+        }));
         itens.sort((a, b) => a.dist - b.dist);
         if (eqpRaio.chave === chave) eqpRaio = { chave, estado: 'pronto', itens };
     } catch (e) {
@@ -41,17 +41,21 @@ async function buscarEquipamentos(raio) {
 }
 
 /* vagas e lista de espera digitadas por escola: { "EQP_EMEIs|NOME": { vagas, espera } } em #inp-eqp-escolas */
-const lerEscolas = () => { try { return JSON.parse($('inp-eqp-escolas').value || '{}'); } catch (e) { return {}; } };
-let chaveTabela3 = '';
-const fmtDistEqp = v => fmt(v, 0) + ' m', numEqp = id => { const v = parseBR(($(id) || {}).value || ''); return Number.isFinite(v) && v > 0 ? v : null; };
+const lerEscolas = () => lerJson($('inp-eqp-escolas').value) || {};
+let chaveTabela3 = '', ultimoCtxEqp = {};
+const fmtDistEqp = v => fmt(v, 0) + ' m', numEqp = id => { const v = parseBR(($(id) || {}).value || ''); return v > 0 ? v : null; };
 
-function renderEquipamentos(ctx) {
+function renderEquipamentos(ctx, forcar = false) {
+    ultimoCtxEqp = ctx;
     const raio = parseBR(($('inp-pop-raio') || {}).value || '') || REGRAS.CENSO.raio, aberta = !$('tab-equipamentos').classList.contains('hidden');
     if (aberta || eqpRaio.estado === 'pronto') buscarEquipamentos(raio);
-    const E = eqpRaio;
-    faixaSituacao('txt-eqp-situacao', E.estado === 'pronto' ? 'ok' : E.estado === 'erro' ? 'fail' : '', E.estado === 'pronto' ? `Raio de ${fmt(raio, 0)} m em volta do lote em análise (o do Perfil Populacional) · ${E.itens.length} unidades.`
-        : E.estado === 'carregando' ? 'Buscando os equipamentos no raio...' : E.estado === 'erro' ? 'Não foi possível ler as camadas de equipamentos.'
-        : 'Marque o lote em análise na aba Imóvel: o raio é o do Perfil Populacional.');
+    if (!forcar && !aberta) return;
+    const E = eqpRaio, usaAid = typeof estudoPop !== 'undefined' && estudoPop.estado === 'pronto' && estudoPop.modo === 'caminhada' && estudoPop.porFaixa;
+    const fxAid = usaAid ? estudoPop.porFaixa[estudoPop.faixaIdx] : null;
+    const descEqp = fxAid ? `Caminhada de ${fxAid.min} min (${fmt(fxAid.distM, 0)} m) a partir do lote em análise` : `Raio de ${fmt(raio, 0)} m em volta do lote em análise`;
+    faixaSituacao('txt-eqp-situacao', E.estado === 'pronto' ? 'ok' : E.estado === 'erro' ? 'fail' : '', E.estado === 'pronto' ? `${descEqp} (a do Perfil Populacional) · ${E.itens.length} unidades.`
+        : E.estado === 'carregando' ? 'Buscando os equipamentos na área de estudo...' : E.estado === 'erro' ? 'Não foi possível ler as camadas de equipamentos.'
+        : 'Marque o lote em análise na aba Imóvel: a área de estudo é a do Perfil Populacional.');
     const itens = E.estado === 'pronto' ? E.itens : [];
 
     // resumo e listas por grupo
@@ -113,5 +117,6 @@ MODULO('equipamentos', {
         });
     },
     aoAbrir() { schedule(); },
+    ajustarImpressao() { renderEquipamentos(ultimoCtxEqp, true); },
     calcular(ctx) { renderEquipamentos(ctx); return []; }
 });

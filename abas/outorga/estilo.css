@@ -32,3 +32,20 @@
     .oodc-valores { gap: 1mm 8mm; } .oodc-valores > div { font-size: 8pt; padding: 1mm 0; }
     .oodc-valores .oodc-total, .oodc-valores .oodc-total dd { font-size: 9.5pt; }
 }
+/* aba do tamanho da janela, sem rolar a página (como o Visualizador e os Compartimentos; body.ou-tela-cheia: oodc.js):
+   dados | alça | cálculo, cada coluna com rolagem própria; a alça muda --ou-esq-l (nucleo/interface.js, alcaLargura) */
+.ou-colunas { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.ou-col { display: flex; flex-direction: column; gap: 12px; }
+.ou-alca { display: none; }
+@media screen and (min-width: 1024px) {
+    body.ou-tela-cheia { overflow: hidden; }
+    body.ou-tela-cheia main { padding: 0 !important; }
+    body.ou-tela-cheia footer { display: none; }
+    body.ou-tela-cheia #tab-outorga { height: calc(100vh - var(--hdr)); display: flex; flex-direction: column; border: 0; border-radius: 0; box-shadow: none; }
+    body.ou-tela-cheia .ou-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 0; padding: 12px 16px; }
+    body.ou-tela-cheia .ou-colunas:not([hidden]) { flex: 1; min-height: 0; flex-direction: row; gap: 0; }
+    body.ou-tela-cheia .ou-col { min-height: 0; overflow: auto; padding: 0 4px 12px; }
+    body.ou-tela-cheia .ou-esq { width: var(--ou-esq-l, 54%); flex: none; }
+    body.ou-tela-cheia .ou-dir { flex: 1; min-width: 0; }
+    body.ou-tela-cheia .ou-alca { display: block; position: relative; right: auto; flex: none; width: 10px; }
+}

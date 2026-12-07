@@ -56,19 +56,20 @@ const ilumTxt=o=>{ const v=areaDaAbertura(o.ilum,o); return v==null?(o.type==='w
   :textoArea(v)||`= ${fmt(v)} m² de ${fmt(areaTotalAbertura(o))} m²`; };
 const nid=()=>'i'+(uidN++)+Math.random().toString(36).slice(2,6);
 const fmt=(v,d=2)=>v.toFixed(d).replace('.',',');
-const room=id=>S.rooms.find(r=>r.id===id);
+const room=id=>_idx?_idx.rooms.get(id):S.rooms.find(r=>r.id===id);
 const op=id=>S.openings.find(o=>o.id===id);
-const unit=id=>S.units.find(u=>u.id===id);
-const pav=id=>S.floors.find(p=>p.id===id);
+const unit=id=>_idx?_idx.units.get(id):S.units.find(u=>u.id===id);
+const pav=id=>_idx?_idx.pavs.get(id):S.floors.find(p=>p.id===id);
 const stairO=id=>S.stairs.find(s=>s.id===id);
 const cota=id=>S.dims.find(d=>d.id===id);
 // ---- índice cômodo -> UH -> pavimento: montado uma vez por redesenho (render e renderAll, em comIndices); fora dele,
 // _idx é null e vale a busca nas listas, que sempre vê o estado atual. Quem mudar S dentro de comIndices precisa refazer o índice ----
 let _idx=null;
-function indicesGrupos(){ const unitDe=new Map(), pavDe=new Map(), pavComum=new Map();
-  S.units.forEach(u=>u.rooms.forEach(id=>unitDe.set(id,u)));
-  S.floors.forEach(p=>{ p.units.forEach(id=>pavDe.set(id,p)); (p.common||[]).forEach(id=>pavComum.set(id,p)); });
-  const ids=comodosDentro(); return {unitDe,pavDe,pavComum,dentro:ids?new Set(ids):null}; }
+function indicesGrupos(){ const rooms=new Map(), units=new Map(), pavs=new Map(), unitDe=new Map(), pavDe=new Map(), pavComum=new Map();
+  S.rooms.forEach(r=>rooms.set(r.id,r));
+  S.units.forEach(u=>{ units.set(u.id,u); u.rooms.forEach(id=>unitDe.set(id,u)); });
+  S.floors.forEach(p=>{ pavs.set(p.id,p); p.units.forEach(id=>pavDe.set(id,p)); (p.common||[]).forEach(id=>pavComum.set(id,p)); });
+  const ids=comodosDentro(); return {rooms,units,pavs,unitDe,pavDe,pavComum,dentro:ids?new Set(ids):null}; }
 function comIndices(fn){ const tinha=_idx; _idx=indicesGrupos(); try{ return fn(); } finally{ _idx=tinha; } }
 const unitOf=rid=>_idx?_idx.unitDe.get(rid):S.units.find(u=>u.rooms.includes(rid));
 const pavOf=uid=>_idx?_idx.pavDe.get(uid):S.floors.find(p=>p.units.includes(uid));
@@ -99,7 +100,8 @@ const blockOf=pid=>S.blocks.find(b=>b.floors.includes(pid));
 const isPlat=p=>!!p&&p.type==='Platibanda';
 function pavLevels(p){ const b=blockOf(p.id); if(!b||isPlat(p)) return null; let a=b.start??1;
   for(const id of b.floors){ const q=pav(id); if(!q||isPlat(q)) continue; const n=q.rep||1; if(id===p.id) return [a,a+n-1]; a+=n; } return null; }
-// alturas (m): cada andar = laje + pé-direito (o maior dos cômodos); a cobertura leva mais uma laje; a platibanda vai por cima
+// alturas (m): cada andar = pé-direito (o maior dos cômodos) + laje, de piso a piso; a cobertura fica no topo da laje do último
+// andar (T+3 com 2,70 m de piso a piso: cobertura a 10,80 m); a platibanda vai por cima
 const pavLaje=p=>p.laje??LAJE;
 // pé-direito do pavimento: o maior dos cômodos; sem cômodos, o digitado no pavimento (p.pd)
 function pavPD(p){ let h=0; pavRooms(p).forEach(id=>{ const r=room(id); if(r) h=Math.max(h,r.h||2.8); }); return h||p.pd||2.8; }
@@ -108,7 +110,7 @@ function mudarPavPD(p,v){ if(!(v>=1)) return; p.pd=r3(v); pavRooms(p).forEach(id
 const pavStride=p=>isPlat(p)?(p.hp??PLAT_H):pavLaje(p)+pavPD(p);
 function blockHeight(b){ const ps=b.floors.map(pav).filter(Boolean); let h=0, top=null, plat=0;
   ps.forEach(p=>{ if(isPlat(p)) plat+=p.hp??PLAT_H; else { h+=pavStride(p)*(p.rep||1); top=p; } });
-  const roof=top?h+pavLaje(top):0; return {roof,total:roof+plat}; }
+  const roof=top?h:0; return {roof,total:roof+plat}; }
 const lvTxt=lv=>lv?(lv[0]===lv[1]?`${lv[0]}º`:`${lv[0]}º–${lv[1]}º`):'';
 function unitNums(u){ const p=pavOf(u.id); if(!p) return null; const pos=p.units.indexOf(u.id)+1, lv=pavLevels(p);
   if(!lv) return {txt:'x'+String(pos).padStart(2,'0'),list:[]};

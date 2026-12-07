@@ -153,7 +153,7 @@ function renderOverlay(){
   if(sel&&sel.kind==='room'&&tool==='select'){ const r=room(sel.id); if(r){
     el('path',{d:polyD(r.pts),fill:'none',stroke:'var(--sel)','stroke-width':1.5/z,'stroke-dasharray':`${6/z} ${4/z}`},g);
     r.pts.forEach((p,i)=>{ const q=r.pts[(i+1)%r.pts.length];
-      el('rect',{x:((p.x+q.x)/2)*PX-5/z,y:((p.y+q.y)/2)*PX-5/z,width:10/z,height:10/z,rx:5/z,fill:'var(--sel)',stroke:'#fff','stroke-width':1.5/z,'data-edge':i,style:'cursor:'+(Math.abs(p.x-q.x)<1e-6?'ew-resize':Math.abs(p.y-q.y)<1e-6?'ns-resize':'move')});
+      el('rect',{x:((p.x+q.x)/2)*PX-5/z,y:((p.y+q.y)/2)*PX-5/z,width:10/z,height:10/z,rx:5/z,fill:'var(--sel)',stroke:'#fff','stroke-width':1.5/z,'data-edge':i,style:'cursor:'+(Math.abs(p.x-q.x)<1e-6?'ew-resize':Math.abs(p.y-q.y)<1e-6?'ns-resize':'move')},g);
     });
     r.pts.forEach((p,i)=> el('rect',{x:p.x*PX-6/z,y:p.y*PX-6/z,width:12/z,height:12/z,fill:'#fff',stroke:'var(--sel)','stroke-width':2/z,'data-vertex':i,style:'cursor:crosshair'},g));
   }}

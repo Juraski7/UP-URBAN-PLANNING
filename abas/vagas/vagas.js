@@ -3,14 +3,13 @@
    Base: dados/<cidade>/LOUOS_AVI_VAGAS.js, lida em leis/<cidade>/tabelas.js (VAGAS_DB, VAGAS_NOTAS). */
 'use strict';
 
-let VAGAS_PRONTA = false;
-
 function renderVagas() {
     const termos = chave($('vg-busca').value).split(' ').filter(Boolean);
     const nota = n => n ? ` <span class="cu-nota" title="${escHtml(VAGAS_NOTAS[n] || '')}">(${n})</span>` : '';
     const exigivel = sim => sim ? 'EXIGÍVEL' + nota(1) : '<span class="text-slate-400">-</span>';
     const linhas = VAGAS_DB.filter(it => {
-        const alvo = chave(`${it.atividade} ${it.regras.map(r => r.texto).join(' ')}`);
+        if (!termos.length) return true;
+        const alvo = it._busca ??= chave(`${it.atividade} ${it.regras.map(r => r.texto).join(' ')}`);
         return termos.every(t => alvo.includes(t));
     }).map(it => {
         const vagas = `${it.vagas} (${it.vagas === 1 ? 'uma' : it.vagas === 10 ? 'dez' : it.vagas}) ${it.vagas === 1 ? 'vaga' : 'vagas'}`;
@@ -26,8 +25,6 @@ function renderVagas() {
     html('vg-lista', linhas.length ? linhas.join('')
         : '<tr><td colspan="5" class="p-4 text-center text-slate-500 italic">Nenhuma atividade encontrada.</td></tr>');
     txt('vg-resumo', `${linhas.length} de ${VAGAS_DB.length} atividades`);
-    html('vg-notas', '<p class="font-bold text-slate-700">NOTAS (LOUOS, ANEXO VI):</p>' +
-        Object.entries(VAGAS_NOTAS).map(([n, t]) => `<p>(${n}) ${escHtml(t)}.</p>`).join(''));
 }
 
 /* Prancha TIPOS DE VAGA: clique numa figura para ver ampliada (setas / teclado navegam; Esc, X ou clique fora fecham) */
@@ -64,9 +61,10 @@ function initAmpliarVagas() {
 
 function initVagas() {
     initAmpliarVagas();
+    html('vg-notas', '<p class="font-bold text-slate-700">NOTAS (LOUOS, ANEXO VI):</p>' +
+        Object.entries(VAGAS_NOTAS).map(([n, t]) => `<p>(${n}) ${escHtml(t)}.</p>`).join(''));
     $('vg-busca').addEventListener('input', renderVagas);
     $('vg-limpar').addEventListener('click', () => { $('vg-busca').value = ''; renderVagas(); });
-    VAGAS_PRONTA = true;
     renderVagas();
 }
 

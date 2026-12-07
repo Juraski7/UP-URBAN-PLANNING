@@ -30,11 +30,20 @@ const carregarScript = src => scriptsPedidos[src] ??= new Promise((ok, erro) => 
     document.head.appendChild(s);
 });
 // grupo: { grupo, itens }; conjunto (uma linha só na árvore, ex.: polígonos e pontos da mesma lei): { conjunto, itens }
-const listaCamadas = (itens = CAMADAS_ARVORE) => itens.flatMap(it => it.itens ? listaCamadas(it.itens) : [it]);
+let _listaCamadasRef = null, _listaCamadasLen = -1, _listaCamadasCache = [];
+const acharCamadas = itens => itens.flatMap(it => it.itens ? acharCamadas(it.itens) : [it]);
+const listaCamadas = (itens = CAMADAS_ARVORE) => {
+    if (itens !== CAMADAS_ARVORE) return acharCamadas(itens);
+    if (_listaCamadasRef !== CAMADAS_ARVORE || _listaCamadasLen !== CAMADAS_ARVORE.length) {
+        _listaCamadasRef = CAMADAS_ARVORE; _listaCamadasLen = CAMADAS_ARVORE.length;
+        _listaCamadasCache = acharCamadas(CAMADAS_ARVORE);
+    }
+    return _listaCamadasCache;
+};
 
 /* Ladrilhos (ids "i_j", grade de lado c.ladrilhos.passo em graus) que cobrem o retângulo [oeste, sul, leste, norte] */
 function ladrilhosEm(c, [x0, y0, x1, y1]) {
-    const { passo, ids } = c.ladrilhos, existe = new Set(ids), lista = [];
+    const { passo, ids } = c.ladrilhos, existe = c.ladrilhos._set ??= new Set(ids), lista = [];
     for (let i = Math.floor((x0 + 180) / passo); i <= Math.floor((x1 + 180) / passo); i++)
         for (let j = Math.floor((y0 + 90) / passo); j <= Math.floor((y1 + 90) / passo); j++)
             if (existe.has(i + '_' + j)) lista.push(i + '_' + j);
@@ -156,10 +165,10 @@ const camadasMapa = {};                    // chave -> { c, grupo (no mapa quand
 const marcadas = new Set(), gruposDesligados = new Set(), gruposDe = {};      // gruposDe: chave -> nomes dos grupos acima
 const CHAVE_LIGADAS = 'up-camadas-ligadas', CHAVE_GRUPOS = 'up-camadas-grupos-desligados';
 const camadasLigadas = () => listaCamadas().filter(c => camadasMapa[c.chave] && map.hasLayer(camadasMapa[c.chave].grupo));
-const lerLista = chave => { try { return JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) { return []; } };
+const lerLista = chave => { try { return lerJson(localStorage.getItem(chave)) || []; } catch (e) { return []; } };
 const CHAVE_OPACIDADES = 'up-camadas-opacidades', CHAVE_ROTULOS = 'up-camadas-rotulos';
 let opacidades = {};                                           // chave -> opacidade escolhida no painel
-try { opacidades = JSON.parse(localStorage.getItem(CHAVE_OPACIDADES) || '{}') || {}; } catch (e) {}
+try { opacidades = lerJson(localStorage.getItem(CHAVE_OPACIDADES)) || {}; } catch (e) {}
 const rotulosLigados = new Set(lerLista(CHAVE_ROTULOS));       // camadas com rótulos no mapa (T)
 const guardar = (chave, valor) => { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) {} };
 
@@ -286,22 +295,25 @@ function fichaFeicao(c, f) {
     c.campos.forEach((campo, i) => { if ((a[i] || vazioVisivel(i)) && !vaiJunto(i)) (secoes[(c.secoes || [])[i] || 'Outros'] ??= []).push(i); });
     const nome = i => (c.rotulosCampos || c.campos)[i], formato = i => (c.formatos || [])[i];
     const valor = i => [formatarValor(a[i], formato(i)), ...junta.map((j, k) => j === i && a[k] ? a[k] : '').filter(Boolean)].join(' — ');
+    // inscrição imobiliária: ícone de copiar ao lado, que copia só os números (sem pontos e traço)
+    const botaoCopiar = i => formato(i) === 'inscricao' && /\d/.test(a[i]) ? ` <button type="button" class="ficha-copiar" data-acao="copiar-numeros" data-valor="${String(a[i]).replace(/\D/g, '')}" title="Copiar a inscrição só com os números (${String(a[i]).replace(/\D/g, '')})" aria-label="Copiar a inscrição"><i class="fa-regular fa-copy"></i></button>` : '';
     const ordem = c.ordemSecoes || ORDEM_SECOES;                        // camada com ficha própria (ex.: Imóveis): a ordem dela
     const corpo = [...ordem, ...Object.keys(secoes).filter(s => !ordem.includes(s))].filter(s => secoes[s]).map(s => {
         const idx = secoes[s], sn = idx.filter(i => formato(i) === 'sn' && /^[SN]$/i.test(a[i])), outros = idx.filter(i => !sn.includes(i));
         return `<div class="ficha-secao"><div class="ficha-secao-titulo">${escHtml(s)}</div>`
-            + (outros.length ? `<table>${outros.map(i => `<tr><td title="${escHtml(c.campos[i])}">${escHtml(nome(i))}</td><td>${a[i] ? escHtml(valor(i)) : '<span class="ficha-nao-informada">não informada</span>'}</td></tr>`).join('')}</table>` : '')
+            + (outros.length ? `<table>${outros.map(i => `<tr><td title="${escHtml(c.campos[i])}">${escHtml(nome(i))}</td><td>${a[i] ? escHtml(valor(i)) + botaoCopiar(i) : '<span class="ficha-nao-informada">não informada</span>'}</td></tr>`).join('')}</table>` : '')
             + (sn.length ? `<div class="ficha-chips">${sn.map(i => `<span class="${/^s$/i.test(a[i]) ? 'sim' : 'nao'}" title="${escHtml(nome(i))}: ${/^s$/i.test(a[i]) ? 'sim' : 'não'}">${/^s$/i.test(a[i]) ? '✓' : '✗'} ${escHtml(nome(i))}</span>`).join('')}</div>` : '')
             + '</div>';
     }).join('');
     const el = document.createElement('div');
     el.className = 'ficha';
+    const ehLote = CAMADAS_DE_LOTE.includes(c.chave), tLote = ehLote ? terrenoDoLote(f) : null;
     el.innerHTML = `<div class="ficha-topo" style="--cor:${corDaCamada(c)}">${amostraCamada(c)}<div><span class="ficha-camada">${escHtml(c.rotulo)}</span>`
         + `<b>${escHtml(titulo)}</b>${classe && classe !== titulo ? `<span class="ficha-classe">${escHtml(classe)}</span>` : ''}</div></div>`
         + `<div class="ficha-corpo">${corpo || '<p class="ficha-vazia">Sem atributos.</p>'}</div>`
         + `<div class="ficha-acoes">`
-        + (CAMADAS_DE_LOTE.includes(c.chave) ? `<button type="button" class="principal" data-acao="so" title="Só este lote em análise, com os dados dele na ficha do imóvel"><i class="fa-solid fa-star"></i> Analisar</button>`
-            + (terrenoDoLote(f) && terrenoDoLote(f).analise
+        + (ehLote ? `<button type="button" class="principal" data-acao="so" title="Só este lote em análise, com os dados dele na ficha do imóvel"><i class="fa-solid fa-star"></i> Analisar</button>`
+            + (tLote && tLote.analise
                 ? `<button type="button" data-acao="tirar" title="Tira este lote do lote em análise (o terreno continua na lista TERRENOS)"><i class="fa-solid fa-minus"></i> Tirar</button>`
                 : `<button type="button" data-acao="juntar" title="Soma ao lote em análise (remembramento) e continua no mapa"><i class="fa-solid fa-plus"></i> Juntar</button>`) : '')
         + (c.campos.includes('D_MEDIA') ? `<button type="button" class="principal" data-acao="largura"${valorDoCampo(c, f, 'D_MEDIA') ? '' : ' disabled title="Este trecho não tem largura no cadastro"'}>`
@@ -312,6 +324,7 @@ function fichaFeicao(c, f) {
         const acao = b.dataset.acao;
         if (acao === 'so' || acao === 'juntar') { analisarLoteDoCadastro(c, f, acao === 'juntar'); return acao === 'juntar' && el.replaceWith(fichaFeicao(c, f)); }   // a ficha à vista troca Juntar por Tirar
         if (acao === 'tirar') { const t = terrenoDoLote(f); if (t && t.analise) alternarAnalise(t); return el.replaceWith(fichaFeicao(c, f)); }
+        if (acao === 'copiar-numeros') return copiarTexto(b.dataset.valor, 'Inscrição copiada: ' + b.dataset.valor);
         if (acao === 'zoom') return enquadrarFeicao(f);
         if (acao === 'largura') return usarLarguraDoViario(c, f);
         const texto = [c.rotulo + ' — ' + titulo, ...c.campos.map((_, i) => a[i] ? `${nome(i)}: ${formatarValor(a[i], formato(i))}` : '').filter(Boolean)].join('\n');
@@ -331,8 +344,8 @@ function enquadrarFeicao(f) {
     if (b.getNorthEast().equals(b.getSouthWest())) map.setView(b.getCenter(), Math.max(map.getZoom(), 18));
     else map.fitBounds(b, { padding: PADDING_MAPA, maxZoom: 19 });
 }
-function copiarTexto(texto) {
-    const pronto = () => aviso('Dados copiados.');
+function copiarTexto(texto, msg = 'Dados copiados.') {
+    const pronto = () => aviso(msg);
     if (navigator.clipboard) return navigator.clipboard.writeText(texto).then(pronto, () => aviso('Não foi possível copiar.'));
     const ta = Object.assign(document.createElement('textarea'), { value: texto });
     document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); pronto();
@@ -344,7 +357,7 @@ function copiarTexto(texto) {
 const CAMADAS_DE_LOTE = ['LIM_LOTES', 'LIM_IMOVEIS'];
 const valorDoCampo = (c, f, nome) => { const i = c.campos.indexOf(nome); return i < 0 ? '' : (f.properties.a || [])[i] || ''; };
 /* O lote clicado vira um terreno (origem "Cadastro") da tabela TERRENOS: só ele em análise, ou somado ao lote em análise.
-   Juntar fica no mapa (para somar outros lotes); Analisar vai para a aba Imóvel e a ficha recebe proprietário, inscrição, endereço, quadra, lote, bairro e valor do imóvel (IPTU) do cadastro (os que ele tem) */
+   Juntar e Analisar ficam na aba em que estão (o aviso tem o botão para ir ao Imóvel); a ficha recebe proprietário, inscrição, endereço, quadra, lote, bairro e valor do imóvel (IPTU) do cadastro (os que ele tem) */
 const poligonoDoLote = f => L.polygon(L.GeoJSON.coordsToLatLngs(f.geometry.coordinates, f.geometry.type === 'MultiPolygon' ? 2 : 1));
 const formaDoTerreno = l => JSON.stringify(l.toGeoJSON().geometry.coordinates);       // 6 casas, como o projeto salva
 /* Terreno da lista que já é este lote do cadastro (mesma geometria) */
@@ -358,15 +371,15 @@ function analisarLoteDoCadastro(c, f, juntar) {
         mapaVer++; verificarAlteracao();
     }
     t.ficha = fichaDoCadastro(c, f);                                               // a ficha vem do lote clicado (fichaPeloLocal)
+    t.areaCadastro = areaDoCadastro(c, f);                                         // ÁREA CADASTRO no rótulo do lote
     if (juntar) { if (!t.analise) alternarAnalise(t); return; }                     // continua no mapa, para juntar mais lotes
-    definirAnalise([t]);
-    if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
+    definirAnalise([t]);                                                           // a aba continua a mesma (o aviso leva ao Imóvel)
 }
 /* Dados do lote do cadastro para a ficha do imóvel (os que ele tem): [id do campo, valor, nome] */
 const NOME_NA_FICHA = { 'inp-proprietario': 'proprietário', 'inp-inscricao': 'inscrição', 'inp-endereco': 'endereço', 'inp-quadra': 'quadra',
     'inp-lote': 'lote', 'inp-bairro': 'bairro', 'inp-iptu': 'IPTU' };
 function fichaDoCadastro(c, f) {
-    const v = n => valorDoCampo(c, f, n), valorIptu = numeroDe(v('VR_AVAL'));
+    const v = n => valorDoCampo(c, f, n), valorIptu = numeroDe(v('RS_TOTAL'));      // valor total do imóvel no IPTU (antes VR_AVAL)
     return [['inp-proprietario', v('PROPRIETAR')], ['inp-inscricao', v('INSCRICAO') && FORMATOS.inscricao(v('INSCRICAO'))],
         ['inp-endereco', v('ENDERECO')], ['inp-quadra', v('QUADRA')], ['inp-lote', v('LOTE')],
         ['inp-bairro', v('BAIRRO') && bairroCanonico(v('BAIRRO'))], ['inp-iptu', valorIptu > 0 && MASKS.iptu(valorIptu)]]
@@ -389,29 +402,31 @@ function aplicarFicha(campos) {
    senão, o bairro de maior área comum; com mais área na Zona de Expansão Urbana, ZEU; fora dos bairros, RURAL.
    Região, zonas e o quadro INSERÇÃO DO IMÓVEL seguem o bairro e o lote em análise. */
 const COINCIDE = 0.8;
+/* Feição da camada com a maior área comum com o terreno t (GeoJSON): { c, f, area, parte (do terreno) } */
+async function maiorFeicao(chave, t) {
+    const c = (camadasMapa[chave] && camadasMapa[chave].c) || listaCamadas().find(x => x.chave === chave);
+    if (!c) return null;
+    const [x0, y0, x1, y1] = turf.bbox(t), aT = turf.area(t);
+    let m = null;
+    (await feicoesDaCamada(c, [x0 - FOLGA_GRAUS, y0 - FOLGA_GRAUS, x1 + FOLGA_GRAUS, y1 + FOLGA_GRAUS])).forEach(f => {
+        const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
+        if (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0) return;
+        const a = areaComum(t, f);
+        if (a > 0 && (!m || a > m.area)) m = { c, f, area: a, parte: a / aT };
+    });
+    return m;
+}
+// a feição é o próprio terreno: 80% ou mais de um dentro do outro
+const coincideComTerreno = m => !!m && m.parte >= COINCIDE && m.area / turf.area(m.f) >= COINCIDE;
 async function dadosDoLocal() {
     const t = terrenoGeoJSON();
     if (!t || !window.turf || t.geometry.type === 'MultiPoint') return null;
-    const [x0, y0, x1, y1] = turf.bbox(t), ret = [x0 - FOLGA_GRAUS, y0 - FOLGA_GRAUS, x1 + FOLGA_GRAUS, y1 + FOLGA_GRAUS], aT = turf.area(t);
-    const maior = async chave => {                              // feição de maior área comum com o terreno: { c, f, area, parte }
-        const c = listaCamadas().find(x => x.chave === chave);
-        if (!c) return null;
-        let m = null;
-        (await feicoesDaCamada(c, ret)).forEach(f => {
-            const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
-            if (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0) return;
-            const a = areaComum(t, f);
-            if (a > 0 && (!m || a > m.area)) m = { c, f, area: a, parte: a / aT };
-        });
-        return m;
-    };
     // camada que não carregou (rede): falhou = true, e o bairro não vira RURAL por engano
     let falhou = false;
-    const ler = chave => maior(chave).catch(() => { falhou = true; return null; });
-    const lote = await maior('LIM_LOTES').catch(() => null), bairro = await ler('LIM_BAIRROS'), zeu = await ler('LIM_ZONA_EXPANSAO_URBANA');
+    const ler = chave => maiorFeicao(chave, t).catch(() => { falhou = true; return null; });
+    const [lote, bairro, zeu] = await Promise.all([maiorFeicao('LIM_LOTES', t).catch(() => null), ler('LIM_BAIRROS'), ler('LIM_ZONA_EXPANSAO_URBANA')]);
     const naZeu = !!zeu && zeu.area > (bairro ? bairro.area : 0);                        // mais do terreno na ZEU que no bairro
-    return { lote: lote && lote.parte >= COINCIDE && lote.area / turf.area(lote.f) >= COINCIDE ? lote : null,
-             bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO'), naZeu, falhou };
+    return { lote: coincideComTerreno(lote) ? lote : null, bairro: bairro && valorDoCampo(bairro.c, bairro.f, 'BAIRRO'), naZeu, falhou };
 }
 /* Ficha do imóvel pelo LOTE EM ANÁLISE, a cada mudança da composição (terrenos.js, aposMudarAnalise):
    lotes do cadastro clicados: os dados deles (vários: só o que é igual em todos); senão, pela posição no mapa (dadosDoLocal) */
@@ -447,7 +462,7 @@ async function fichaPeloLocal(limpeza = null) {                // limpeza: outro
         + (r.apagados.length ? ` Apagados (eram do lote anterior): ${r.apagados.join(', ')}.` : '');
     if (limpeza && limpeza.antes.length) return avisoAcao(msg, 'Desfazer', () => limpeza.desfazer(), 15000);
     if (!$('tab-basico').classList.contains('hidden')) return aviso(msg, 7000);
-    avisoAcao(msg, 'Analisar no Imóvel', () => openTab('tab-basico'), 12000);
+    avisoAcao(msg, 'Ver no Imóvel', () => openTab('tab-basico'), 12000);
 }
 
 /* Destaque da feição clicada (opção "Destacar a feição clicada" do painel): contorno ciano por cima de tudo, até fechar o Identificar */
@@ -486,16 +501,18 @@ function desenharRotulos() {
         const vista = map.getBounds();
         let n = 0;
         camadasLigadas().filter(c => rotulosLigados.has(c.chave) && map.getZoom() >= zoomDosRotulos(c)).forEach(c => {
-            const ja = new Set();
+            const ja = new Set(), cor = corDaCamada(c), cls = 'camada-rotulo' + (c.tipo === 'ponto' ? ' camada-rotulo-ponto' : '');
             camadasMapa[c.chave].passes[0].eachLayer(l => {
                 if (n >= MAX_ROTULOS) return;
                 const texto = textoDoRotulo(c, l.feature);
                 if (!texto) return;
                 const pos = l.getLatLng ? l.getLatLng() : l.getBounds().intersects(vista) ? l.getCenter() : null;
-                if (!pos || !vista.contains(pos) || ja.has(texto + pos.toString())) return;
-                ja.add(texto + pos.toString());
+                if (!pos || !vista.contains(pos)) return;
+                const key = texto + pos.toString();
+                if (ja.has(key)) return;
+                ja.add(key);
                 L.marker(pos, { pane: 'camadasRotulos', interactive: false, keyboard: false, pmIgnore: true,
-                    icon: L.divIcon({ className: 'camada-rotulo' + (c.tipo === 'ponto' ? ' camada-rotulo-ponto' : ''), html: `<span style="--cor:${corDaCamada(c)}">${escHtml(texto)}</span>`, iconSize: [0, 0] }) }).addTo(camadaRotulos);
+                    icon: L.divIcon({ className: cls, html: `<span style="--cor:${cor}">${escHtml(texto)}</span>`, iconSize: [0, 0] }) }).addTo(camadaRotulos);
                 n++;
             });
         });
@@ -508,15 +525,17 @@ function desenharRotulos() {
 /* Só o que aparece no mapa enquadrado: as camadas com alguma feição à vista e, de cada uma, as classes à vista */
 function classesAVista(c) {
     if (c.ladrilhos && map.getZoom() < c.ladrilhos.zoom) return null;                  // camada grande longe: não aparece
-    const vista = map.getBounds(), classes = new Set();
+    const vista = map.getBounds(), classes = new Set(), totalClasses = c.regras.length;
     const ret = window.turf && turf.bboxPolygon([vista.getWest(), vista.getSouth(), vista.getEast(), vista.getNorth()]);
     camadasMapa[c.chave].passes[0].eachLayer(l => {
+        if (classes.size >= totalClasses) return;
         const s = l.feature.properties.s || 0;
         if (classes.has(s)) return;
-        const b = l.getBounds ? l.getBounds() : l.getLatLng && L.latLngBounds([l.getLatLng(), l.getLatLng()]);
+        if (l.getLatLng) { if (vista.contains(l.getLatLng())) classes.add(s); return; }
+        const b = l.getBounds && l.getBounds();
         if (!b || !b.isValid() || !vista.intersects(b)) return;
         // o retângulo cruza o mapa: confere a forma (um polígono grande em volta pode não aparecer)
-        if (!ret || !l.getBounds || vista.contains(b)) return classes.add(s);
+        if (!ret || vista.contains(b)) return classes.add(s);
         try { if (turf.booleanIntersects(l.feature, ret)) classes.add(s); } catch (e) { classes.add(s); }
     });
     return classes.size ? classes : null;
@@ -610,40 +629,50 @@ function aplicarVisibilidade(lembrar) {
         cm.grupo.addTo(map);
         ordenarSobreposicao();
         if (!c.ladrilhos && !cm.pedidos.tudo) {
-            cm.pedidos.tudo = feicoesDaCamada(c).then(fs => { adicionarFeicoes(cm, fs); atualizarPainelCamadas(); })
+            cm.pedidos.tudo = feicoesDaCamada(c).then(fs => { adicionarFeicoes(cm, fs); agendarPainelCamadas(); })
                 .catch(() => { delete cm.pedidos.tudo; aviso('Não foi possível carregar a camada ' + c.rotulo + '.'); });
         }
     });
     carregarLadrilhosVisiveis();
     if (lembrar) {
-        try {
-            localStorage.setItem(CHAVE_LIGADAS, JSON.stringify([...marcadas]));
-            localStorage.setItem(CHAVE_GRUPOS, JSON.stringify([...gruposDesligados]));
-        } catch (e) {}
+        guardar(CHAVE_LIGADAS, [...marcadas]);
+        guardar(CHAVE_GRUPOS, [...gruposDesligados]);
         preencherImpressao();                                  // legenda do mapa impresso
     }
     if ($('camadas-so-ligadas') && $('camadas-so-ligadas').checked) filtrarCamadas(); else atualizarPainelCamadas();
     desenharRotulos();
 }
+let timerPainelCamadas = 0;
+const agendarPainelCamadas = () => { clearTimeout(timerPainelCamadas); timerPainelCamadas = setTimeout(atualizarPainelCamadas, 40); };
 /* Ladrilhos da área visível das camadas ligadas, a partir do zoom de cada uma */
 function carregarLadrilhosVisiveis() {
     const b = map.getBounds().pad(0.2), ret = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
     camadasLigadas().filter(c => c.ladrilhos && map.getZoom() >= c.ladrilhos.zoom).forEach(c => {
         const cm = camadasMapa[c.chave];
         ladrilhosEm(c, ret).filter(id => !cm.pedidos[id]).forEach(id => {
-            cm.pedidos[id] = carregarLadrilho(c, id).then(gj => { adicionarFeicoes(cm, gj.features); atualizarPainelCamadas(); })
+            cm.pedidos[id] = carregarLadrilho(c, id).then(gj => { adicionarFeicoes(cm, gj.features); agendarPainelCamadas(); })
                 .catch(() => { delete cm.pedidos[id]; });
         });
     });
 }
 
 /* Painel CAMADAS (coluna da esquerda da interface de SIG, abas/visualizador): mapa base, filtro e a árvore do QGIS, tudo junto */
+const CHAVE_OPAC_BASE = '__MAPA_BASE__';
+function aplicarOpacidadeBase(op) {
+    const v = Math.max(0, Math.min(1, Number.isFinite(op) ? op : 1));
+    basesMapa.forEach(b => b.camada && b.camada.setOpacity && b.camada.setOpacity(v));
+    opacidades[CHAVE_OPAC_BASE] = v;
+}
 function montarPainelCamadas() {
+    const opBase = Math.round((opacidades[CHAVE_OPAC_BASE] ?? 1) * 100);
+    aplicarOpacidadeBase(opBase / 100);
     $('sig-lugar-camadas').innerHTML = `<div class="camadas-painel" id="camadas-painel">
                     <div class="camadas-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="camadas-filtro" placeholder="Filtrar camadas..." autocomplete="off">
                         <label title="Mostrar só as camadas no mapa"><input type="checkbox" id="camadas-so-ligadas"> no mapa</label></div>
                     <label class="camadas-opcao"><input type="checkbox" id="camadas-destacar"${destacarClicada ? ' checked' : ''}> Destacar a feição clicada no mapa</label>
-                    <div class="camadas-grupo aberto"><div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span><span class="camadas-rotulo camadas-titulo"><span></span><span class="camadas-nome">MAPA BASE</span></span></div>
+                    <div class="camadas-grupo aberto" id="camadas-mapa-base"><div class="camadas-linha"><span class="camadas-seta" data-abrir>▸</span><span class="camadas-rotulo camadas-titulo"><span></span><span class="camadas-nome">MAPA BASE</span></span>
+                        <span class="camadas-acoes"><button type="button" data-acao-base="opac" title="Opacidade do mapa base"><i class="fa-solid fa-gear"></i></button></span></div>
+                        <div class="camadas-opac" hidden><i class="fa-solid fa-circle-half-stroke"></i><input type="range" min="0" max="100" step="5" data-opac-base value="${opBase}"><span>${opBase}%</span></div>
                         <div class="camadas-filhos">${basesMapa.map((b, i) => `<div class="camadas-linha"><span class="camadas-seta"></span><label class="camadas-rotulo camadas-titulo camadas-base"><input type="radio" name="camadas-base" value="${i}"${map.hasLayer(b.camada) ? ' checked' : ''}><span class="camadas-nome">${escHtml(b.nome)}</span></label></div>`).join('')}</div></div>
                     <div id="camadas-arvore"><p class="camadas-vazio">Carregando as camadas...</p></div>
                 </div>`;
@@ -659,10 +688,16 @@ function montarPainelCamadas() {
             return;
         }
         if (alvo.dataset.camada) return ligarCamada(alvo.dataset.camada, alvo.checked);
-        if (alvo.dataset.opac) return guardar(CHAVE_OPACIDADES, opacidades);
+        if (alvo.dataset.opac || alvo.hasAttribute('data-opac-base')) return guardar(CHAVE_OPACIDADES, opacidades);
         if (alvo.dataset.grupo) ligarGrupo(alvo.dataset.grupo, alvo.checked);
     });
     painel.addEventListener('input', e => {                  // transparência: aplica enquanto arrasta
+        if (e.target.hasAttribute('data-opac-base')) {
+            const op = +e.target.value / 100;
+            aplicarOpacidadeBase(op);
+            e.target.nextElementSibling.textContent = Math.round(op * 100) + '%';
+            return;
+        }
         const chaves = e.target.dataset.opac;
         if (!chaves) return;
         const op = +e.target.value / 100;
@@ -670,6 +705,12 @@ function montarPainelCamadas() {
         e.target.nextElementSibling.textContent = Math.round(op * 100) + '%';
     });
     painel.addEventListener('click', e => {
+        const btnBase = e.target.closest('[data-acao-base=opac]');
+        if (btnBase) {
+            const grp = $('camadas-mapa-base'), barra = grp && grp.querySelector('.camadas-opac');
+            if (barra) { barra.hidden = !barra.hidden; btnBase.classList.toggle('on', !barra.hidden); }
+            return;
+        }
         const botao = e.target.closest('[data-acao-camada]');
         if (botao) return acaoDaCamada(botao.dataset.acaoCamada, botao.closest('.camadas-item'));
         const seta = e.target.closest('[data-abrir]');
@@ -748,7 +789,7 @@ function atualizarPainelCamadas() {
     listaCamadas().forEach(c => {
         const cm = camadasMapa[c.chave], visivel = map.hasLayer(cm.grupo);
         const longe = visivel && c.ladrilhos && map.getZoom() < c.ladrilhos.zoom;
-        const carregando = visivel && !longe && Object.values(cm.pedidos).length && !cm.passes[0].getLayers().length && !cm.vistos.size;
+        const carregando = visivel && !longe && Object.keys(cm.pedidos).length && !Object.keys(cm.passes[0]._layers || {}).length && !cm.vistos.size;
         const estado = $('camada-estado-' + c.chave);
         if (!estado) return;                                   // parte de um conjunto: o estado fica na primeira
         estado.textContent = longe ? 'aproxime' : carregando ? '...' : '';
@@ -782,10 +823,11 @@ function atualizarPainelCamadas() {
 /* =========================================================
    IDENTIFICAR (Visualizador): feições de todas as camadas ligadas num ponto do mapa
    ========================================================= */
-function feicoesCarregadas(c) {
+function feicoesCarregadas(c, ret = null) {
     if (!c.ladrilhos) return (CAMADAS_DADOS[c.chave] || {}).features || [];
-    const vistos = new Set();
-    return Object.values(LADRILHOS_DADOS[c.chave] || {}).flatMap(g => g.features)
+    const dados = LADRILHOS_DADOS[c.chave] || {}, vistos = new Set();
+    const grupos = ret ? ladrilhosEm(c, ret).map(id => dados[id]).filter(Boolean) : Object.values(dados);
+    return grupos.flatMap(g => g.features)
         .filter(f => f.properties.k == null || !vistos.has(f.properties.k) && vistos.add(f.properties.k));
 }
 const distSegmentoPx = (p, a, b) => {
@@ -796,10 +838,11 @@ const pxDe = c => map.latLngToContainerPoint([c[1], c[0]]);
 /* { achados: [{ c, fs }] (pontos e linhas antes das áreas), sem: [rótulos das ligadas sem feição no ponto] } */
 function identificarNoPonto(ll) {
     const pt = map.latLngToContainerPoint(ll), b = map.getBounds(), tol = 12 * (b.getEast() - b.getWest()) / map.getSize().x;
+    const ret = [ll.lng - tol, ll.lat - tol, ll.lng + tol, ll.lat + tol];
     const ponto = turf.point([ll.lng, ll.lat]), ordem = { ponto: 0, linha: 1, poligono: 2 };
     const achados = [], sem = [];
     camadasLigadas().forEach(c => {
-        const fs = feicoesCarregadas(c).filter(f => {
+        const fs = feicoesCarregadas(c, ret).filter(f => {
             const [x0, y0, x1, y1] = f.bbox ??= turf.bbox(f);
             if (ll.lng < x0 - tol || ll.lng > x1 + tol || ll.lat < y0 - tol || ll.lat > y1 + tol) return false;
             const g = f.geometry;
@@ -868,23 +911,41 @@ function observarTerreno() {
 
 async function analisarInsercao(terreno) {
     const versao = ++versaoInsercao;
+    zeiaRecortes = []; areaCadastroLote = null; desenharZeiaNoLote();   // o terreno mudou: o recorte e a área do cadastro antigos saem
     if (!terreno) { insercao = { estado: 'sem-terreno' }; return renderInsercao(); }
     if (!window.turf) { insercao = { estado: 'erro' }; return renderInsercao(); }
     insercao = { estado: 'carregando' };
     renderInsercao();
     const [x0, y0, x1, y1] = turf.bbox(terreno), ret = [x0 - FOLGA_GRAUS, y0 - FOLGA_GRAUS, x1 + FOLGA_GRAUS, y1 + FOLGA_GRAUS];
+    const quadro = camadasDoQuadro();
     let dados;
-    try { dados = await Promise.all(camadasDoQuadro().map(c => feicoesDaCamada(c, ret))); }
+    try { dados = await Promise.all(quadro.map(c => feicoesDaCamada(c, ret))); }
     catch (e) {
         if (versao === versaoInsercao) { insercao = { estado: 'erro' }; renderInsercao(); }
         return;
     }
     if (versao !== versaoInsercao) return;                     // o terreno mudou enquanto as camadas carregavam
+    const ponto = terreno.geometry.type === 'MultiPoint';
+    const pre = {
+        ponto,
+        pontos: ponto ? terreno.geometry.coordinates.map(p => turf.point(p)) : [],
+        areaTerreno: ponto ? 0 : turf.area(terreno),
+        borda: !ponto && quadro.some(c => c.tipo === 'linha') ? turf.flatten(turf.polygonToLine(terreno)).features : null,
+        coordsT: quadro.some(c => c.tipo === 'linha') ? turf.coordAll(terreno) : null,
+        bbox: [x0, y0, x1, y1]
+    };
     const camadas = {};
-    camadasDoQuadro().forEach((c, i) => { camadas[c.chave] = insercaoNaCamada(terreno, c, dados[i]); });
-    insercao = { estado: 'pronto', ponto: terreno.geometry.type === 'MultiPoint', camadas };
+    quadro.forEach((c, i) => { camadas[c.chave] = insercaoNaCamada(terreno, c, dados[i], pre); });
+    const iZeia = quadro.findIndex(c => c.chave === CAMADA_ZEIA);
+    if (!ponto && iZeia >= 0) {
+        zeiaRecortes = recortarZeias(terreno, dados[iZeia]); desenharZeiaNoLote();
+        // área de cada ZEIA medida como a do lote (medicao.js), no lugar da do Turf: a ficha, o quadro, o mapa e o KML batem
+        camadas[CAMADA_ZEIA].forEach(a => { const rs = zeiaRecortes.filter(x => x.r === a.r); if (rs.length) a.area = rs.reduce((t, x) => t + x.area, 0); });
+    }
+    insercao = { estado: 'pronto', ponto, camadas };
     renderInsercao();
     schedule();                                                    // quem usa a análise geral (ex.: requisito da OODC) recalcula
+    if (!ponto) atualizarAreaCadastro(versao);
 }
 
 /* Área comum (m²) entre o terreno e a feição; geometria inválida na base: NaN se toca (sabe que está, não quanto) */
@@ -898,31 +959,32 @@ function areaComum(terreno, f) {
 }
 
 /* Distância (m) entre o terreno e a linha: 0 se tocam; senão a menor entre vértice de um e traçado do outro */
-function distanciaLinha(terreno, f, borda) {
+function distanciaLinha(terreno, f, borda, coordsT = null) {
     if (turf.booleanIntersects(terreno, f)) return 0;
     const m = { units: 'meters' }, linhas = turf.flatten(f).features;
     let d = Infinity;
-    turf.coordAll(terreno).forEach(v => linhas.forEach(l => { d = Math.min(d, turf.pointToLineDistance(v, l, m)); }));
+    (coordsT || turf.coordAll(terreno)).forEach(v => linhas.forEach(l => { d = Math.min(d, turf.pointToLineDistance(v, l, m)); }));
     if (borda) turf.coordAll(f).forEach(v => borda.forEach(b => { d = Math.min(d, turf.pointToLineDistance(v, b, m)); }));
     return d;
 }
 
 /* [{ r: rótulo da feição, area (m²), parte (0 a 1 do terreno; null quando o terreno é ponto) }], maior parte antes;
    camadas de linha: [{ r, dist (m) }], a mais próxima antes */
-function insercaoNaCamada(terreno, c, feicoes) {
-    const ponto = terreno.geometry.type === 'MultiPoint';
-    const pontos = ponto ? terreno.geometry.coordinates.map(p => turf.point(p)) : [];
-    const areaTerreno = ponto ? 0 : turf.area(terreno);
-    const borda = ponto ? null : turf.flatten(turf.polygonToLine(terreno)).features;       // contorno do terreno (linhas)
-    const [x0, y0, x1, y1] = turf.bbox(terreno);
+function insercaoNaCamada(terreno, c, feicoes, pre = null) {
+    const ponto = pre ? pre.ponto : terreno.geometry.type === 'MultiPoint';
+    const pontos = pre ? pre.pontos : (ponto ? terreno.geometry.coordinates.map(p => turf.point(p)) : []);
+    const areaTerreno = pre ? pre.areaTerreno : (ponto ? 0 : turf.area(terreno));
     const linha = c.tipo === 'linha', folga = linha ? FOLGA_GRAUS : 0;
+    const borda = pre ? pre.borda : (ponto || !linha ? null : turf.flatten(turf.polygonToLine(terreno)).features);
+    const coordsT = pre ? pre.coordsT : (linha ? turf.coordAll(terreno) : null);
+    const [x0, y0, x1, y1] = pre ? pre.bbox : turf.bbox(terreno);
     const achados = new Map();                                 // rótulo -> área somada (feições com o mesmo rótulo) ou menor distância
     const somar = (r, a) => achados.set(r, (achados.get(r) || 0) + a);
     feicoes.forEach(f => {
         const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
         if (fx0 > x1 + folga || fx1 < x0 - folga || fy0 > y1 + folga || fy1 < y0 - folga) return;
         const r = f.properties.r;
-        if (linha) { const d = distanciaLinha(terreno, f, borda); if (d <= DISTANCIA_LINHA) achados.set(r, Math.min(d, achados.get(r) ?? Infinity)); return; }
+        if (linha) { const d = distanciaLinha(terreno, f, borda, coordsT); if (d <= DISTANCIA_LINHA) achados.set(r, Math.min(d, achados.get(r) ?? Infinity)); return; }
         if (c.tipo === 'ponto') { if (!ponto && turf.booleanPointInPolygon(f, terreno)) somar(r, 0); return; }
         if (ponto) { if (pontos.some(p => turf.booleanPointInPolygon(p, f))) somar(r, 0); return; }
         somar(r, areaComum(terreno, f));
@@ -947,11 +1009,77 @@ const MSG_INSERCAO = {
 };
 /* Respostas, sem "SIM": a resposta já diz. Camadas em que o nome da feição não diz nada a mais (é a própria camada, ou a
    macrozona, que já está no zoneamento): "100% do terreno" (as partes somadas). Nas outras, uma por linha:
-   "ZEIA 4 (27,7% do terreno)", "VIA ARTERIAL (toca o terreno)" */
+   "ZEIA 4 (27,7% do terreno • 277,00 m²)", "VIA ARTERIAL (toca o terreno)" */
 const SO_A_PARTE = new Set(['LIM_ZONA_EXPANSAO_URBANA', 'PDDUA_ZONA_ESPECIAL_PROTECAO_AEROPORTO', 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_SOCIAL', 'PDDUA_ZONA_ESPECIAL_INTERESSE_URBANISTICO',
     'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_POLIGONO', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_TRANSFERIR_PONTOS', 'PDDUA_TRANSFERENCIA_DIREITO_CONSTRUIR_RECEBER',
     'PDDUA_OUTORGA_ONEROSA_DIREITO_CONSTRUIR', 'PDDUA_OUTORGA_ONEROSA_ALTERACAO_USO', 'PDDUA_OPERACAO_URBANA_CONSORCIADA',
     'PDDUA_PARCELAMENTO_EDIFICACAO_UTILIZACAO_COMPULSORIOS', 'PDDUA_IPTU_PROGRESSIVO', 'PDDUA_AGRICULTURA_URBANA', 'PDDUA_VAZIOS_URBANOS']);
+// ZEIA (1 a 5): no quadro, a parte do terreno e a área em m²; ZEIA 1 e 2 também ao lado da ÁREA DO LOTE (zoneamento.js)
+const CAMADA_ZEIA = 'PDDUA_ZONAS_ESPECIAIS_INTERESSE_AMBIENTAL';
+/* área (m², pelo mapa, medida como a do lote: analisarInsercao) de cada ZEIA no lote em análise: { 'ZEIA 1': 200, … }; NaN = toca,
+   mas a geometria da base não deixou medir; vazio sem a análise pronta */
+function zeiasDoLote() {
+    const z = {};
+    if (insercao.estado === 'pronto') (insercao.camadas[CAMADA_ZEIA] || []).forEach(a => { z[a.r] = a.area; });
+    return z;
+}
+const areaDoGeoJSON = geo => (g => g.type === 'Polygon' ? areaDe(L.GeoJSON.coordsToLatLngs(g.coordinates, 1))
+    : g.type === 'MultiPolygon' ? areaDe(L.GeoJSON.coordsToLatLngs(g.coordinates, 2)) : 0)(geo.geometry);
+/* Trechos de ZEIA dentro do lote em análise, no mapa (cor da ZEIA, contorno tracejado; "ÁREA ZEIA 1: 200,00 m²" embaixo de
+   "ÁREA LOTE" no rótulo do lote), no KML dos desenhos (desenho.js) e no EXPORTAR > Lote em análise (exportar.js):
+   [{ r, area, geo (recorte em GeoJSON), cor, orig (a feição da camada) }] */
+let zeiaRecortes = [], camadaZeiaLote = null;
+const corDaZeia = r => (((camadasMapa[CAMADA_ZEIA] || {}).c || {}).regras || []).find(x => x.titulo === r)?.simbolos?.[0]?.preench || '#267300';
+function recortarZeias(terreno, feicoes) {
+    const [x0, y0, x1, y1] = turf.bbox(terreno), lista = [];
+    (feicoes || []).forEach(f => {
+        const [fx0, fy0, fx1, fy1] = f.bbox ??= turf.bbox(f);
+        if (fx0 > x1 || fx1 < x0 || fy0 > y1 || fy1 < y0) return;
+        let geo = null;
+        try { geo = turf.intersect(terreno, f); } catch (e) {}            // geometria inválida na base: sem recorte (o quadro diz SIM)
+        const area = geo ? areaDoGeoJSON(geo) : 0;
+        if (area >= AREA_MINIMA) lista.push({ r: f.properties.r, area, geo, cor: corDaZeia(f.properties.r), orig: f });   // orig: atributos da feição (EXPORTAR)
+    });
+    return lista;
+}
+function desenharZeiaNoLote() {
+    if (!camadaZeiaLote) {
+        map.createPane('zeiaLote').style.zIndex = 395;                  // acima do destaque (390), abaixo do terreno (400)
+        map.getPane('zeiaLote').style.pointerEvents = 'none';
+        camadaZeiaLote = L.layerGroup().addTo(map);
+    }
+    camadaZeiaLote.clearLayers();
+    zeiaRecortes.forEach(z => L.geoJSON(z.geo, { pane: 'zeiaLote', interactive: false, pmIgnore: true, snapIgnore: true,
+        style: { color: '#0F172A', weight: 2, dashArray: '6 4', fillColor: z.cor, fillOpacity: 0.55 } }).addTo(camadaZeiaLote));
+    repintarRotuloDoLote();
+}
+/* O rótulo do lote em análise ganha (ou perde) as linhas do cadastro e da ZEIA (terrenos.js) */
+const repintarRotuloDoLote = () => { emAnalise().forEach(t => pintarTerreno(t)); pintarUniao(); };
+/* Linhas do rótulo do lote em análise abaixo de "ÁREA LOTE" (medicao.js): "ÁREA CADASTRO: …" e "ÁREA ZEIA 1: …", uma por ZEIA;
+   cada tipo some pelo menu RÓTULO (classes rot-cadastro e rot-zeia) */
+function linhasDoRotuloDoLote() {
+    const soma = new Map();
+    zeiaRecortes.forEach(z => soma.set(z.r, (soma.get(z.r) || 0) + z.area));
+    return (areaCadastroLote ? `<span class="rot-cadastro">ÁREA CADASTRO: ${MASKS.area(areaCadastroLote)}</span>` : '')
+        + [...soma].sort(([p], [q]) => p.localeCompare(q, 'pt-BR', { numeric: true })).map(([r, a]) => `<span class="rot-zeia">ÁREA ${escHtml(r)}: ${MASKS.area(a)}</span>`).join('');
+}
+/* ÁREA CADASTRO do lote em análise: a área do lote no cadastro (A_LOTE; sem ela, A_TERRENO) de cada terreno, somada, só quando
+   todos têm: a do lote clicado (t.areaCadastro, vai no projeto) ou a do lote do cadastro que coincide com o terreno (como a ficha
+   pela posição) */
+let areaCadastroLote = null;
+const areaDoCadastro = (c, f) => numeroDe(valorDoCampo(c, f, 'A_LOTE')) || numeroDe(valorDoCampo(c, f, 'A_TERRENO')) || null;
+async function atualizarAreaCadastro(versao) {
+    let soma = 0;
+    for (const t of emAnalise()) {
+        let a = t.areaCadastro;
+        if (!(a > 0)) { const m = await maiorFeicao('LIM_LOTES', t.layer.toGeoJSON(false)).catch(() => null); a = coincideComTerreno(m) ? areaDoCadastro(m.c, m.f) : null; }
+        if (!(a > 0)) { soma = null; break; }
+        soma += a;
+    }
+    if (versao !== versaoInsercao) return;                      // o terreno mudou enquanto procurava
+    areaCadastroLote = soma || null;
+    repintarRotuloDoLote();
+}
 // siglas no nome da linha (o nome da camada vem do QGIS)
 const SIGLA_NO_QUADRO = { 'Transferência do Direito de Construir (Transferir)': 'TDC', 'Transferência do Direito de Construir (Receber)': 'TDC',
     'Outorga Onerosa do Direito de Construir': 'OODC', 'Outorga Onerosa de Alteração do Uso': 'OOAUS', 'Operação Urbana Consorciada': 'OUC' };
@@ -962,8 +1090,10 @@ function valorDaLinha(l, achados) {
         const soma = achados.reduce((t, a) => t + a.parte, 0);
         return soma > 0 ? fmtParte(Math.min(soma, 1)) : 'SIM';                    // só ponto, ou geometria inválida (NaN): sem a parte
     }
+    const m2 = l.camadas.some(c => c.chave === CAMADA_ZEIA);                         // ZEIA: também a área
     return achados.map(a => escHtml(a.r)
-        + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>` : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)})</span>` : '')).join('<br>');
+        + (a.dist != null ? ` <span class="ins-parte">(${fmtDistancia(a.dist)})</span>`
+            : a.parte > 0 ? ` <span class="ins-parte">(${fmtParte(a.parte)}${m2 && Number.isFinite(a.area) ? ' • ' + MASKS.area(a.area) : ''})</span>` : '')).join('<br>');
 }
 /* APA: "APA DO LAJEADO" e, embaixo, cada zona com a parte do terreno (rótulo da feição: "APA — ZONA", do gerador) */
 function valorApa(achados) {

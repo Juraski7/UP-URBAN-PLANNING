@@ -120,8 +120,8 @@ function openTab(tabId) {
 }
 
 /* ---------- Menu lateral recolhível (a escolha fica guardada neste navegador) ---------- */
-// versão no pé do menu: a mesma do rodapé (UP! Urban Planning v3.48.2)
-$('menu-versao').textContent = ((document.querySelector('body > footer') || {}).textContent || '').match(/v\d+(?:\.\d+)+/)?.[0] || '';
+// versão no pé do menu: a mesma do rodapé (reaproveita VERSAO_UP de nucleo/carregar.js)
+$('menu-versao').textContent = (typeof VERSAO_UP !== 'undefined' && VERSAO_UP) ? 'v' + VERSAO_UP : '';
 function alternarMenu(recolher = !$('menu-lateral').classList.contains('recolhido')) {
     $('menu-lateral').classList.toggle('recolhido', recolher);
     const btn = $('btn-menu');
@@ -177,8 +177,9 @@ function initCombo(id) {
     };
     const abrir = () => {
         const q = chave(inp.value), todos = cfg.itens();
-        // contém o texto; os que começam com ele vêm primeiro
-        itens = q ? todos.filter(n => chave(n).includes(q)).sort((a, b) => chave(b).startsWith(q) - chave(a).startsWith(q)) : todos;
+        // contém o texto; os que começam com ele vêm primeiro (chave calculada 1x por item, evitando N log N normalizações)
+        itens = q ? todos.map(n => [n, chave(n)]).filter(([, c]) => c.includes(q))
+            .sort((a, b) => b[1].startsWith(q) - a[1].startsWith(q)).map(([n]) => n) : todos;
         lista.innerHTML = itens.length
             ? itens.map((n, i) => `<li role="option" data-i="${i}" class="ac-item">${n}</li>`).join('')
             : `<li class="ac-vazio">${cfg.vazio}</li>`;
@@ -270,3 +271,34 @@ document.addEventListener('keydown', e => {
         e.target.blur();
     }
 });
+
+/* =========================================================
+   ABA DO TAMANHO DA JANELA E PAINEL ALARGÁVEL (Compartimentos, Outorga)
+   ========================================================= */
+/* body.<classe> enquanto a aba está aberta: o CSS da aba faz o resto (sem rolar a página; cada painel rola por dentro) */
+function abaTelaCheia(idAba, classe) {
+    const aba = $(idAba), liga = () => document.body.classList.toggle(classe, !aba.classList.contains('hidden'));
+    new MutationObserver(liga).observe(aba, { attributes: true, attributeFilter: ['class'] });
+    liga();
+}
+/* Alça na borda direita de um painel: arrastar muda a largura (variável CSS em px no elemento alvo), entre min e max;
+   duplo clique volta ao padrão do CSS. A largura fica guardada no navegador (chave). */
+function alcaLargura(alca, alvo, variavel, chave, { min = 240, max = 900 } = {}) {
+    const por = l => {
+        const resto = alvo.clientWidth > 2 * min ? alvo.clientWidth - min : max;          // escondido (largura 0): só o máximo
+        if (l) alvo.style.setProperty(variavel, Math.round(Math.max(min, Math.min(l, max, resto))) + 'px');
+        else alvo.style.removeProperty(variavel);
+    };
+    try { por(+localStorage.getItem(chave) || 0); } catch (e) { /* navegador sem armazenamento: largura padrão */ }
+    alca.addEventListener('pointerdown', e => {
+        const esq = alca.parentElement.getBoundingClientRect().left, mover = ev => por(ev.clientX - esq);
+        alca.setPointerCapture(e.pointerId); alca.classList.add('arrastando'); document.body.classList.add('alca-arrastando');
+        alca.addEventListener('pointermove', mover);
+        alca.addEventListener('pointerup', () => {
+            alca.removeEventListener('pointermove', mover); alca.classList.remove('arrastando'); document.body.classList.remove('alca-arrastando');
+            try { localStorage.setItem(chave, parseInt(alvo.style.getPropertyValue(variavel)) || ''); } catch (er) { /* sem armazenamento */ }
+        }, { once: true });
+        e.preventDefault();
+    });
+    alca.addEventListener('dblclick', () => { por(0); try { localStorage.removeItem(chave); } catch (e) { /* sem armazenamento */ } });
+}

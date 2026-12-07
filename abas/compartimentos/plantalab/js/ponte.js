@@ -12,6 +12,8 @@
 // Cada moldura diz quem é pelo endereço (?inst=compartimentos | abrigo) e manda inst em toda mensagem.
 // comodos: um por cômodo coberto (piso "Área externa" não é compartimento), medido na face interna das paredes.
 const EMBUTIDO = window.parent !== window;
+const ORIGEM_MSG = location.protocol === 'file:' ? '*' : location.origin;
+const origemValida = e => location.protocol === 'file:' || e.origin === location.origin;
 const INST = new URLSearchParams(location.search).get('inst') || 'compartimentos';   // qual moldura do UP: compartimentos | abrigo
 let _enviado = '';
 
@@ -98,7 +100,7 @@ function enviarAoUP(){
   const projeto=projectData(), s=JSON.stringify(projeto);
   if(s===_enviado) return;
   _enviado=s;
-  parent.postMessage({app:'plantalab', inst:INST, tipo:'mudou', projeto, comodos:resumoComodos(), edificio:resumoEdificio()}, '*');
+  parent.postMessage({app:'plantalab', inst:INST, tipo:'mudou', projeto, comodos:resumoComodos(), edificio:resumoEdificio()}, ORIGEM_MSG);
 }
 
 // ---- edifício para a aba EMPREENDIMENTO (quadro de áreas: uma tipologia por bloco; blocos iguais somam em BLOCOS / TORRES) ----
@@ -137,18 +139,18 @@ let _tamanho = 0;
 if(EMBUTIDO) window.addEventListener('resize', ()=>{ const t=svg.clientWidth*svg.clientHeight; if(_tamanho<100 && t>=100) fit(); _tamanho=t; });
 if(EMBUTIDO) window.addEventListener('message', e=>{
   const m=e.data;
-  if(e.source!==parent || !m || m.app!=='up') return;
+  if(!origemValida(e) || e.source!==parent || !m || m.app!=='up') return;
   if(m.tipo==='carregar'){
     _tamanho=svg.clientWidth*svg.clientHeight;          // carregou oculta: o próximo resize (aba aberta) enquadra
     loadProject(m.projeto && Array.isArray(m.projeto.rooms) ? m.projeto : {...emptyProject(), name:'Planta'});
     undoStack=[]; redoStack=[];
     _enviado=JSON.stringify(projectData());          // o que veio do UP não volta para ele
-    parent.postMessage({app:'plantalab', inst:INST, tipo:'edificio', edificio:resumoEdificio()}, '*');
+    parent.postMessage({app:'plantalab', inst:INST, tipo:'edificio', edificio:resumoEdificio()}, ORIGEM_MSG);
   }
   if(m.tipo==='enquadrar') fit();
   if(m.tipo==='verificacao'){ VERIF={porComodo:m.porComodo||{}, perms:m.perms||[], abrigos:m.abrigos||[]}; render(); }
   if(m.tipo==='selecionar' && room(m.id)){ sel={kind:'room',id:m.id}; render(); }
-  if(m.tipo==='svg') parent.postMessage({app:'plantalab', inst:INST, tipo:'svg', svg:svgDaPlanta()}, '*');
+  if(m.tipo==='svg') parent.postMessage({app:'plantalab', inst:INST, tipo:'svg', svg:svgDaPlanta()}, ORIGEM_MSG);
 });
 
 // ---- verificação do Código de Obras (calculada no UP: abas/compartimentos/compartimentos.js) ----
@@ -186,7 +188,7 @@ function desenharCirculo(r,g,z){ const c=r&&VERIF&&VERIF.porComodo[r.id]&&VERIF.
   const t=el('text',{x:o.x*PX,y:o.y*PX-4/z,'text-anchor':'middle','font-size':11/z,'font-weight':700,fill:cor,stroke:'#fff','stroke-width':3/z,'paint-order':'stroke',style:'pointer-events:none'},g);
   t.textContent=`Ø ${fmt(c.d)} m · Art. 113`; }
 function ligarCodigoObras(r){
-  const enviar=(campo,valor)=>parent.postMessage({app:'plantalab', inst:INST, tipo:'co-campo', id:r.id, campo, valor}, '*');
+  const enviar=(campo,valor)=>parent.postMessage({app:'plantalab', inst:INST, tipo:'co-campo', id:r.id, campo, valor}, ORIGEM_MSG);
   if($('coPerm')) $('coPerm').onchange=e=>enviar('perm',e.target.value);
   if($('coClasse')) $('coClasse').onchange=e=>enviar('classe',e.target.value);
   document.querySelectorAll('#side [data-vent]').forEach(inp=>inp.onchange=e=>{ const o=janelasDe(r)[+inp.dataset.vent]; if(!o) return; snapshot(); o.vent=e.target.value.trim(); render(); });

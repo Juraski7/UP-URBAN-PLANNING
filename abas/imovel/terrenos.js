@@ -58,17 +58,19 @@ function nomeLivre() {
 }
 
 /* origem: 'kml' | 'desenho' | 'descricao' | 'cadastro' (lote das camadas Lotes / Imóveis, camadas.js); grupo: onde o polígono do arquivo está (para apagá-lo de lá) */
-function adicionarTerreno(layer, origem, { nome = '', grupo = null, silencioso = false } = {}) {
+function adicionarTerreno(layer, origem, { nome = '', grupo = null, silencioso = false, lote = false } = {}) {
     const t = { id: ++seqTerreno, layer, origem, grupo, nome: nome || nomeLivre(), area: 0, perimetro: 0, analise: false, visivel: true };
     if (origem !== 'kml') grupoTerrenos.addLayer(layer);
-    layer.on('pm:markerdrag pm:vertexadded pm:vertexremoved', () => atualizarTerreno(t));
-    layer.on('pm:edit', () => { atualizarTerreno(t); mapaVer++; verificarAlteracao(); schedule(); });
+    let rafDrag = 0;
+    layer.on('pm:markerdrag', () => { if (rafDrag) return; rafDrag = requestAnimationFrame(() => { rafDrag = 0; atualizarTerreno(t); }); });
+    layer.on('pm:vertexadded pm:vertexremoved', () => atualizarTerreno(t));
+    layer.on('pm:edit', () => { if (rafDrag) { cancelAnimationFrame(rafDrag); rafDrag = 0; } atualizarTerreno(t); mapaVer++; verificarAlteracao(); schedule(); });
     layer.on('click', e => cliqueTerreno(t, e));
     layer.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); pedirApagarTerreno(t); });
     terrenos.push(t);
     medirTerreno(t);
     pintarTerreno(t);
-    renderTerrenos();
+    if (!lote) renderTerrenos();
     if (silencioso) return t;
     mapaVer++; verificarAlteracao();
     if (!emAnalise().length) definirAnalise([t]);
@@ -82,13 +84,13 @@ function medirTerreno(t) {
 }
 
 /* Estilo e rótulo (verde = em análise; cinza = os outros). Com um terreno só em análise, o rótulo dele é o do lote */
-function pintarTerreno(t) {
+function pintarTerreno(t, qtdAnalise = emAnalise().length) {
     if (t.rotulo) { rotulosTerrenos.removeLayer(t.rotulo); t.rotulo = null; }
     if (!t.visivel) return;
-    const sozinho = t.analise && emAnalise().length === 1;
+    const sozinho = t.analise && qtdAnalise === 1;
     t.layer.setStyle(ESTILO_TERRENO[t.analise ? 'analise' : 'outro']);
     if (t.analise) t.layer.bringToFront();
-    t.rotulo = rotuloTerreno(t.layer.getCenter(), t.area, sozinho ? 'LOTE EM ANÁLISE' : 'ÁREA', sozinho ? 'medida-lote' : t.analise ? '' : 'medida-outro')
+    t.rotulo = rotuloTerreno(t.layer.getCenter(), t.area, sozinho ? 'ÁREA LOTE' : 'ÁREA', sozinho ? 'medida-lote' : t.analise ? '' : 'medida-outro')
         .addTo(rotulosTerrenos);
     t.rotulo.options.bubblingMouseEvents = false;
     t.rotulo.on('click', e => cliqueTerreno(t, e, true));
@@ -128,7 +130,8 @@ function recompor({ salvo = null, anteriores = [] } = {}) {
     loteUniao = sel.length ? unirTerrenos(sel) : null;
     if (loteUniao) montarLados(loteUniao.layer, salvo || { frentes: memoriaFrentes }, anteriores, sel.length === 1 ? sel[0].layer : null);
     else limparLados();
-    terrenos.forEach(pintarTerreno);
+    const qtd = sel.length;
+    terrenos.forEach(t => pintarTerreno(t, qtd));
     pintarUniao();
     renderTerrenos();
     observarTerreno();                                           // quadro INSERÇÃO DO IMÓVEL (camadas.js)
@@ -164,7 +167,9 @@ function aposMudarAnalise(areaAntes) {
     const n = emAnalise().length;
     const comp = n === 1 ? emAnalise()[0].nome : `${n} terrenos (${loteUniao.partes === 1 ? 'contíguos: um lote só' : loteUniao.partes + ' partes separadas'})`;
     const frentes = ladosTerreno.some(l => l.frente) ? '' : ' • clique no(s) lado(s) da FRENTE no mapa';
-    aviso(`LOTE EM ANÁLISE: ${comp}${ok ? ' • ÁREA DO LOTE: ' + novo : ''}${frentes}`, 5000);
+    const msg = `LOTE EM ANÁLISE: ${comp}${ok ? ' • ÁREA DO LOTE: ' + novo : ''}${frentes}`;
+    if ($('tab-basico').classList.contains('hidden')) avisoAcao(msg, 'Ver no Imóvel', () => openTab('tab-basico'), 8000);   // fora do Imóvel: fica onde está
+    else aviso(msg, 5000);
     if (typeof fichaPeloLocal === 'function') fichaPeloLocal(limpeza);    // proprietário, inscrição, bairro… do novo lote (camadas.js)
 }
 /* Só estes terrenos em análise */
@@ -239,7 +244,7 @@ function pintarUniao() {
     const n = emAnalise().length;
     if (n < 2 || !loteUniao) return;
     const b = loteUniao.layer.getBounds();
-    rotuloUniao = rotuloTerreno(L.latLng(b.getNorth(), b.getCenter().lng), loteUniao.area, `LOTE EM ANÁLISE • ${n} TERRENOS`, 'medida-lote medida-uniao')
+    rotuloUniao = rotuloTerreno(L.latLng(b.getNorth(), b.getCenter().lng), loteUniao.area, `ÁREA LOTE (${n} TERRENOS)`, 'medida-lote medida-uniao')
         .addTo(rotulosTerrenos);
     rotuloUniao.options.bubblingMouseEvents = false;
     rotuloUniao.on('click', () => { if (!modoApagar && !ferramentaAtiva()) usarArea(loteUniao.area); });
@@ -297,12 +302,14 @@ function alternarVisivel(t) {
 }
 function mostrarTodos() {
     terrenos.forEach(t => mostrarTerreno(t, true));
-    terrenos.forEach(pintarTerreno);
+    const qtd = emAnalise().length;
+    terrenos.forEach(t => pintarTerreno(t, qtd));
     renderTerrenos(); mapaVer++; verificarAlteracao();
 }
 function soAnalise() {                                           // oculta os que não estão em análise
-    if (!emAnalise().length) return aviso('Nenhum terreno em análise.');
-    terrenos.filter(t => !t.analise && t.visivel).forEach(t => { t.visivel = false; t.layer.pm.disable(); map.removeLayer(t.layer); pintarTerreno(t); });
+    const qtd = emAnalise().length;
+    if (!qtd) return aviso('Nenhum terreno em análise.');
+    terrenos.filter(t => !t.analise && t.visivel).forEach(t => { t.visivel = false; t.layer.pm.disable(); map.removeLayer(t.layer); pintarTerreno(t, qtd); });
     renderTerrenos(); mapaVer++; verificarAlteracao();
 }
 
@@ -312,7 +319,7 @@ function soAnalise() {                                           // oculta os qu
 function pedirApagarTerreno(t) {
     if (confirm(`Apagar o terreno "${t.nome}" (${fmtM2(t.area)})?`)) removerTerreno(t);
 }
-function removerTerreno(t, silencioso = false) {
+function removerTerreno(t, silencioso = false, lote = false) {
     const antes = loteUniao && loteUniao.area;
     if (t.layer.pm.enabled()) terminarEdicoes();
     if (t.origem === 'kml') (t.grupo || currentLayer).removeLayer(t.layer);
@@ -324,15 +331,21 @@ function removerTerreno(t, silencioso = false) {
         map.removeLayer(currentLayer);
         currentLayer = null; mapaNome = '';
     }
-    if (t.analise) recompor(); else renderTerrenos();
+    if (!lote) { if (t.analise) recompor(); else renderTerrenos(); }
     if (silencioso) return;
     if (t.analise) aposMudarAnalise(antes);
     else { mapaVer++; verificarAlteracao(); }
 }
-const removerTerrenosDoArquivo = () => terrenos.filter(t => t.origem === 'kml').forEach(t => removerTerreno(t, true));
+function removerTerrenosDoArquivo() {
+    const kmls = terrenos.filter(t => t.origem === 'kml'), tinhaAnalise = kmls.some(t => t.analise);
+    kmls.forEach(t => removerTerreno(t, true, true));
+    if (tinhaAnalise) recompor(); else renderTerrenos();
+}
 function limparTerrenos() {
-    [...terrenos].forEach(t => removerTerreno(t, true));
+    const tinhaAnalise = terrenos.some(t => t.analise);
+    [...terrenos].forEach(t => removerTerreno(t, true, true));
     memoriaFrentes = []; cotasUnidas = [];
+    if (tinhaAnalise) recompor(); else renderTerrenos();
 }
 
 /* =========================================================
@@ -342,7 +355,8 @@ function limparTerrenos() {
 function carregarTerrenosDoArquivo(silencioso = false) {
     const novos = [];
     percorrerPoligonos(currentLayer, (pol, grupo) => novos.push(adicionarTerreno(pol, 'kml',
-        { grupo, nome: pol.feature && pol.feature.properties && pol.feature.properties.name, silencioso: true })));
+        { grupo, nome: pol.feature && pol.feature.properties && pol.feature.properties.name, silencioso: true, lote: true })));
+    renderTerrenos();
     if (silencioso) return novos;
     if (!novos.length) aviso('O arquivo não tem polígono para usar como terreno.');
     else if (novos.length === 1 && !emAnalise().length) definirAnalise(novos);
@@ -361,13 +375,18 @@ const analiseParaSalvar = () => refsDe(emAnalise());
 const ocultosParaSalvar = () => refsDe(terrenos.filter(t => !t.visivel));
 const terrenosParaSalvar = () => terrenos.filter(t => t.origem !== 'kml').map(t => ({
     nome: t.nome, origem: t.origem, poligono: poligonosDe(t.layer.getLatLngs()).map(pol => pol.map(anel => anel.map(p => [p.lat, p.lng]))),
-    ...(t.ficha ? { ficha: t.ficha } : {})                         // lote do cadastro: os dados dele para a ficha do imóvel (camadas.js)
+    ...(t.ficha ? { ficha: t.ficha } : {}),                        // lote do cadastro: os dados dele para a ficha do imóvel (camadas.js)
+    ...(t.areaCadastro > 0 ? { areaCadastro: t.areaCadastro } : {})  // e a área dele no cadastro (rótulo do lote)
 }));
 /* Projeto aberto (a camada do arquivo já foi carregada). Projetos antigos: proj.lote (um terreno), ou um terreno
    desenhado em lados.poligono e o lote implícito (o desenhado, ou o arquivo) */
 function restaurarTerrenos(p) {
     const desenhados = p.terrenos || (p.lados && p.lados.poligono ? [{ origem: 'desenho', poligono: p.lados.poligono }] : []);
-    desenhados.forEach(d => { const t = adicionarTerreno(L.polygon(d.poligono), d.origem || 'desenho', { nome: d.nome, silencioso: true }); if (d.ficha) t.ficha = d.ficha; });
+    desenhados.forEach(d => {
+        const t = adicionarTerreno(L.polygon(d.poligono), d.origem || 'desenho', { nome: d.nome, silencioso: true, lote: true });
+        if (d.ficha) t.ficha = d.ficha;
+        if (d.areaCadastro > 0) t.areaCadastro = d.areaCadastro;
+    });
     terrenosDasRefs(p.ocultos).forEach(t => { t.visivel = false; map.removeLayer(t.layer); });
     let refs = p.analise || (p.lote ? [p.lote] : p.lados ? [{ origem: p.lados.origem === 'desenho' ? 'desenho' : 'kml', indice: 0 }] : null);
     if (!refs && terrenos.length === 1) refs = [{ origem: terrenos[0].origem, indice: 0 }];
@@ -397,13 +416,13 @@ function cliqueTabela(e) {
     if (acao === 'zoom') { mostrarTerreno(t); return map.fitBounds(t.layer.getBounds(), { padding: PADDING_MAPA }); }
     if (acao === 'apagar') return pedirApagarTerreno(t);
 }
-/* Botão Analisar: só este terreno em análise, a aba Imóvel e a análise completa (ÁREA DO LOTE, ficha pela posição,
-   zoneamento, quadro INSERÇÃO DO IMÓVEL), com o mapa no terreno */
+/* Botão Analisar: só este terreno em análise e a análise completa (ÁREA DO LOTE, ficha pela posição, zoneamento, quadro
+   INSERÇÃO DO IMÓVEL), com o mapa no terreno; a aba continua a mesma (o aviso tem o botão para ir ao Imóvel) */
 function analisarTerreno(t) {
     if (t.layer.pm && t.layer.pm.enabled()) terminarEdicoes();
     definirAnalise([t]);
-    if ($('tab-basico').classList.contains('hidden')) openTab('tab-basico');
-    requestAnimationFrame(() => { map.invalidateSize(); map.fitBounds(t.layer.getBounds(), { padding: PADDING_MAPA }); });
+    map.invalidateSize(false);
+    map.fitBounds(t.layer.getBounds(), { padding: PADDING_MAPA, animate: false });
 }
 function renderTerrenos() {
     const tb = $('lista-terrenos');
@@ -428,7 +447,7 @@ function renderTerrenos() {
             <td class="p-1 text-center">${ORIGEM_TERRENO[t.origem]}</td>
             <td class="p-1 text-center font-bold">${fmtM2(t.area)}</td>
             <td class="p-1 text-center">${fmtM(t.perimetro)}</td>
-            <td class="p-1 text-center whitespace-nowrap"><button type="button" data-acao="analisar" class="terreno-analisar" title="Só este terreno em análise: vai para a aba Imóvel e faz a análise completa"><i class="fa-solid fa-magnifying-glass-chart"></i> Analisar</button>${botao('editar', 'fa-solid fa-pen', editando ? 'Terminar a edição' : 'Editar os vértices', editando ? 'ativo' : '')}${botao('zoom', 'fa-solid fa-magnifying-glass', 'Mostrar no mapa')}${botao('apagar', 'fa-solid fa-trash-can', 'Apagar o terreno', 'perigo')}</td>
+            <td class="p-1 text-center whitespace-nowrap"><button type="button" data-acao="analisar" class="terreno-analisar" title="Só este terreno em análise, com a análise completa (continua nesta aba)"><i class="fa-solid fa-magnifying-glass-chart"></i> Analisar</button>${botao('editar', 'fa-solid fa-pen', editando ? 'Terminar a edição' : 'Editar os vértices', editando ? 'ativo' : '')}${botao('zoom', 'fa-solid fa-magnifying-glass', 'Mostrar no mapa')}${botao('apagar', 'fa-solid fa-trash-can', 'Apagar o terreno', 'perigo')}</td>
         </tr>`;
     }).join('');
     // linha do LOTE EM ANÁLISE: composição, área da união e perímetro

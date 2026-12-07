@@ -44,6 +44,12 @@ function ajustarMapaImpressao() {
     const bd = L.latLngBounds([]);
     if (currentLayer) bd.extend(currentLayer.getBounds());
     terrenos.filter(t => t.visivel).forEach(t => bd.extend(t.layer.getBounds()));
+    // mapa no Perfil Populacional (levarSigPara): centrado no imóvel, com a área de influência inteira à vista
+    const est = $('sig').closest('#lugar-mapa-populacao') && typeof camadaPopBounds !== 'undefined' && camadaPopBounds && camadaPopBounds.isValid() ? camadaPopBounds : null;
+    if (est && bd.isValid()) {
+        const c = bd.getCenter(), dLat = Math.max(Math.abs(est.getNorth() - c.lat), Math.abs(est.getSouth() - c.lat)), dLng = Math.max(Math.abs(est.getEast() - c.lng), Math.abs(est.getWest() - c.lng));
+        bd.extend([[c.lat - dLat, c.lng - dLng], [c.lat + dLat, c.lng + dLng]]);
+    } else if (est) bd.extend(est);
     if (bd.isValid()) map.fitBounds(bd, { animate: false, padding: PADDING_MAPA });
 }
 /* Camadas no papel: o canvas fica fora (com ele por cima o Chrome descartava o mapa base, e ele mesmo não saía) e as
@@ -90,7 +96,6 @@ function alternarPreviaImpressao() {
     b.querySelector('span').textContent = previaImpressao ? 'Voltar ao layout da tela' : 'Layout de impressão';
 }
 $('btn-previa-mapa').addEventListener('click', alternarPreviaImpressao);
-window.matchMedia('print').addEventListener('change', e => { if (e.matches) ajustarMapaImpressao(); });
 
 /* =========================================================
    PROJETO .JSK: projetos antigos e camada do mapa

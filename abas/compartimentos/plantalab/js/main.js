@@ -104,5 +104,5 @@ function loadDemo(){
 
 // ================= início: retoma o último projeto deste navegador; senão, tela inicial =================
 buildTools(); applyView();
-if(EMBUTIDO){ render(); parent.postMessage({app:'plantalab',inst:INST,tipo:'pronto'},'*'); }   // no UP: o projeto vem da página (ponte.js)
+if(EMBUTIDO){ render(); parent.postMessage({app:'plantalab',inst:INST,tipo:'pronto'},ORIGEM_MSG); }   // no UP: o projeto vem da página (ponte.js)
 else if(!restoreSaved()) render();

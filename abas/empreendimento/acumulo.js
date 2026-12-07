@@ -9,9 +9,9 @@
 SELECTS['inp-acumulo-pistas'] = [['1', '1 PISTA'], ['2', '2 PISTAS'], ['N', 'OUTRO NÚMERO']];    // OUTRO: campo ao lado
 SELECTS['inp-acumulo-divisa'] = [['LOTE', 'LOTE VIZINHO'], ['VIA', 'VIA PÚBLICA']];         // divisa do lado da desaceleração
 
-function faixaAcumulo(exAuto) {
+function faixaAcumulo(exAuto, oferAutoDado = null) {
     const R = REGRAS.FAIXA_ACUMULO, D = R.desenho;
-    const oferAuto = ['morador-comum', 'morador-pcd', 'vis-comum', 'vis-pcd', 'vis-idoso'].reduce((s, k) => s + int(`inp-vagas-${k}-ofer`), 0);
+    const oferAuto = oferAutoDado != null ? oferAutoDado : ['morador-comum', 'morador-pcd', 'vis-comum', 'vis-pcd', 'vis-idoso'].reduce((s, k) => s + int(`inp-vagas-${k}-ofer`), 0);
     const base = oferAuto || exAuto, n = arredCima(base * R.veiculosPorVaga), semDado = n === 0;
     const outro = $('inp-acumulo-pistas').value === 'N';
     $('inp-acumulo-pistas-n').classList.toggle('hidden', !outro);

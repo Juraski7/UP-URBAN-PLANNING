@@ -207,8 +207,6 @@ select.input-yellow { text-align-last: center; cursor: pointer; padding-right: 4
 .dlg-normas { width: min(1100px, 96vw); }
 
 /* Modo REVISÃO DE NORMAS (nucleo/revisao_normas.js): selos sobre os campos, barra no rodapé e ficha do campo */
-.normas-modo { margin-left: 6px; padding: 3px 10px !important; border: 1px solid rgba(255,255,255,.35) !important; border-radius: 999px; font-size: 11px !important; font-weight: 700; color: #fff !important; }
-.normas-modo:hover { background: rgba(255,255,255,.15); }
 .norma-campos { display: block; margin-top: 2px; font-size: 10.5px; color: #64748B; }
 #nrm-camada { position: fixed; inset: 0; pointer-events: none; z-index: 1500; }
 .nrm-selo { position: absolute; width: 17px; height: 17px; border-radius: 999px; pointer-events: auto; display: flex; align-items: center; justify-content: center;
@@ -242,3 +240,7 @@ select.input-yellow { text-align-last: center; cursor: pointer; padding-right: 4
 .nrm-ligar .cu-btn { flex: none; }
 @media print { #nrm-camada, #nrm-barra { display: none !important; } }
 #nrm-barra[hidden], #nrm-camada[hidden] { display: none !important; }   /* o display: flex da barra venceria o hidden */
+/* alça que alarga um painel (nucleo/interface.js, alcaLargura) */
+.alca-largura { position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; cursor: col-resize; z-index: 2; }
+.alca-largura:hover, .alca-largura.arrastando { background: linear-gradient(to right, transparent 3px, #2E7D32 3px 5px, transparent 5px); }
+body.alca-arrastando { cursor: col-resize; user-select: none; }

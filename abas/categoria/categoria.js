@@ -17,26 +17,25 @@ function cabeNoPorte(item, area, uhs) {
 }
 
 
-function renderCategoriasUso() {
+function renderCategoriasUso(ctxImovel = null) {
     const termos = chave($('cu-busca').value).split(' ').filter(Boolean);
     const area = parseFloat($('cu-area').value) || 0;
     const uhs = parseInt($('cu-uhs').value, 10) || 0;
     const soZona = $('cu-so-zona').checked;
-    const zu = zonaDoImovel();                               // enquadramento (abas/imovel/zoneamento.js)
-    const usos = zu && usosDaZona(zu.zona);
-    const via = parseBR($('inp-faixa-dominio').value);
+    const zu = ctxImovel && 'zu' in ctxImovel ? ctxImovel.zu : zonaDoImovel();
+    const usos = ctxImovel && 'usos' in ctxImovel ? ctxImovel.usos : (zu && usosDaZona(zu.zona));
+    const via = ctxImovel && 'largVia' in ctxImovel ? ctxImovel.largVia : parseBR($('inp-faixa-dominio').value);
     const ctx = { ac: area > 0 ? area : NaN, uhs: uhs > 0 ? uhs : NaN };
     const catSel = codigoCategoria($('inp-categoria-uso').value);
 
-    const notasVistas = new Set();
-    const linhas = CAT_USO_DESC.filter(it => {
-        if (cuGrupo && it.cat[0] !== cuGrupo) return false;
-        if (!cabeNoPorte(it, area, uhs)) return false;
-        const alvo = chave(`${it.cat} ${GRUPOS_USO[it.cat[0]] || ''} ${it.desc}`);
-        if (!termos.every(t => alvo.includes(t))) return false;
-        return !soZona || (usos && (permissaoNaZona(usos, it.cat) || {}).permitida);
-    }).map(it => {
+    const notasVistas = new Set(), linhas = [];
+    for (const it of CAT_USO_DESC) {
+        if (cuGrupo && it.cat[0] !== cuGrupo) continue;
+        if (!cabeNoPorte(it, area, uhs)) continue;
+        const alvo = it._busca ??= chave(`${it.cat} ${GRUPOS_USO[it.cat[0]] || ''} ${it.desc}`);
+        if (termos.length && !termos.every(t => alvo.includes(t))) continue;
         const perm = usos ? permissaoNaZona(usos, it.cat) : null;
+        if (soZona && !(perm && perm.permitida)) continue;
         const zona = !perm ? '<span class="text-slate-400">-</span>'
             : !perm.permitida ? '<span class="cu-badge st-fail">✕ NÃO</span>'
             : perm.nota ? `<span class="cu-badge st-warn" title="Permitida com restrição: veja a nota ${perm.nota}">⚠ NOTA ${perm.nota}</span>`
@@ -45,7 +44,7 @@ function renderCategoriasUso() {
         if (sv && sv.nota) notasVistas.add(sv.nota);
         const viaTxt = textoVia(sv, via);
         const sel = it.cat === catSel;
-        return `<tr class="${sel ? 'cu-sel' : ''}">
+        linhas.push(`<tr class="${sel ? 'cu-sel' : ''}">
             <td class="p-2 text-center font-extrabold text-[#1B2E24]">${it.cat}<div class="cu-grupo">${GRUPOS_USO[it.cat[0]] || ''}</div></td>
             <td class="p-2 cu-desc">${destacar(it.desc, termos)}</td>
             <td class="p-2 text-center">${escHtml(it.porte)}</td>
@@ -53,8 +52,8 @@ function renderCategoriasUso() {
             <td class="p-2 text-center font-semibold">${viaTxt}</td>
             <td class="p-1.5 text-center no-print">${sel ? '<span class="cu-usada">✓ em uso</span>'
                 : `<button type="button" class="cu-usar" data-usar-cat="${it.cat}" title="Definir ${rotuloCategoria(it.cat)} como CATEGORIA DE USO">Usar</button>`}</td>
-        </tr>`;
-    });
+        </tr>`);
+    }
 
     html('cu-lista', linhas.length ? linhas.join('')
         : '<tr><td colspan="6" class="p-4 text-center text-slate-500 italic">Nenhuma categoria encontrada com esses filtros.</td></tr>');
@@ -128,6 +127,6 @@ MODULO('categoria', {
         if (!document.getElementById('calc-ac-total')) $('cu-dados-projeto').classList.add('hidden');      // cliente sem a aba Projeto
     },
     // zona, via e categoria em uso mudam a tabela; com a aba fechada ela não é remontada a cada tecla (atualiza ao abrir)
-    calcular() { if (CAT_USO_PRONTA && !$('tab-categoria').classList.contains('hidden')) renderCategoriasUso(); },
+    calcular(ctx) { if (CAT_USO_PRONTA && !$('tab-categoria').classList.contains('hidden')) renderCategoriasUso(ctx); },
     aoAbrir() { if (CAT_USO_PRONTA) renderCategoriasUso(); }
 });

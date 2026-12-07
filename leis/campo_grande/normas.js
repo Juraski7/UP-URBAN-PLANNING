@@ -34,6 +34,12 @@ const NORMAS = [
             { id: 'categorias-zona', ref: 'Anexo 8.1', texto: 'Categorias de uso permitidas em cada zona', tabela: 'PDDUA_A81_CATEGORIA_USO' },
             { id: 'indices', ref: 'Anexo 8.2', texto: 'Índices urbanísticos (TO, CA mínimo/básico/máximo, IE), lotes mínimos e recuos mínimos por zona',
               tabela: 'PDDUA_A82_INDICES_URBANISTICOS • PDDUA_A82_LOTES_MINIMOS • PDDUA_A82_RECUOS_MINIMOS' },
+            { id: 'zeia-area', ref: 'Anexo 15 (ZEIA) • artigo a identificar', codigo: 'abas/imovel/zoneamento.js (renderAreaZeia) • abas/imovel/camadas.js (zeiasDoLote, recortarZeias)',
+              texto: 'Lote em ZEIA (pedido do usuário em 27/11/2026): ao lado da ÁREA DO LOTE, com ZEIA 1, a ÁREA ÚTIL = área do lote − parte em ZEIA 1; com ZEIA 2, a área total e a parte em ZEIA 2 (m², medidas no mapa). Só informa: TO, CA e as outras contas continuam pela área do lote. A conferir: se a área útil deve entrar nos índices',
+              valor: () => 'ÁREA ÚTIL = lote − ZEIA 1 • ZEIA 2 informada' },
+            { id: 'ie-edificacao', ref: 'Anexo 1 - Definições (IE) • Art. 38, § 1º (altura h)', codigo: 'abas/empreendimento/quadro_areas.js (iesDasEdificacoes) • abas/empreendimento/recuos.js (alturaH, ieParaRecuos)',
+              texto: 'IE = AC ÷ AO "de uma edificação": o sistema calcula o IE de cada edificação (um bloco de cada tipologia, o lazer e cada outra área que computa AC / AO) e confere o maior (antes: AC ÷ AO do empreendimento todo). Altura h = do piso do térreo até a laje do piso do último pavimento + 3 m; sem a altura digitada, a dos blocos da planta (andares do Térreo para cima). Interpretação a conferir: condomínio com vários edifícios',
+              valor: () => 'IE por edificação (o maior) • h = piso do último pavimento + ' + fmt(regraEm('ALTURA.acrescimo')) + ' m' },
             { id: 'to-fachada', ref: 'Anexo 8.2, nota (1) da TO', tabela: 'PDDUA_A82_INDICES_URBANISTICOS', codigo: 'leis/campo_grande/tabelas.js',
               texto: 'Multirresidencial com fachada ativa (campo "Fachada ativa" do Imóvel): TO de 0,7 no térreo e 1º pavimento e 0,5 nos demais, nas zonas cuja TO cita a nota. O Empreendimento confere a TO do térreo; a dos demais pavimentos fica como aviso',
               valor: () => Object.entries(INDICES_DB).filter(([, b]) => b.toFachada).map(([z]) => z).join(', ') },
@@ -186,9 +192,9 @@ const NORMAS = [
     {
         id: 'planilha', nome: 'Parâmetros da planilha de viabilidade (sem artigo de lei registrado)', lei: 'a confirmar',
         situacao: 'a revisar', revisadaEm: '', revisor: '',
-        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Outorga Onerosa: ITBI sobre a OODC e VTu da OOAUS • Perfil Populacional: TMGCA, raio e horizonte da projeção • Equipamentos: parâmetros de EMEI e EM (parecer PLANURB) • Empreendimento: vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo',
+        onde: 'Imóvel e Empreendimento: limite de UHs na Z5 e na ZEU • Outorga Onerosa: ITBI sobre a OODC e VTu da OOAUS • Perfil Populacional: TMGCA, raio e horizonte da projeção • Equipamentos: parâmetros de EMEI e EM (parecer PLANURB) • Empreendimento: vagas de moradores, PcD e idoso, carga e descarga, bacia de detenção • Estudo de Massas: parâmetros do estudo e do gerador de vagas e blocos',
         obs: 'Cada um destes itens precisa da lei de origem: ao achar, mude a "fonte" do bloco em regras.js e mova o item para a norma certa.',
-        regras: ['OODC', 'OOAUS', 'CENSO', 'EIV_EDUCACAO', 'VAGAS', 'BACIA', 'IMPLANTACAO', 'UHS_ZONA'], tabelas: [],
+        regras: ['OODC', 'OOAUS', 'CENSO', 'EIV_EDUCACAO', 'VAGAS', 'BACIA', 'IMPLANTACAO', 'GERADOR', 'UHS_ZONA'], tabelas: [],
         itens: [
             { id: 'uhs-zona', ref: 'a identificar', texto: 'Limite de UHs na Z5 e na Zona de Expansão Urbana, qualquer que seja a largura do viário (no lugar do limite pela via)',
               regra: 'UHS_ZONA', valor: () => `${regraEm('UHS_ZONA.zonas').join(' e ')}: até ${regraEm('UHS_ZONA.maxUH')} UHs` },
@@ -206,8 +212,12 @@ const NORMAS = [
             { id: 'vagas-carga', ref: 'a identificar', texto: 'Carga e descarga', regra: 'VAGAS', valor: () => `≥ ${regraEm('VAGAS.cargaDescargaMin')}` },
             { id: 'bacia', ref: 'a identificar', texto: 'Volume da bacia de detenção: área do lote × coeficiente × TO × multiplicador', regra: 'BACIA',
               valor: () => `${fmt(regraEm('BACIA.coeficiente'), 3)} × TO × ${regraEm('BACIA.multiplicador')} (+ compensação da permeabilidade)` },
-            { id: 'implantacao', ref: 'a identificar', texto: 'Estudo de Massas: vaga, via interna, afastamentos e calçada', regra: 'IMPLANTACAO',
-              valor: () => `vaga ${fmt(regraEm('IMPLANTACAO.vaga.largura'))} × ${fmt(regraEm('IMPLANTACAO.vaga.comprimento'))} m • via ${fmt(regraEm('IMPLANTACAO.via'))} m • entre blocos ${fmt(regraEm('IMPLANTACAO.afastamentoBlocos'))} m • divisa ≥ ${fmt(regraEm('IMPLANTACAO.afastamentoDivisaMin'))} m` },
+            { id: 'implantacao', ref: 'a identificar', texto: 'Estudo de Massas: vaga, afastamentos e vagas nos recuos (valores iniciais do gerador)', regra: 'IMPLANTACAO',
+              valor: () => `vaga ${fmt(regraEm('IMPLANTACAO.vaga.largura'))} × ${fmt(regraEm('IMPLANTACAO.vaga.comprimento'))} m • entre blocos ${fmt(regraEm('IMPLANTACAO.afastamentoBlocos'))} m • divisa ≥ ${fmt(regraEm('IMPLANTACAO.afastamentoDivisaMin'))} m` },
+            { id: 'gerador-vagas', ref: 'LOUOS (LC 74/2005), Arts. 38, 39 e 50 (trechos enviados pelo usuário em 25/11/2026; conferir no texto) • decisões do projeto • Curitiba, Decreto 1021/2013 (referência)',
+              texto: 'Estudo de Massas, GERADOR DE VAGAS E BLOCOS: corredor até 45° 3,00 m e acima 5,00 m; vias de circulação (corredores a 60°/90°, troncos, anel e acesso) 6,00 m (decisão do projeto); vaga paralela 5,50 m; calçada de 1,50 m na borda do estacionamento; regras dos blocos (frente a frente só com via, 6,00 m entre blocos, entorno no recuo). Vaga, recuos, PcD, idoso e faixa de acúmulo vêm das outras regras do projeto; as vagas exigidas, de REGRAS.VAGAS pelo número de AP (nucleo/vagas.js, a mesma conta da aba Projeto)',
+              regra: 'GERADOR', valor: () => { const e = regraEm('GERADOR.estacionamento') || [], v = id => ((e.find(r => r.id === id) || {}).valores || {});
+                  return `corredor ${fmt(v('corredor-vagas').ate45)} / ${fmt(v('corredor-vagas').acima45)} m • circulação ${fmt(v('via-circulacao').largura)} m • calçada ${fmt(v('calcada-borda').largura)} m`; } },
             { id: 'edificio-padroes', ref: 'a identificar', texto: 'Compartimentos, passo Edifício: largura do corredor e medidas do núcleo (escada + elevador) que entram em cada pavimento novo; são estimativas, editáveis',
               codigo: 'abas/compartimentos/plantalab/js/passos.js (CORREDOR_PADRAO, NUCLEO_PADRAO)', valor: () => 'corredor 1,50 m • núcleo 3,00 × 6,00 m (face interna)' }
         ]

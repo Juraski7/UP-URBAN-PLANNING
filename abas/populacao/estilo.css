@@ -16,14 +16,16 @@
 .pop-c1 { background: #1B2E24; fill: #1B2E24; } .pop-c2 { background: #2E7D32; fill: #2E7D32; } .pop-c3 { background: #CA8A04; fill: #CA8A04; }
 .pop-c4 { background: #81C784; fill: #81C784; } .pop-c5 { background: #94A3B8; fill: #94A3B8; }
 
-/* indicadores */
-.pop-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
-.pop-kpi { background: #fff; border: 1px solid var(--c-rule); border-radius: 12px; padding: 12px 14px; }
-.pop-kpi span { display: block; font-size: 12px; color: var(--c-mut); }
-.pop-kpi b { display: block; font-size: 22px; font-weight: 700; color: var(--c-deep); line-height: 1.25; white-space: nowrap; }
-.pop-kpi em { font-style: normal; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 0 8px; margin-left: 6px; vertical-align: middle; }
+/* indicadores (3 + 2 por coluna no comparativo lado a lado) */
+.pop-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 720px) { .pop-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pop-kpi { background: #fff; border: 1px solid var(--c-rule); border-radius: 12px; padding: 10px 12px; }
+.pop-kpi span { display: block; font-size: 11.5px; color: var(--c-mut); }
+.pop-kpi b { display: block; font-size: 20px; font-weight: 700; color: var(--c-deep); line-height: 1.25; white-space: nowrap; }
+.pop-kpi-inp { width: 100%; max-width: 130px; font-size: 19px; font-weight: 700; color: var(--c-deep); line-height: 1.2; padding: 1px 8px; margin: 2px 0; border-radius: 7px; text-align: left; }
+.pop-kpi em { font-style: normal; font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 0 7px; margin-left: 5px; vertical-align: middle; }
 .pop-kpi em.pop-sobe { background: #DCFCE7; color: #166534; } .pop-kpi em.pop-desce { background: #FEE2E2; color: #991B1B; }
-.pop-kpi small { display: block; font-size: 11.5px; color: var(--c-mut); white-space: nowrap; }
+.pop-kpi small { display: block; font-size: 11px; color: var(--c-mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .pop-bloco + .pop-bloco { margin-top: 12px; }
 .pop-bloco h4 { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-green); }
@@ -44,10 +46,7 @@
 .pop-faixa { text-align: center; color: var(--c-mut); white-space: nowrap; }
 .pop-val { white-space: nowrap; color: var(--c-ink); } .pop-val small { color: var(--c-mut); font-size: 10.5px; }
 
-/* composição: ocupação e instrução lado a lado (estreito: um embaixo do outro) */
-.pop-comp-par { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; align-items: stretch; }
-.pop-comp-par > div:last-child { display: flex; flex-direction: column; } #pop-comp-instrucao { margin-top: auto; } #pop-leg-instrucao { margin-bottom: auto; }
-@media (max-width: 1100px) { .pop-comp-par { grid-template-columns: 1fr; } }
+/* composição: ocupação (pizzas) e instrução (pilhas) */
 .pop-comp-tit { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--c-deep); } .pop-comp-tit small { font-weight: 400; color: var(--c-mut); margin-left: 6px; }
 .pop-pizzas { display: flex; gap: 8px; justify-content: center; }
 .pop-pizzas > div { text-align: center; flex: 1 1 0; min-width: 0; } .pop-pizzas span { font-size: 12.5px; font-weight: 600; color: var(--c-mut); }
@@ -63,7 +62,7 @@
 @media print {
     #tab-populacao > div:first-child { display: none !important; }
     .pop-tabela { font-size: 7.4pt; } .pop-tabela th, .pop-tabela td { padding: .8mm 1.5mm; }
-    .pop-piramide { font-size: 7.4pt; } .pop-kpi b { font-size: 13pt; } .pop-chips { display: none; }
+    .pop-piramide { font-size: 7.4pt; } .pop-kpi b, .pop-kpi-inp { font-size: 13pt; border: 0; background: transparent; padding: 0; } .pop-chips { display: none; }
 }
 
 /* sem quebra de linha: rótulos e quadros numa linha só */
@@ -75,3 +74,80 @@
 
 /* linha de total: valores nas colunas, em negrito, com fundo */
 .pop-tabela tr.pop-total td, .pop-tabela tr.pop-total th { font-weight: 700; background: var(--c-tint); color: var(--c-deep); }
+
+/* topo em 2 colunas: Área de estudo mais larga (campos inteiros sem corte) + Mapa (~20% menos largo) */
+.pop-topo-grid { display: grid; grid-template-columns: minmax(460px, 41%) minmax(0, 1fr); gap: 14px; align-items: stretch; }
+@media (max-width: 1180px) { .pop-topo-grid { grid-template-columns: 1fr; } }
+.pop-form { display: flex; flex-direction: column; }
+.pop-resumo-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-rule); }
+.pop-resumo-mini > div { background: #F8FAFC; border: 1px solid var(--c-rule); border-radius: 8px; padding: 6px 9px; }
+.pop-resumo-mini .pop-resumo-larg { grid-column: 1 / -1; }
+.pop-resumo-mini span { display: block; font-size: 11px; color: var(--c-mut); }
+.pop-resumo-mini b { display: block; font-size: 13.5px; color: var(--c-deep); white-space: nowrap; }
+.pop-resumo-mini b span { display: inline; font-size: inherit; color: inherit; }
+
+.pop-aid-cartao { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pop-aid-cab { margin-bottom: 0; }
+.pop-aid-camadas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--c-ink); }
+.pop-aid-camadas label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+.pop-aid-camadas input { accent-color: var(--c-green); }
+.pop-aid-btn { margin-left: auto; border: 1px solid var(--c-rule); background: #fff; color: var(--c-deep); border-radius: 6px; padding: 3px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.pop-aid-btn:hover { background: var(--c-tint); }
+.pop-lugar-mapa { flex: 1 1 auto; min-height: 440px; display: flex; flex-direction: column; }
+.pop-lugar-mapa > .sig { flex: 1 1 auto; height: 100%; min-height: 440px; }
+/* no papel (e no "Preparando..."): o mapa no tamanho do papel, como no Imóvel, abaixo da Área de estudo */
+body.print-prep .pop-topo-grid { grid-template-columns: 1fr; }
+body.print-prep .pop-lugar-mapa, body.print-prep .pop-lugar-mapa > .sig { min-height: 0; height: auto; }
+
+/* legenda flutuante dentro do mapa (Leaflet bottomleft, acima da escala) */
+.pop-mapa-leg { background: rgba(255, 255, 255, .94); border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 9px; box-shadow: 0 2px 8px rgba(15, 23, 42, .16); font: 11px/1.45 Inter, sans-serif; color: #1E293B; display: flex; flex-direction: column; gap: 3px; }
+.pop-mapa-leg span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pop-mapa-leg i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; flex: none; }
+
+/* comparativo lado a lado: Área de estudo (esquerda) × Campo Grande urbano (direita) */
+.pop-comp-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.pop-col-lado { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pop-col-dir { padding-left: 18px; border-left: 2px solid #CBD5E1; }
+@media (max-width: 1180px) {
+    .pop-comp-colunas { grid-template-columns: 1fr; }
+    .pop-col-dir { padding-left: 0; border-left: 0; padding-top: 12px; border-top: 2px solid #CBD5E1; }
+}
+.pop-comp-emp { display: flex; flex-direction: column; gap: 16px; }
+
+/* cabeçalho do bloco de KPIs com barra de seleção 5/10/15 min ao lado do título */
+.pop-bloco-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 28px; margin-bottom: 8px; }
+.pop-bloco-cab h4 { margin: 0; }
+.pop-faixas-bar { display: inline-flex; align-items: center; background: #F1F5F9; border: 1px solid var(--c-rule); border-radius: 99px; padding: 2px; gap: 2px; flex: none; }
+.pop-chip-faixa { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--c-ink); border-radius: 99px; padding: 3px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pop-chip-faixa:hover { background: #fff; }
+.pop-chip-faixa[aria-pressed="true"] { background: var(--c-deep); color: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .15); }
+.pop-chip-faixa i { width: 8px; height: 8px; border-radius: 99px; display: inline-block; }
+
+/* cartões colapsáveis (fechados por padrão) para as tabelas detalhadas */
+.pop-det-cab { cursor: pointer; list-style: none; margin-bottom: 0; user-select: none; align-items: center; }
+.pop-det-cab::-webkit-details-marker { display: none; }
+.pop-det-tit { display: inline-flex; align-items: center; gap: 8px; }
+.pop-det-tit h3 { margin: 0; }
+.pop-det-seta { font-size: 11px; color: var(--c-green); transition: transform .15s ease; }
+.pop-det[open] > .pop-det-cab { margin-bottom: 10px; }
+.pop-det[open] > .pop-det-cab .pop-det-seta { transform: rotate(90deg); }
+
+/* listagem dos setores censitários usados na análise (2022 e 2010 lado a lado) */
+.pop-setores-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .pop-setores-par { grid-template-columns: 1fr; } }
+.pop-setores-col { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.pop-setores-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pop-setores-cab h4 { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--c-deep); }
+.pop-setores-rol { max-height: 340px; overflow: auto; border: 1px solid var(--c-rule); border-radius: 8px; }
+.pop-tb-setores { font-size: 11.5px; }
+.pop-tb-setores thead th { position: sticky; top: 0; z-index: 1; }
+.pop-tb-setores td.pop-cd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; letter-spacing: .01em; color: var(--c-deep); }
+.pop-tb-setores .pop-sig { color: var(--c-mut); font-style: italic; }
+
+@media print {
+    .pop-topo-grid, .pop-comp-colunas, .pop-setores-par { grid-template-columns: 1fr; }
+    .pop-col-dir { padding-left: 0; border-left: 0; }
+    .pop-lugar-mapa, .pop-lugar-mapa > .sig { min-height: 0; height: auto; }
+    .pop-setores-rol { max-height: none; overflow: visible; }
+    .pop-faixas-bar { display: none; }
+}
